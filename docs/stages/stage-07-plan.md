@@ -100,12 +100,14 @@ Stage 0; the friend's grade view is Stage 8 (FRN-F-003).
 
 **D12. The 5.10 projection always equals the current percent**
 With r = present / held, (present + r × remaining) / (held + remaining) simplifies to r, so the
-projection, as written, can never differ from today's percent, and "projection below target" adds
-nothing to the risk list. This is the Owner's call (it changes 5.10), so:
-1. **Build 5.10 exactly as written now, with a test that shows the equality, and ask the Owner on
-   return. Recommended, taken.** Nothing is lost: the text is still true ("at your current rate").
-2. A recent-rate projection: r from the last 4 ISO weeks, so a student who has started attending
-   again sees it. Needs a spec change; the function signature already allows it.
+projection, as first written, could never differ from today's percent, and "projection below
+target" added nothing to the risk list.
+1. Build 5.10 exactly as written. The projection then never warns anyone.
+2. **A recent-rate projection. Taken on 10 Dec, under the Owner's instruction to decide without
+   asking.** r is present / held over the last 4 ISO weeks (the current week and the 3 before it,
+   up to today) when they hold at least 5 sessions, and over the whole term otherwise. A student
+   who has started skipping sees the warning before their percent drops, and one who has started
+   attending again sees the recovery. Spec 5.10 records the change (TG3's PR).
 
 ### Spec clarifications (taken along with the plan)
 
@@ -182,7 +184,8 @@ fresh context, the CLAUDE.md map in the same PR, and STATUS.md ticked. Test name
   - `dates.ts`: ISO-date helpers (ISO week start, add days, weekday), pure and time-zone free;
   - `trend.ts`: `weeklyTrend` (cumulative percent at the end of each ISO week, D4, D5);
   - `projection.ts`: `remainingFromTimetable` (slots on class days from tomorrow to
-    classes_end), `projection` (5 held minimum, D6 text parts);
+    classes_end), `recentSample` (the last 4 weeks, D12), `projection` (5 held minimum, D6 text
+    parts);
   - `risk.ts`: `riskList` (D7), `sortSubjectStats` (name, percent, risk);
   - `overall.ts`: `overallTally` (present, absent, no class, held);
   - `report.ts`: `buildAttendanceReport`, the one model both the screen and the PDF render
@@ -301,7 +304,8 @@ Stage 7's `packages/core` work is written before Stage 0 TG6 and Stage 2 are mer
 - **Fonts in the PDF:** Bricolage Grotesque is embedded from the self-hosted file, so the PDF
   matches the app and needs no network.
 - **Re-attempted courses** (clarification e) may need a rule from the Owner later.
-- **Projection (D12)** may change shape if the Owner picks the recent-rate option.
+- **Projection (D12)** departs from the spec's first wording; the Owner can switch it back by
+  passing no recent sample.
 
 ## Verification
 
