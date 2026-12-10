@@ -55,6 +55,16 @@ Supporting packages (approved with the Stage 0 plan): `@types/node` 26.6.11,
 ESLint's recommended rules are read from ESLint's own rule metadata
 (`eslint/use-at-your-own-risk`), so `@eslint/js` isn't added (rule 0.4.5).
 
+### Added in Stage 8 TG2 (`packages/core`)
+
+The Stage 0 TG6 plan adds the same packages; whichever merges first records them here.
+
+| Package | 3.3 major | Pin | Note |
+|---|---|---|---|
+| `zod` | 4 | 4.6.7 | |
+| `vitest`, `@vitest/coverage-v8` | | 5.1.2 | |
+| `vite` | | 8.4.2 | Peer dependency of Vitest 5 (supporting package, Stage 0 plan) |
+
 ### CI tools
 
 | Tool | Pin |
