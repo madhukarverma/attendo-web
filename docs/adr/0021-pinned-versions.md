@@ -55,6 +55,18 @@ Supporting packages (approved with the Stage 0 plan): `@types/node` 26.6.11,
 ESLint's recommended rules are read from ESLint's own rule metadata
 (`eslint/use-at-your-own-risk`), so `@eslint/js` isn't added (rule 0.4.5).
 
+### Installed in Stage 7 TG2 (`packages/core`)
+
+The Stage 0 plan's versions table already lists Vitest 5.1.2 and the supporting `vite`. Checked
+again on 10 Dec 2026. If Stage 0 TG6 adds `packages/core` first, its pins win and this section is
+merged into its own.
+
+| Package | 3.3 major | Pin | Note |
+|---|---|---|---|
+| `vitest` | | 5.1.2 | |
+| `@vitest/coverage-v8` | | 5.1.2 | Matches `vitest` exactly, as it requires |
+| `vite` | | 8.4.2 | Required peer of `vitest` 5 |
+
 ### CI tools
 
 | Tool | Pin |
