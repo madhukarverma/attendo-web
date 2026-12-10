@@ -55,6 +55,18 @@ Supporting packages (approved with the Stage 0 plan): `@types/node` 26.6.11,
 ESLint's recommended rules are read from ESLint's own rule metadata
 (`eslint/use-at-your-own-risk`), so `@eslint/js` isn't added (rule 0.4.5).
 
+### Installed in Stage 2 (`packages/core`, ahead of Stage 0 TG6)
+
+Stage 2's domain rules were built in parallel with Stage 0 at the Owner's request (10 Dec 2026),
+so the first test runner lands here. The pins match the Stage 0 plan's version table; TG6 keeps
+them. Checked with `pnpm view` on 10 Dec 2026.
+
+| Package | 3.3 major | Pin | Note |
+|---|---|---|---|
+| `vitest` | | 5.1.2 | |
+| `@vitest/coverage-v8` | | 5.1.2 | Same version as `vitest`, as its peer range requires |
+| `vite` | | 8.4.2 | Supporting package (Stage 0 plan): `vitest` 5 takes it as a peer (`^6.4.0 \|\| ^7.0.0 \|\| ^8.0.0`) |
+
 ### CI tools
 
 | Tool | Pin |
