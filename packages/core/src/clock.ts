@@ -14,15 +14,19 @@ export const systemClock: Clock = {
   now: () => new Date(),
 };
 
+// An ISO 8601 date-time must end in Z or an offset: without one it's read in the machine's own
+// time zone, and a test would pass in IST but fail in CI (UTC).
+const EXPLICIT_OFFSET = /T.*(?:Z|[+-]\d{2}:\d{2})$/;
+
 /**
  * A clock stopped at one instant, for tests. Defaults to {@link TEST_NOW}.
- * Accepts an ISO 8601 string with an offset, epoch milliseconds or a `Date`.
- * @throws {RangeError} when the instant is not a valid date.
+ * Accepts an ISO 8601 date-time with `Z` or an offset, epoch milliseconds or a `Date`.
+ * @throws {RangeError} when the instant is invalid, or a string has no `Z` or offset.
  */
 export function fixedClock(at: string | number | Date = TEST_NOW): Clock {
   const epochMs = new Date(at).getTime();
-  if (Number.isNaN(epochMs)) {
-    throw new RangeError(`fixedClock: not a valid instant: ${String(at)}`);
+  if (Number.isNaN(epochMs) || (typeof at === 'string' && !EXPLICIT_OFFSET.test(at))) {
+    throw new RangeError(`fixedClock: not an unambiguous instant: ${String(at)}`);
   }
   return { now: () => new Date(epochMs) };
 }

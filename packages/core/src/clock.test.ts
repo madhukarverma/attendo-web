@@ -35,6 +35,13 @@ describe('14.3 Clock', () => {
     expect(() => fixedClock(Number.NaN)).toThrow(RangeError);
   });
 
+  test('14.3 fixedClock rejects a string without Z or an offset (it would depend on the time zone)', () => {
+    expect(() => fixedClock('2026-09-15T09:00:00')).toThrow(RangeError);
+    expect(() => fixedClock('2026-09-15')).toThrow(RangeError);
+    expect(fixedClock('2026-09-15T03:30:00Z').now().getTime()).toBe(TEST_NOW_MS);
+    expect(fixedClock('2026-09-14T23:00:00-04:30').now().getTime()).toBe(TEST_NOW_MS);
+  });
+
   test('14.3 systemClock reads the real time', () => {
     const before = Date.now();
     const now = systemClock.now().getTime();
