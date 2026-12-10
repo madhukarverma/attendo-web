@@ -5,6 +5,9 @@
     "packages/config": {
       "entry": ["test/*.test.js"],
       "ignore": ["test/fixtures/**"]
+    },
+    "scripts": {
+      "entry": ["seed/*.test.ts"]
     }
   }
 }

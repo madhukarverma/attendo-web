@@ -3,5 +3,5 @@ import { defineAttendoConfig } from '@attendo/config/eslint';
 
 export default defineAttendoConfig({
   tsconfigRootDir: import.meta.dirname,
-  ignores: ['apps/', 'packages/'],
+  ignores: ['apps/', 'packages/', 'scripts/'],
 });

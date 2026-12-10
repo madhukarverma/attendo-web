@@ -1,6 +1,7 @@
 packages:
   - apps/*
   - packages/*
+  - scripts
 
 # pnpm 10 blocks dependency install scripts unless listed here (SEC-S-029).
 # The Supabase CLI downloads its binary in a postinstall script (TG9).
