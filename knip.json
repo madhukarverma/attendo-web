@@ -1,7 +1,9 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
-    ".": {},
+    ".": {
+      "entry": [".claude/skills/status/*.test.mjs"]
+    },
     "packages/config": {
       "entry": ["test/*.test.js"],
       "ignore": ["test/fixtures/**"]

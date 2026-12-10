@@ -59,6 +59,9 @@ jobs:
       - name: Unit tests
         run: pnpm test
 
+      - name: Status skill script (node --test, .claude/skills/status)
+        run: node --test --test-reporter=dot .claude/skills/status/progress.test.mjs
+
       - name: Unused files, exports and dependencies (knip, PERF-N-014)
         run: pnpm knip
 
