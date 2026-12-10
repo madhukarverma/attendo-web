@@ -20,10 +20,11 @@ workspace, toolchain and first CI exist; no app code yet.
 | `docs/adr/` | Architecture decision records; `0021-pinned-versions.md` lists every pinned version | Choosing or upgrading a dependency, any lasting decision |
 | `packages/config/` | Shared ESLint preset (4.5 boundaries, SEC-S-009, rule 0.4.11), Prettier, `tsconfig.base.json` and `tailwind/theme.css` (Tailwind 4 theme from the tokens); `test/` proves the lint rules and the theme | Lint, TypeScript or Tailwind settings, a boundary rule |
 | `packages/ui/` | `@attendo/ui`: design tokens (`tokens.css`), OKLCH contrast maths, the concentric radius rule; its own `CLAUDE.md` lists the files | Any colour, type, spacing, radius or shadow; the contrast test (A11Y-N-002) |
+| `apps/web/` | The Next.js 16 app: routes in `src/app` (spec 4.3), strings in `messages/en.json`, Playwright smoke set in `e2e/`, `.env.example` with every 20.1 name; its own `CLAUDE.md` says which file to open | Any page, route, layout, string, env var or end-to-end test |
 | `.github/` | CI workflow (15.5 gates), PR template, CODEOWNERS | CI fails, adding a gate |
 | Root configs | `package.json` scripts, `pnpm-workspace.yaml`, `turbo.json`, `knip.json`, `commitlint.config.js` (scope list), `lint-staged.config.js`, `.husky/` (pre-commit gitleaks), `.changeset/` | Workspace, commit hooks, commit scopes |
 
-Stage 0 adds `apps/`, `supabase/` and the other packages next (spec 4.2).
+Stage 0 adds `supabase/` and the other packages next (spec 4.2).
 
 ## Finding things (keep context small)
 

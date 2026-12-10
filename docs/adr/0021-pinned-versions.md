@@ -70,6 +70,25 @@ Supporting packages (approved with the Stage 0 plan): `@vitest/coverage-v8` 5.1.
 The lockfile also moves `cross-spawn` (pulled in by `eslint`) from 7.0.6 to 7.1.2, inside
 eslint's range, to clear advisories published in Dec 2026 (GHSA-ghv9-86vm-4v8m and two more).
 
+### Installed in Stage 0 TG10 (apps/web)
+
+Versions checked with `pnpm view` on 10 Dec 2026.
+
+| Package | 3.3 major | Pin | Note |
+|---|---|---|---|
+| `next` | 16 | 16.5.1 | `next build` uses Turbopack (3.1) |
+| `react`, `react-dom` | 19 | 19.3.1 | |
+| `next-intl` | 4 | 4.17.2 | One locale, `en`, without i18n routing (4.7). Its message extractor brings `@swc/core` and `@parcel/watcher`, whose install scripts stay blocked (unused) |
+| `tailwindcss` | 4 | 4.3.5 | Same pin as TG7, now also a dev dependency of `apps/web` |
+| `@playwright/test` | | 1.66.0 | CI installs Chromium with `playwright install --with-deps chromium` |
+| `@axe-core/playwright` | | 4.14.1 | |
+| `@next/eslint-plugin-next` | | 16.5.1 | D5, ADR-0024: Next.js 16 no longer ships `next lint` |
+| `eslint-plugin-react-hooks` | | 7.1.1 | D5, ADR-0024: hook rules and the React Compiler rules (PERF-N-010) |
+
+Supporting packages (approved with the Stage 0 plan): `@types/react` 19.3.3, `@types/react-dom`
+19.3.0, `babel-plugin-react-compiler` 1.0.0 (PERF-N-010; the compiler is stable in Next.js 16),
+`@tailwindcss/postcss` 4.3.5.
+
 ### CI tools
 
 | Tool | Pin |
