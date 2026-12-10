@@ -41,6 +41,25 @@ export {
   type MarkValue,
   type MarkableInput,
 } from './attendance/marking';
+export {
+  UNDO_LIMIT,
+  emptyUndoHistory,
+  recordUndo,
+  takeUndo,
+  type UndoEntry,
+  type UndoHistory,
+} from './attendance/undo';
+export {
+  SWIPE_RULES,
+  markForSwipe,
+  swipeCommit,
+  swipeKeyAction,
+  swipePreview,
+  type SwipeDirection,
+  type SwipeGesture,
+  type SwipeKey,
+  type SwipeKeyAction,
+} from './attendance/swipe';
 export { createVersionedMemo, type VersionedMemo } from './attendance/memo';
 
 export { isLab, shortName, type ShortNameInput } from './academics/short-name';

@@ -11,6 +11,8 @@ the spec section. Coverage gate: 95% lines and branches (spec 14.1).
 | `src/attendance/summary.ts` | 5.1 formulas: tally, percent, on track, can skip, needed, course outlook, overall percent, `EPSILON` | Any attendance number |
 | `src/attendance/display.ts` | 5.1 display rules (percent rounding, status line, outlook) and the 9.2 tone | What a percent or status line shows |
 | `src/attendance/marking.ts` | ATT-F-010, 011, 012: tap again clears, ×2, which dates can be marked (ATT-301, ATT-302) | Marking behaviour |
+| `src/attendance/undo.ts` | ATT-F-030 undo history (50 entries, shared by both modes) | Undo |
+| `src/attendance/swipe.ts` | ATT-F-020 commit thresholds, projection, stamp preview, keyboard | Swipe mode |
 | `src/attendance/memo.ts` | PERF-N-016 memo keyed by data version | Caching summaries |
 | `src/academics/short-name.ts` | 5.2 `shortName` and `isLab` | Subject short names |
 | `src/settings/nickname.ts` | 5.3 `nickname` | Greeting name |
