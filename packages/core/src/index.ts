@@ -26,3 +26,20 @@ export * from './calendar/ical/links';
 export type * from './academics/types';
 export * from './academics/course-choices';
 export * from './academics/semester-move';
+
+// 5.9 and 8.6 Class groups (Stage 4)
+export * from './groups/announcements';
+export * from './groups/changes';
+export * from './groups/codes';
+export * from './groups/effective-day';
+export * from './groups/lifecycle';
+export * from './groups/membership';
+export * from './groups/reports';
+export * from './groups/teacher-view';
+
+// Section 7 and 8.16 Platform roles and the staff console (Stage 4)
+export * from './roles/console-gate';
+export * from './roles/platform';
+
+// SEC-S-009 Links in user text (Stage 4)
+export * from './text/links';
