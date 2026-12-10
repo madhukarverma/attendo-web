@@ -1,0 +1,346 @@
+import { describe, expect, test } from 'vitest';
+import { buildSubjectDrafts, subjectChoices } from './subjects.ts';
+import type { BuildSubjectDraftsInput, SubjectSelection } from './subjects.ts';
+import { courses, electiveSlots } from '../test-fixtures/nitt.ts';
+
+const noSelection: SubjectSelection = { courseIds: [], electiveChoices: {}, custom: [] };
+
+function input(
+  semester: number,
+  selection: Partial<SubjectSelection>,
+  minAttendancePercent = 75,
+): BuildSubjectDraftsInput {
+  return {
+    courses,
+    electiveSlots,
+    semester,
+    termId: `term-${String(semester)}`,
+    minAttendancePercent,
+    selection: { ...noSelection, ...selection },
+  };
+}
+
+function checkedIds(semester: number): string[] {
+  return subjectChoices({ courses, electiveSlots, semester })
+    .courses.filter((choice) => choice.checked)
+    .map((choice) => choice.courseId);
+}
+
+describe('subjectChoices', () => {
+  test('ONB-F-003 shows every Semester I course checked, theory then lab, by code', () => {
+    const { courses: choices, electiveSlots: slots } = subjectChoices({
+      courses,
+      electiveSlots,
+      semester: 1,
+    });
+    expect(choices.map((choice) => [choice.code, choice.type, choice.checked])).toEqual([
+      ['CA711', 'theory', true],
+      ['CA713', 'theory', true],
+      ['CA715', 'theory', true],
+      ['CA717', 'theory', true],
+      ['CA719', 'theory', true],
+      ['CA701', 'lab', true],
+      ['CA703', 'lab', true],
+    ]);
+    expect(slots).toEqual([]);
+  });
+
+  test('ONB-F-003 each course shows its code, name and short name', () => {
+    const [first] = subjectChoices({ courses, electiveSlots, semester: 1 }).courses;
+    expect(first).toEqual({
+      courseId: 'course-CA711',
+      code: 'CA711',
+      name: 'Problem Solving and Programming',
+      shortName: 'Python',
+      type: 'theory',
+      checked: true,
+    });
+  });
+
+  test('ONB-F-003 project work starts unchecked', () => {
+    const choices = subjectChoices({ courses, electiveSlots, semester: 5 }).courses;
+    expect(choices.map((choice) => [choice.code, choice.checked])).toEqual([
+      ['CA731', true],
+      ['CA70A', true],
+      ['CA749', false],
+    ]);
+  });
+
+  test('ONB-F-003 offers one picker per elective slot with its group, nothing preselected', () => {
+    const slots = subjectChoices({ courses, electiveSlots, semester: 3 }).electiveSlots;
+    expect(slots).toHaveLength(1);
+    expect(slots[0]?.name).toBe('Elective-I');
+    expect(slots[0]?.credits).toBe(3);
+    expect(slots[0]?.options.map((option) => option.code)).toEqual([
+      'CA7A1',
+      'CA7A2',
+      'CA7A3',
+      'CA7A4',
+      'CA7A5',
+      'CA7A6',
+    ]);
+    expect(slots[0]?.options[0]).toEqual({
+      courseId: 'course-CA7A1',
+      code: 'CA7A1',
+      name: 'Data Science',
+      shortName: 'Data Sci',
+    });
+  });
+
+  test("ONB-F-003 orders a semester's slots by name and keeps each to its own group", () => {
+    const slots = subjectChoices({ courses, electiveSlots, semester: 5 }).electiveSlots;
+    expect(slots.map((slot) => [slot.name, slot.options.map((option) => option.code)])).toEqual([
+      ['Elective-IV', ['CA7C4', 'CA7C5']],
+      ['Elective-V', ['CA7D3', 'CA7D7']],
+    ]);
+  });
+
+  test('ONB-F-003 electives never appear in the semester checklist', () => {
+    const codes = [1, 3, 5].flatMap((semester) =>
+      subjectChoices({ courses, electiveSlots, semester }).courses.map((choice) => choice.code),
+    );
+    expect(codes.some((code) => code.startsWith('CA7A'))).toBe(false);
+  });
+});
+
+describe('buildSubjectDrafts', () => {
+  test('ONB-F-003 copies type, lecture hours and credits, and starts at the institution minimum', () => {
+    const result = buildSubjectDrafts(input(1, { courseIds: checkedIds(1) }));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.drafts).toHaveLength(7);
+    expect(result.drafts[0]).toEqual({
+      courseId: 'course-CA711',
+      termId: 'term-1',
+      name: 'Problem Solving and Programming',
+      code: 'CA711',
+      type: 'theory',
+      targetPercent: 75,
+      lectureHours: 40,
+      credits: 3,
+      colorIndex: 0,
+    });
+    expect(result.drafts[5]).toMatchObject({
+      code: 'CA701',
+      type: 'lab',
+      lectureHours: null,
+      credits: 2,
+      colorIndex: 5,
+    });
+  });
+
+  test('ACAD-F-001 the target comes from the institution, not a fixed 75', () => {
+    const result = buildSubjectDrafts(input(1, { courseIds: ['course-CA711'] }, 80));
+    expect(result.ok && result.drafts[0]?.targetPercent).toBe(80);
+  });
+
+  test('ONB-F-003 unchecked courses are left out and the screen order is kept', () => {
+    const result = buildSubjectDrafts(
+      input(1, { courseIds: ['course-CA703', 'course-CA719', 'course-CA711'] }),
+    );
+    expect(result.ok && result.drafts.map((draft) => draft.code)).toEqual([
+      'CA711',
+      'CA719',
+      'CA703',
+    ]);
+  });
+
+  test('ONB-F-003 repeated course ids count once', () => {
+    const result = buildSubjectDrafts(input(1, { courseIds: ['course-CA711', 'course-CA711'] }));
+    expect(result.ok && result.drafts).toHaveLength(1);
+  });
+
+  test('ONB-F-003 project work can be checked and stays type other', () => {
+    const result = buildSubjectDrafts(input(5, { courseIds: ['course-CA749'] }));
+    expect(result.ok && result.drafts[0]).toMatchObject({ code: 'CA749', type: 'other' });
+  });
+
+  test('ONB-F-003 a chosen elective becomes a theory subject after the courses', () => {
+    const result = buildSubjectDrafts(
+      input(5, {
+        courseIds: ['course-CA731'],
+        electiveChoices: { 'slot-V': 'course-CA7D3', 'slot-IV': 'course-CA7C5' },
+      }),
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.drafts.map((draft) => [draft.code, draft.type, draft.credits])).toEqual([
+      ['CA731', 'theory', 3],
+      ['CA7C5', 'theory', 4],
+      ['CA7D3', 'theory', 4],
+    ]);
+    expect(result.drafts[1]?.lectureHours).toBe(45);
+  });
+
+  test('ONB-F-003 "Not decided yet" adds no subject', () => {
+    const result = buildSubjectDrafts(
+      input(3, { courseIds: ['course-CA721'], electiveChoices: { 'slot-I': null } }),
+    );
+    expect(result.ok && result.drafts.map((draft) => draft.code)).toEqual(['CA721']);
+  });
+
+  test('ONB-F-003 an elective from another group is refused', () => {
+    const result = buildSubjectDrafts(input(3, { electiveChoices: { 'slot-I': 'course-CA7C4' } }));
+    expect(result).toEqual({
+      ok: false,
+      errors: [{ path: 'electiveChoices.slot-I', problem: 'invalid_elective' }],
+    });
+  });
+
+  test('ONB-F-003 a course id that is not an elective is refused as an elective', () => {
+    const result = buildSubjectDrafts(input(3, { electiveChoices: { 'slot-I': 'course-CA721' } }));
+    expect(!result.ok && result.errors[0]?.problem).toBe('invalid_elective');
+  });
+
+  test('ONB-F-003 the same elective cannot fill two slots', () => {
+    const shared = electiveSlots.map((slot) =>
+      slot.id === 'slot-V' ? { ...slot, electiveGroup: 'C' } : slot,
+    );
+    const result = buildSubjectDrafts({
+      ...input(5, {
+        electiveChoices: { 'slot-IV': 'course-CA7C4', 'slot-V': 'course-CA7C4' },
+      }),
+      electiveSlots: shared,
+    });
+    expect(result).toEqual({
+      ok: false,
+      errors: [{ path: 'electiveChoices.slot-V', problem: 'duplicate_elective' }],
+    });
+  });
+
+  test('ONB-F-003 a slot of another semester or an unknown slot is refused', () => {
+    const result = buildSubjectDrafts(
+      input(1, {
+        courseIds: ['course-CA711'],
+        electiveChoices: { 'slot-I': 'course-CA7A1', nope: null },
+      }),
+    );
+    expect(!result.ok && result.errors).toEqual([
+      { path: 'electiveChoices.slot-I', problem: 'unknown_slot' },
+      { path: 'electiveChoices.nope', problem: 'unknown_slot' },
+    ]);
+  });
+
+  test('ONB-F-003 a course of another semester is refused', () => {
+    const result = buildSubjectDrafts(
+      input(1, { courseIds: ['course-CA711', 'course-CA721', 'course-CA7A1'] }),
+    );
+    expect(!result.ok && result.errors).toEqual([
+      { path: 'courseIds.1', problem: 'unknown_course' },
+      { path: 'courseIds.2', problem: 'unknown_course' },
+    ]);
+  });
+
+  test('ONB-F-003 "Add another subject" takes name, code and type, trimmed', () => {
+    const result = buildSubjectDrafts(
+      input(1, {
+        courseIds: ['course-CA711'],
+        custom: [
+          { name: '  Summer Internship ', code: ' INT01 ', type: 'other' },
+          { name: 'Soft Skills', code: '   ', type: 'theory' },
+        ],
+      }),
+    );
+    expect(result.ok && result.drafts.slice(1)).toEqual([
+      {
+        courseId: null,
+        termId: 'term-1',
+        name: 'Summer Internship',
+        code: 'INT01',
+        type: 'other',
+        targetPercent: 75,
+        lectureHours: null,
+        credits: null,
+        colorIndex: 1,
+      },
+      {
+        courseId: null,
+        termId: 'term-1',
+        name: 'Soft Skills',
+        code: null,
+        type: 'theory',
+        targetPercent: 75,
+        lectureHours: null,
+        credits: null,
+        colorIndex: 2,
+      },
+    ]);
+  });
+
+  test('ONB-F-003 a custom subject alone is enough', () => {
+    const result = buildSubjectDrafts(
+      input(1, { custom: [{ name: 'French', code: '', type: 'lab' }] }),
+    );
+    expect(result.ok && result.drafts[0]?.type).toBe('lab');
+  });
+
+  test('ONB-F-003 custom subjects are checked: name, code length and type', () => {
+    const result = buildSubjectDrafts(
+      input(1, {
+        custom: [
+          { name: '   ', code: 'ABCDEFGHIJKLM', type: 'seminar' },
+          { name: 'x'.repeat(81), code: 'ABCDEFGHIJKL', type: 'theory' },
+          { name: 'é'.repeat(80), code: '', type: 'lab' },
+        ],
+      }),
+    );
+    expect(!result.ok && result.errors).toEqual([
+      { path: 'custom.0.name', problem: 'required' },
+      { path: 'custom.0.code', problem: 'too_long' },
+      { path: 'custom.0.type', problem: 'invalid_type' },
+      { path: 'custom.1.name', problem: 'too_long' },
+    ]);
+  });
+
+  test('ONB-F-003 a custom code may not repeat a chosen subject code, in any case', () => {
+    const result = buildSubjectDrafts(
+      input(3, {
+        courseIds: ['course-CA721'],
+        electiveChoices: { 'slot-I': 'course-CA7A2' },
+        custom: [
+          { name: 'Again', code: 'ca721', type: 'theory' },
+          { name: 'Elective again', code: 'CA7A2', type: 'theory' },
+          { name: 'Club', code: 'CLUB', type: 'other' },
+          { name: 'Club twice', code: 'club', type: 'other' },
+          { name: 'Unchecked course code', code: 'CA725', type: 'theory' },
+        ],
+      }),
+    );
+    expect(!result.ok && result.errors).toEqual([
+      { path: 'custom.0.code', problem: 'duplicate_code' },
+      { path: 'custom.1.code', problem: 'duplicate_code' },
+      { path: 'custom.3.code', problem: 'duplicate_code' },
+    ]);
+  });
+
+  test('ONB-F-003 at least one subject is required', () => {
+    expect(buildSubjectDrafts(input(1, {}))).toEqual({
+      ok: false,
+      errors: [{ path: 'selection', problem: 'no_subjects' }],
+    });
+    expect(buildSubjectDrafts(input(3, { electiveChoices: { 'slot-I': null } }))).toEqual({
+      ok: false,
+      errors: [{ path: 'selection', problem: 'no_subjects' }],
+    });
+  });
+
+  test('ONB-F-003 colours count 0 to 7 and wrap', () => {
+    const custom = Array.from({ length: 3 }, (_, index) => ({
+      name: `Extra ${String(index)}`,
+      code: '',
+      type: 'theory',
+    }));
+    const result = buildSubjectDrafts(input(1, { courseIds: checkedIds(1), custom }));
+    expect(result.ok && result.drafts.map((draft) => draft.colorIndex)).toEqual([
+      0, 1, 2, 3, 4, 5, 6, 7, 0, 1,
+    ]);
+  });
+
+  test('ACAD-F-001 refuses a minimum that is not a whole number from 1 to 100', () => {
+    for (const bad of [0, 101, 74.5, Number.NaN]) {
+      expect(() => buildSubjectDrafts(input(1, { courseIds: ['course-CA711'] }, bad))).toThrow(
+        RangeError,
+      );
+    }
+  });
+});

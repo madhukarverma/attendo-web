@@ -1,0 +1,8 @@
+{
+  "extends": "@attendo/config/tsconfig.base.json",
+  "compilerOptions": {
+    // Imports name the .ts file, so Node scripts can load core directly by type stripping.
+    "allowImportingTsExtensions": true
+  },
+  "include": ["src", "vitest.config.ts"]
+}
