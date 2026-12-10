@@ -10,11 +10,9 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function HomePage() {
   const t = await getTranslations('publicSite.home');
   return (
-    <main id="main" className="mx-auto max-w-prose px-4 py-24">
-      <h1 className="font-display text-6xl font-extrabold tracking-tight text-balance">
-        {t('title')}
-      </h1>
-      <p className="mt-6 text-lg text-pretty">{t('lead')}</p>
+    <main id="main" className="mx-auto max-w-prose px-4 py-16">
+      <h1 className="font-display text-display">{t('title')}</h1>
+      <p className="mt-6 text-ink-2">{t('lead')}</p>
     </main>
   );
 }

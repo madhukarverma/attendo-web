@@ -10,8 +10,8 @@ export async function PlaceholderMain({ title }: { title: string }) {
   const t = await getTranslations('common');
   return (
     <main id="main" className="mx-auto max-w-prose px-4 py-16">
-      <h1 className="font-display text-4xl font-extrabold tracking-tight text-balance">{title}</h1>
-      <p className="mt-4 text-pretty">{t('comingSoon')}</p>
+      <h1 className="font-display text-h1">{title}</h1>
+      <p className="mt-4 text-ink-2">{t('comingSoon')}</p>
     </main>
   );
 }

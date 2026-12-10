@@ -10,6 +10,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   typedRoutes: true,
+  // Workspace packages ship TypeScript and CSS source, compiled by Next.js.
+  transpilePackages: ['@attendo/ui'],
 };
 
 export default withNextIntl(nextConfig);

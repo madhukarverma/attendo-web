@@ -12,10 +12,8 @@ export default async function NotFound() {
   const t = await getTranslations('notFound');
   return (
     <main id="main" className="mx-auto max-w-prose px-4 py-16">
-      <h1 className="font-display text-4xl font-extrabold tracking-tight text-balance">
-        {t('title')}
-      </h1>
-      <p className="mt-4 text-pretty">{t('body')}</p>
+      <h1 className="font-display text-h1">{t('title')}</h1>
+      <p className="mt-4 text-ink-2">{t('body')}</p>
       <p className="mt-6">
         <Link href="/" className="font-semibold underline underline-offset-4">
           {t('home')}
