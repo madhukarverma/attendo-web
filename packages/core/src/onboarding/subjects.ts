@@ -104,7 +104,11 @@ export function subjectChoices({
         courseId: course.id,
         code: course.code,
         name: course.name,
-        shortName: shortName({ name: course.name, type, courseShortName: course.shortName }),
+        shortName: shortName({
+          name: course.name,
+          courseShortName: course.shortName,
+          courseType: course.type,
+        }),
         type,
         checked: type !== 'other',
       };
@@ -119,8 +123,8 @@ export function subjectChoices({
         name: course.name,
         shortName: shortName({
           name: course.name,
-          type: 'theory',
           courseShortName: course.shortName,
+          courseType: course.type,
         }),
       })),
     })),

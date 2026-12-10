@@ -17,7 +17,8 @@ names NIT Trichy (ACAD-F-001). Coverage gate: 95% (spec 14.1).
 | `src/onboarding/dates.ts` | ISO date check | A rule takes a date |
 | `src/auth/password.ts` | Password rules and the strength meter (AUTH-F-001) | Sign-up, reset, AUTH-104 |
 | `src/auth/display-name.ts` | Display name rules (AUTH-F-002) | Sign-up, `/welcome` |
-| `src/text.ts` | Code-point length and prefix (match Postgres `char_length`) | Any length limit |
+| `src/text.ts` | Code-point length (matches Postgres `char_length`) | Any length limit |
+| `src/text/graphemes.ts` | Grapheme clusters, the letter-or-digit test (shared with Stage 2's copy) | Cutting or counting names as a reader sees them |
 | `src/test-fixtures/nitt.ts` | NIT Trichy MCA rows for tests only | Writing a test |
 
 Tests sit next to each module (`*.test.ts`); each name starts with the requirement ID or spec

@@ -10,6 +10,7 @@ export type {
   TermRecord,
 } from './academics/types.ts';
 export { isLab, shortName } from './academics/short-name.ts';
+export type { ShortNameInput } from './academics/short-name.ts';
 
 export { selectableInstitutions, soleOptionId } from './onboarding/institutions.ts';
 export { availableSemesters, termForSemester } from './onboarding/terms.ts';
