@@ -265,7 +265,7 @@ function planTable(
         skip(file.name, number, { code: 'missing_parent', column: missing.name });
         return;
       }
-      const id = String(read.row.id);
+      const { id } = read;
       const earlier = candidates.get(id);
       if (earlier !== undefined) {
         if (updatedAt(read.row) > updatedAt(earlier.row)) {
