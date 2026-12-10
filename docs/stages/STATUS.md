@@ -13,7 +13,7 @@ Last updated: 27 Nov 2026
 | 0 | Foundations | In progress: plan approved 27 Nov 2026 |
 | 1 | Identity, onboarding, college pack, public landing | Not started |
 | 2 | Attendance core | Not started |
-| 3 | Timetable and calendar | Not started |
+| 3 | Timetable and calendar | In progress: plan drafted 10 Dec 2026 ([stage-03-plan.md](stage-03-plan.md)); domain rules (TG1 to TG5) in review |
 | 4 | Class groups, roles, moderation | Not started |
 | 5 | Notifications | Not started |
 | 6 | Tasks, focus, syllabus | Not started |
