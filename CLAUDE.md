@@ -17,6 +17,7 @@ workspace, toolchain and first CI exist; no app code yet.
 | `docs/stages/STATUS.md` | The handoff note: which stage and task group is done, in progress, next; Owner steps; open issues | Start and end of every session |
 | `docs/stages/stage-00-plan.md` | The approved Stage 0 plan: decisions D1 to D7, versions, task groups TG1 to TG19 | Working on any Stage 0 task group |
 | `docs/stages/stage-03-plan.md` | The Stage 3 plan: decisions D1 to D10, task groups TG1 to TG11 | Working on any Stage 3 task group |
+| `packages/core/` | Pure domain rules (spec 5); its own `CLAUDE.md` lists each folder | Any formula, date rule or calendar feed logic |
 | `docs/stages/stage-00-evidence.md` | Proof for each Stage 0 task group and exit gate | Recording or checking a gate |
 | `docs/adr/` | Architecture decision records; `0021-pinned-versions.md` lists every pinned version | Choosing or upgrading a dependency, any lasting decision |
 | `packages/config/` | Shared ESLint preset (4.5 boundaries, SEC-S-009, rule 0.4.11), Prettier and `tsconfig.base.json`; `test/` proves the lint rules | Lint or TypeScript settings, a boundary rule |
