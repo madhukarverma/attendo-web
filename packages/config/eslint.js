@@ -23,7 +23,9 @@ const suppressionFormat = {
   descriptionFormat: '^: .+ https://github\\.com/[^/]+/[^/]+/issues/\\d+$',
 };
 
-// Spec 4.5 module boundaries. Paths are relative to the repository root.
+// Spec 4.5 module boundaries. Paths are relative to the repository root. A workspace import by
+// package name (`@attendo/ui`) resolves through its pnpm link to the same path, so it's classified
+// like a relative import (test/eslint.test.js proves both).
 const boundaryElements = [
   { type: 'route', pattern: 'apps/web/src/app' },
   { type: 'feature', pattern: 'apps/web/src/features/*', capture: ['feature'] },
@@ -63,11 +65,16 @@ const boundaryPolicies = [
       { to: { element: { types: [...appTypes, ...packageTypes] } } },
       { to: { module: { origin: ['external', 'core'] } } },
     ],
-    message: 'packages/core is pure: it imports only zod, date-fns and uuid (spec 4.5).',
+    message:
+      'packages/core is pure: it imports only zod, date-fns and uuid; its tests may also import vitest (spec 4.5).',
   },
   {
     from: { element: { type: 'core' } },
     allow: { to: { module: { origin: 'external', source: ['zod', 'date-fns', 'uuid'] } } },
+  },
+  {
+    from: { element: { type: 'core', fileInternalPath: '**/*.test.ts' } },
+    allow: { to: { module: { origin: 'external', source: 'vitest' } } },
   },
 ];
 
