@@ -16,7 +16,7 @@ workspace, toolchain and first CI exist; no app code yet.
 | `docs/ACCOUNTS_SETUP.md` | The Owner's checklist for the free accounts, local tools and where each key goes | The Owner asks about accounts, env vars or local setup |
 | `docs/stages/STATUS.md` | The handoff note: which stage and task group is done, in progress, next; Owner steps; open issues | Start and end of every session |
 | `docs/stages/stage-00-plan.md` | The approved Stage 0 plan: decisions D1 to D7, versions, task groups TG1 to TG19 | Working on any Stage 0 task group |
-| `docs/stages/stage-07-plan.md` | The Stage 7 plan (statistics, grades, insights, PDF report): decisions D1 to D11, task groups TG1 to TG10 | Working on any Stage 7 task group |
+| `docs/stages/stage-07-plan.md` | The Stage 7 plan (statistics, grades, insights, PDF report): decisions D1 to D12, task groups TG1 to TG10 | Working on any Stage 7 task group |
 | `docs/stages/stage-00-evidence.md` | Proof for each Stage 0 task group and exit gate | Recording or checking a gate |
 | `docs/adr/` | Architecture decision records; `0021-pinned-versions.md` lists every pinned version | Choosing or upgrading a dependency, any lasting decision |
 | `packages/config/` | Shared ESLint preset (4.5 boundaries, SEC-S-009, rule 0.4.11), Prettier and `tsconfig.base.json`; `test/` proves the lint rules | Lint or TypeScript settings, a boundary rule |

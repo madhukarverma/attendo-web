@@ -98,6 +98,15 @@ One decimal, rounded half-up, like the subject page in 5.1. Taken (0.6: nearest 
 Stage 7 adds no sharing. `profiles.share_grades_with_friends` (default false) already exists from
 Stage 0; the friend's grade view is Stage 8 (FRN-F-003).
 
+**D12. The 5.10 projection always equals the current percent**
+With r = present / held, (present + r × remaining) / (held + remaining) simplifies to r, so the
+projection, as written, can never differ from today's percent, and "projection below target" adds
+nothing to the risk list. This is the Owner's call (it changes 5.10), so:
+1. **Build 5.10 exactly as written now, with a test that shows the equality, and ask the Owner on
+   return. Recommended, taken.** Nothing is lost: the text is still true ("at your current rate").
+2. A recent-rate projection: r from the last 4 ISO weeks, so a student who has started attending
+   again sees it. Needs a spec change; the function signature already allows it.
+
 ### Spec clarifications (taken along with the plan)
 
 - a. `packages/core` exposes Stage 7 logic under `grades/` and `insights/`. Insights takes the 5.1
@@ -165,7 +174,8 @@ fresh context, the CLAUDE.md map in the same PR, and STATUS.md ticked. Test name
   missing, what-if and the past-term list. 95% coverage.
 
 **TG3 `feat/stage7-core-insights`: statistics and insights domain (5.10, STAT-F-001). Built now.**
-- IDs: STAT-F-001 (overall card, sort), INS-F-001 (logic), 5.10; D4 to D7; clarifications a, b, f, g.
+- IDs: STAT-F-001 (overall card, sort), INS-F-001 (logic), 5.10; D4 to D7, D12;
+  clarifications a, b, f, g.
 - Files, under `packages/core/src/insights/`:
   - `snapshot.ts`: `AttendanceSnapshot`, the 5.1 numbers insights needs (the port in
     clarification a);
@@ -187,7 +197,8 @@ fresh context, the CLAUDE.md map in the same PR, and STATUS.md ticked. Test name
 - IDs: 6.4, 6.7, 4.4.1, SEC-S-003; D9.
 - Files:
   - a migration: both tables with the 4.4.2 columns, the 6.4 checks (`title ≤ 60`,
-    `scored ≥ 0`, `max_marks > 0 and ≤ 1000`, `scored ≤ max_marks`, weight 0 to 100), D9's
+    `scored ≥ 0`, `max_marks > 0 and ≤ 1000`, `scored ≤ max_marks`, weight above 0 and at most
+    100), D9's
     nullable `course_id` and its check, the `(user_id, sync_seq)` indexes, RLS select own rows,
     no write policies (writes go through `sync_push`), and both tables in `sync_push`'s allow-list;
   - `packages/db` types and Zod schemas; `packages/sync` Dexie stores;
@@ -290,6 +301,7 @@ Stage 7's `packages/core` work is written before Stage 0 TG6 and Stage 2 are mer
 - **Fonts in the PDF:** Bricolage Grotesque is embedded from the self-hosted file, so the PDF
   matches the app and needs no network.
 - **Re-attempted courses** (clarification e) may need a rule from the Owner later.
+- **Projection (D12)** may change shape if the Owner picks the recent-rate option.
 
 ## Verification
 
