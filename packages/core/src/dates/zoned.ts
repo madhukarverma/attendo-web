@@ -67,8 +67,8 @@ function offsetMinutes(epochMs: number, timeZone: string): number {
 }
 
 /**
- * The instant at which the wall clock in `timeZone` shows `date` and `time`. A time skipped by a
- * daylight-saving jump resolves to the later offset, like most calendar apps.
+ * The instant at which the wall clock in `timeZone` shows `date` and `time`. A time that a
+ * daylight-saving jump skips resolves to a real instant next to it.
  */
 export function zonedToUtc(date: IsoDate, time: LocalTime, timeZone: string): Date {
   const wall = toEpochDay(date) * 86_400_000 + toMinutes(time) * 60_000;

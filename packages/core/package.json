@@ -15,6 +15,7 @@
     "@attendo/config": "workspace:*",
     "@vitest/coverage-v8": "5.1.2",
     "eslint": "10.15.0",
+    "ical.js": "2.2.1",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
   }

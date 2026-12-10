@@ -94,3 +94,10 @@ export const seedElectiveSlots: ElectiveSlotRecord[] = parseCsv(electiveSlots).m
 
 /** The fixed test clock (spec 14.3): 2026-09-15 09:00 IST. */
 export const TEST_NOW = new Date('2026-09-15T09:00:00+05:30');
+
+/** The item at `index`, failing the test when it's missing (no non-null assertions, rule 0.4.11). */
+export function nth<T>(list: readonly T[], index: number): T {
+  const item = list.at(index);
+  if (item === undefined) throw new Error(`No item at ${String(index)}`);
+  return item;
+}

@@ -18,6 +18,9 @@ export * from './calendar/day-strip';
 export * from './calendar/mascot-line';
 export * from './calendar/upcoming';
 export * from './calendar/month-grid';
+export * from './calendar/ical/feed';
+export * from './calendar/ical/occurrences';
+export * from './calendar/ical/links';
 
 // ACAD-F-002 and ONB-F-003 (Stage 3)
 export type * from './academics/types';
