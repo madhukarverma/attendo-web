@@ -15,7 +15,7 @@ Last updated: 27 Nov 2026
 | 2 | Attendance core | Not started |
 | 3 | Timetable and calendar | Not started |
 | 4 | Class groups, roles, moderation | Not started |
-| 5 | Notifications | Not started |
+| 5 | Notifications | Plan written 11 Dec 2026 ([stage-05-plan.md](stage-05-plan.md)), decisions taken as recommended while the Owner is away; TG2 (core rules) in review |
 | 6 | Tasks, focus, syllabus | Not started |
 | 7 | Statistics, grades, insights, reports | Not started |
 | 8 | Friends, data rights, feedback | Not started |

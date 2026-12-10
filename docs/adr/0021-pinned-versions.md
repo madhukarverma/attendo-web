@@ -55,6 +55,16 @@ Supporting packages (approved with the Stage 0 plan): `@types/node` 26.6.11,
 ESLint's recommended rules are read from ESLint's own rule metadata
 (`eslint/use-at-your-own-risk`), so `@eslint/js` isn't added (rule 0.4.5).
 
+### Installed in Stage 5 TG2 (`packages/core`)
+
+| Package | 3.3 major | Pin | Note |
+|---|---|---|---|
+| `zod` | 4 | 4.6.7 | |
+| `vitest` | | 5.1.2 | |
+| `@vitest/coverage-v8` | | 5.1.2 | Supporting package (approved with the Stage 0 plan) |
+
+If Stage 0 TG6 pins these first, its pins win and this table is merged into its rows.
+
 ### CI tools
 
 | Tool | Pin |
@@ -71,7 +81,8 @@ ESLint's recommended rules are read from ESLint's own rule metadata
 | Supabase CLI (`supabase`) | 2 | 3.x | D1: 2.x has had no release since 3.0.0. v3 targets the local stack by default and needs `--yes` for hosted changes |
 | `motion` | 12 | 14.x | No 12.x release since 13.0. Added in TG8 only after checking `LazyMotion`, `domAnimation` and `m.*` still exist |
 | `uuid` | 11 | 11.x | Still patched, so the table's major stays |
-| `web-push` 3, `nodemailer` 7 | | decided when first used | Both majors look unmaintained |
+| `web-push` | 3 | 4.0.0 | Stage 5 plan D1: 3.x has had no release since 3.6.7 (Jan 2024); 4.0.0 (6 Nov 2026) keeps the API, ships as an ES module, and has no type declarations. Pinned when TG4 installs it |
+| `nodemailer` | 7 | decided when first used | 7.x looks unmaintained |
 
 ## Consequences
 
