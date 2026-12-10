@@ -1,16 +1,38 @@
 // Proves the shared ESLint preset enforces spec 4.5, SEC-S-009 and rule 0.4.11.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import path from 'node:path';
-import { before, describe, test } from 'node:test';
+import { after, before, describe, test } from 'node:test';
 import { ESLint } from 'eslint';
 import { defineAttendoConfig } from '../eslint.js';
 
 const root = path.resolve(import.meta.dirname, 'fixtures', 'repo');
+const nodeModules = path.join(root, 'node_modules');
+
+// pnpm links each workspace dependency into node_modules (a junction on Windows). The fixture gets
+// the same links at test time, so imports by package name resolve exactly as in the real
+// workspace. @attendo/db is left unlinked on purpose: it stands for a package that isn't a
+// dependency, so its import can't be resolved.
+const workspaceLinks = {
+  '@attendo/core': 'packages/core',
+  '@attendo/ui': 'packages/ui',
+  '@attendo/web': 'apps/web',
+};
+
+function removeLinks() {
+  fs.rmSync(nodeModules, { recursive: true, force: true });
+}
 
 /** @type {Map<string, string[]>} fixture path (forward slashes) to the rule IDs it triggers */
 const ruleIdsByFile = new Map();
 
 before(async () => {
+  removeLinks();
+  for (const [name, target] of Object.entries(workspaceLinks)) {
+    const link = path.join(nodeModules, name);
+    fs.mkdirSync(path.dirname(link), { recursive: true });
+    fs.symlinkSync(path.join(root, target), link, 'junction');
+  }
   const eslint = new ESLint({
     cwd: root,
     overrideConfigFile: true,
@@ -24,6 +46,8 @@ before(async () => {
     );
   }
 });
+
+after(removeLinks);
 
 /** @param {string} file */
 function ruleIds(file) {
@@ -46,8 +70,17 @@ describe('4.5 module boundaries', () => {
     assert.equal(count('apps/web/src/features/home/deep-import.ts', 'boundaries/dependencies'), 1);
   });
 
-  test('4.5 packages/core may import zod', () => {
+  test('4.5 packages/core may import zod, date-fns and uuid (clarification a)', () => {
     assert.equal(count('packages/core/src/allowed.ts', 'boundaries/dependencies'), 0);
+  });
+
+  test('4.5 packages/core may not import any other library', () => {
+    assert.equal(count('packages/core/src/other-library.ts', 'boundaries/dependencies'), 1);
+  });
+
+  test('4.5 packages/core tests may import vitest, its source may not', () => {
+    assert.equal(count('packages/core/src/allowed.test.ts', 'boundaries/dependencies'), 0);
+    assert.equal(count('packages/core/src/vitest-in-source.ts', 'boundaries/dependencies'), 1);
   });
 
   test('4.5 packages/core may not import Node built-ins (no I/O)', () => {
@@ -60,6 +93,34 @@ describe('4.5 module boundaries', () => {
 
   test('4.5 packages/ui may not import from features', () => {
     assert.equal(count('packages/ui/src/from-feature.ts', 'boundaries/dependencies'), 1);
+  });
+});
+
+// The same rules for workspace imports by package name (@attendo/*), resolved through the links.
+describe('4.5 module boundaries for @attendo/* imports by package name', () => {
+  test('4.5 a feature may import packages by name', () => {
+    assert.equal(count('apps/web/src/features/home/core-by-name.ts', 'boundaries/dependencies'), 0);
+  });
+
+  test('4.5 a feature may not import another feature internal file by package name', () => {
+    const file = 'apps/web/src/features/home/deep-import-by-name.ts';
+    assert.equal(count(file, 'boundaries/dependencies'), 1);
+  });
+
+  test('4.5 packages/core may not import another workspace package by name', () => {
+    assert.equal(count('packages/core/src/package-by-name.ts', 'boundaries/dependencies'), 1);
+  });
+
+  test('4.5 packages/core may not import a package it does not depend on', () => {
+    assert.equal(count('packages/core/src/unlinked-package.ts', 'boundaries/dependencies'), 1);
+  });
+
+  test('4.5 packages/core may not import the app by package name', () => {
+    assert.equal(count('packages/core/src/app-by-name.ts', 'boundaries/dependencies'), 1);
+  });
+
+  test('4.5 packages/ui may not import features by package name', () => {
+    assert.equal(count('packages/ui/src/feature-by-name.ts', 'boundaries/dependencies'), 1);
   });
 });
 
