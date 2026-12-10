@@ -5,6 +5,7 @@ import type { Projection } from './projection';
 const below: Projection = {
   remaining: 10,
   source: 'timetable',
+  rateFrom: 'recent',
   percent: 74,
   display: '74',
   belowTarget: true,
