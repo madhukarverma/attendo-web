@@ -11,9 +11,11 @@
     "build": "turbo run build --output-logs=errors-only",
     "lint": "turbo run lint --output-logs=errors-only && eslint . --max-warnings=0",
     "typecheck": "turbo run typecheck --output-logs=errors-only",
-    "test": "turbo run test --output-logs=errors-only",
+    "test": "turbo run test --output-logs=errors-only && pnpm test:tooling",
+    "test:tooling": "node --test --test-reporter=dot \".claude/hooks/test/*.test.mjs\" \"scripts/test/*.test.mjs\"",
     "format": "prettier --write . --log-level=warn",
     "format:check": "prettier --check . --log-level=warn",
+    "check:map": "node scripts/check-claude-map.mjs",
     "knip": "knip",
     "changeset": "changeset",
     "prepare": "husky"

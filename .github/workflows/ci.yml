@@ -1,5 +1,6 @@
 # Required checks on every pull request and on main (spec 15.5). Version 1, Stage 0 TG2:
-# install, PR title, format, lint, types, unit tests, knip, gitleaks, audit.
+# install, PR title, format, lint, types, unit tests, knip, gitleaks, audit. TG3 adds the Claude
+# hook tests (inside pnpm test) and the CLAUDE.md map check.
 # Later task groups add pgTAP, build, Playwright, Lighthouse, OSV-Scanner and Semgrep.
 name: CI
 
@@ -58,6 +59,9 @@ jobs:
 
       - name: Unit tests
         run: pnpm test
+
+      - name: CLAUDE.md maps point at real paths (rule 0.4.12)
+        run: pnpm check:map
 
       - name: Unused files, exports and dependencies (knip, PERF-N-014)
         run: pnpm knip
