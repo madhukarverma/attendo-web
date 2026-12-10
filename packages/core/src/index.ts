@@ -42,3 +42,8 @@ export {
   type MarkableInput,
 } from './attendance/marking';
 export { createVersionedMemo, type VersionedMemo } from './attendance/memo';
+
+export { isLab, shortName, type ShortNameInput } from './academics/short-name';
+export { nickname } from './settings/nickname';
+export { greeting, greetingForHour, type Greeting } from './home/greeting';
+export { pentoseMood, phosphateMood, type Mood } from './mascots/mood';
