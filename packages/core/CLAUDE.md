@@ -9,6 +9,7 @@ for the same reason.
 |---|---|---|
 | `src/index.ts` | The package's only public entry | Exporting something new |
 | `src/grades/` | Spec 5.6: assessments, subject marks, grading schemes, SGPA, CGPA, what-if, past terms | Grades, results, GPA |
+| `src/insights/` | Spec 5.10 and STAT-F-001: weekly trend, projection, risk list, sort, overall card, the report model. Reads 5.1 numbers through `snapshot.ts`, never recomputes them | Statistics, insights, the PDF report |
 | `vitest.config.js` | Test setup and the 95% coverage gate (spec 14.1) | Coverage fails |
 
 Rules:

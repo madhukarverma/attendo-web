@@ -847,7 +847,8 @@ A change applies to one date:
     - lectureHours set: lecturesLeft;
     - else: the count of the subject's timetable slots on class days from tomorrow to classes_end;
     - neither: hide the projection.
-  - Current rate r = present / held.
+  - Current rate r = present / held over the last 4 ISO weeks (the current week and the 3 before it, up to today), when they hold at least 5 sessions; otherwise present / held over the term.
+    (Changed on 10 Dec 2026, Stage 7 plan D12: with the term's rate, the projected final percent always equals the current percent.)
   - Projected final percent = (present + r × remaining) / (held + remaining) × 100.
   - Text: "At your current rate you'll finish at Y%". Add "(below 75%)" when Y < target.
 - **Risk list:** subjects whose projection or current percent is below target, sorted by classesNeeded, descending.
