@@ -13,6 +13,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@attendo/ui": "workspace:*",
     "next": "16.5.1",
     "next-intl": "4.17.2",
     "react": "19.3.1",

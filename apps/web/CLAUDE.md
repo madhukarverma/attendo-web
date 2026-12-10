@@ -25,6 +25,8 @@ placeholder pages: every route in spec 4.3 renders one h1 and a "coming soon" li
   string concatenation for sentences: use ICU placeholders.
 - Format numbers and dates with `Intl` in `en-IN` (spec 4.7), tabular figures in tables.
 - Exactly one h1 per page (9.3). Every page has `<main id="main">` for the skip link.
+- Styles use the token utilities only (`bg-paper`, `text-ink-2`, `text-h1 font-display`, `p-4`);
+  Tailwind's default scales are removed. The list is in `packages/ui/CLAUDE.md`.
 - Themes: tokens follow the device; `<html data-theme="dark">` forces Dark (SET-F-010, Stage 1).
 - Typed routes are on: `Link href` and `redirect` only accept real paths.
 - No `useMemo`, `useCallback` or `memo` by hand: the React Compiler does it (PERF-N-010).
