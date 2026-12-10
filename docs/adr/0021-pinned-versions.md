@@ -55,6 +55,21 @@ Supporting packages (approved with the Stage 0 plan): `@types/node` 26.6.11,
 ESLint's recommended rules are read from ESLint's own rule metadata
 (`eslint/use-at-your-own-risk`), so `@eslint/js` isn't added (rule 0.4.5).
 
+### Installed in Stage 0 TG7
+
+Versions checked with `pnpm view` on 10 Dec 2026.
+
+| Package | 3.3 major | Pin | Note |
+|---|---|---|---|
+| `tailwindcss` | 4 | 4.3.5 | Newest 4.x. A dev dependency of `packages/config`, whose test compiles `tailwind/theme.css` |
+| `vitest` | | 5.1.2 | Newest stable. Same pin as `packages/core` (TG6) |
+
+Supporting packages (approved with the Stage 0 plan): `@vitest/coverage-v8` 5.1.2 (must match
+`vitest`), `vite` 8.4.2 (the required peer of `vitest`, newest 8.x). Same pins as TG6.
+
+The lockfile also moves `cross-spawn` (pulled in by `eslint`) from 7.0.6 to 7.1.2, inside
+eslint's range, to clear advisories published in Dec 2026 (GHSA-ghv9-86vm-4v8m and two more).
+
 ### CI tools
 
 | Tool | Pin |

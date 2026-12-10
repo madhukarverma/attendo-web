@@ -1,0 +1,141 @@
+/*
+ * Tailwind 4 theme for Attendo (spec 9.2 to 9.5). Import it after Tailwind, next to the tokens:
+ *   @import 'tailwindcss';
+ *   @import '@attendo/ui/tokens.css';
+ *   @import '@attendo/config/tailwind/theme.css';
+ *
+ * Every value points at a token in packages/ui/tokens.css, so themes switch through the tokens
+ * alone. `inline` makes utilities use var(--token) directly. Each scale starts from `initial`,
+ * so Tailwind's defaults are gone and only spec values exist: `p-5`, `bg-white`, `rounded-lg`
+ * and `shadow-md` don't compile. A one-off off-scale value needs an arbitrary value and a reason.
+ */
+@theme inline {
+  /* Colours (9.2). Subject colours are for marks only, never text. */
+  --color-*: initial;
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-focus: var(--focus);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --color-on-brand: var(--on-brand);
+  --color-on-bad: var(--on-bad);
+  --color-subject-0: var(--subject-0);
+  --color-subject-1: var(--subject-1);
+  --color-subject-2: var(--subject-2);
+  --color-subject-3: var(--subject-3);
+  --color-subject-4: var(--subject-4);
+  --color-subject-5: var(--subject-5);
+  --color-subject-6: var(--subject-6);
+  --color-subject-7: var(--subject-7);
+
+  /* Faces (9.3): font-sans is the body stack and the page default. */
+  --font-*: initial;
+  --font-sans: var(--face-body);
+  --font-display: var(--face-display);
+  --font-mono: var(--face-code);
+
+  /* Type scale (9.3): text-h1 sets size, line height, tracking and weight; add the face class. */
+  --text-*: initial;
+  --text-display: var(--type-display-size);
+  --text-display--line-height: var(--type-display-leading);
+  --text-display--letter-spacing: var(--type-display-tracking);
+  --text-display--font-weight: var(--type-display-weight);
+  --text-h1: var(--type-h1-size);
+  --text-h1--line-height: var(--type-h1-leading);
+  --text-h1--letter-spacing: var(--type-h1-tracking);
+  --text-h1--font-weight: var(--type-h1-weight);
+  --text-h2: var(--type-h2-size);
+  --text-h2--line-height: var(--type-h2-leading);
+  --text-h2--letter-spacing: var(--type-h2-tracking);
+  --text-h2--font-weight: var(--type-h2-weight);
+  --text-h3: var(--type-h3-size);
+  --text-h3--line-height: var(--type-h3-leading);
+  --text-h3--letter-spacing: var(--type-h3-tracking);
+  --text-h3--font-weight: var(--type-h3-weight);
+  --text-body: var(--type-body-size);
+  --text-body--line-height: var(--type-body-leading);
+  --text-body--letter-spacing: var(--type-body-tracking);
+  --text-body--font-weight: var(--type-body-weight);
+  --text-body-strong: var(--type-body-strong-size);
+  --text-body-strong--line-height: var(--type-body-strong-leading);
+  --text-body-strong--letter-spacing: var(--type-body-strong-tracking);
+  --text-body-strong--font-weight: var(--type-body-strong-weight);
+  --text-small: var(--type-small-size);
+  --text-small--line-height: var(--type-small-leading);
+  --text-small--letter-spacing: var(--type-small-tracking);
+  --text-small--font-weight: var(--type-small-weight);
+  --text-caption: var(--type-caption-size);
+  --text-caption--line-height: var(--type-caption-leading);
+  --text-caption--letter-spacing: var(--type-caption-tracking);
+  --text-caption--font-weight: var(--type-caption-weight);
+  --text-number-xl: var(--type-number-xl-size);
+  --text-number-xl--line-height: var(--type-number-xl-leading);
+  --text-number-xl--letter-spacing: var(--type-number-xl-tracking);
+  --text-number-xl--font-weight: var(--type-number-xl-weight);
+
+  /* The five weights the type scale uses (9.3) */
+  --font-weight-*: initial;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-extrabold: 800;
+
+  /* Tracking and line height come with each text style only */
+  --tracking-*: initial;
+  --leading-*: initial;
+
+  /* Spacing (9.4): p-1 is 4 px ... p-16 is 64 px; p-5, p-10 and other steps don't exist */
+  --spacing-*: initial;
+  --spacing-1: var(--space-1);
+  --spacing-2: var(--space-2);
+  --spacing-3: var(--space-3);
+  --spacing-4: var(--space-4);
+  --spacing-6: var(--space-6);
+  --spacing-8: var(--space-8);
+  --spacing-12: var(--space-12);
+  --spacing-16: var(--space-16);
+
+  /* Radius (9.5): rounded-6 ... rounded-32, rounded-full; rounded-4 only for DS-U-001 */
+  --radius-*: initial;
+  --radius-4: var(--corner-4);
+  --radius-6: var(--corner-6);
+  --radius-10: var(--corner-10);
+  --radius-16: var(--corner-16);
+  --radius-24: var(--corner-24);
+  --radius-32: var(--corner-32);
+
+  /* Depth (9.5): solid offset shadows and the overlay shadow. No blurred glass anywhere. */
+  --shadow-*: initial;
+  --shadow-button: var(--depth-button);
+  --shadow-button-pressed: var(--depth-button-pressed);
+  --shadow-card: var(--depth-card);
+  --shadow-overlay: var(--depth-overlay);
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --text-shadow-*: initial;
+  --blur-*: initial;
+}
+
+/*
+ * dark: follows the theme tokens.css applies: data-theme="dark", or a dark device when no theme
+ * is chosen. Prefer tokens, which switch on their own; use dark: only when no token fits.
+ */
+@custom-variant dark {
+  &:where([data-theme='dark'], [data-theme='dark'] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme]), :root:not([data-theme]) *) {
+      @slot;
+    }
+  }
+}

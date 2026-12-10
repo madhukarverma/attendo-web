@@ -5,6 +5,7 @@
     "packages/config": {
       "entry": ["test/*.test.js"],
       "ignore": ["test/fixtures/**"]
-    }
+    },
+    "packages/ui": {}
   }
 }
