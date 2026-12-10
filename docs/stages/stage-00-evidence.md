@@ -18,3 +18,26 @@ Run locally on 27 Nov 2026 (Windows 11, Node 26.13.1, pnpm 10.34.9, gitleaks 8.3
   ESLint 10, rule 0.4.11), `pnpm knip`, `gitleaks git` over the full history (no leaks) and
   `pnpm audit --audit-level=high` (no known vulnerabilities) all pass.
 - CI: the first green `ci` run is linked from the TG2 pull request.
+
+## TG3: hooks, permissions, quiet output, map check
+
+Run on 10 Dec 2026 (Linux cloud session, Node 26.15.0, pnpm 10.34.9, gitleaks 8.30.1).
+
+- Live demo: the PreToolUse guard, fed the payload Claude Code sends for a Read of
+  `docs/ATTENDO_WEB_SPEC.md` with no offset and limit, exits 2 and prints "Blocked:
+  docs/ATTENDO_WEB_SPEC.md (about 41k tokens) is never read whole (CLAUDE.md "Finding things").
+  List its headings with `grep -n '^#' docs/ATTENDO_WEB_SPEC.md`, then read only the section you
+  need". The same Read with `offset: 76, limit: 22` exits 0.
+- `pnpm test:tooling` (56 `node --test` cases, part of `pnpm test` in CI) covers every block and
+  allow case: whole reads of the spec and curriculum, shell commands that print either file whole
+  (Bash and PowerShell forms), `.env` writes by tool and by shell redirect, edits to a migration on
+  `origin/main` (against a throwaway git repository), the format hook (format, fix, report what
+  remains, ignore, skip) and the map check. `packages/config/test/reporters.test.js` proves the
+  quiet reporters locally and the GitHub reporters in CI.
+- The map check caught a real slip while this PR was written: the new hooks row named `.env` in
+  backticks, and `pnpm check:map` failed with "CLAUDE.md:17: `.env` does not exist".
+- Gates: `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm check:map` and
+  `pnpm knip` pass.
+- Branch protection: GitHub refused the protection API call from the cloud session ("Write access
+  to this GitHub API path is not permitted through this proxy"), so it is an Owner step in
+  STATUS.md.
