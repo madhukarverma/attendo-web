@@ -17,7 +17,9 @@ workspace, toolchain and first CI exist; no app code yet.
 | `docs/stages/STATUS.md` | The handoff note: which stage and task group is done, in progress, next; Owner steps; open issues | Start and end of every session |
 | `docs/stages/stage-00-plan.md` | The approved Stage 0 plan: decisions D1 to D7, versions, task groups TG1 to TG19 | Working on any Stage 0 task group |
 | `docs/stages/stage-00-evidence.md` | Proof for each Stage 0 task group and exit gate | Recording or checking a gate |
+| `docs/stages/stage-02-plan.md` | The Stage 2 plan (attendance core): decisions D1 to D8, clarifications, task groups TG1 to TG14 and what each waits for | Working on any Stage 2 task group |
 | `docs/adr/` | Architecture decision records; `0021-pinned-versions.md` lists every pinned version | Choosing or upgrading a dependency, any lasting decision |
+| `packages/core/` | Pure domain logic (spec 5): attendance formulas and display rules, short names, nickname, greeting, mascot moods; its own `CLAUDE.md` maps each file | Any rule from spec section 5, or its tests |
 | `packages/config/` | Shared ESLint preset (4.5 boundaries, SEC-S-009, rule 0.4.11), Prettier and `tsconfig.base.json`; `test/` proves the lint rules | Lint or TypeScript settings, a boundary rule |
 | `.github/` | CI workflow (15.5 gates), PR template, CODEOWNERS | CI fails, adding a gate |
 | Root configs | `package.json` scripts, `pnpm-workspace.yaml`, `turbo.json`, `knip.json`, `commitlint.config.js` (scope list), `lint-staged.config.js`, `.husky/` (pre-commit gitleaks), `.changeset/` | Workspace, commit hooks, commit scopes |
