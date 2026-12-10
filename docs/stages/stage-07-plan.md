@@ -198,9 +198,9 @@ fresh context, the CLAUDE.md map in the same PR, and STATUS.md ticked. Test name
 - Files:
   - a migration: both tables with the 4.4.2 columns, the 6.4 checks (`title ≤ 60`,
     `scored ≥ 0`, `max_marks > 0 and ≤ 1000`, `scored ≤ max_marks`, weight above 0 and at most
-    100), D9's
-    nullable `course_id` and its check, the `(user_id, sync_seq)` indexes, RLS select own rows,
-    no write policies (writes go through `sync_push`), and both tables in `sync_push`'s allow-list;
+    100), D9's nullable `course_id` and its check, the `(user_id, sync_seq)` indexes, RLS select
+    own rows, no write policies (writes go through `sync_push`), and both tables in `sync_push`'s
+    allow-list;
   - `packages/db` types and Zod schemas; `packages/sync` Dexie stores;
   - the v5 helper for `course_results` in `packages/core/src/ids.ts`;
   - spec 4.4.3 and 6.4 clarification (D9).
