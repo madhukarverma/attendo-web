@@ -63,6 +63,12 @@ ESLint's recommended rules are read from ESLint's own rule metadata
 | `@vitest/coverage-v8` | | 5.1.2 | Supporting package (Stage 0 plan), for the 95% core gate |
 | `ical.js` | | 2.2.1 | 3.3 testing list: parses the calendar feed in tests only (CAL-F-010). Dev dependency of `packages/core` |
 
+### Added in Stage 4 (domain rules)
+
+| Package | 3.3 major | Pin | Note |
+|---|---|---|---|
+| `zod` | 4 | 4.6.7 | Latest in the 3.3 major, as the Stage 0 versions table planned. First used by `packages/core` for the class group and moderation input schemas (SEC-S-007) |
+
 ### CI tools
 
 | Tool | Pin |
