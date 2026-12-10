@@ -4,14 +4,14 @@ The handoff note between sessions. Read it at the start of every session and upd
 end of every task group: tick the box, then rewrite "Next action" and "Open issues". Never put
 secret values here.
 
-Last updated: 27 Nov 2026
+Last updated: 10 Dec 2026
 
 ## Stages
 
 | Stage | Name | State |
 |---|---|---|
 | 0 | Foundations | In progress: plan approved 27 Nov 2026 |
-| 1 | Identity, onboarding, college pack, public landing | Not started |
+| 1 | Identity, onboarding, college pack, public landing | Plan written 10 Dec 2026 (Owner review pending); TG1 to TG3 built, the rest wait on Stage 0 |
 | 2 | Attendance core | Not started |
 | 3 | Timetable and calendar | Not started |
 | 4 | Class groups, roles, moderation | Not started |
@@ -46,6 +46,29 @@ The plan is in [stage-00-plan.md](stage-00-plan.md). There's one PR per task gro
 - [ ] TG18 `docs/stage0-security`: threat model v1 and runbooks
 - [ ] TG19 `docs/stage0-close`: evidence, LSP, UAT
 
+## Stage 1 task groups
+
+The plan is in [stage-01-plan.md](stage-01-plan.md). It was written while Stage 0 is still open,
+at the Owner's request to build every stage in parallel; each task group names the Stage 0 PRs it
+needs.
+
+- [ ] TG1 `docs/stage1-plan`: save the plan and status (built, in review)
+- [ ] TG2 `feat/stage1-core-rules`: onboarding, short-name, password and display-name rules (built, in review)
+- [ ] TG3 `feat/stage1-seed`: seed SQL from the CSVs (built, in review)
+- [ ] TG4 `feat/stage1-academics-db`: college pack tables, RLS and the profile links
+- [ ] TG5 `feat/stage1-sync-db`: synced tables and the sync RPCs
+- [ ] TG6 `feat/stage1-sync-engine`: the offline engine for subjects and preferences
+- [ ] TG7 `feat/stage1-auth-server`: sign-up, sign-in and recovery on the server
+- [ ] TG8 `feat/stage1-auth-screens`: the auth pages and `/welcome`
+- [ ] TG9 `feat/stage1-ui-kit`: the components Stage 1 uses
+- [ ] TG10 `feat/stage1-app-shell`: the app shell and placeholder tabs
+- [ ] TG11 `feat/stage1-onboarding`: the four onboarding steps
+- [ ] TG12 `feat/stage1-settings`: appearance, academics and account
+- [ ] TG13 `feat/stage1-public-site`: landing, public pages and the SEO set
+- [ ] TG14 `docs/stage1-legal`: privacy policy and terms templates
+- [ ] TG15 `ci/stage1-release`: journeys, Lighthouse and the Release workflow
+- [ ] TG16 `docs/stage1-close`: evidence, traceability, threat model, release
+
 ## Next action
 
 Start TG3 (Claude hooks, permissions, quiet output, map check). Waiting on the Owner: the
@@ -61,6 +84,10 @@ go-ahead for interim branch protection on `main` (PRs only, linear history, `ci`
 - TG19: install the TypeScript language server, then run the UAT.
 
 ## Open issues
+
+- Stage 1 merge notes: Stage 0 TG6 and the Stage 3 PR also create `packages/core` (merge as a
+  union; Stage 3 switches to Stage 1's `onboarding/subjects.ts`). Stage 0 TG9's
+  `supabase/config.toml` needs `[db.seed] sql_paths = ["./seed/*.sql"]`.
 
 - The 4.5 boundaries rule is proven on relative imports only. When TG6 and TG7 add the first
   packages, check that `@attendo/*` workspace imports are classified the same way (add fixtures
