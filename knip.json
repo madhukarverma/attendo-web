@@ -8,6 +8,7 @@
       "entry": ["test/*.test.js"],
       "ignore": ["test/fixtures/**"]
     },
-    "packages/core": {}
+    "packages/core": {},
+    "packages/ui": {}
   }
 }

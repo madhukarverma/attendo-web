@@ -1,0 +1,21 @@
+// Plain JavaScript, so the TypeScript program of this browser package needs no Node types.
+import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+  test: {
+    include: ['src/**/*.test.ts'],
+    // Vitest empties CSS imports by default; tests read tokens.css as text (?raw).
+    css: { include: [/tokens\.css/] },
+    // Quiet locally, annotated in CI (TG3 output defaults).
+    reporters: process.env.CI ? ['default', 'github-actions'] : ['dot'],
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.ts'],
+      exclude: ['src/**/*.test.ts'],
+      // json-summary writes coverage/coverage-summary.json, the output turbo caches.
+      reporter: ['text-summary', 'json-summary'],
+      // Spec 14.1: 80% for packages/ui.
+      thresholds: { lines: 80, branches: 80, functions: 80, statements: 80 },
+    },
+  },
+});

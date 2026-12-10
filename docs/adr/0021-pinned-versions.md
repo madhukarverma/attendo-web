@@ -68,6 +68,18 @@ Supporting packages (approved with the Stage 0 plan): `@vitest/coverage-v8` 5.1.
 `vitest`), `vite` 8.4.2 (the required peer of `vitest`, newest 8.x, pinned so the lockfile doesn't
 pick it on its own).
 
+### Installed in Stage 0 TG7
+
+Versions checked with `pnpm view` on 10 Dec 2026.
+
+| Package | 3.3 major | Pin | Note |
+|---|---|---|---|
+| `tailwindcss` | 4 | 4.3.5 | Newest 4.x. A dev dependency of `packages/config`, whose test compiles `tailwind/theme.css` |
+| `vitest` | | 5.1.2 | Newest stable. Same pin as `packages/core` (TG6) |
+
+Supporting packages (approved with the Stage 0 plan): `@vitest/coverage-v8` 5.1.2 (must match
+`vitest`), `vite` 8.4.2 (the required peer of `vitest`, newest 8.x). Same pins as TG6.
+
 ### CI tools
 
 | Tool | Pin |
