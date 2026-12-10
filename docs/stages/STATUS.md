@@ -12,7 +12,7 @@ Last updated: 27 Nov 2026
 |---|---|---|
 | 0 | Foundations | In progress: plan approved 27 Nov 2026 |
 | 1 | Identity, onboarding, college pack, public landing | Not started |
-| 2 | Attendance core | Not started |
+| 2 | Attendance core | Plan drafted 10 Dec 2026 (decided without approval at the Owner's request); TG1 to TG4 built, PR open |
 | 3 | Timetable and calendar | Not started |
 | 4 | Class groups, roles, moderation | Not started |
 | 5 | Notifications | Not started |
@@ -45,6 +45,27 @@ The plan is in [stage-00-plan.md](stage-00-plan.md). There's one PR per task gro
 - [ ] TG17 `docs/stage0-docs`: CLAUDE.md, README, CONTRIBUTING, architecture, traceability
 - [ ] TG18 `docs/stage0-security`: threat model v1 and runbooks
 - [ ] TG19 `docs/stage0-close`: evidence, LSP, UAT
+
+## Stage 2 task groups
+
+The plan is in [stage-02-plan.md](stage-02-plan.md). Built in parallel with Stages 0 and 1 at the
+Owner's request (10 Dec 2026). TG1 to TG4 share one PR (one commit each); the rest wait for the
+Stage 0 and Stage 1 work the plan names.
+
+- [x] TG1 `docs/stage2-plan`: save the plan
+- [x] TG2 `feat/stage2-core-attendance`: 5.1 formulas, display and marking rules
+- [x] TG3 `feat/stage2-core-people`: short names, nickname, greeting, moods
+- [x] TG4 `feat/stage2-core-interaction`: undo and swipe rules
+- [ ] TG5 `feat/stage2-db-marks`: `attendance_marks`, RLS, sync RPCs
+- [ ] TG6 `feat/stage2-sync-marks`: marks in the offline engine, chip state
+- [ ] TG7 `feat/stage2-ui-mascots`: Pentose, Phosphate, Classes components
+- [ ] TG8 `feat/stage2-classes-list`: Classes screen, list mode
+- [ ] TG9 `feat/stage2-classes-swipe`: swipe mode
+- [ ] TG10 `feat/stage2-subject-page`: subject page, adding subjects
+- [ ] TG11 `feat/stage2-home-v1`: Home header, attendance card, sync chip
+- [ ] TG12 `feat/stage2-pwa`: service worker, manifest, install
+- [ ] TG13 `test/stage2-e2e`: journeys 2 to 4, offline on Chromium and WebKit
+- [ ] TG14 `docs/stage2-close`: evidence, release 0.2.0, UAT
 
 ## Next action
 
