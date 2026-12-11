@@ -16,11 +16,13 @@ rules:
     languages: [generic]
     severity: ERROR
     message: >-
-      SEC-S-008: EXECUTE with concatenated or %s-formatted input. Use format() with %I and %L, or
-      EXECUTE ... USING with parameters.
+      SEC-S-008: EXECUTE with concatenated or %s-formatted input, or of a variable holding SQL
+      built elsewhere. Use format() with %I and %L inline, or EXECUTE ... USING with parameters.
     paths:
       include:
         - '*.sql'
     pattern-either:
       - pattern-regex: (?is)\bexecute\s+(?!function\b|procedure\b|on\b)[^;]*\|\|
-      - pattern-regex: (?is)\bexecute\s+format\s*\([^;]*%s
+      - pattern-regex: (?is)\bexecute\s+format\s*\([^;]*%(?:\d+\$)?s
+      # EXECUTE of a variable: the SQL was built somewhere this rule can't see.
+      - pattern-regex: (?is)\bexecute\s+(?!function\b|procedure\b|format\b)[a-z_][a-z0-9_.]*\s*(?:;|using\b)

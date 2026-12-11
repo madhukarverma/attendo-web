@@ -170,7 +170,7 @@ seeds were removed afterwards.
 | Coverage (14.1), `apps/web` | 110 tests; no `src/features` files yet, so the 70% gate has nothing to measure | An untested `src/features/seeded/seeded.ts`: 0% lines, branches, functions and statements, exit 1 |
 | PR checks (15.5 item 10), `scripts/check-pr-meta.mjs` | This PR's body and files pass | The PR template as it comes (IDs only in a comment) as this branch's body: the missing IDs reported, exit 1. The unit test adds a change under `apps/web/src` and gets the changeset problem too |
 
-- `pnpm test:tooling`: the four new scripts have 25 `node --test` cases with fixtures in
+- `pnpm test:tooling`: the four new scripts have 26 `node --test` cases with fixtures in
   `scripts/test/fixtures/`. Writing them found a real bug: marker 1 of the leak check was a
   prefix of marker 10, so one leak would have been blamed on two names. Markers now end in `q`.
 - `packages/core` (95%) and `packages/ui` (80%) already had their coverage gates; `apps/web` now

@@ -44,32 +44,50 @@ describe('PERF-N-003 bundle budgets', () => {
 
   test('PERF-N-003 a public page over 150 KB fails', () => {
     const { problems } = checkBudgets(
-      [{ route: '/about', firstLoadChunkPaths: ['framework.js', 'blob.js'] }],
+      [
+        { route: '/', firstLoadChunkPaths: ['framework.js'] },
+        { route: '/about', firstLoadChunkPaths: ['framework.js', 'blob.js'] },
+      ],
       sizer({ 'framework.js': 137, 'blob.js': 14 }),
     );
     assert.deepEqual(problems, ['/about: 151.0 KB first load, public budget 150.0 KB']);
   });
 
-  test('PERF-N-003 an app page over 220 KB, or 60 KB beyond the shell, fails', () => {
+  test('PERF-N-003 an app shell over 220 KB fails', () => {
+    const { problems } = checkBudgets(
+      [
+        { route: '/', firstLoadChunkPaths: ['base.js'] },
+        { route: '/app', firstLoadChunkPaths: ['base.js', 'shell.js'] },
+      ],
+      sizer({ 'base.js': 137, 'shell.js': 84 }),
+    );
+    assert.deepEqual(problems, ['/app: 221.0 KB app shell, budget 220.0 KB']);
+  });
+
+  test('PERF-N-003 an app page counts only its chunks beyond the shell, at 60 KB', () => {
     const stats = [
-      { route: '/app', firstLoadChunkPaths: ['base.js'] },
-      { route: '/app/focus', firstLoadChunkPaths: ['base.js', 'timer.js'] },
+      { route: '/', firstLoadChunkPaths: ['base.js'] },
+      { route: '/app', firstLoadChunkPaths: ['base.js', 'shell.js'] },
+      { route: '/app/focus', firstLoadChunkPaths: ['base.js', 'shell.js', 'timer.js'] },
       { route: '/console', firstLoadChunkPaths: ['base.js', 'admin.js'] },
     ];
     const { problems } = checkBudgets(
       stats,
-      sizer({ 'base.js': 150, 'timer.js': 61, 'admin.js': 59 + 21 }),
+      sizer({ 'base.js': 137, 'shell.js': 80, 'timer.js': 60, 'admin.js': 61 }),
     );
-    assert.deepEqual(problems, [
-      '/app/focus: 61.0 KB beyond the shell, route budget 60.0 KB',
-      '/console: 230.0 KB first load, app shell budget 220.0 KB',
-      '/console: 80.0 KB beyond the shell, route budget 60.0 KB',
-    ]);
+    // /app/focus loads 277 KB in all, but only its own 60 KB is held to a budget.
+    assert.deepEqual(problems, ['/console: 61.0 KB beyond the shell, route budget 60.0 KB']);
   });
 
-  test('PERF-N-003 app routes without stats for /app fail rather than pass unchecked', () => {
+  test('PERF-N-003 missing stats fail rather than pass unchecked', () => {
+    assert.deepEqual(checkBudgets([], sizer({})).problems, [
+      'No stats for /, so the build output was not read correctly.',
+    ]);
     const { problems } = checkBudgets(
-      [{ route: '/app/tasks', firstLoadChunkPaths: ['a.js'] }],
+      [
+        { route: '/', firstLoadChunkPaths: ['a.js'] },
+        { route: '/app/tasks', firstLoadChunkPaths: ['a.js'] },
+      ],
       sizer({ 'a.js': 10 }),
     );
     assert.deepEqual(problems, ['No stats for /app, so the app shell is unknown.']);

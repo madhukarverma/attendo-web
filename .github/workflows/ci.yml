@@ -24,8 +24,9 @@ env:
   TURBO_TELEMETRY_DISABLED: 1
   DO_NOT_TRACK: 1
   # Pull requests run Turbo tasks only for the packages they change and those that depend on
-  # them (compared with the base branch); main runs everything.
-  AFFECTED: ${{ github.event_name == 'pull_request' && '--affected' || '' }}
+  # them (compared with the base branch), and replay cached results. main runs every task again
+  # (--force), so an input Turbo doesn't hash, such as the Node patch release, can't slip by twice.
+  TURBO_FLAGS: ${{ github.event_name == 'pull_request' && '--affected' || '--force' }}
 
 jobs:
   ci:
@@ -63,15 +64,15 @@ jobs:
 
       - name: Lint (zero warnings)
         run: |
-          pnpm turbo run lint $AFFECTED --output-logs=errors-only
+          pnpm turbo run lint $TURBO_FLAGS --output-logs=errors-only
           pnpm exec eslint . --max-warnings=0
 
       - name: Type check
-        run: pnpm turbo run typecheck $AFFECTED --output-logs=errors-only
+        run: pnpm turbo run typecheck $TURBO_FLAGS --output-logs=errors-only
 
       - name: Unit tests with the coverage gates (14.1) and the tooling tests
         run: |
-          pnpm turbo run test $AFFECTED --output-logs=errors-only
+          pnpm turbo run test $TURBO_FLAGS --output-logs=errors-only
           pnpm test:tooling
 
       - name: CLAUDE.md maps point at real paths (rule 0.4.12)
@@ -80,13 +81,17 @@ jobs:
       # Builds only when packages/ui or something it depends on changed (turbo --affected
       # compares with the PR's base branch).
       - name: Storybook builds (packages/ui, spec 9.6)
-        run: pnpm turbo run build-storybook $AFFECTED --output-logs=errors-only
+        run: pnpm turbo run build-storybook $TURBO_FLAGS --output-logs=errors-only
 
       - name: Unused files, exports and dependencies (knip, PERF-N-014)
         run: pnpm knip
 
       - name: Dependency advisories (SEC-S-029)
         run: pnpm audit --audit-level=high
+
+      # Saved after the job: keep only the last 7 days of entries, so the cache doesn't grow.
+      - name: Drop Turbo cache entries older than 7 days
+        run: find .turbo/cache -type f -mtime +7 -delete 2>/dev/null || true
 
   # Security scans (15.5 item 8) that need no install: secrets in history, Semgrep's rules in
   # tools/semgrep (SEC-S-008, SEC-S-011) and OSV-Scanner on the lockfile (SEC-S-029).

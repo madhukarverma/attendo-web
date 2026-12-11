@@ -27,6 +27,9 @@ raise the public budget to 150 KB.
 - `scripts/check-bundle-budgets.mjs` reads `.next/diagnostics/route-bundle-stats.json` after
   `next build`, gzips each first-load chunk at the default level and fails CI above a budget.
   PERF-N-003 in the spec notes the change and points here.
+- How the script reads the budgets: a public page's whole first load counts. The app shell is
+  `/app`'s first load. Every other `/app` and `/console` page counts only the chunks `/app` doesn't
+  load; `/console` has no shell of its own, so its layout counts as its extra.
 
 ## Consequences
 

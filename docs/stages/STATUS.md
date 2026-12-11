@@ -98,8 +98,15 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
   2026 it found 7 medium advisories (css-what, glob, minimatch: dev tools only), none blocking.
 - PERF-N-003: public pages are at 137.3 KB of their 150 KB budget (ADR-0026) before any Attendo
   code. Stage 1's landing page has about 12 KB to spend; split anything bigger.
-- Turbo `--affected` runs only on pull requests; `main` runs every task, so a gap in Turbo's
-  change detection shows up on `main` at the latest.
+- Turbo `--affected` and cached results apply only to pull requests; `main` runs every task with
+  `--force`, so an input Turbo doesn't hash (the Node 26 patch release CI picks, the runner image)
+  shows up on `main` at the latest. `turbo.json` hashes `.nvmrc`, `.npmrc` and
+  `pnpm-workspace.yaml` for every task.
+- Stage 1: `apps/web` runs only `src/**/*.test.ts` under Node. The first component or hook tests
+  need `*.test.tsx`, jsdom and Testing Library in `vitest.config.ts`, or `src/features/**` misses
+  its 70% gate.
+- Semgrep (CI) is pinned, its PyPI dependencies are not. Pin them with a hashed requirements file
+  if a Semgrep run ever changes without a version bump.
 - Since TG12 the internal job routes are guarded placeholders. Each job's stage adds its work, the
   service-role client (`SUPABASE_SERVICE_ROLE_KEY`, then required) and the `job_runs` row of
   OPS-N-004: tick in Stage 5, daily with the purges and archiving (Stages 4 and 8), weekly with

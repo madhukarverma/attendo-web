@@ -1,0 +1,13 @@
+# What Semgrep skips (CI's security job). Listed here so Semgrep's built-in defaults, which also
+# skip every test/ and tests/ folder, don't decide it. Test code is scanned; each rule excludes
+# the tests it has to.
+node_modules/
+.git/
+.next/
+.turbo/
+coverage/
+dist/
+storybook-static/
+playwright-report/
+test-results/
+pnpm-lock.yaml
