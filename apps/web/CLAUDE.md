@@ -20,9 +20,13 @@ placeholder pages: every route in spec 4.3 renders one h1 and a "coming soon" li
 | `src/lib/security/` | `csp.ts` (nonce and static policies, ADR-0023), `headers.ts` (the other SEC-S-028 headers), `safe-next.ts` (no open redirects) | Allowing a new outside host, any header |
 | `src/lib/env-schema.ts`, `src/lib/env.ts`, `src/lib/public-env.ts` | Zod schemas for every 20.1 name; `serverEnv` (`server-only`) and `publicEnv` read them | Reading or adding an env var |
 | `src/instrumentation.ts` | Checks the environment once when a server starts (SEC-S-002) | Start-up checks |
+| `src/lib/errors.ts` | `errorResponse(code, status)` and `NO_STORE`: an error body is `{ error: { code, message } }` from `errors.<CODE>` in `messages/en.json`, nothing else (SEC-S-025) | Any error response from a route handler |
+| `src/lib/logger.ts` | JSON log lines (OPS-N-002): route, code, duration, hashed user ID, counts; no free text | Logging anything on the server |
+| `src/app/api/` | Route handlers: `health` (OPS-N-003), `internal/{tick,daily,weekly}` (guarded jobs, POST only), `ical/[file]` (404 until Stage 3) | Adding or changing an API route |
+| `src/server/` | Server-only code: `health.ts` and `health-db.ts` (the health answer and its database ping), `internal/guard.ts` (the cron secret, SEC-S-005) and `internal/job.ts` (`internalJob`, the wrapper every internal route uses) | Health, an internal job |
 | `src/lib/supabase/` | Supabase clients: `server.ts` (Server Components and actions), `browser.ts`, `proxy.ts` | Talking to Supabase |
-| `e2e/` | Playwright: `smoke.spec.ts` (`@smoke`: home, 404, axe in both themes, console errors), `security.spec.ts` (headers, nonces, redirects, CORS, source maps), `routes.ts` (one URL per 4.3 page, open or signed-in) | Adding a page (add it to `routes.ts`), an end-to-end test |
-| `vitest.config.ts` | Unit tests (`src/**/*.test.ts`) for the pure modules | Adding a unit test |
+| `e2e/` | Playwright: `smoke.spec.ts` (`@smoke`: home, 404, axe in both themes, console errors), `security.spec.ts` (headers, nonces, redirects, CORS, source maps), `api.spec.ts` (health, internal job guards, iCal 404; `cron-secret.ts` is its test-only secret), `routes.ts` (one URL per 4.3 page, open or signed-in) | Adding a page (add it to `routes.ts`), an end-to-end test |
+| `vitest.config.ts`, `src/test/` | Unit tests (`src/**/*.test.ts`); `src/test/server-only.ts` stands in for the `server-only` marker | Adding a unit test |
 | `.env.example` | Every 20.1 variable name, empty, with what it is and where it's set | Adding or reading an env var |
 | `next.config.ts` | React Compiler, typed routes, no `x-powered-by`, security headers, no browser source maps, the build-time env check | Build settings |
 
@@ -47,10 +51,16 @@ ADR-0025 (`docs/adr/0025-vercel-root-build.md`).
 - No `useMemo`, `useCallback` or `memo` by hand: the React Compiler does it (PERF-N-010).
 - Read the environment only through `serverEnv` (`src/lib/env.ts`) and `publicEnv`, never
   `process.env` elsewhere. When code first reads a variable, make it required in
-  `env-schema.ts` (clarification h) and set it in Vercel before merging.
+  `env-schema.ts` (clarification h) and set it in Vercel before merging. Two exceptions stay
+  optional: a variable whose absence makes the code fail closed while it only guards placeholders
+  (`CRON_SECRET` until Stage 5), and one Vercel sets itself (`VERCEL_GIT_COMMIT_SHA`).
 - A new private route gets its rule in `src/lib/routing/access.ts`, and its layout calls
   `connection()` so the nonce applies. Public pages stay static.
 - A new outside host (script, image, API) goes into `csp.ts`, with a test.
+- Route handlers answer errors with `errorResponse` and set `NO_STORE`; logs go through `logger`
+  with codes and counts only, never `console` or personal data.
+- An internal job route is `export const POST = internalJob(name, job)` and nothing else;
+  service-role code lives only in `src/server/internal/` (`.claude/rules/internal-jobs.md`).
 
 ## Commands (from this folder)
 

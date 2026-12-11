@@ -131,3 +131,26 @@ Run on 11 Dec 2026 (Linux cloud session, Node 26.15.0, Next.js 16.5.1).
   and no `.map` file (SEC-S-026).
 - `next dev`: `/`, `/sign-in` and the `/app` redirect load with no console errors under the dev
   policy.
+
+## TG12: health, internal guards, logger, errors
+
+Run on 11 Dec 2026 (Linux cloud session, Node 26.15.0, Next.js 16.5.1).
+
+- `pnpm test` in `apps/web`: 110 Vitest tests pass (26 new). They cover the cron guard (missing,
+  short, wrong, prefix-only and right secret; fail closed when `CRON_SECRET` is unset or under 32
+  bytes; bytes, not characters), the job wrapper (the job runs only with the right secret; a
+  missing, wrong or unconfigured secret gets the same 401 with no body and a warning coded
+  `unauthorized` or `cron_secret_unset`; a throwing job answers the SYS-900 body with neither the
+  thrown message nor a stack, and logs only the code), health (exactly `status`, `version`, `db`,
+  `time`; 503 with `db: "down"` when the ping fails or throws; the route itself, with every 20.1
+  secret set and a stubbed database, answers 200 from `rpc/health` with none of their values,
+  and 503 on an error or a network failure), the logger (time, level, route, code, `duration_ms`,
+  a 16-character SHA-256 of the user ID, snake_case counts; the raw user ID, other keys and
+  free-text codes never written), and every SYS code's body.
+- `pnpm test:smoke` on `next start`: 61 Playwright tests pass. New in `api.spec.ts`:
+  `/api/health` answers the four keys with `Cache-Control: no-store`, 503 and `db: "down"` with no
+  database; each internal job answers 401 with no body without the secret, 401 to a wrong one,
+  200 `{ ok, job, counts }` to the right one and 405 to `GET`; `/api/ical/<file>` is a 404.
+- `next build` lists `/api/health`, `/api/ical/[file]` and `/api/internal/{tick,daily,weekly}`
+  as dynamic route handlers.
+

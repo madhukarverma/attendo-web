@@ -37,7 +37,7 @@ The plan is in [stage-00-plan.md](stage-00-plan.md). There's one PR per task gro
 - [x] TG9 `feat/stage0-db`: Supabase base schema
 - [x] TG10 `feat/stage0-web-skeleton`: Next.js app and placeholder routes
 - [x] TG11 `feat/stage0-web-security`: env validation, headers, proxy
-- [ ] TG12 `feat/stage0-web-routes`: health, internal guards, logger, errors
+- [x] TG12 `feat/stage0-web-routes`: health, internal guards, logger, errors
 - [ ] TG13 `ci/stage0-gates`: remaining required gates
 - [ ] TG14 `feat/stage0-services`: Vercel, Sentry, preview checks
 - [ ] TG15 `ci/stage0-nightly`: nightly runs, Dependabot, final protection
@@ -48,8 +48,8 @@ The plan is in [stage-00-plan.md](stage-00-plan.md). There's one PR per task gro
 
 ## Next action
 
-Start TG12 (health route, internal job guards, logger, errors). One thread builds TG12 to TG19
-in order, one PR each, and merges each once CI is green. Locally: the app with `pnpm dev`
+Start TG13 (the remaining required CI gates, 15.5). One thread builds TG13 to TG19 in order, one
+PR each, and merges each once CI is green. Locally: the app with `pnpm dev`
 (http://localhost:3000), Storybook with `pnpm storybook` (http://localhost:6006), the database
 with `pnpm exec supabase start` (see supabase/CLAUDE.md). Vercel deploys `main` to
 attendo-web-lovat.vercel.app from the root `vercel.json`.
@@ -92,5 +92,13 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
   keys so `getClaims` verifies locally instead of calling Supabase on every private page.
 - TG13: the `web` job keeps Playwright traces (`retain-on-failure`) but doesn't upload them yet:
   add an `actions/upload-artifact` step (pinned SHA) with `if: failure()`.
+- Since TG12 the internal job routes are guarded placeholders. Each job's stage adds its work, the
+  service-role client (`SUPABASE_SERVICE_ROLE_KEY`, then required) and the `job_runs` row of
+  OPS-N-004: tick in Stage 5, daily with the purges and archiving (Stages 4 and 8), weekly with
+  the console's System page (Stage 9). TG16's keep-alive calls `/api/health`.
+- SEC-S-010: no user-facing route handler changes state yet. The first one (Stage 1) adds the
+  shared check: `POST` with JSON only and `Origin` equal to `SITE_URL`.
+- SEC-S-025 asks for an end-to-end check of a forced error. The unit tests force one through the
+  job wrapper; the end-to-end check comes with Sentry in TG14, which needs a test-only route.
 - The guard hook is a guardrail, not a security boundary: it allows anything it can't parse, such
   as a file read inside `$(...)` in double quotes or a script run with `node -e`.

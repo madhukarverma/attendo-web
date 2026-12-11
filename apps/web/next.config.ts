@@ -19,7 +19,7 @@ const nextConfig: NextConfig = {
   // SEC-S-026: no source maps in the browser.
   productionBrowserSourceMaps: false,
   // Workspace packages ship TypeScript and CSS source, compiled by Next.js.
-  transpilePackages: ['@attendo/ui'],
+  transpilePackages: ['@attendo/core', '@attendo/ui'],
   // SEC-S-028: on every response. The content security policy comes from the proxy.
   headers() {
     return Promise.resolve([{ source: '/:path*', headers: [...securityHeaders] }]);
