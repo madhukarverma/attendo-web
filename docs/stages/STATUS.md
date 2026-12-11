@@ -41,48 +41,41 @@ The plan is in [stage-00-plan.md](stage-00-plan.md). There's one PR per task gro
 - [x] TG13 `ci/stage0-gates`: remaining required gates
 - [x] TG14 `feat/stage0-services`: Vercel, Sentry, preview checks (the run on a real preview
   and the build-log review wait on the Owner's Vercel steps; TG19 records them)
-- [x] TG15 `ci/stage0-nightly`: nightly runs, Dependabot, final protection (the protection itself
-  is an Owner step: the cloud session can't call that API)
-- [ ] TG16 `ops/stage0-backup`: keep-alive, backup, restore drill
+- [x] TG15 `ci/stage0-nightly`: nightly runs, Dependabot, final protection (protection turned on
+  12 Dec 2026 in the Owner's browser)
+- [x] TG16 `ops/stage0-backup`: keep-alive, backup, restore drill (keep-alive green on its PR;
+  still pending: the first backup run, its artifact visible only to the Owner, and the drill, which
+  wait on the Owner's age key and `attendo-backups`; TG19 records them)
 - [ ] TG17 `docs/stage0-docs`: CLAUDE.md, README, CONTRIBUTING, architecture, traceability
 - [ ] TG18 `docs/stage0-security`: threat model v1 and runbooks
 - [ ] TG19 `docs/stage0-close`: evidence, LSP, UAT
 
 ## Next action
 
-Start TG16 (keep-alive, backup, restore drill). One thread builds TG16 to TG19 in order, one PR
-each, and merges each once CI is green. Since TG13 the required checks are `ci`, `security`, `db`,
-`web (build and smoke)` and `pr (title, IDs, changeset)`. Since TG15 `nightly.yml` runs the full
-Playwright set on four browsers, Lighthouse and the audits at 02:00 IST. After TG15 merges,
-dispatch it on `main` and add the run to TG15's evidence (the exit gate "all CI checks green on
-an empty app") in TG16's PR. Locally: the app with `pnpm dev`
+Start TG17 (CLAUDE.md, README, CONTRIBUTING, architecture, traceability). One thread builds TG17
+to TG19 in order, one PR each, and merges each once CI is green. Since TG13 the required checks are `ci`, `security`, `db`,
+`web (build and smoke)` and `pr (title, IDs, changeset)`. Since TG16 `preview.yml` reports
+`preview (headers and Lighthouse)` as a commit status on each PR's head commit: once TG17's
+preview has reported it, add it to `main`'s required checks (15.5 item 7; done in the Owner's
+browser, which may ask for a GitHub sudo code). Since TG15 `nightly.yml` runs the full
+Playwright set on four browsers, Lighthouse and the audits at 02:00 IST. Since TG16
+`keep-alive.yml` queries both Supabase databases every 3 days. Locally: the app with `pnpm dev`
 (http://localhost:3000), Storybook with `pnpm storybook` (http://localhost:6006), the database
 with `pnpm exec supabase start` (see supabase/CLAUDE.md). Vercel deploys `main` to
 attendo-web-lovat.vercel.app from the root `vercel.json`.
 
 ## Owner steps coming up
 
-- Now (TG3 interim, approved 10 Dec 2026; TG15 makes it final with the same rule): turn on branch
-  protection for `main`. The cloud session can't call that GitHub API. In GitHub, Settings > Branches > Add classic branch protection rule,
-  pattern `main`: require a pull request before merging (0 approvals), require status checks to
-  pass with `ci`, `security`, `db`, `web (build and smoke)` and `pr (title, IDs, changeset)`
-  (TG13 added the last two), require linear history, and do not allow bypassing. Or run this one
-  line in a terminal signed in with `gh`:
-  `gh api -X PUT repos/madhukarverma/attendo-web/branches/main/protection -F "required_status_checks[strict]=false" -f "required_status_checks[contexts][]=ci" -f "required_status_checks[contexts][]=security" -f "required_status_checks[contexts][]=db" -f "required_status_checks[contexts][]=web (build and smoke)" -f "required_status_checks[contexts][]=pr (title, IDs, changeset)" -F enforce_admins=true -F "required_pull_request_reviews[required_approving_review_count]=0" -F restrictions=null -F required_linear_history=true -F allow_force_pushes=false -F allow_deletions=false`
-- TG15: in GitHub, Settings › Advanced Security (or Code security): turn on Dependabot alerts
-  and Dependabot security updates (security updates are off as of 11 Dec 2026). Weekly version
-  updates already run from `.github/dependabot.yml`.
 - TG9: put `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_URL` in the GitHub `staging` environment, then
   run `supabase login` and `supabase link` once in your own terminal.
 - TG14: the Vercel import, the Turnstile widget and every Vercel environment variable are done
   (11 Dec 2026: Supabase `attendo-prod` for Production, `attendo-staging` for Preview and
   Development, Turnstile, Upstash, `NEXT_PUBLIC_SENTRY_DSN`), and so are the Supabase Auth URLs in
-  both projects. Still to do:
-  - In Vercel, Settings › Deployment Protection: turn on "Protection Bypass for Automation", and
-    put its value in the GitHub secret `VERCEL_AUTOMATION_BYPASS_SECRET` (Settings › Secrets and
-    variables › Actions). The `preview` workflow fails until then. Once it passes on a preview,
-    add `preview (headers and Lighthouse)` to the required checks (spec 15.5 item 7); it stays
-    optional until previews build and the secret is set.
+  both projects.
+  - Done 12 Dec 2026 in your browser: the Vercel "Protection Bypass for Automation" secret, saved
+    as the GitHub secret `VERCEL_AUTOMATION_BYPASS_SECRET`; the `preview` check passes on a real
+    preview. Since TG16 it reports to the PR's commit, so it becomes a required check after TG17
+    (see Next action).
   - The Google OAuth origin, the UptimeRobot sign-up.
   - Together, on the first preview that builds: read its build log for leaked values (SEC-S-027).
   - Never authorise a preview for a fork's pull request in Vercel: the `preview` workflow sends
@@ -91,7 +84,10 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
     accepted under your "decide without me" instruction; say if you want browser traces back.
 - Before Stage 1 goes live: set Vercel's Production Branch to `production` (spec 15.4,
   ADR-0025). Until then `main` deploys placeholder pages to attendo-web-lovat.vercel.app.
-- TG16: the age key pair, the private `attendo-backups` repo and its secrets, the restore drill.
+- TG16 (`docs/runbooks/restore.md`): install age 1.4.0, run `age-keygen` on your own computer and
+  keep the private key on your USB drive; then the private `attendo-backups` repo with the variable
+  `BACKUP_AGE_PUBLIC_KEY`, the secrets `PROD_SUPABASE_DB_URL` and `STAGING_SUPABASE_DB_URL`
+  (session pooler addresses) and the caller workflow from the runbook; then the drill together.
 - TG19: install the TypeScript language server, then run the UAT.
 
 ## Open issues
@@ -126,7 +122,8 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
 - Since TG12 the internal job routes are guarded placeholders. Each job's stage adds its work, the
   service-role client (`SUPABASE_SERVICE_ROLE_KEY`, then required) and the `job_runs` row of
   OPS-N-004: tick in Stage 5, daily with the purges and archiving (Stages 4 and 8), weekly with
-  the console's System page (Stage 9). TG16's keep-alive calls `/api/health`.
+  the console's System page (Stage 9). TG16's keep-alive calls
+  production's `/api/health` and each database's `health()`.
 - SEC-S-010: no user-facing route handler changes state yet. The first one (Stage 1) adds the
   shared check: `POST` with JSON only and `Origin` equal to `SITE_URL`.
 - Since TG14 the `preview` workflow sends the bypass secret as a header on every request the page
@@ -143,6 +140,6 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
   migrations yet, so the `public.health` RPC is missing. Expected until the first release applies
   the migrations to production (spec 15.4); staging gets them from `db-staging.yml` on merge once
   its secrets are in the `staging` environment (TG9 Owner step).
-- Dependabot (TG15) should take its Node version from `.nvmrc` (read in dependabot-core's
-  `node_version_manager.rb`, not yet seen in a run). Check the first Monday run under Insights ›
-  Dependency graph › Dependabot; if it reports an engine error, record a fix here.
+- Dependabot security updates (on since 12 Dec 2026) can't fix the 7 moderate advisories in
+  css-what, glob and minimatch: the fixed majors are outside what their parents (dev tools) allow,
+  so those runs end in "update not possible". `pnpm audit --audit-level=high` and OSV stay green.

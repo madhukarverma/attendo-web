@@ -1,0 +1,48 @@
+# Keep-alive (OPS-N-007, Stage 0 TG16): free Supabase projects pause after 7 days without
+# activity. Every 3 days this makes staging and production each run a real database query
+# (scripts/keep-alive.mjs) and checks the production app's /api/health. A failed run is GitHub's
+# email to whoever last changed the cron line. A PR that changes this file or the script runs it.
+#
+# The four SUPABASE_* values are repository variables, not secrets: the project URLs and
+# publishable keys already ship to every browser (SEC-S-002).
+name: Keep-alive
+
+on:
+  schedule:
+    - cron: '17 4 */3 * *' # 09:47 IST every third day
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/keep-alive.yml
+      - scripts/keep-alive.mjs
+
+permissions:
+  contents: read
+
+concurrency:
+  group: keep-alive
+  cancel-in-progress: false
+
+jobs:
+  keep-alive:
+    name: keep-alive (staging, production)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Query each database; check the production app
+        env:
+          SUPABASE_STAGING_URL: ${{ vars.SUPABASE_STAGING_URL }}
+          SUPABASE_STAGING_PUBLISHABLE_KEY: ${{ vars.SUPABASE_STAGING_PUBLISHABLE_KEY }}
+          SUPABASE_PRODUCTION_URL: ${{ vars.SUPABASE_PRODUCTION_URL }}
+          SUPABASE_PRODUCTION_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PRODUCTION_PUBLISHABLE_KEY }}
+          APP_URL: https://attendo-web-lovat.vercel.app
+        run: node scripts/keep-alive.mjs
