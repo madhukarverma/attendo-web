@@ -46,8 +46,11 @@ Run on 10 Dec 2026 (Linux cloud session, Node 26.15.0, pnpm 10.34.9, gitleaks 8.
 
 Run on 11 Dec 2026 (Linux cloud session, Node 26.15.0, pnpm 10.34.9).
 
-- `packages/ui/src/motion/modes.test.ts`: Apple uses the 9.8 table values and settles within
-  300 ms (MOT-U-001); None disables everything (instant springs and timings, no idle loops); with
+- The registry is at `packages/ui/src/motion/modes.ts`, not spec 9.8's
+  `packages/ui/motion/modes.ts`, next to TG7's `src/color/` and `src/shape/`, so the package's
+  tsconfig, Vitest and coverage globs cover it.
+- `packages/ui/src/motion/modes.test.ts`: Apple uses the 9.8 table values and its tokens settle
+  within 300 ms (MOT-U-001 itself is proven with the first animated components); None disables everything (instant springs and timings, no idle loops); with
   no choice, reduced motion selects None and otherwise Apple; an explicit choice always wins
   (SET-F-030).
 - `pnpm --filter @attendo/ui build-storybook` builds Storybook 11.0.4 in about 7 seconds. The

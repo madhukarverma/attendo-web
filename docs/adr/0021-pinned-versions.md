@@ -108,7 +108,7 @@ Supporting packages (approved with the Stage 0 plan): `webpack` 5.113.0 (needed 
 | Package | 3.3 major | Planned | Note |
 |---|---|---|---|
 | Supabase CLI (`supabase`) | 2 | 3.x | D1: 2.x has had no release since 3.0.0. v3 targets the local stack by default and needs `--yes` for hosted changes |
-| `motion` | 12 | newest major at first use | No 12.x release since 13.0 (15.0.2 is current on 11 Dec 2026). TG8 didn't need it: the registry is plain data in Motion's transition shape. Added with the first animated component, after checking `LazyMotion`, `domAnimation` and `m.*` still exist |
+| `motion` | 12 | 14.x | No 12.x release since 13.0. Added with the first animated component, after checking `LazyMotion`, `domAnimation` and `m.*` still exist. TG8 didn't need it: the registry is plain data in Motion's transition shape, and knip would flag an unused dependency |
 | `web-push` 3, `nodemailer` 7 | | decided when first used | Both majors look unmaintained |
 
 ## Consequences

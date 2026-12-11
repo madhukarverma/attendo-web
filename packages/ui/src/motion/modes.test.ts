@@ -29,7 +29,7 @@ describe('9.8 motion registry', () => {
     expect(apple.exit).toEqual({ duration: 0.15, ease: [0.4, 0, 1, 1] });
   });
 
-  it('MOT-U-001 everything in Apple mode settles within 300 ms', () => {
+  it('9.8 Apple tokens all settle within 300 ms (the ceiling MOT-U-001 relies on)', () => {
     const apple = MOTION_MODES.apple;
     for (const spring of springs(apple)) expect(spring.visualDuration).toBeLessThanOrEqual(0.3);
     expect(apple.enter.duration).toBeLessThanOrEqual(0.3);

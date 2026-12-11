@@ -1,4 +1,4 @@
-// Storybook 10 with the Next.js framework (Stage 0 TG8, spec 9.6). Stories live next to the code
+// Storybook 11 with the Next.js framework (Stage 0 TG8, spec 9.6). Stories live next to the code
 // as src/**/*.stories.tsx. Plain JavaScript, like vitest.config.js, so the package's TypeScript
 // program needs no Node types.
 
