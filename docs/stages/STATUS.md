@@ -30,7 +30,7 @@ The plan is in [stage-00-plan.md](stage-00-plan.md). There's one PR per task gro
 - [x] TG2 `chore/stage0-monorepo`: monorepo, toolchain, first CI
 - [x] TG3 `chore/stage0-claude-hooks`: hooks, permissions, quiet output, map check
 - [x] TG4 `chore/stage0-claude-agents`: rules, reviewer, skills
-- [ ] TG5 `docs/stage0-adrs`: ADRs 0001 to 0023
+- [x] TG5 `docs/stage0-adrs`: ADRs 0001 to 0023
 - [ ] TG6 `feat/stage0-core`: Clock and IDs
 - [ ] TG7 `feat/stage0-ui-tokens`: tokens and contrast
 - [ ] TG8 `feat/stage0-ui-motion`: motion registry and Storybook
@@ -48,8 +48,8 @@ The plan is in [stage-00-plan.md](stage-00-plan.md). There's one PR per task gro
 
 ## Next action
 
-Start TG5 (ADRs 0001 to 0023). One thread now builds TG5 to TG19 in order, one PR each, and
-merges each once CI is green.
+Start TG6 (Clock and IDs in packages/core). One thread now builds TG6 to TG19 in order, one PR
+each, and merges each once CI is green.
 
 ## Owner steps coming up
 
