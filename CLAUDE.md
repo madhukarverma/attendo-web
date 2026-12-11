@@ -3,7 +3,7 @@
 A free web app (PWA) for NIT Trichy MCA 2026-29 students: attendance per subject (75% rule),
 timetable and calendar, class groups, tasks, focus timer, grades (SGPA/CGPA), friends, push
 reminders. Built stage by stage from the spec. Stage 0 (Foundations) is in progress: the
-workspace, toolchain and first CI exist; no app code yet.
+workspace, toolchain, CI, database base schema and the Next.js app skeleton exist; no features yet.
 
 ## Map: where things live
 
@@ -30,10 +30,11 @@ workspace, toolchain and first CI exist; no app code yet.
 | `packages/ui/` | `@attendo/ui`: design tokens (`tokens.css`), OKLCH contrast maths, the concentric radius rule, the motion registry and Storybook (Foundations stories); its own `CLAUDE.md` lists the files | Any colour, type, spacing, radius, shadow or motion; the contrast test (A11Y-N-002); Storybook |
 | `supabase/` | Supabase CLI 3 config, migrations and pgTAP tests; its own `CLAUDE.md` lists the files and commands | Any table, policy, RPC or migration |
 | `packages/db/` | `@attendo/db`: database types generated from the migrations (`pnpm db:types`; CI fails on drift) | Typing a query or RPC call |
-| `.github/` | CI workflow (15.5 gates: `ci` and `db` jobs), `workflows/db-staging.yml` (migrations to staging on merge), PR template, CODEOWNERS | CI fails, adding a gate |
+| `apps/web/` | The Next.js 16 app: routes in `src/app` (spec 4.3), strings in `messages/en.json`, Playwright smoke set in `e2e/`, `.env.example` with every 20.1 name; its own `CLAUDE.md` says which file to open | Any page, route, layout, string, env var or end-to-end test |
+| `.github/` | CI workflow (15.5 gates: `ci`, `db` and `web` jobs), `workflows/db-staging.yml` (migrations to staging on merge), PR template, CODEOWNERS | CI fails, adding a gate |
 | Root configs | `package.json` scripts, `pnpm-workspace.yaml`, `turbo.json`, `knip.json`, `commitlint.config.js` (scope list), `lint-staged.config.js`, `.husky/` (pre-commit gitleaks), `.changeset/` | Workspace, commit hooks, commit scopes |
 
-Stage 0 adds `apps/` next (spec 4.2). `packages/sync` comes in Stage 1 (clarification j).
+`packages/sync` comes in Stage 1 (clarification j).
 
 ## Finding things (keep context small)
 

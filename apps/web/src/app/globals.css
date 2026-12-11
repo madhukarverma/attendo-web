@@ -1,0 +1,27 @@
+@import 'tailwindcss';
+
+/* TODO(TG7): import @attendo/ui/tokens.css and the shared Tailwind theme here. */
+
+@theme inline {
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    font-kerning: normal;
+  }
+}
+
+/* Hidden until focused, then shown at the top left (A11Y-N-001, WCAG 2.4.1). */
+.skip-link {
+  position: absolute;
+  inset-inline-start: 1rem;
+  top: 1rem;
+  z-index: 50;
+  padding: 0.5rem 1rem;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus-visible {
+  transform: none;
+}

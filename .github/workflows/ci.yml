@@ -1,7 +1,8 @@
 # Required checks on every pull request and on main (spec 15.5). Version 1, Stage 0 TG2:
 # install, PR title, format, lint, types, unit tests, knip, gitleaks, audit. TG3 adds the Claude
-# hook tests (inside pnpm test) and the CLAUDE.md map check.
-# Later task groups add pgTAP, build, Playwright, Lighthouse, OSV-Scanner and Semgrep.
+# hook tests (inside pnpm test) and the CLAUDE.md map check. TG9 adds the db job (pgTAP), TG10 the
+# web job: production build of apps/web and the Playwright smoke set.
+# Later task groups add Lighthouse, OSV-Scanner and Semgrep.
 name: CI
 
 on:
@@ -123,3 +124,31 @@ jobs:
         run: |
           pnpm db:types
           git diff --exit-code -- packages/db/src/types.gen.ts
+
+  web:
+    name: web (build and smoke)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Build apps/web (next build, 14.1)
+        run: pnpm --filter @attendo/web build
+
+      - name: Install Chromium for Playwright
+        run: pnpm --filter @attendo/web exec playwright install --with-deps chromium
+
+      - name: Smoke set on next start (Playwright @smoke, axe, A11Y-N-001)
+        run: pnpm --filter @attendo/web test:smoke
