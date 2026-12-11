@@ -1,11 +1,12 @@
 // Plain JavaScript on purpose: importing vitest/config into the TypeScript program would pull in
 // Node's global types, and packages/core must type-check without them (spec 4.2: no I/O).
+import { vitestReporters } from '@attendo/config/reporters';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
     include: ['src/**/*.test.ts'],
-    reporters: process.env.CI ? ['default', 'github-actions'] : ['dot'],
+    reporters: vitestReporters,
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
