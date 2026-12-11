@@ -22,3 +22,14 @@ export {
   type Theme,
 } from './color/tokens';
 export { CONCENTRIC_FLOOR, RADIUS_SCALE, innerRadius } from './shape/concentric';
+export {
+  MOTION_MODES,
+  MOTION_MODE_NAMES,
+  isMotionMode,
+  motionTokens,
+  resolveMotionMode,
+  type MotionMode,
+  type MotionTokens,
+  type SpringToken,
+  type TimedToken,
+} from './motion/modes';

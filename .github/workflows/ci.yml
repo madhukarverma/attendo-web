@@ -63,6 +63,11 @@ jobs:
       - name: CLAUDE.md maps point at real paths (rule 0.4.12)
         run: pnpm check:map
 
+      # Builds only when packages/ui or something it depends on changed (turbo --affected
+      # compares with the PR's base branch).
+      - name: Storybook builds (packages/ui, spec 9.6)
+        run: pnpm turbo run build-storybook --affected --output-logs=errors-only
+
       - name: Unused files, exports and dependencies (knip, PERF-N-014)
         run: pnpm knip
 

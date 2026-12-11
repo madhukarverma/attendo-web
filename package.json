@@ -18,7 +18,8 @@
     "check:map": "node scripts/check-claude-map.mjs",
     "knip": "knip",
     "changeset": "changeset",
-    "prepare": "husky"
+    "prepare": "husky",
+    "storybook": "pnpm --filter @attendo/ui storybook"
   },
   "devDependencies": {
     "@attendo/config": "workspace:*",
