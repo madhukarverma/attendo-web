@@ -1,0 +1,24 @@
+{
+  "results": [
+    {
+      "source": { "path": "pnpm-lock.yaml", "type": "lockfile" },
+      "packages": [
+        {
+          "package": { "name": "css-what", "version": "6.2.2", "ecosystem": "npm" },
+          "groups": [
+            { "ids": ["GHSA-0000-0000-0001"], "max_severity": "5.3" },
+            { "ids": ["GHSA-0000-0000-0003"], "max_severity": "7.0" }
+          ]
+        },
+        {
+          "package": { "name": "left-pad-evil", "version": "1.0.0", "ecosystem": "npm" },
+          "groups": [{ "ids": ["MAL-2026-0001"] }]
+        },
+        {
+          "package": { "name": "next", "version": "16.0.0", "ecosystem": "npm" },
+          "groups": [{ "ids": ["GHSA-0000-0000-0004"], "max_severity": "9.8" }]
+        }
+      ]
+    }
+  ]
+}

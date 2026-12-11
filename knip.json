@@ -3,7 +3,8 @@
   "workspaces": {
     ".": {
       "entry": [".claude/skills/status/*.test.mjs"],
-      "ignoreDependencies": ["next"]
+      "ignoreDependencies": ["next"],
+      "ignore": ["tools/semgrep/**"]
     },
     "packages/config": {
       "entry": ["test/*.test.js"],
