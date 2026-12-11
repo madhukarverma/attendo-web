@@ -237,6 +237,13 @@ Run on 11 Dec 2026 (Linux cloud session, Node 26.15.0, Next.js 16.5.1, `@sentry/
   `GITHUB_ENV` (checked locally: a deployment URL and the branch alias pass; another project's
   host, `http://`, a trailing domain and a two-line value are refused). It only fires once the file
   is on `main`.
+- Proven, 12 Dec 2026, once the Owner's Vercel values and the bypass secret were in place: a manual
+  run against PR #35's branch preview
+  ([run 48870602253](https://github.com/madhukarverma/attendo-web/actions/runs/48870602253)).
+  `check-headers.mjs`: every SEC-S-028 header and CSP rule holds on `/` and `/sign-in`, so the
+  preview grades A (D6). Lighthouse CI: 3 runs on each page through Vercel's protection, every
+  assertion passed (PERF-N-002). The bypass secret was generated in Vercel and pasted into GitHub
+  through the clipboard; it appears nowhere in the repository.
 
 ## TG15: nightly runs, Dependabot, final protection
 
@@ -271,9 +278,42 @@ Run on 11 Dec 2026 (Linux cloud session, Node 26.15.0, Next.js 16.5.1, `@sentry/
   `e2e` 248 passed in 1.0 min (62 on each of `chromium`, `webkit`, `pixel-7`, `iphone-14`, axe
   included), `lighthouse` passed every assertion on 6 runs, `audit` passed. GitHub's check of
   `.github/dependabot.yml` passed.
-- Not yet recorded: the manual dispatch of `nightly.yml` on `main` (the plan's TG15 proof and the
-  exit gate "all CI checks green on an empty app"). It can only run once this file is on `main`;
-  TG16's PR adds its link here.
-- Final branch protection: the same rule as TG3's interim one (five required checks, linear
-  history, no force pushes, no deletions, admins included). The cloud session's proxy refuses
-  the branch protection API, so it stays an Owner step, with the one-line command in STATUS.md.
+- The plan's TG15 proof, a manual dispatch of `nightly.yml` on `main` after the merge, 11 Dec 2026
+  ([run 48868914270](https://github.com/madhukarverma/attendo-web/actions/runs/48868914270)):
+  `e2e`, `lighthouse` and `audit` all green. With the required checks green on every merge, this is
+  the exit gate "all CI checks green on an empty app".
+- Dependabot's first runs (12 Dec 2026): it installed Node 26.15.0 from `.nvmrc` and read pnpm
+  10.34.9 from `packageManager`, so `engine-strict` doesn't stop it. Its first PR (#34) was titled
+  "Bump ...", which commitlint refuses; ADR-0021 now says to lowercase such a title before merging.
+- Final branch protection, 12 Dec 2026, set in the Owner's browser (the cloud session's proxy
+  refuses that API; GitHub asked the Owner to confirm with an emailed code): a pull request before
+  merging (no approvals needed, one person builds), the five required checks `ci`, `security`,
+  `db`, `web (build and smoke)` and `pr (title, IDs, changeset)`, linear history, no force pushes,
+  no deletions, and no bypass for admins. `GET /repos/.../branches/main` reports `protected: true`
+  with those five checks, enforced for everyone. Also on: Dependabot alerts, malware alerts and
+  security updates, and the dependency graph.
+
+## TG16: keep-alive, backup, restore drill
+
+- `scripts/keep-alive.mjs` and `.github/workflows/keep-alive.yml` (OPS-N-007), every 3 days, on
+  dispatch and on PRs that change them. For staging and production it calls `public.health()`
+  through the REST API with the public key; while a project has no migrations (404) it lists
+  Storage buckets, which the Storage API reads from Postgres, so each project runs a real query
+  either way. It also reads production's `/api/health`, which must say `db: "ok"` once production
+  has `health()`. The four values are repository variables (public by design, SEC-S-002).
+  5 `node --test` cases: both projects read, a foreign host refused, `health()` first, Storage only
+  on a 404, paused or broken projects fail, the app required only once production has `health()`.
+- This changes clarification d slightly: production now has a Vercel deployment, and staging has
+  no stable public address (previews sit behind Vercel's protection), so both databases are pinged
+  directly and the app check runs against production.
+- `.github/workflows/backup-reusable.yml` (16.4, D3 option 2): reads the server's major with the
+  runner's `psql`, installs the matching `postgresql-client` and `age`, then streams two dumps
+  (the app's schemas; all restorable data with the same exclusions as `supabase db dump`) through
+  `gzip` into `age -r`, uploads them as a 30-day artifact and logs only sizes and SHA-256 values.
+  The private `attendo-backups` repo calls it (caller in `docs/runbooks/restore.md`).
+- `docs/runbooks/restore.md`: the Owner's setup (age key on USB, `attendo-backups`, session pooler
+  addresses because GitHub's runners have no IPv6), the drill (staging backup, local decrypt,
+  `supabase db reset --no-seed`, data load in one transaction with triggers off, row counts,
+  profile, `supabase test db`, timings against RTO 4 h) and a real restore.
+- Not yet proven: a green scheduled keep-alive run on `main`, the backup run and the drill. The
+  backup needs the Owner's age key and `attendo-backups`; the drill needs staging's migrations.
