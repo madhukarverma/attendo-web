@@ -4,7 +4,7 @@ The handoff note between sessions. Read it at the start of every session and upd
 end of every task group: tick the box, then rewrite "Next action" and "Open issues". Never put
 secret values here.
 
-Last updated: 11 Dec 2026
+Last updated: 12 Dec 2026
 
 ## Stages
 
@@ -46,18 +46,20 @@ The plan is in [stage-00-plan.md](stage-00-plan.md). There's one PR per task gro
 - [x] TG16 `ops/stage0-backup`: keep-alive, backup, restore drill (keep-alive green on its PR;
   still pending: the first backup run, its artifact visible only to the Owner, and the drill, which
   wait on the Owner's age key and `attendo-backups`; TG19 records them)
-- [ ] TG17 `docs/stage0-docs`: CLAUDE.md, README, CONTRIBUTING, architecture, traceability
+- [x] TG17 `docs/stage0-docs`: CLAUDE.md, README, CONTRIBUTING, architecture, traceability
+  (`pnpm check:traceability` in CI; CLAUDE.md held under 100 lines by `pnpm check:map`)
 - [ ] TG18 `docs/stage0-security`: threat model v1 and runbooks
 - [ ] TG19 `docs/stage0-close`: evidence, LSP, UAT
 
 ## Next action
 
-Start TG17 (CLAUDE.md, README, CONTRIBUTING, architecture, traceability). One thread builds TG17
-to TG19 in order, one PR each, and merges each once CI is green. Since TG13 the required checks are `ci`, `security`, `db`,
+Start TG18 (threat model v1 and the runbooks). One thread builds TG18 and TG19 in order, one PR
+each, and merges each once CI is green. Since TG17 each new requirement ID gets a row in
+`docs/traceability.md` (CI fails on an ID a test names without a row). Since TG13 the required checks are `ci`, `security`, `db`,
 `web (build and smoke)` and `pr (title, IDs, changeset)`. Since TG16 `preview.yml` reports
-`preview (headers and Lighthouse)` as a commit status on each PR's head commit: once TG17's
-preview has reported it, add it to `main`'s required checks (15.5 item 7; done in the Owner's
-browser, which may ask for a GitHub sudo code). Since TG15 `nightly.yml` runs the full
+`preview (headers and Lighthouse)` as a commit status on each PR's head commit: once a preview
+has reported it (TG17's PR is the first), add it to `main`'s required checks (15.5 item 7; done in
+the Owner's browser, which may ask for a GitHub sudo code). Since TG15 `nightly.yml` runs the full
 Playwright set on four browsers, Lighthouse and the audits at 02:00 IST. Since TG16
 `keep-alive.yml` queries both Supabase databases every 3 days. Locally: the app with `pnpm dev`
 (http://localhost:3000), Storybook with `pnpm storybook` (http://localhost:6006), the database
