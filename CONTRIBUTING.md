@@ -1,0 +1,111 @@
+# Contributing
+
+How work gets into Attendo Web: branches, commits, pull requests, the gates every pull request
+passes, and releases. The rules come from spec section 15; when this page and the spec differ,
+the spec wins. Setup is in [README.md](README.md).
+
+## Roles (15.1)
+
+- **Owner:** approves each stage plan, accepts UAT, approves production releases, owns legal text
+  and data inputs, and enters every secret value in the dashboards.
+- **Engineer (Claude):** plans, builds, tests, documents, opens pull requests, prepares releases.
+- **Reviewer:** a separate review pass with a fresh context (the `reviewer` subagent in
+  `.claude/agents/`), then the Owner for production releases.
+
+Work follows the stage protocol (spec 0.2): plan first, the Owner approves, build one task group
+per pull request, record evidence, the Owner runs UAT, release. One stage at a time.
+
+## Branches (15.2)
+
+- Trunk-based. `main` is protected: changes land only through pull requests, history stays
+  linear, no force pushes, and these checks must pass: `ci`, `security`, `db`,
+  `web (build and smoke)`, `pr (title, IDs, changeset)` and, from TG17 on,
+  `preview (headers and Lighthouse)`. No approving review is required, because the pull requests
+  come from the Owner's own account; the review is the reviewer pass.
+- Branch names: `feat/<stage>-<slug>`, `fix/<slug>`, `chore/<slug>`, `docs/<slug>`, at most 3 days
+  old.
+
+## Commits
+
+- Conventional Commits, checked by commitlint: `feat(attendance): add swipe undo`. The scope is a
+  feature module (spec 4.5) or an area; the list is in `commitlint.config.js`. Lowercase subject,
+  header at most 100 characters.
+- The pre-commit hook runs gitleaks on the staged changes and lint-staged (Prettier, ESLint).
+  Never skip it.
+- Never commit secrets, `.env` files or real user data (rule 0.4.1). `.env.example` lists every
+  name with an empty value.
+
+## Pull requests (15.3)
+
+- Fill in `.github/pull_request_template.md`: what and why, requirement IDs, screenshots for UI,
+  test evidence, migration notes, rollback, changeset, and the 15.6 checklist.
+- At most about 400 changed lines, not counting tests, snapshots and generated files. Split larger
+  work.
+- List every requirement ID the pull request implements. Every test name includes the IDs it
+  proves (`test('ATT-F-003 undo restores the previous mark')`), and `docs/traceability.md` gets a
+  row for each new ID (spec 0.3).
+- Add a changeset (`pnpm changeset`) for anything users see; otherwise write "No changeset" and
+  why.
+- Run the `reviewer` subagent on the diff and fix every Blocking finding before merging.
+- Squash-merge; the pull request title becomes the commit.
+- Dependabot opens weekly grouped updates. Its titles start with a capital ("Bump ..."), which
+  commitlint refuses: lowercase the title before merging. The next build pull request updates
+  the pins in `docs/adr/0021-pinned-versions.md`.
+
+## Gates (15.5)
+
+Run them locally before opening a pull request:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm format:check
+pnpm lint                  # zero warnings, includes the boundaries and a11y rules
+pnpm typecheck
+pnpm test                  # unit tests with coverage gates, plus the tooling tests
+pnpm check:map             # every CLAUDE.md map path exists (rule 0.4.12)
+pnpm check:traceability    # every requirement ID has a named test (0.3)
+pnpm knip                  # no unused files, exports or dependencies
+pnpm build                 # with the bundle budgets (PERF-N-003)
+pnpm --filter @attendo/web test:smoke
+pnpm exec supabase start && pnpm exec supabase db reset && pnpm exec supabase test db
+```
+
+| Check on the pull request | What it runs |
+|---|---|
+| `ci` | Frozen install, format, lint, types, unit tests with coverage, tooling tests, map and traceability checks, Storybook build, knip, `pnpm audit --audit-level=high` |
+| `security` | gitleaks over the whole history, Semgrep (`tools/semgrep/`), OSV-Scanner |
+| `db` | A fresh local database with every migration, pgTAP, the RLS coverage check, generated types up to date |
+| `web (build and smoke)` | Production build, bundle budgets, the public-env leak check, Playwright smoke set with axe |
+| `pr (title, IDs, changeset)` | Conventional title, requirement IDs listed, changeset or a reason |
+| `preview (headers and Lighthouse)` | On the Vercel preview: security headers grade A, Lighthouse mobile 95+ on public pages |
+
+Never skip, disable or delete a test, and never bypass a gate (rules 0.4.2 and 0.4.3). Fix the
+cause.
+
+Also: `nightly.yml` runs the full Playwright set on Chromium, WebKit, Pixel 7 and iPhone 14,
+Lighthouse on a local build, and the audits at 02:00 IST; `keep-alive.yml` queries both Supabase
+projects every 3 days.
+
+## Database changes
+
+- Only as a new migration: `pnpm exec supabase migration new <name>`. Never edit a merged one
+  (rule 0.4.6; a hook blocks it).
+- Expand, then contract in a later release, so the deployed web version keeps working.
+- Every table has RLS and a policy; every `SECURITY DEFINER` function checks permissions and sets
+  `search_path`; pgTAP tests cover both. Read `.claude/rules/migrations.md` first.
+- Never run `supabase link`, `db push`, `--linked` or `--remote` from a session. Staging gets
+  migrations from `db-staging.yml` on merge; production from the Release workflow.
+
+## Releases (15.7)
+
+- SemVer: each accepted stage is a minor release (Stage 1 = 0.1.0); fixes are patches; Stage 10
+  ends with 1.0.0. Stage 0 has no release.
+- The Release workflow (written in Stage 1, started by the Owner): check `main` is green,
+  `changeset version`, tag, back up and migrate production, fast-forward the `production` branch
+  to the tag (Vercel deploys it), upload source maps to Sentry, smoke-test production, publish the
+  GitHub Release, update `/changelog`.
+- Rollback: Vercel's instant rollback for the web; forward-fix migrations for the database. A
+  destructive migration needs a written rollback plan and a backup right before
+  (`docs/runbooks/restore.md`).
+- After a release: watch Sentry and uptime for 30 minutes, then record it in
+  `docs/releases/vX.Y.Z.md`.
