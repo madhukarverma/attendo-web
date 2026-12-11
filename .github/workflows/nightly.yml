@@ -22,9 +22,10 @@ on:
 permissions:
   contents: read
 
+# A new push cancels a PR's older run; a manual dispatch never cancels a scheduled run.
 concurrency:
-  group: nightly-${{ github.ref }}
-  cancel-in-progress: true
+  group: nightly-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # SEC-S-002: the build checks the public variables. Placeholders, not secrets: nothing here signs
 # in, so nothing calls Supabase (local address, never reached).
@@ -102,6 +103,16 @@ jobs:
           pnpm exec lhci autorun
           --collect.startServerCommand="pnpm --filter @attendo/web start --port 3100"
           --collect.startServerReadyPattern="Ready in"
+
+      # Safe to keep here, unlike the preview reports: no bypass secret is sent on this run.
+      - name: Keep the Lighthouse reports of a failed run
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nightly-lighthouse-reports
+          path: .lighthouseci/
+          retention-days: 7
+          if-no-files-found: ignore
 
   audit:
     name: audit (pnpm audit, OSV-Scanner)

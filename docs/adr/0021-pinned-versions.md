@@ -146,7 +146,7 @@ Versions checked with `pnpm view` on 11 Dec 2026.
 | Package | 3.3 major | Pin | Note |
 |---|---|---|---|
 | `@sentry/nextjs` | | 11.26.0 | apps/web; peer `next` ^16. Browser client loaded lazily (ADR-0027) |
-| `@lhci/cli` | | 0.17.0 | Root dev dependency; Lighthouse CI on previews (`lighthouserc.cjs`) |
+| `@lhci/cli` | | 0.17.0 | Root dev dependency; Lighthouse CI on previews and nightly on a local build (`lighthouserc.cjs`) |
 
 ### CI tools
 
@@ -174,7 +174,10 @@ Versions checked with `pnpm view` on 11 Dec 2026.
   (Dependabot from TG15: `.github/dependabot.yml`, weekly on Mondays, minor and patch grouped,
   each major on its own, and a 3-day cooldown so a hijacked release is usually pulled before it
   is proposed; security updates skip the wait). Bump the root `next` with `apps/web`'s: one
-  Dependabot pull request covers the whole workspace, so both move together.
+  Dependabot pull request covers the whole workspace, so both move together. Dependabot doesn't
+  edit this file: whoever merges its pull request updates the pins listed here in the same pull
+  request (a commit on Dependabot's branch), so this list never drifts from `package.json` and the
+  workflows.
 - Moving past a table major needs a line here with the reason.
 - Pinning means updates don't arrive on their own: Dependabot and the nightly audit (`pnpm audit`
   and OSV-Scanner in `nightly.yml`) catch them.

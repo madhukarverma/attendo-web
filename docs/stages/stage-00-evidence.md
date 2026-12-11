@@ -252,9 +252,17 @@ Run on 11 Dec 2026 (Linux cloud session, Node 26.15.0, Next.js 16.5.1, `@sentry/
 - Local runs (cloud session, 11 Dec 2026):
   - `playwright test --project=chromium --project=pixel-7` on `next start`: 124 tests pass (62 on
     each). The cloud session can't download WebKit, so the `webkit` and `iphone-14` projects are
-    proven by this PR's own `nightly` run.
+    proven on GitHub.
   - `lhci autorun --collect.startServerCommand=...`: Lighthouse CI starts `next start`, runs 3
     times on `/` and `/sign-in`, all assertions pass, and stops the server.
+- PR #33's own `Nightly` run, 11 Dec 2026
+  ([run 48753943448](https://github.com/madhukarverma/attendo-web/actions/runs/48753943448)):
+  `e2e` 248 passed in 1.0 min (62 on each of `chromium`, `webkit`, `pixel-7`, `iphone-14`, axe
+  included), `lighthouse` passed every assertion on 6 runs, `audit` passed. GitHub's check of
+  `.github/dependabot.yml` passed.
+- Not yet recorded: the manual dispatch of `nightly.yml` on `main` (the plan's TG15 proof and the
+  exit gate "all CI checks green on an empty app"). It can only run once this file is on `main`;
+  TG16's PR adds its link here.
 - Final branch protection: the same rule as TG3's interim one (five required checks, linear
   history, no force pushes, no deletions, admins included). The cloud session's proxy refuses
   the branch protection API, so it stays an Owner step, with the one-line command in STATUS.md.
