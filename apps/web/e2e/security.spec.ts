@@ -1,0 +1,101 @@
+import { expect, test } from '@playwright/test';
+import { signedInPages } from './routes';
+
+// SEC-S-028, SEC-S-017, SEC-S-026 and the 4.3 proxy redirects, on `next start`.
+
+function cspOf(headers: Record<string, string>): string {
+  return headers['content-security-policy'] ?? '';
+}
+
+function nonceOf(csp: string): string | undefined {
+  return /'nonce-([^']+)'/u.exec(csp)?.[1];
+}
+
+test.describe('security headers and the proxy', { tag: '@smoke' }, () => {
+  test('SEC-S-028 a static page gets the static policy and every other header', async ({
+    request,
+  }) => {
+    const response = await request.get('/');
+    const headers = response.headers();
+    const csp = cspOf(headers);
+    expect(csp).toContain("script-src 'self' 'unsafe-inline'");
+    expect(nonceOf(csp)).toBeUndefined();
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(headers['strict-transport-security']).toBe(
+      'max-age=63072000; includeSubDomains; preload',
+    );
+    expect(headers['x-content-type-options']).toBe('nosniff');
+    expect(headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
+    expect(headers['permissions-policy']).toBe('camera=(), microphone=(), geolocation=()');
+    expect(headers['cross-origin-opener-policy']).toBe('same-origin');
+    expect(headers['x-powered-by']).toBeUndefined();
+  });
+
+  test('SEC-S-028 a dynamic page gets a new nonce on every request, on every script', async ({
+    request,
+  }) => {
+    const first = await request.get('/sign-in');
+    const second = await request.get('/sign-in');
+    const nonce = nonceOf(cspOf(first.headers()));
+    expect(nonce).toBeTruthy();
+    expect(cspOf(first.headers())).toContain("'strict-dynamic'");
+    expect(cspOf(first.headers())).not.toContain("'unsafe-inline' https://challenges");
+    expect(nonceOf(cspOf(second.headers()))).not.toBe(nonce);
+
+    const html = await first.text();
+    const scripts = html.match(/<script\b[^>]*>/gu) ?? [];
+    expect(scripts.length).toBeGreaterThan(0);
+    for (const tag of scripts) expect(tag).toContain(`nonce="${String(nonce)}"`);
+  });
+
+  test('SEC-S-028 the nonce policy lets the page run with no violations', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error') errors.push(message.text());
+    });
+    await page.goto('/sign-in');
+    await expect(page.locator('h1')).toHaveCount(1);
+    expect(errors).toEqual([]);
+  });
+
+  test('4.3 /app sends a signed-out visitor to /sign-in?next=%2Fapp', async ({ request }) => {
+    const response = await request.get('/app', { maxRedirects: 0 });
+    expect(response.status()).toBe(307);
+    expect(response.headers()['location']).toBe('/sign-in?next=%2Fapp');
+  });
+
+  for (const path of signedInPages) {
+    test(`4.3 ${path} sends a signed-out visitor to sign in`, async ({ request }) => {
+      const response = await request.get(path, { maxRedirects: 0 });
+      expect(response.status()).toBe(307);
+      expect(response.headers()['location']).toBe(`/sign-in?next=${encodeURIComponent(path)}`);
+    });
+  }
+
+  test('4.3 the query survives the trip to sign-in', async ({ page }) => {
+    await page.goto('/app/groups/join?code=AB12CD');
+    await expect(page).toHaveURL('/sign-in?next=%2Fapp%2Fgroups%2Fjoin%3Fcode%3DAB12CD');
+  });
+
+  test('SEC-S-017 no page or preflight allows every origin', async ({ request }) => {
+    const origin = { Origin: 'https://evil.example' };
+    for (const path of ['/', '/sign-in', '/no-such-page']) {
+      const response = await request.get(path, { headers: origin, maxRedirects: 0 });
+      expect(response.headers()['access-control-allow-origin']).toBeUndefined();
+    }
+    const preflight = await request.fetch('/', {
+      method: 'OPTIONS',
+      headers: { ...origin, 'Access-Control-Request-Method': 'POST' },
+    });
+    expect(preflight.headers()['access-control-allow-origin']).toBeUndefined();
+  });
+
+  test('SEC-S-026 no browser source maps are served', async ({ request }) => {
+    const html = await (await request.get('/')).text();
+    const chunk = /src="(\/_next\/static\/[^"]+\.js)"/u.exec(html)?.[1];
+    expect(chunk).toBeTruthy();
+    const script = await (await request.get(String(chunk))).text();
+    expect(script).not.toContain('sourceMappingURL=');
+    expect((await request.get(`${String(chunk)}.map`)).status()).toBe(404);
+  });
+});

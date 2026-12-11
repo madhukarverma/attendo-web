@@ -15,9 +15,16 @@ placeholder pages: every route in spec 4.3 renders one h1 and a "coming soon" li
 | `src/app/_components/placeholder.tsx` | The shared placeholder page; replace a route's two lines when its feature arrives | Replacing a placeholder |
 | `src/lib/i18n/` | next-intl request config (one locale, `en-IN`, time zone Asia/Kolkata) and typed message keys | Adding a locale setting or message typing |
 | `messages/en.json` | Every user-facing string, keyed by feature (spec 4.7). No em dashes | Any copy change |
-| `e2e/` | Playwright: `smoke.spec.ts` (`@smoke`: home, 404, axe in both themes, console errors), `routes.ts` (one URL per 4.3 page) | Adding a page (add it to `routes.ts`), an end-to-end test |
+| `src/proxy.ts` | The proxy (4.3): session refresh, the content security policy, redirects to sign-in, welcome and onboarding, the console block | Who may open a page, headers per request |
+| `src/lib/routing/access.ts` | Which rule each path follows and the redirect matrix, as pure functions | Adding a private route or changing a redirect |
+| `src/lib/security/` | `csp.ts` (nonce and static policies, ADR-0023), `headers.ts` (the other SEC-S-028 headers), `safe-next.ts` (no open redirects) | Allowing a new outside host, any header |
+| `src/lib/env-schema.ts`, `src/lib/env.ts`, `src/lib/public-env.ts` | Zod schemas for every 20.1 name; `serverEnv` (`server-only`) and `publicEnv` read them | Reading or adding an env var |
+| `src/instrumentation.ts` | Checks the environment once when a server starts (SEC-S-002) | Start-up checks |
+| `src/lib/supabase/` | Supabase clients: `server.ts` (Server Components and actions), `browser.ts`, `proxy.ts` | Talking to Supabase |
+| `e2e/` | Playwright: `smoke.spec.ts` (`@smoke`: home, 404, axe in both themes, console errors), `security.spec.ts` (headers, nonces, redirects, CORS, source maps), `routes.ts` (one URL per 4.3 page, open or signed-in) | Adding a page (add it to `routes.ts`), an end-to-end test |
+| `vitest.config.ts` | Unit tests (`src/**/*.test.ts`) for the pure modules | Adding a unit test |
 | `.env.example` | Every 20.1 variable name, empty, with what it is and where it's set | Adding or reading an env var |
-| `next.config.ts` | React Compiler, typed routes, no `x-powered-by`, next-intl plugin | Build settings |
+| `next.config.ts` | React Compiler, typed routes, no `x-powered-by`, security headers, no browser source maps, the build-time env check | Build settings |
 
 ## Deploying
 
@@ -38,12 +45,21 @@ ADR-0025 (`docs/adr/0025-vercel-root-build.md`).
 - Themes: tokens follow the device; `<html data-theme="dark">` forces Dark (SET-F-010, Stage 1).
 - Typed routes are on: `Link href` and `redirect` only accept real paths.
 - No `useMemo`, `useCallback` or `memo` by hand: the React Compiler does it (PERF-N-010).
+- Read the environment only through `serverEnv` (`src/lib/env.ts`) and `publicEnv`, never
+  `process.env` elsewhere. When code first reads a variable, make it required in
+  `env-schema.ts` (clarification h) and set it in Vercel before merging.
+- A new private route gets its rule in `src/lib/routing/access.ts`, and its layout calls
+  `connection()` so the nonce applies. Public pages stay static.
+- A new outside host (script, image, API) goes into `csp.ts`, with a test.
 
 ## Commands (from this folder)
 
+- First time: copy `.env.example` to `.env.local` and fill `NEXT_PUBLIC_SUPABASE_URL` and
+  `NEXT_PUBLIC_SUPABASE_ANON_KEY` (the local values from `pnpm exec supabase status`, or the
+  staging project's). The build and the server stop with the variable's name when one is missing.
 - `pnpm dev` (http://localhost:3000; `pnpm dev` at the repo root does the same), `pnpm build`,
   `pnpm start`, `pnpm lint` (runs `next typegen` first, so the typed `PageProps` exist),
-  `pnpm typecheck`.
+  `pnpm typecheck`, `pnpm test` (Vitest).
 - `pnpm build && pnpm test:smoke`: the smoke set on `next start` (port 3100). Where Playwright
   can't download browsers, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to an installed Chromium. On the
   Owner's Windows PC, set `PLAYWRIGHT_BROWSERS_PATH` to a folder on `D:` before

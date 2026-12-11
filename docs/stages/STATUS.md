@@ -36,7 +36,7 @@ The plan is in [stage-00-plan.md](stage-00-plan.md). There's one PR per task gro
 - [x] TG8 `feat/stage0-ui-motion`: motion registry and Storybook
 - [x] TG9 `feat/stage0-db`: Supabase base schema
 - [x] TG10 `feat/stage0-web-skeleton`: Next.js app and placeholder routes
-- [ ] TG11 `feat/stage0-web-security`: env validation, headers, proxy
+- [x] TG11 `feat/stage0-web-security`: env validation, headers, proxy
 - [ ] TG12 `feat/stage0-web-routes`: health, internal guards, logger, errors
 - [ ] TG13 `ci/stage0-gates`: remaining required gates
 - [ ] TG14 `feat/stage0-services`: Vercel, Sentry, preview checks
@@ -48,8 +48,8 @@ The plan is in [stage-00-plan.md](stage-00-plan.md). There's one PR per task gro
 
 ## Next action
 
-Start TG11 (env validation, security headers, proxy). One thread builds TG11 to TG19 in order,
-one PR each, and merges each once CI is green. Locally: the app with `pnpm dev`
+Start TG12 (health route, internal job guards, logger, errors). One thread builds TG12 to TG19
+in order, one PR each, and merges each once CI is green. Locally: the app with `pnpm dev`
 (http://localhost:3000), Storybook with `pnpm storybook` (http://localhost:6006), the database
 with `pnpm exec supabase start` (see supabase/CLAUDE.md). Vercel deploys `main` to
 attendo-web-lovat.vercel.app from the root `vercel.json`.
@@ -76,6 +76,12 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
 
 - Quiet output: every `vitest.config` imports `vitestReporters` and every `playwright.config`
   `playwrightReporter` from `@attendo/config/reporters` (apps/web does since TG10).
+- Since TG11 the proxy sends signed-out visitors from `/app`, `/console`, `/welcome` and
+  `/onboarding` to sign in, so axe checks only the open pages; the signed-in placeholders come back
+  under axe once Stage 1 signs a test user in (`apps/web/e2e/routes.ts`, `signedInPages`).
+- The console needs a platform role and an `aal2` session (SEC-S-005), so no one can open it
+  until MFA enrolment exists (Stage 4). knip treats `src/lib/supabase/{server,browser}.ts` as
+  entries until Stage 1 imports them.
 - TG13: the `web` job keeps Playwright traces (`retain-on-failure`) but doesn't upload them yet:
   add an `actions/upload-artifact` step (pinned SHA) with `if: failure()`.
 - The guard hook is a guardrail, not a security boundary: it allows anything it can't parse, such

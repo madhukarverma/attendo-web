@@ -103,3 +103,28 @@ Run on 11 Dec 2026 (Linux cloud session, Node 26.15.0, Next.js 16.5.1).
 - Vercel: `main` at 7c870b0 (before this PR) failed to deploy, with no app at the root. The
   preview of this PR at 26357f9 built and is Ready (deployment `8VRBjGEJEvqueLgYAijYPVa7rSdi`,
   Vercel commit status "Deployment has completed"), from the root `vercel.json` (ADR-0025).
+
+## TG11: env validation, headers, proxy
+
+Run on 11 Dec 2026 (Linux cloud session, Node 26.15.0, Next.js 16.5.1).
+
+- `pnpm test` in `apps/web`: 78 Vitest tests pass. They cover the env schemas (required Supabase
+  values, empty means missing, http only for localhost, every problem listed at once, no value
+  ever printed), both content security policies (nonce with `'strict-dynamic'` and no
+  `'unsafe-inline'` scripts on dynamic pages; `'self' 'unsafe-inline'` on static pages; the
+  Supabase, Sentry, Vercel Analytics and Turnstile allow-list and nothing broader; eval only for
+  `next dev`; 200 nonces all different), `safeNextPath` against `//evil`, `/\evil`, absolute,
+  `javascript:`, encoded (`/%2F%2Fevil`, `/%5Cevil`), CRLF and malformed values, and the proxy's
+  redirect matrix (21 cases, plus the console needing a role and `aal2`).
+- `next build` without `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` stops with
+  "Invalid public environment variables: NEXT_PUBLIC_SUPABASE_URL is missing;
+  NEXT_PUBLIC_SUPABASE_ANON_KEY is missing". With them, `/app`, `/console` and the auth screens
+  build as dynamic, the public pages as static.
+- `pnpm test:smoke` on `next start`: 55 Playwright tests pass. New in `security.spec.ts`: the
+  static policy and every SEC-S-028 header on `/`; a different nonce on each request to
+  `/sign-in`, on every script tag, with no console errors; `/app` answers 307 to
+  `/sign-in?next=%2Fapp` and every signed-in page redirects the same way; the query survives;
+  no `Access-Control-Allow-Origin` on pages or a preflight (SEC-S-017); no `sourceMappingURL`
+  and no `.map` file (SEC-S-026).
+- `next dev`: `/`, `/sign-in` and the `/app` redirect load with no console errors under the dev
+  policy.
