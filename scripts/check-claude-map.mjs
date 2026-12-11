@@ -1,4 +1,5 @@
-// Rule 0.4.12: every path named in a CLAUDE.md map exists. Runs in CI (pnpm check:map).
+// Rule 0.4.12: every path named in a CLAUDE.md map exists. Runs in CI (pnpm check:map). Spec 15.9:
+// the root CLAUDE.md stays under 100 lines.
 // It reads every table in every CLAUDE.md in the repository. In each row, a backticked word that
 // looks like a path must exist, relative to that CLAUDE.md's folder or to a folder named in the
 // row's first cell. Globs, placeholders, commands, package names and URLs are skipped.
@@ -64,15 +65,31 @@ export function checkClaudeFile(file, label = file) {
   return problems;
 }
 
+export const ROOT_MAX_LINES = 99;
+
+/**
+ * Spec 15.9: the root CLAUDE.md is under 100 lines.
+ * @param {string} text @returns {string[]} one line when it's too long
+ */
+export function checkRootLength(text) {
+  const lines = text.replace(/\n$/, '').split(/\r?\n/).length;
+  return lines > ROOT_MAX_LINES
+    ? [
+        `CLAUDE.md: ${String(lines)} lines; spec 15.9 keeps it under 100. Move detail to a folder's own CLAUDE.md`,
+      ]
+    : [];
+}
+
 if (import.meta.main) {
   const root = path.resolve(import.meta.dirname, '..');
   const files = findClaudeFiles(root);
   const problems = files.flatMap((file) =>
     checkClaudeFile(file, path.relative(root, file).split(path.sep).join('/')),
   );
+  problems.push(...checkRootLength(readFileSync(path.join(root, 'CLAUDE.md'), 'utf8')));
   if (problems.length > 0) {
     process.stderr.write(
-      `CLAUDE.md maps name paths that don't exist (rule 0.4.12). Fix the path or the map:\n${problems.join('\n')}\n`,
+      `CLAUDE.md check failed (rule 0.4.12, spec 15.9). Fix the path, the map or the length:\n${problems.join('\n')}\n`,
     );
     process.exit(1);
   }

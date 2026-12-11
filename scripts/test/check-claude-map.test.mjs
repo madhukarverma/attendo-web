@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
-import { checkClaudeFile, findClaudeFiles } from '../check-claude-map.mjs';
+import { checkClaudeFile, checkRootLength, findClaudeFiles } from '../check-claude-map.mjs';
 
 const header = '| Folder or file | What | Open it when |\n|---|---|---|\n';
 
@@ -65,6 +65,15 @@ describe('0.4.12 CLAUDE.md map check', () => {
       path.relative(root, f).split(path.sep).join('/'),
     );
     assert.deepEqual(found.sort(), ['CLAUDE.md', 'docs/CLAUDE.md', 'packages/config/CLAUDE.md']);
+  });
+
+  test('15.9 the root CLAUDE.md stays under 100 lines', () => {
+    const lines = (/** @type {number} */ n) =>
+      Array.from({ length: n }, (_, i) => `line ${String(i)}`);
+    assert.deepEqual(checkRootLength(`${lines(99).join('\n')}\n`), []);
+    assert.deepEqual(checkRootLength(lines(100).join('\n')), [
+      "CLAUDE.md: 100 lines; spec 15.9 keeps it under 100. Move detail to a folder's own CLAUDE.md",
+    ]);
   });
 
   test('0.4.12 the script passes on this repository', () => {
