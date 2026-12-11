@@ -1,0 +1,66 @@
+import 'server-only';
+import { performance } from 'node:perf_hooks';
+import { systemClock, type Clock } from '@attendo/core';
+import { serverEnv } from '../../lib/env';
+import { errorResponse, NO_STORE } from '../../lib/errors';
+import { logger as defaultLogger, type Logger } from '../../lib/logger';
+import { CRON_SECRET_HEADER, checkCronSecret } from './guard';
+
+// The wrapper every /api/internal/* route uses (spec 4.3, SEC-S-005): POST only (the route
+// exports nothing else, so other methods get 405), the cron secret, one log line per run with
+// counts only, and a generic body when the job throws (SEC-S-025). pg_cron calls these with the
+// secret and no cookies, so the Origin check of SEC-S-010 doesn't apply.
+
+export type JobName = 'tick' | 'daily' | 'weekly';
+
+interface JobContext {
+  clock: Clock;
+}
+
+interface JobResult {
+  counts: Record<string, number>;
+}
+
+export type Job = (context: JobContext) => Promise<JobResult>;
+
+export interface JobDeps {
+  secret: () => string | undefined;
+  logger: Logger;
+  clock: Clock;
+}
+
+const defaultDeps: JobDeps = {
+  secret: () => serverEnv.CRON_SECRET,
+  logger: defaultLogger,
+  clock: systemClock,
+};
+
+export function internalJob(name: JobName, job: Job, deps: JobDeps = defaultDeps) {
+  const route = `/api/internal/${name}`;
+  return async function POST(request: Request): Promise<Response> {
+    const verdict = checkCronSecret(request.headers.get(CRON_SECRET_HEADER), deps.secret());
+    if (verdict === 'misconfigured') {
+      deps.logger.error({ route, code: 'SYS-500' });
+      return errorResponse('SYS-500', 500);
+    }
+    if (verdict === 'unauthorized') {
+      deps.logger.warn({ route, code: 'unauthorized' });
+      return new Response(null, { status: 401, headers: NO_STORE });
+    }
+
+    const started = performance.now();
+    try {
+      const { counts } = await job({ clock: deps.clock });
+      deps.logger.info({ route, code: 'ok', durationMs: performance.now() - started, counts });
+      return Response.json({ ok: true, job: name, counts }, { headers: NO_STORE });
+    } catch {
+      // The thrown error can carry personal data, so only the code is logged. Sentry (TG14)
+      // receives the scrubbed error.
+      deps.logger.error({ route, code: 'SYS-900', durationMs: performance.now() - started });
+      return errorResponse('SYS-900', 500);
+    }
+  };
+}
+
+/** Placeholder until the job's stage builds it: does nothing and reports no counts. */
+export const placeholderJob: Job = () => Promise.resolve({ counts: {} });

@@ -68,5 +68,11 @@
       "about": "About"
     }
   },
-  "console": { "title": "Staff console" }
+  "console": { "title": "Staff console" },
+  "errors": {
+    "SYS-429": "Too many requests. Slow down and try again shortly.",
+    "SYS-500": "Something went wrong on our side. We've been notified.",
+    "SYS-503": "Attendo is under maintenance. Try again soon.",
+    "SYS-900": "Something unexpected happened."
+  }
 }

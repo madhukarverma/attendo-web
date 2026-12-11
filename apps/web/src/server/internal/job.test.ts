@@ -1,0 +1,85 @@
+import { fixedClock } from '@attendo/core';
+import { describe, expect, it, vi } from 'vitest';
+import { errorBody } from '../../lib/errors';
+import { createLogger, type LogLevel } from '../../lib/logger';
+import { CRON_SECRET_HEADER } from './guard';
+import { internalJob, placeholderJob, type Job } from './job';
+
+const secret = 'k'.repeat(48);
+
+/** `configured` null means CRON_SECRET is unset. */
+function setup(job: Job = placeholderJob, configured: string | null = secret) {
+  const lines: { level: LogLevel; line: string }[] = [];
+  const logger = createLogger({
+    clock: fixedClock(),
+    write: (level, line) => {
+      lines.push({ level, line });
+    },
+  });
+  const POST = internalJob('tick', job, {
+    secret: () => configured ?? undefined,
+    logger,
+    clock: fixedClock(),
+  });
+  return { POST, lines };
+}
+
+function call(POST: (request: Request) => Promise<Response>, header?: string) {
+  const headers = new Headers(header === undefined ? {} : { [CRON_SECRET_HEADER]: header });
+  return POST(new Request('https://attendo.test/api/internal/tick', { method: 'POST', headers }));
+}
+
+describe('SEC-S-005 internal jobs', () => {
+  it('SEC-S-005 runs the job with the right secret and logs counts only', async () => {
+    const job = vi.fn<Job>(() => Promise.resolve({ counts: { sent: 3 } }));
+    const { POST, lines } = setup(job);
+    const response = await call(POST, secret);
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(await response.json()).toEqual({ ok: true, job: 'tick', counts: { sent: 3 } });
+    expect(job).toHaveBeenCalledOnce();
+    expect(lines).toHaveLength(1);
+    expect(JSON.parse(lines[0]?.line ?? '{}')).toMatchObject({
+      level: 'info',
+      route: '/api/internal/tick',
+      code: 'ok',
+      counts: { sent: 3 },
+    });
+  });
+
+  it('SEC-S-005 answers 401 with no body for a missing or wrong secret, without running the job', async () => {
+    const job = vi.fn<Job>(placeholderJob);
+    const { POST } = setup(job);
+    for (const header of [undefined, 'short', 'w'.repeat(48)]) {
+      const response = await call(POST, header);
+      expect(response.status).toBe(401);
+      expect(await response.text()).toBe('');
+    }
+    expect(job).not.toHaveBeenCalled();
+  });
+
+  it('SEC-S-005 fails closed with SYS-500 when CRON_SECRET is unset', async () => {
+    const job = vi.fn<Job>(placeholderJob);
+    const { POST, lines } = setup(job, null);
+    const response = await call(POST, secret);
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual(errorBody('SYS-500'));
+    expect(job).not.toHaveBeenCalled();
+    expect(lines[0]?.level).toBe('error');
+  });
+});
+
+describe('SEC-S-025 a failing job', () => {
+  it('SEC-S-025 answers SYS-900 with no stack trace or thrown message, and logs only the code', async () => {
+    const leak = 'student@example.com could not be purged';
+    const { POST, lines } = setup(() => Promise.reject(new Error(leak)));
+    const response = await call(POST, secret);
+    expect(response.status).toBe(500);
+    const text = await response.text();
+    expect(JSON.parse(text)).toEqual(errorBody('SYS-900'));
+    expect(text).not.toContain(leak);
+    expect(text).not.toMatch(/stack|\bat \S+:\d+/);
+    expect(lines.map(({ line }) => line).join('\n')).not.toContain('student@example.com');
+    expect(JSON.parse(lines[0]?.line ?? '{}')).toMatchObject({ level: 'error', code: 'SYS-900' });
+  });
+});

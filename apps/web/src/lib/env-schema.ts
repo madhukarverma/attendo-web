@@ -66,6 +66,9 @@ const serverEnvSchema = z.object({
   SMTP_PASS: optional(text),
   SMTP_FROM: optional(text),
   OWNER_ALERT_EMAIL: optional(z.email()),
+  // Set by Vercel on every build and function, not by the Owner: /api/health shows its first 7
+  // characters (OPS-N-003).
+  VERCEL_GIT_COMMIT_SHA: optional(z.string().regex(/^[0-9a-f]{7,40}$/)),
 });
 
 export type PublicEnv = z.infer<typeof publicEnvSchema>;
