@@ -154,3 +154,29 @@ Run on 11 Dec 2026 (Linux cloud session, Node 26.15.0, Next.js 16.5.1).
 - `next build` lists `/api/health`, `/api/ical/[file]` and `/api/internal/{tick,daily,weekly}`
   as dynamic route handlers.
 
+
+## TG13: remaining required gates
+
+Run on 11 Dec 2026 (Linux cloud session, Node 26.15.0, Next.js 16.5.1, Semgrep 1.189.0,
+OSV-Scanner 2.7.1). Each gate passes on the repository and fails once on a seeded violation; the
+seeds were removed afterwards.
+
+| Gate | Passes on the repository | Seeded violation, and the result |
+|---|---|---|
+| Semgrep (SEC-S-008, SEC-S-011), `tools/semgrep/` | `semgrep --test`: 3 of 3 rule files pass their annotated cases; the scan finds nothing | `apps/web/src/lib/seeded-violation.ts` building `` `select * from x where id = ${id}` `` and reading `SUPABASE_SERVICE_ROLE_KEY`: both flagged, exit 1 |
+| OSV-Scanner (SEC-S-029), `scripts/check-osv.mjs` | 1,101 packages in `pnpm-lock.yaml`: 7 medium advisories (css-what, glob, minimatch), none high, exit 0 | A lockfile with `lodash@4.17.15`: 3 findings at CVSS 7.2, 7.4 and 8.1 block, exit 1 |
+| Public-env leak (SEC-S-001), `scripts/check-public-env-leak.mjs` | 20 server-only values built in, none in the 65 files the browser can download | `/about` rendering `process.env.TURNSTILE_SECRET_KEY`: found in `about.html`, `about.rsc` and its segment payload, exit 1. The static chunks alone would have missed it, so pre-rendered pages are searched too |
+| Bundle budgets (PERF-N-003, ADR-0026), `scripts/check-bundle-budgets.mjs` | Every route at 137.3 KB; app pages add 0 KB beyond the shell | A client component with 60 KB of random data on `/about`: 196.7 KB against 150 KB, exit 1 |
+| Coverage (14.1), `apps/web` | 110 tests; no `src/features` files yet, so the 70% gate has nothing to measure | An untested `src/features/seeded/seeded.ts`: 0% lines, branches, functions and statements, exit 1 |
+| PR checks (15.5 item 10), `scripts/check-pr-meta.mjs` | This PR's body and files pass | The PR template as it comes (IDs only in a comment) as this branch's body: the missing IDs reported, exit 1. The unit test adds a change under `apps/web/src` and gets the changeset problem too |
+
+- `pnpm test:tooling`: the four new scripts have 25 `node --test` cases with fixtures in
+  `scripts/test/fixtures/`. Writing them found a real bug: marker 1 of the leak check was a
+  prefix of marker 10, so one leak would have been blamed on two names. Markers now end in `q`.
+- `packages/core` (95%) and `packages/ui` (80%) already had their coverage gates; `apps/web` now
+  reports coverage and holds `src/features/**` at 70%. `packages/sync` (90%) comes in Stage 1.
+- CI: a new `security` job (gitleaks moved there, Semgrep, OSV-Scanner); the `web` job builds
+  through the leak check, then checks the budgets, runs the smoke set and keeps Playwright traces
+  of failed tests for 7 days; the `ci` job keeps Turbo's cache between runs and runs Turbo tasks
+  with `--affected` on pull requests; `pr.yml` checks the PR title, requirement IDs and changeset
+  and runs again when the title or body is edited.

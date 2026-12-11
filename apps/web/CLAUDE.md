@@ -26,7 +26,7 @@ placeholder pages: every route in spec 4.3 renders one h1 and a "coming soon" li
 | `src/server/` | Server-only code: `health.ts` and `health-db.ts` (the health answer and its database ping), `internal/guard.ts` (the cron secret, SEC-S-005) and `internal/job.ts` (`internalJob`, the wrapper every internal route uses) | Health, an internal job |
 | `src/lib/supabase/` | Supabase clients: `server.ts` (Server Components and actions), `browser.ts`, `proxy.ts` | Talking to Supabase |
 | `e2e/` | Playwright: `smoke.spec.ts` (`@smoke`: home, 404, axe in both themes, console errors), `security.spec.ts` (headers, nonces, redirects, CORS, source maps), `api.spec.ts` (health, internal job guards, iCal 404; `cron-secret.ts` is its test-only secret), `routes.ts` (one URL per 4.3 page, open or signed-in) | Adding a page (add it to `routes.ts`), an end-to-end test |
-| `vitest.config.ts`, `src/test/` | Unit tests (`src/**/*.test.ts`); `src/test/server-only.ts` stands in for the `server-only` marker | Adding a unit test |
+| `vitest.config.ts`, `src/test/` | Unit tests (`src/**/*.test.ts`) with coverage: `src/features/**` must keep 70% (14.1), the rest is reported only; `src/test/server-only.ts` stands in for the `server-only` marker | Adding a unit test, a coverage gate fails |
 | `.env.example` | Every 20.1 variable name, empty, with what it is and where it's set | Adding or reading an env var |
 | `next.config.ts` | React Compiler, typed routes, no `x-powered-by`, security headers, no browser source maps, the build-time env check | Build settings |
 

@@ -19,8 +19,9 @@ settled the majors that differ from the table. Versions were checked with `pnpm 
 - `engine-strict=true`: installs fail on the wrong Node or pnpm.
 - pnpm 10 runs no dependency install scripts except those listed in `onlyBuiltDependencies`
   (`pnpm-workspace.yaml`).
-- GitHub Actions are pinned by commit SHA, with the tag in a comment. Tools CI downloads (gitleaks)
-  are pinned by version and checked against the release's SHA-256.
+- GitHub Actions are pinned by commit SHA, with the tag in a comment. Tools CI downloads are pinned
+  by version: gitleaks is checked against the release's SHA-256, OSV-Scanner is built with
+  `go install` and checked against the Go checksum database, Semgrep comes from PyPI with `pipx`.
 - A package first used in a later task group or stage is pinned when it's added, and this ADR is
   updated in that pull request.
 
@@ -136,6 +137,7 @@ Versions checked with `pnpm view` on 11 Dec 2026.
 | `zod` | 4 | 4.6.7 | Environment schemas (SEC-S-002) |
 | `server-only` | | 0.0.1 | Named in SEC-S-002: importing `src/lib/env.ts` from client code fails the build |
 | `vitest` | | 5.1.2 | Same pin as `packages/core` and `packages/ui`, for the app's unit tests |
+| `@vitest/coverage-v8` | | 5.1.2 | Must match `vitest`; the 70% gate on `src/features` (14.1) |
 
 ### CI tools
 
@@ -145,6 +147,10 @@ Versions checked with `pnpm view` on 11 Dec 2026.
 | `pnpm/action-setup` | v6.1.1, `73e46992e05b19abd31f2f3c20e0e7370d762115` |
 | `actions/setup-node` | v7.1.0, `949feb2413d6458794dcd2491c4babbbce0c15c1` |
 | gitleaks | 8.30.1, linux x64 tarball SHA-256 `551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb` |
+| `actions/cache` | v6.1.0, `55cc8345863c7cc4c66a329aec7e433d2d1c52a9` (Turbo's cache) |
+| `actions/upload-artifact` | v7.0.2, `cf430e030ddbb5b0abf93d22962f4752f3646cd9` (Playwright traces) |
+| Semgrep | 1.189.0, from PyPI with `pipx` |
+| OSV-Scanner | v2.7.1, `go install`, module hash `h1:U7tpL4Gjajxb/laKd9Is1YswSZVu/mbLhReVlUpi57g=` |
 
 ### Planned majors (pinned when added)
 

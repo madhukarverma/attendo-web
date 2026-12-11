@@ -33,6 +33,7 @@ them. To change one, write a new ADR that supersedes it.
 | 0023 | [Split content security policy: nonces on dynamic pages, a static policy elsewhere](0023-split-csp.md) | Accepted | 2026-12-10 |
 | 0024 | [Agent tooling: hooks, rules, reviewer, skills, lint plugins](0024-agent-tooling.md) | Accepted | 2026-12-10 |
 | 0025 | [Vercel builds apps/web from the repository root](0025-vercel-root-build.md) | Accepted | 2026-12-11 |
+| 0026 | [Public pages may load 150 KB of JavaScript](0026-public-page-js-budget.md) | Accepted | 2026-12-11 |
 
 Living records: ADR-0021 gains a line in every pull request that adds or upgrades a package, and
 ADR-0014 lists every token lightness change made to pass the contrast test (A11Y-N-002). Both

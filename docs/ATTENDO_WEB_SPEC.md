@@ -1949,7 +1949,7 @@ India's Digital Personal Data Protection Act, 2023 (DPDP) applies.
 |---|---|
 | PERF-N-001 | Core Web Vitals at the 75th percentile on mobile: LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.05 |
 | PERF-N-002 | Lighthouse mobile ≥ 90 Performance on `/app` (after sign-in, measured with a seeded test user), ≥ 95 on public pages |
-| PERF-N-003 | JavaScript, gzipped first load: public pages ≤ 120 KB; the app shell ≤ 220 KB; each extra route chunk ≤ 60 KB. A CI script reads the build output sizes and fails above a budget; use `@next/bundle-analyzer` to investigate. If a budget can't be met, stop and ask the Owner with the analyzer report (0.5). Never raise a budget silently |
+| PERF-N-003 | JavaScript, gzipped first load: public pages ≤ 150 KB (raised from 120 KB by the Owner on 11 Dec 2026, because Next.js and React alone are 137 KB: ADR-0026); the app shell ≤ 220 KB; each extra route chunk ≤ 60 KB. A CI script reads the build output sizes and fails above a budget; use `@next/bundle-analyzer` to investigate. If a budget can't be met, stop and ask the Owner with the analyzer report (0.5). Never raise a budget silently |
 | PERF-N-004 | Doherty threshold: every tap responds visually within 100 ms (optimistic UI); any operation that takes more than 400 ms shows progress |
 | PERF-N-005 | Time to usable Home from a warm start ≤ 1 s (local data) |
 
