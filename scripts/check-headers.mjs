@@ -1,0 +1,126 @@
+// SEC-S-028 and Stage 0 decision D6: proves a deployment's security headers would grade A on
+// securityheaders.com, which can't get past Vercel's preview protection. Fetches each page (with
+// the protection bypass header when VERCEL_AUTOMATION_BYPASS_SECRET is set) and checks the six
+// graded headers and the content security policy rules of ADR-0023.
+// Usage: node scripts/check-headers.mjs <base URL>, for example the Vercel preview or
+// http://127.0.0.1:3100 after `next start`.
+
+/** Pre-rendered public pages carry the static policy; sign-in screens the nonce policy. */
+export const PAGES = [
+  { path: '/', nonce: false },
+  { path: '/sign-in', nonce: true },
+];
+
+/** @param {string} policy @returns {Map<string, string[]>} directive to sources */
+export function parseCsp(policy) {
+  return new Map(
+    policy
+      .split(';')
+      .map((part) => part.trim().split(/\s+/))
+      .filter(([name]) => name)
+      .map(([name, ...sources]) => [String(name).toLowerCase(), sources]),
+  );
+}
+
+/**
+ * @param {Headers} headers
+ * @param {{ nonce: boolean }} page whether the page must carry the nonce policy
+ * @returns {string[]} problems; empty when every rule holds
+ */
+export function checkHeaders(headers, { nonce }) {
+  const problems = [];
+  const get = (/** @type {string} */ name) => headers.get(name) ?? '';
+  /** @param {string} name @param {(v: string) => boolean} ok @param {string} why */
+  const need = (name, ok, why) => {
+    const value = headers.get(name);
+    if (value === null) problems.push(`${name} is missing`);
+    else if (!ok(value)) problems.push(`${name} ${why}: ${value}`);
+  };
+
+  need(
+    'strict-transport-security',
+    (v) =>
+      Number(/max-age=(\d+)/i.exec(v)?.[1] ?? 0) >= 31_536_000 &&
+      /includesubdomains/i.test(v) &&
+      /preload/i.test(v),
+    'needs max-age of a year or more, includeSubDomains and preload',
+  );
+  need('x-content-type-options', (v) => v.toLowerCase() === 'nosniff', 'must be nosniff');
+  need(
+    'referrer-policy',
+    (v) => v.toLowerCase() === 'strict-origin-when-cross-origin',
+    'must be strict-origin-when-cross-origin',
+  );
+  need(
+    'permissions-policy',
+    (v) => ['camera=()', 'microphone=()', 'geolocation=()'].every((p) => v.includes(p)),
+    'must turn off camera, microphone and geolocation',
+  );
+  need('cross-origin-opener-policy', (v) => v === 'same-origin', 'must be same-origin');
+  need('x-frame-options', (v) => v.toUpperCase() === 'DENY', 'must be DENY');
+
+  const policy = get('content-security-policy');
+  if (!policy) {
+    problems.push('content-security-policy is missing');
+    return problems;
+  }
+  const csp = parseCsp(policy);
+  const sources = (/** @type {string} */ name) => csp.get(name) ?? [];
+  const expect = (/** @type {string} */ name, /** @type {string[]} */ wanted) => {
+    if (sources(name).join(' ') !== wanted.join(' '))
+      problems.push(`CSP ${name} must be ${wanted.join(' ')}`);
+  };
+  expect('default-src', ["'self'"]);
+  expect('object-src', ["'none'"]);
+  expect('base-uri', ["'self'"]);
+  expect('frame-ancestors', ["'none'"]);
+  expect('form-action', ["'self'"]);
+  const everySource = [...csp.values()].flat();
+  for (const broad of ['*', 'https:', 'http:']) {
+    if (everySource.includes(broad)) problems.push(`CSP allows any host (${broad})`);
+  }
+  const script = sources('script-src');
+  if (script.includes("'unsafe-eval'")) problems.push("CSP script-src allows 'unsafe-eval'");
+  if (nonce) {
+    if (!script.some((s) => /^'nonce-[A-Za-z0-9+/=]{16,}'$/.test(s)))
+      problems.push('CSP script-src has no nonce');
+    if (!script.includes("'strict-dynamic'"))
+      problems.push("CSP script-src lacks 'strict-dynamic'");
+    if (script.includes("'unsafe-inline'"))
+      problems.push("CSP script-src allows 'unsafe-inline' on a nonce page");
+  }
+  return problems;
+}
+
+/** @param {string} base @param {string} path @param {string | undefined} bypass */
+async function fetchPage(base, path, bypass) {
+  /** @type {Record<string, string>} */
+  const headers = {};
+  // Vercel's "Protection Bypass for Automation" (SEC-S-019 stays on for people).
+  if (bypass) headers['x-vercel-protection-bypass'] = bypass;
+  return fetch(new URL(path, base), { headers, redirect: 'manual' });
+}
+
+if (import.meta.main) {
+  const base = process.argv[2];
+  if (!base) {
+    process.stderr.write('Usage: node scripts/check-headers.mjs <base URL>\n');
+    process.exit(2);
+  }
+  const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET?.trim() || undefined;
+  let failed = false;
+  for (const page of PAGES) {
+    const response = await fetchPage(base, page.path, bypass);
+    const problems =
+      response.status === 200
+        ? checkHeaders(response.headers, page)
+        : [`answered ${String(response.status)}, not 200 (is the bypass secret set?)`];
+    if (problems.length > 0) {
+      failed = true;
+      process.stderr.write(`${page.path}:\n${problems.map((p) => `  ${p}`).join('\n')}\n`);
+    } else {
+      process.stdout.write(`${page.path}: every SEC-S-028 header and CSP rule holds.\n`);
+    }
+  }
+  process.exit(failed ? 1 : 0);
+}

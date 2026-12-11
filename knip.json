@@ -2,7 +2,7 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
     ".": {
-      "entry": [".claude/skills/status/*.test.mjs"],
+      "entry": [".claude/skills/status/*.test.mjs", "lighthouserc.cjs"],
       "ignoreDependencies": ["next"],
       "ignore": ["tools/semgrep/**"]
     },

@@ -1,0 +1,58 @@
+# Checks on each Vercel preview (spec 14.1, 15.5 item 7; Stage 0 decision D6): the security
+# headers would grade A (SEC-S-028) and Lighthouse mobile scores 95 or more on public pages
+# (PERF-N-002). Previews stay behind Vercel's protection (SEC-S-019); these requests pass it with
+# the "Protection Bypass for Automation" secret, sent as a header and never printed.
+name: Preview
+
+on:
+  deployment_status:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-${{ github.event.deployment.sha }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    name: preview (headers and Lighthouse)
+    if: >-
+      github.event.deployment_status.state == 'success' &&
+      startsWith(github.event.deployment.environment, 'Preview')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      LHCI_BASE_URL: ${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
+      VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+    steps:
+      # The checks themselves come from the default branch, not from the commit being previewed:
+      # this job holds a secret, so a branch can't change what runs with it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: The bypass secret is set (Owner step, TG14)
+        run: |
+          if [ -z "$VERCEL_AUTOMATION_BYPASS_SECRET" ]; then
+            echo "::error::Set the GitHub secret VERCEL_AUTOMATION_BYPASS_SECRET (Vercel > Settings > Deployment Protection > Protection Bypass for Automation)."
+            exit 1
+          fi
+
+      - name: Security headers grade A (SEC-S-028, D6)
+        run: node scripts/check-headers.mjs "$LHCI_BASE_URL"
+
+      # Reports stay on the runner: they record the request headers, the bypass secret included.
+      - name: Lighthouse CI, mobile (PERF-N-002)
+        run: pnpm exec lhci autorun
