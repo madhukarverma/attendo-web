@@ -31,7 +31,7 @@ The plan is in [stage-00-plan.md](stage-00-plan.md). There's one PR per task gro
 - [x] TG3 `chore/stage0-claude-hooks`: hooks, permissions, quiet output, map check
 - [x] TG4 `chore/stage0-claude-agents`: rules, reviewer, skills
 - [x] TG5 `docs/stage0-adrs`: ADRs 0001 to 0023
-- [ ] TG6 `feat/stage0-core`: Clock and IDs
+- [x] TG6 `feat/stage0-core`: Clock and IDs
 - [ ] TG7 `feat/stage0-ui-tokens`: tokens and contrast
 - [ ] TG8 `feat/stage0-ui-motion`: motion registry and Storybook
 - [ ] TG9 `feat/stage0-db`: Supabase base schema
@@ -48,8 +48,8 @@ The plan is in [stage-00-plan.md](stage-00-plan.md). There's one PR per task gro
 
 ## Next action
 
-Start TG6 (Clock and IDs in packages/core). One thread now builds TG6 to TG19 in order, one PR
-each, and merges each once CI is green.
+Start TG7 (design tokens and the contrast test). One thread now builds TG7 to TG19 in order, one
+PR each, and merges each once CI is green.
 
 ## Owner steps coming up
 
@@ -68,10 +68,8 @@ each, and merges each once CI is green.
 
 ## Open issues
 
-- Quiet output: the first `vitest.config` (TG6) and `playwright.config` (TG13) must import
-  `vitestReporters` and `playwrightReporter` from `@attendo/config/reporters`.
+- Quiet output: every `vitest.config` imports `vitestReporters` from `@attendo/config/reporters`
+  (packages/core does since TG6); the first `playwright.config` (TG13) must import
+  `playwrightReporter`.
 - The guard hook is a guardrail, not a security boundary: it allows anything it can't parse, such
   as a file read inside `$(...)` in double quotes or a script run with `node -e`.
-- The 4.5 boundaries rule is proven on relative imports only. When TG6 and TG7 add the first
-  packages, check that `@attendo/*` workspace imports are classified the same way (add fixtures
-  if not).
