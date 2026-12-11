@@ -34,8 +34,54 @@
       "Read(./**/.env.production)",
       "Read(./**/.env.*.local)",
       "Bash(git push --force:*)",
-      "Bash(supabase db reset --linked:*)",
-      "Bash(supabase db push --linked:*)"
+      "Read(./**/pnpm-lock.yaml)",
+      "Read(./**/.next/**)",
+      "Read(./**/coverage/**)",
+      "Read(./**/playwright-report/**)",
+      "Read(./**/test-results/**)",
+      "Read(./**/storybook-static/**)",
+      "Read(./**/.turbo/**)",
+      "Bash(*supabase db push*)",
+      "Bash(*supabase db reset*--linked*)",
+      "Bash(*supabase db reset*--remote*)",
+      "Bash(*supabase db reset*--db-url*)",
+      "Bash(*supabase link*)",
+      "PowerShell(*supabase db push*)",
+      "PowerShell(*supabase db reset*--linked*)",
+      "PowerShell(*supabase db reset*--remote*)",
+      "PowerShell(*supabase db reset*--db-url*)",
+      "PowerShell(*supabase link*)"
     ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Read|Bash|PowerShell|Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/guard.mjs"],
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/format.mjs"],
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  },
+  "enabledPlugins": {
+    "typescript-lsp@claude-plugins-official": true
   }
 }

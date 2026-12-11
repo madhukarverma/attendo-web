@@ -6,7 +6,8 @@
   "exports": {
     "./eslint": "./eslint.js",
     "./prettier": "./prettier.js",
-    "./tsconfig.base.json": "./tsconfig.base.json"
+    "./tsconfig.base.json": "./tsconfig.base.json",
+    "./reporters": "./reporters.js"
   },
   "scripts": {
     "lint": "eslint . --max-warnings=0",

@@ -13,12 +13,15 @@ workspace, toolchain and first CI exist; no app code yet.
 | `seed/` | NIT Trichy data: institution, terms, courses with credits, curriculum, two academic calendars, grading. Copied unchanged; see spec 6.9 | Seeding the database, anything about courses or dates |
 | `.claude/skills/apple-design/` | The Owner's motion and gesture skill (the "Apple" motion mode, spec 9.8) | Animations, gestures |
 | `.claude/skills/animation-performance/` | Keeping animations cheap | Anything that moves |
+| `.claude/settings.json` | Permissions (denied reads of build output and the lockfile, denied hosted Supabase changes), hook registration, the TypeScript LSP plugin | Changing what Claude may run or read |
+| `.claude/hooks/` | `guard.mjs` blocks whole reads of the spec and curriculum, writes to .env files and edits to merged migrations; `format.mjs` runs Prettier and `eslint --fix` on each edited file; `test/` proves both | A hook blocked you, or changing a hook |
+| `scripts/` | Repo scripts in Node: `check-claude-map.mjs` checks every path in every CLAUDE.md map (CI); `test/` | A map check fails, adding a script |
 | `docs/ACCOUNTS_SETUP.md` | The Owner's checklist for the free accounts, local tools and where each key goes | The Owner asks about accounts, env vars or local setup |
 | `docs/stages/STATUS.md` | The handoff note: which stage and task group is done, in progress, next; Owner steps; open issues | Start and end of every session |
 | `docs/stages/stage-00-plan.md` | The approved Stage 0 plan: decisions D1 to D7, versions, task groups TG1 to TG19 | Working on any Stage 0 task group |
 | `docs/stages/stage-00-evidence.md` | Proof for each Stage 0 task group and exit gate | Recording or checking a gate |
 | `docs/adr/` | Architecture decision records; `0021-pinned-versions.md` lists every pinned version | Choosing or upgrading a dependency, any lasting decision |
-| `packages/config/` | Shared ESLint preset (4.5 boundaries, SEC-S-009, rule 0.4.11), Prettier and `tsconfig.base.json`; `test/` proves the lint rules | Lint or TypeScript settings, a boundary rule |
+| `packages/config/` | Shared ESLint preset (4.5 boundaries, SEC-S-009, rule 0.4.11), Prettier, `tsconfig.base.json` and `reporters.js` (quiet Vitest and Playwright output locally, GitHub reporters in CI); `test/` proves them | Lint or TypeScript settings, a boundary rule |
 | `.github/` | CI workflow (15.5 gates), PR template, CODEOWNERS | CI fails, adding a gate |
 | Root configs | `package.json` scripts, `pnpm-workspace.yaml`, `turbo.json`, `knip.json`, `commitlint.config.js` (scope list), `lint-staged.config.js`, `.husky/` (pre-commit gitleaks), `.changeset/` | Workspace, commit hooks, commit scopes |
 
