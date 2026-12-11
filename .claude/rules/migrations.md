@@ -13,8 +13,9 @@ paths:
 - Every table lives in `public` with RLS enabled in the same migration (SEC-S-003), has
   `created_at timestamptz not null default now()`, and limits text with
   `check (char_length(col) <= N)` (section 6).
-- Policies follow the 6.7 table, and every new table gets a row there. No `true` policies; the
-  default is deny. Personal tables (6.4) get a select policy on `user_id = auth.uid()` and no
+- Policies follow the 6.7 table, and every new table gets a row there. No `true` policies (the
+  one reviewed exception is `feature_flags_select_all`, listed in
+  `supabase/tests/000_rls_coverage.test.sql`); the default is deny. Personal tables (6.4) get a select policy on `user_id = auth.uid()` and no
   write policy for `authenticated`: writes go through `sync_push` (4.4.5).
 - Synced tables have the 4.4.2 row shape: `id uuid`, `user_id`, `client_updated_at`,
   `updated_at` and `sync_seq` (set by trigger from `sync_seq_global`), `deleted_at` (soft delete).

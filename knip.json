@@ -9,6 +9,7 @@
       "ignore": ["test/fixtures/**"]
     },
     "packages/core": {},
+    "packages/db": {},
     "packages/ui": {}
   }
 }

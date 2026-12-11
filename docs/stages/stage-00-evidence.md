@@ -63,3 +63,22 @@ Run on 11 Dec 2026 (Linux cloud session, Node 26.15.0, pnpm 10.34.9).
   pinned instead (ADR-0021).
 - Gates: `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm knip`,
   `pnpm check:map` and `pnpm audit --audit-level=high` pass.
+
+## TG9: Supabase base schema
+
+Run on 11 Dec 2026 (Linux cloud session, Docker 29, Supabase CLI 3.6.0, Postgres 17).
+
+- `supabase db reset` applies `20261211000000_base.sql` from scratch with no errors.
+- `supabase test db`: 5 files, 75 pgTAP tests, all pass. They cover the sign-up trigger (names
+  from metadata, Google `full_name`, the email prefix and odd types; consent only with a boolean
+  `age_confirmed` and a `terms_version`; a 60-character cap), friend codes (format, uniqueness,
+  500 draws from `new_friend_code`), every 6.7 policy for the owner, another user, anonymous and
+  each staff role, the column-level `profiles` grant (`is_teacher_verified`, `friend_code` and
+  `onboarded_at` are refused), the insert-only `audit_log` (update, delete and truncate refused
+  even for the service role and the owner), the developer-only `audit_log_actions` view, and
+  `health()` for anonymous callers.
+- Seeded violation: with RLS switched off on `job_runs`, `000_rls_coverage.test.sql` fails
+  "SEC-S-003 every public table has RLS enabled"; switched back on, it passes.
+- `pnpm db:types` generates `packages/db/src/types.gen.ts`; CI regenerates it and fails on drift.
+- Staging: `db-staging.yml` skips with a notice until the Owner adds `SUPABASE_ACCESS_TOKEN` and
+  `SUPABASE_DB_URL` to the GitHub `staging` environment.

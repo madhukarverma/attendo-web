@@ -86,3 +86,40 @@ jobs:
 
       - name: Dependency advisories (SEC-S-029)
         run: pnpm audit --audit-level=high
+
+  # Database gate (Stage 0 TG9): every migration applies from scratch on the local stack, pgTAP
+  # proves every policy and the RLS coverage rules (SEC-S-003), and the generated types match.
+  db:
+    name: db
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      SUPABASE_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Start Supabase (database and Auth only, clarification l)
+        run: pnpm exec supabase start -x realtime,storage-api,imgproxy,kong,mailpit,postgrest,studio,edge-runtime,logflare,vector,supavisor
+
+      - name: Apply every migration from scratch
+        run: pnpm exec supabase db reset
+
+      - name: pgTAP and RLS coverage (SEC-S-003)
+        run: pnpm exec supabase test db
+
+      - name: Generated types match the migrations (packages/db)
+        run: |
+          pnpm db:types
+          git diff --exit-code -- packages/db/src/types.gen.ts

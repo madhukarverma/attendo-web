@@ -28,10 +28,12 @@ workspace, toolchain and first CI exist; no app code yet.
 | `packages/config/` | Shared ESLint preset (4.5 boundaries, SEC-S-009, rule 0.4.11), Prettier, `tsconfig.base.json` and `reporters.js` (quiet Vitest and Playwright output locally, GitHub reporters in CI); `test/` proves them | Lint or TypeScript settings, a boundary rule |
 | `packages/core/` | `@attendo/core`: pure domain logic. Now the `Clock` (14.3) and row IDs (4.4.3); its own `CLAUDE.md` lists the files | Reading the time, creating row IDs, any section 5 rule |
 | `packages/ui/` | `@attendo/ui`: design tokens (`tokens.css`), OKLCH contrast maths, the concentric radius rule, the motion registry and Storybook (Foundations stories); its own `CLAUDE.md` lists the files | Any colour, type, spacing, radius, shadow or motion; the contrast test (A11Y-N-002); Storybook |
-| `.github/` | CI workflow (15.5 gates), PR template, CODEOWNERS | CI fails, adding a gate |
+| `supabase/` | Supabase CLI 3 config, migrations and pgTAP tests; its own `CLAUDE.md` lists the files and commands | Any table, policy, RPC or migration |
+| `packages/db/` | `@attendo/db`: database types generated from the migrations (`pnpm db:types`; CI fails on drift) | Typing a query or RPC call |
+| `.github/` | CI workflow (15.5 gates: `ci` and `db` jobs), `workflows/db-staging.yml` (migrations to staging on merge), PR template, CODEOWNERS | CI fails, adding a gate |
 | Root configs | `package.json` scripts, `pnpm-workspace.yaml`, `turbo.json`, `knip.json`, `commitlint.config.js` (scope list), `lint-staged.config.js`, `.husky/` (pre-commit gitleaks), `.changeset/` | Workspace, commit hooks, commit scopes |
 
-Stage 0 adds `apps/`, `supabase/` and the other packages next (spec 4.2).
+Stage 0 adds `apps/` next (spec 4.2). `packages/sync` comes in Stage 1 (clarification j).
 
 ## Finding things (keep context small)
 

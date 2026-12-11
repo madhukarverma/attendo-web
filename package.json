@@ -19,7 +19,8 @@
     "knip": "knip",
     "changeset": "changeset",
     "prepare": "husky",
-    "storybook": "pnpm --filter @attendo/ui storybook"
+    "storybook": "pnpm --filter @attendo/ui storybook",
+    "db:types": "supabase gen types typescript --schema public > packages/db/src/types.gen.ts && prettier --write packages/db/src/types.gen.ts --log-level=warn"
   },
   "devDependencies": {
     "@attendo/config": "workspace:*",
@@ -32,6 +33,7 @@
     "knip": "6.48.0",
     "lint-staged": "17.6.2",
     "prettier": "3.10.1",
+    "supabase": "3.6.0",
     "turbo": "2.11.13",
     "typescript": "6.0.3"
   },
