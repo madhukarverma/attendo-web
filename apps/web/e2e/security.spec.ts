@@ -39,7 +39,8 @@ test.describe('security headers and the proxy', { tag: '@smoke' }, () => {
     const nonce = nonceOf(cspOf(first.headers()));
     expect(nonce).toBeTruthy();
     expect(cspOf(first.headers())).toContain("'strict-dynamic'");
-    expect(cspOf(first.headers())).not.toContain("'unsafe-inline' https://challenges");
+    const scriptSrc = /script-src ([^;]+)/u.exec(cspOf(first.headers()))?.[1]?.split(' ') ?? [];
+    expect(scriptSrc).not.toContain("'unsafe-inline'");
     expect(nonceOf(cspOf(second.headers()))).not.toBe(nonce);
 
     const html = await first.text();
@@ -71,6 +72,16 @@ test.describe('security headers and the proxy', { tag: '@smoke' }, () => {
       expect(response.headers()['location']).toBe(`/sign-in?next=${encodeURIComponent(path)}`);
     });
   }
+
+  test('SEC-S-028 a private path that ends like a file still goes through the proxy', async ({
+    request,
+  }) => {
+    for (const path of ['/app/classes/photo.png', '/console/x.svg']) {
+      const response = await request.get(path, { maxRedirects: 0 });
+      expect(response.status()).toBe(307);
+      expect(response.headers()['location']).toBe(`/sign-in?next=${encodeURIComponent(path)}`);
+    }
+  });
 
   test('4.3 the query survives the trip to sign-in', async ({ page }) => {
     await page.goto('/app/groups/join?code=AB12CD');

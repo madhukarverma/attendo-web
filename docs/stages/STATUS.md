@@ -82,6 +82,10 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
 - The console needs a platform role and an `aal2` session (SEC-S-005), so no one can open it
   until MFA enrolment exists (Stage 4). knip treats `src/lib/supabase/{server,browser}.ts` as
   entries until Stage 1 imports them.
+- Stage 1 (AUTH-F-005): the proxy already writes Supabase auth cookies with the @supabase/ssr
+  0.12.7 defaults (not `HttpOnly`, no `Secure`). Set `cookieOptions` when sign-in arrives, and
+  weigh `HttpOnly` against the browser client reading the session. Also turn on asymmetric JWT
+  keys so `getClaims` verifies locally instead of calling Supabase on every private page.
 - TG13: the `web` job keeps Playwright traces (`retain-on-failure`) but doesn't upload them yet:
   add an `actions/upload-artifact` step (pinned SHA) with `if: failure()`.
 - The guard hook is a guardrail, not a security boundary: it allows anything it can't parse, such

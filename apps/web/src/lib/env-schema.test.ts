@@ -7,7 +7,7 @@ const publicOk = {
 };
 
 describe('SEC-S-002 public environment', () => {
-  it('SEC-S-002 accepts the two Supabase values and nothing else', () => {
+  it('SEC-S-002 the two Supabase values are enough', () => {
     expect(parsePublicEnv(publicOk)).toMatchObject(publicOk);
   });
 

@@ -30,5 +30,7 @@ export function safeNextPath(value: string | null | undefined): string | null {
 
   const url = new URL(value, BASE);
   if (url.origin !== BASE) return null;
+  // Dot segments (`/.//evil`, `/app/..//evil`, `/%2e//evil`) normalise into `//evil`.
+  if (url.pathname.startsWith('//') || hasUnsafeCharacter(url.pathname)) return null;
   return `${url.pathname}${url.search}${url.hash}`;
 }
