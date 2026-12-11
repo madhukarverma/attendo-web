@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "installCommand": "npm install --global pnpm@10.34.9 && pnpm install --frozen-lockfile",
+  "buildCommand": "pnpm --filter @attendo/web build",
+  "outputDirectory": "apps/web/.next",
+  "regions": ["bom1"]
+}

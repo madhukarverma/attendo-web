@@ -102,6 +102,29 @@ Versions checked with `pnpm view` on 11 Dec 2026.
 |---|---|---|---|
 | Supabase CLI (`supabase`) | 2 | 3.6.0 | D1: newest 3.x. A root dev dependency; its postinstall downloads the binary (`onlyBuiltDependencies`). v3 writes `supabase/config.jsonc` (not `config.toml`) and targets the local stack unless `--remote` and `--yes` are given |
 
+### Installed in Stage 0 TG10 (apps/web)
+
+Versions checked with `pnpm view` on 10 Dec 2026.
+
+| Package | 3.3 major | Pin | Note |
+|---|---|---|---|
+| `next` | 16 | 16.5.1 | `next build` uses Turbopack (3.1) |
+| `react`, `react-dom` | 19 | 19.3.1 | |
+| `next-intl` | 4 | 4.17.2 | One locale, `en`, without i18n routing (4.7). Its message extractor brings `@swc/core` and `@parcel/watcher`, whose install scripts stay blocked (unused) |
+| `tailwindcss` | 4 | 4.3.5 | Same pin as TG7, now also a dev dependency of `apps/web` |
+| `@playwright/test` | | 1.66.0 | CI installs Chromium with `playwright install --with-deps chromium` |
+| `@axe-core/playwright` | | 4.14.1 | |
+| `@next/eslint-plugin-next` | | 16.5.1 | D5, ADR-0024: Next.js 16 no longer ships `next lint` |
+| `eslint-plugin-react-hooks` | | 7.1.1 | D5, ADR-0024: hook rules and the React Compiler rules (PERF-N-010) |
+
+Supporting packages (approved with the Stage 0 plan): `@types/react` 19.3.3, `@types/react-dom`
+19.3.0, `babel-plugin-react-compiler` 1.0.0 (PERF-N-010; the compiler is stable in Next.js 16),
+`@tailwindcss/postcss` 4.3.5.
+
+The root `package.json` also lists `next` 16.5.1 as a dev dependency, the same pin, only so
+Vercel's Next.js builder finds it: the Vercel project builds from the repo root (`vercel.json`),
+not from `apps/web`. Bump both together.
+
 ### CI tools
 
 | Tool | Pin |

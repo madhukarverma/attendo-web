@@ -88,3 +88,18 @@ Run on 11 Dec 2026 (Linux cloud session, Docker 29, Supabase CLI 3.6.0, Postgres
 - `pnpm db:types` generates `packages/db/src/types.gen.ts`; CI regenerates it and fails on drift.
 - Staging: `db-staging.yml` skips with a notice until the Owner adds `SUPABASE_ACCESS_TOKEN` and
   `SUPABASE_DB_URL` to the GitHub `staging` environment.
+
+## TG10: Next.js app and placeholder routes
+
+Run on 11 Dec 2026 (Linux cloud session, Node 26.15.0, Next.js 16.5.1).
+
+- `next build` compiles all 41 routes of spec 4.3 as placeholders (static where they can be,
+  dynamic for `[subjectId]`, `[userId]`, `[groupId]`, `/help/errors/[code]` and `/auth/callback`).
+- `pnpm test:smoke` on `next start`: 67 Playwright `@smoke` tests pass on Chromium. The home page
+  renders with exactly one h1, an unknown path gives the 404 page, no page logs a console error,
+  and axe finds no serious or critical issue on any placeholder page in Light or Dark (A11Y-N-001).
+- `required-server-files.json` records `relativeAppDir: "apps/web"` under the repo root, which is
+  what Vercel's Next.js builder uses to package the app when it builds from the root `vercel.json`.
+- Vercel: `main` at 7c870b0 (before this PR) failed to deploy, with no app at the root. The
+  preview of this PR at 26357f9 built and is Ready (deployment `8VRBjGEJEvqueLgYAijYPVa7rSdi`,
+  Vercel commit status "Deployment has completed"), from the root `vercel.json` (ADR-0025).

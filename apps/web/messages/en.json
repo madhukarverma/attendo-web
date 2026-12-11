@@ -1,0 +1,72 @@
+{
+  "common": {
+    "appName": "Attendo",
+    "titleTemplate": "%s | Attendo",
+    "description": "Attendance, timetable and grades for NIT Trichy MCA students.",
+    "skipToContent": "Skip to content",
+    "comingSoon": "This page is coming soon."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "We couldn't find that page. It may have moved, or the link may be wrong.",
+    "home": "Go to the home page"
+  },
+  "publicSite": {
+    "home": {
+      "title": "Attendo",
+      "lead": "Track your attendance against the 75% rule, see your timetable and work out your grades. Coming soon for NIT Trichy MCA."
+    },
+    "about": { "title": "About Attendo" },
+    "privacy": { "title": "Privacy policy" },
+    "terms": { "title": "Terms of use" },
+    "help": { "title": "Help" },
+    "helpError": { "title": "Error {code}" },
+    "changelog": { "title": "What's new" },
+    "offline": { "title": "You're offline" }
+  },
+  "auth": {
+    "signIn": { "title": "Sign in" },
+    "signUp": { "title": "Create your account" },
+    "forgotPassword": { "title": "Forgot your password?" },
+    "resetPassword": { "title": "Choose a new password" },
+    "verifyEmail": { "title": "Check your email" },
+    "welcome": { "title": "Before you start" }
+  },
+  "onboarding": { "title": "Set up Attendo" },
+  "home": { "title": "Home" },
+  "attendance": {
+    "classes": { "title": "Classes" },
+    "subject": { "title": "Subject" }
+  },
+  "timetable": { "title": "Timetable" },
+  "calendar": { "title": "Calendar" },
+  "tasks": { "title": "Tasks" },
+  "focus": { "title": "Focus" },
+  "insights": { "title": "Statistics" },
+  "groups": {
+    "title": "Class groups",
+    "group": { "title": "Class group" },
+    "join": { "title": "Join a class group" }
+  },
+  "friends": {
+    "title": "Friends",
+    "friend": { "title": "Friend" }
+  },
+  "notifications": { "title": "Notifications" },
+  "settings": {
+    "title": "Settings",
+    "sections": {
+      "profile": "Profile",
+      "academics": "Academics",
+      "appearance": "Appearance",
+      "notifications": "Notifications",
+      "calendar-sync": "Calendar sync",
+      "privacy": "Privacy",
+      "data": "Your data",
+      "feedback": "Feedback",
+      "account": "Account",
+      "about": "About"
+    }
+  },
+  "console": { "title": "Staff console" }
+}
