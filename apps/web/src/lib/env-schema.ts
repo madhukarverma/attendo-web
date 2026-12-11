@@ -7,9 +7,14 @@ import { z } from 'zod';
 // Clarification h: every name in spec 20.1 is listed, and each becomes required in the stage
 // whose code first reads it. Stage 0 code reads only the two Supabase values.
 
-/** Vercel and .env files often hold `NAME=` for a variable that isn't used yet: treat it as unset. */
+/**
+ * Pasted values often carry spaces or a newline: trim them. Vercel and .env files also hold
+ * `NAME=` for a variable that isn't used yet: treat it as unset.
+ */
 function blankToUndefined(value: unknown): unknown {
-  return typeof value === 'string' && value.trim() === '' ? undefined : value;
+  if (typeof value !== 'string') return value;
+  const trimmed = value.trim();
+  return trimmed === '' ? undefined : trimmed;
 }
 
 function optional<T extends z.ZodType>(schema: T) {
@@ -67,23 +72,53 @@ export type PublicEnv = z.infer<typeof publicEnvSchema>;
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
 
 type Source = Record<string, string | undefined>;
+type Warn = (message: string) => void;
 
-function parseWith<T extends z.ZodType>(schema: T, source: Source, label: string): z.infer<T> {
+/**
+ * Required variables (the code reads them) stop the build or the server when missing or
+ * malformed. A malformed optional variable (no code reads it yet, clarification h) can't break a
+ * deploy: it is dropped, so nothing can use it, and named in a warning.
+ */
+function parseWith<T extends z.ZodObject>(
+  schema: T,
+  source: Source,
+  label: string,
+  warn: Warn,
+): z.infer<T> {
   const result = schema.safeParse(source);
   if (result.success) return result.data;
+
   const problems = result.error.issues.map((issue) => {
-    const name = issue.path.join('.');
-    return issue.code === 'invalid_type' && issue.input === undefined
-      ? `${name} is missing`
-      : `${name} ${issue.message}`;
+    const name = String(issue.path[0] ?? '');
+    const missing = issue.code === 'invalid_type' && blankToUndefined(source[name]) === undefined;
+    return { name, text: missing ? `${name} is missing` : `${name} ${issue.message}` };
   });
-  throw new Error(`Invalid ${label} environment variables: ${problems.join('; ')}`);
+  const isRequired = (name: string) => {
+    const field = schema.shape[name] as z.ZodType | undefined;
+    return field !== undefined && !field.safeParse(undefined).success;
+  };
+  const blocking = problems.filter(({ name }) => isRequired(name));
+  if (blocking.length > 0) {
+    const list = blocking.map(({ text }) => text).join('; ');
+    throw new Error(`Invalid ${label} environment variables: ${list}`);
+  }
+
+  const dropped = new Set(problems.map(({ name }) => name));
+  warn(
+    `Ignoring malformed ${label} environment variables that no code reads yet: ${problems
+      .map(({ text }) => text)
+      .join('; ')}`,
+  );
+  return schema.parse(
+    Object.fromEntries(Object.entries(source).filter(([name]) => !dropped.has(name))),
+  );
 }
 
-export function parsePublicEnv(source: Source): PublicEnv {
-  return parseWith(publicEnvSchema, source, 'public');
+/** `warn` receives the names of dropped variables; the browser passes nothing. */
+export function parsePublicEnv(source: Source, warn: Warn = () => undefined): PublicEnv {
+  return parseWith(publicEnvSchema, source, 'public', warn);
 }
 
-export function parseServerEnv(source: Source): ServerEnv {
-  return parseWith(serverEnvSchema, source, 'server');
+export function parseServerEnv(source: Source, warn: Warn = () => undefined): ServerEnv {
+  return parseWith(serverEnvSchema, source, 'server', warn);
 }

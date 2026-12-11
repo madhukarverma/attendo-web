@@ -33,8 +33,11 @@ export default function config(phase: string): NextConfig {
   // no environment, so it skips the check.
   const typegen = process.argv.includes('typegen');
   if (phase === PHASE_PRODUCTION_BUILD && !typegen) {
-    parsePublicEnv(process.env);
-    parseServerEnv(process.env);
+    const warn = (message: string) => {
+      process.emitWarning(message);
+    };
+    parsePublicEnv(process.env, warn);
+    parseServerEnv(process.env, warn);
   }
   return withNextIntl(nextConfig);
 }

@@ -108,8 +108,9 @@ Run on 11 Dec 2026 (Linux cloud session, Node 26.15.0, Next.js 16.5.1).
 
 Run on 11 Dec 2026 (Linux cloud session, Node 26.15.0, Next.js 16.5.1).
 
-- `pnpm test` in `apps/web`: 82 Vitest tests pass. They cover the env schemas (required Supabase
-  values, empty means missing, http only for localhost, every problem listed at once, no value
+- `pnpm test` in `apps/web`: 84 Vitest tests pass. They cover the env schemas (required Supabase
+  values, empty means missing, pasted spaces trimmed, http only for localhost, a malformed value
+  that no code reads yet dropped with a warning instead of failing the deploy, no value
   ever printed), both content security policies (nonce with `'strict-dynamic'` and no
   `'unsafe-inline'` scripts on dynamic pages; `'self' 'unsafe-inline'` on static pages; the
   Supabase, Sentry, Vercel Analytics and Turnstile allow-list and nothing broader; eval only for
