@@ -58,14 +58,22 @@ describe('SEC-S-005 internal jobs', () => {
     expect(job).not.toHaveBeenCalled();
   });
 
-  it('SEC-S-005 fails closed with SYS-500 when CRON_SECRET is unset', async () => {
+  it('SEC-S-005 fails closed when CRON_SECRET is unset: the same 401, a different log code', async () => {
     const job = vi.fn<Job>(placeholderJob);
     const { POST, lines } = setup(job, null);
     const response = await call(POST, secret);
-    expect(response.status).toBe(500);
-    expect(await response.json()).toEqual(errorBody('SYS-500'));
+    expect(response.status).toBe(401);
+    expect(await response.text()).toBe('');
     expect(job).not.toHaveBeenCalled();
-    expect(lines[0]?.level).toBe('error');
+    expect(lines[0]?.level).toBe('warn');
+    expect(JSON.parse(lines[0]?.line ?? '{}')).toMatchObject({ code: 'cron_secret_unset' });
+  });
+
+  it('SEC-S-005 logs a refused call as a warning with the code unauthorized', async () => {
+    const { POST, lines } = setup();
+    await call(POST, 'w'.repeat(48));
+    expect(lines[0]?.level).toBe('warn');
+    expect(JSON.parse(lines[0]?.line ?? '{}')).toMatchObject({ code: 'unauthorized' });
   });
 });
 

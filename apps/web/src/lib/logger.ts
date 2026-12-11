@@ -11,7 +11,7 @@ export type LogLevel = 'info' | 'warn' | 'error';
 export interface LogEvent {
   /** The route pattern, such as `/api/health`, never a URL with IDs or a query. */
   route: string;
-  /** An error code (spec 17) or a short outcome such as `ok`. */
+  /** An error code (spec 17) such as `SYS-900`, or a snake_case outcome such as `ok`. */
   code?: string;
   durationMs?: number;
   /** Hashed before it's written. */
@@ -38,6 +38,8 @@ export function hashUserId(userId: string): string {
 }
 
 const COUNT_NAME = /^[a-z][a-z0-9_]{0,39}$/;
+/** An error code (spec 17) or a snake_case word: anything else is replaced, never written. */
+const CODE = /^(?:[A-Z]{2,6}-\d{3}|[a-z][a-z0-9_]{0,39})$/;
 
 function cleanCounts(counts: Record<string, number>): Record<string, number> {
   return Object.fromEntries(
@@ -59,7 +61,7 @@ export function createLogger({
 }: { clock?: Clock; write?: LogWriter } = {}) {
   function log(level: LogLevel, event: LogEvent): void {
     const line: LogLine = { time: clock.now().toISOString(), level, route: event.route };
-    if (event.code !== undefined) line.code = event.code;
+    if (event.code !== undefined) line.code = CODE.test(event.code) ? event.code : 'invalid_code';
     if (event.durationMs !== undefined) line.duration_ms = Math.round(event.durationMs);
     if (event.userId !== undefined) line.user = hashUserId(event.userId);
     if (event.counts !== undefined) line.counts = cleanCounts(event.counts);

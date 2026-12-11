@@ -5,7 +5,9 @@ import { z } from 'zod';
 // at run time. Error messages name the variable and the problem, never the value.
 //
 // Clarification h: every name in spec 20.1 is listed, and each becomes required in the stage
-// whose code first reads it. Stage 0 code reads only the two Supabase values.
+// whose code first reads it. Stage 0 code reads the two Supabase values (required) and
+// CRON_SECRET, which stays optional because its only reader, the cron guard, refuses every call
+// while it's unset (fail closed). It becomes required in Stage 5, when the tick does real work.
 
 /**
  * Pasted values often carry spaces or a newline: trim them. Vercel and .env files also hold

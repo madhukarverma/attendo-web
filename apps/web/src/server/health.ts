@@ -1,7 +1,6 @@
 import 'server-only';
 import type { Clock } from '@attendo/core';
 import packageJson from '../../package.json';
-import { serverEnv } from '../lib/env';
 
 // OPS-N-003: `/api/health` answers { status, version, db, time } and nothing else (no secrets,
 // no counts). It calls the database's health() function, which also keeps the free Supabase
@@ -39,6 +38,6 @@ export async function checkHealth({
 }
 
 /** The release from package.json (Changesets), plus the short commit on Vercel: `0.1.0+68125c7`. */
-export function appVersion(commitSha = serverEnv.VERCEL_GIT_COMMIT_SHA): string {
+export function appVersion(commitSha: string | undefined): string {
   return commitSha ? `${packageJson.version}+${commitSha.slice(0, 7)}` : packageJson.version;
 }

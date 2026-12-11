@@ -1,9 +1,15 @@
 import { fixedClock } from '@attendo/core';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import packageJson from '../../package.json';
 import { appVersion, checkHealth } from './health';
 
 const clock = fixedClock('2026-09-15T03:30:00Z');
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  vi.resetModules();
+});
 
 describe('OPS-N-003 health', () => {
   it('OPS-N-003 answers status, version, db and time when the database is up', async () => {
@@ -29,22 +35,68 @@ describe('OPS-N-003 health', () => {
     }
   });
 
-  it('OPS-N-003 holds exactly four keys and no secret values', async () => {
-    const secrets = ['k'.repeat(40), 'sb_secret_value_that_must_not_leak'];
-    const { body } = await checkHealth({
-      pingDb: () => Promise.resolve(true),
-      clock,
-      version: appVersion(),
-    });
-    expect(Object.keys(body).sort()).toEqual(['db', 'status', 'time', 'version']);
-    const text = JSON.stringify(body);
-    for (const secret of secrets) expect(text).not.toContain(secret);
-  });
-
   it('OPS-N-003 the version is the release plus the short commit on Vercel', () => {
     expect(appVersion(undefined)).toBe(packageJson.version);
     expect(appVersion('68125c7aa1b2c3d4e5f60718293a4b5c6d7e8f90')).toBe(
       `${packageJson.version}+68125c7`,
     );
+  });
+});
+
+// The route itself, with every secret of 20.1 set and the database answering through a stubbed
+// fetch: proves the body holds exactly the four keys and none of the values.
+const secrets = {
+  NEXT_PUBLIC_SUPABASE_URL: 'https://abcdefghijklmnop.supabase.co',
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: 'anon-key-value-'.padEnd(40, 'a'),
+  SUPABASE_SERVICE_ROLE_KEY: 'service-role-value-'.padEnd(40, 's'),
+  CRON_SECRET: 'cron-secret-value-'.padEnd(48, 'c'),
+  ICAL_TOKEN_PEPPER: 'ical-pepper-value-'.padEnd(48, 'p'),
+  UPSTASH_REDIS_REST_TOKEN: 'upstash-token-value',
+  TURNSTILE_SECRET_KEY: 'turnstile-secret-value',
+  SMTP_PASS: 'smtp-password-value',
+  VERCEL_GIT_COMMIT_SHA: '68125c7aa1b2c3d4e5f60718293a4b5c6d7e8f90',
+};
+
+async function callRoute(answer: () => Promise<Response>) {
+  for (const [name, value] of Object.entries(secrets)) vi.stubEnv(name, value);
+  const fetchStub = vi.fn<typeof fetch>(answer);
+  vi.stubGlobal('fetch', fetchStub);
+  const { GET } = await import('../app/api/health/route');
+  const response = await GET();
+  return { response, text: await response.text(), fetchStub };
+}
+
+describe('OPS-N-003 /api/health route', () => {
+  it('OPS-N-003 calls health() and answers 200 with no secret values', async () => {
+    const { response, text, fetchStub } = await callRoute(() =>
+      Promise.resolve(Response.json('ok')),
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    const input = fetchStub.mock.calls[0]?.[0];
+    const url = input instanceof Request ? input.url : input instanceof URL ? input.href : input;
+    expect(url).toBe('https://abcdefghijklmnop.supabase.co/rest/v1/rpc/health');
+    const body = JSON.parse(text) as Record<string, unknown>;
+    expect(Object.keys(body).sort()).toEqual(['db', 'status', 'time', 'version']);
+    expect(body).toMatchObject({
+      status: 'ok',
+      db: 'ok',
+      version: `${packageJson.version}+68125c7`,
+    });
+    for (const [name, value] of Object.entries(secrets)) {
+      if (name !== 'VERCEL_GIT_COMMIT_SHA') expect(text).not.toContain(value);
+    }
+  });
+
+  it('OPS-N-003 answers 503 when health() errors or the network fails', async () => {
+    for (const answer of [
+      () => Promise.resolve(Response.json({ message: 'down' }, { status: 503 })),
+      () => Promise.reject(new TypeError('fetch failed')),
+    ]) {
+      const { response, text } = await callRoute(answer);
+      expect(response.status).toBe(503);
+      expect(JSON.parse(text)).toMatchObject({ status: 'degraded', db: 'down' });
+      vi.resetModules();
+    }
   });
 });

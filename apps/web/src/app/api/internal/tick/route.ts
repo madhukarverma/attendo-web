@@ -1,3 +1,4 @@
+import 'server-only';
 import { internalJob, placeholderJob } from '../../../../server/internal/job';
 
 // The minute job (spec 4.3, NTF-F-004): sends due notifications. Built in Stage 5; until then a

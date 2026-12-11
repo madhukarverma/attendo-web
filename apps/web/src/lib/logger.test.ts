@@ -56,6 +56,18 @@ describe('OPS-N-002 structured logs', () => {
     expect(JSON.stringify(lines)).not.toMatch(/student@example\.com|boom/);
   });
 
+  it('OPS-N-002 writes a code only when it is an error code or a snake_case word', () => {
+    const { logger, lines } = capture();
+    logger.info({ route: '/a', code: 'SYS-900' });
+    logger.info({ route: '/a', code: 'cron_secret_unset' });
+    logger.info({ route: '/a', code: 'failed for student@example.com' });
+    expect(lines.map(({ line }) => line.code)).toEqual([
+      'SYS-900',
+      'cron_secret_unset',
+      'invalid_code',
+    ]);
+  });
+
   it('OPS-N-002 keeps only snake_case counts with finite numbers', () => {
     const { logger, lines } = capture();
     logger.info({

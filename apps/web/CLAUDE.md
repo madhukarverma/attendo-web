@@ -51,7 +51,9 @@ ADR-0025 (`docs/adr/0025-vercel-root-build.md`).
 - No `useMemo`, `useCallback` or `memo` by hand: the React Compiler does it (PERF-N-010).
 - Read the environment only through `serverEnv` (`src/lib/env.ts`) and `publicEnv`, never
   `process.env` elsewhere. When code first reads a variable, make it required in
-  `env-schema.ts` (clarification h) and set it in Vercel before merging.
+  `env-schema.ts` (clarification h) and set it in Vercel before merging. Two exceptions stay
+  optional: a variable whose absence makes the code fail closed while it only guards placeholders
+  (`CRON_SECRET` until Stage 5), and one Vercel sets itself (`VERCEL_GIT_COMMIT_SHA`).
 - A new private route gets its rule in `src/lib/routing/access.ts`, and its layout calls
   `connection()` so the nonce applies. Public pages stay static.
 - A new outside host (script, image, API) goes into `csp.ts`, with a test.
