@@ -121,6 +121,10 @@ Supporting packages (approved with the Stage 0 plan): `@types/react` 19.3.3, `@t
 19.3.0, `babel-plugin-react-compiler` 1.0.0 (PERF-N-010; the compiler is stable in Next.js 16),
 `@tailwindcss/postcss` 4.3.5.
 
+The root `package.json` also lists `next` 16.5.1 as a dev dependency, the same pin, only so
+Vercel's Next.js builder finds it: the Vercel project builds from the repo root (`vercel.json`),
+not from `apps/web`. Bump both together.
+
 ### CI tools
 
 | Tool | Pin |

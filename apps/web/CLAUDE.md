@@ -19,6 +19,13 @@ placeholder pages: every route in spec 4.3 renders one h1 and a "coming soon" li
 | `.env.example` | Every 20.1 variable name, empty, with what it is and where it's set | Adding or reading an env var |
 | `next.config.ts` | React Compiler, typed routes, no `x-powered-by`, next-intl plugin | Build settings |
 
+## Deploying
+
+Vercel builds this app from the repo root (the project was imported with root `./`): the root
+`vercel.json` sets the Next.js preset, installs with pnpm 10.34.9, runs `next build` here and reads
+`apps/web/.next`. Vercel's Next.js builder looks for `next` from the root, so the root
+`package.json` also lists `next` (same pin; knip ignores it there). Region `bom1` (Mumbai).
+
 ## Rules for this app
 
 - Strings come from `messages/en.json` through next-intl (`getTranslations` on the server). No
@@ -33,6 +40,8 @@ placeholder pages: every route in spec 4.3 renders one h1 and a "coming soon" li
 
 ## Commands (from this folder)
 
-- `pnpm dev`, `pnpm build`, `pnpm start`, `pnpm lint`, `pnpm typecheck`.
+- `pnpm dev` (http://localhost:3000; `pnpm dev` at the repo root does the same), `pnpm build`,
+  `pnpm start`, `pnpm lint` (runs `next typegen` first, so the typed `PageProps` exist),
+  `pnpm typecheck`.
 - `pnpm build && pnpm test:smoke`: the smoke set on `next start` (port 3100). Where Playwright
   can't download browsers, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to an installed Chromium.

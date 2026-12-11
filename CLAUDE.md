@@ -32,7 +32,7 @@ workspace, toolchain, CI, database base schema and the Next.js app skeleton exis
 | `packages/db/` | `@attendo/db`: database types generated from the migrations (`pnpm db:types`; CI fails on drift) | Typing a query or RPC call |
 | `apps/web/` | The Next.js 16 app: routes in `src/app` (spec 4.3), strings in `messages/en.json`, Playwright smoke set in `e2e/`, `.env.example` with every 20.1 name; its own `CLAUDE.md` says which file to open | Any page, route, layout, string, env var or end-to-end test |
 | `.github/` | CI workflow (15.5 gates: `ci`, `db` and `web` jobs), `workflows/db-staging.yml` (migrations to staging on merge), PR template, CODEOWNERS | CI fails, adding a gate |
-| Root configs | `package.json` scripts, `pnpm-workspace.yaml`, `turbo.json`, `knip.json`, `commitlint.config.js` (scope list), `lint-staged.config.js`, `.husky/` (pre-commit gitleaks), `.changeset/` | Workspace, commit hooks, commit scopes |
+| Root configs | `package.json` scripts, `pnpm-workspace.yaml`, `turbo.json`, `knip.json`, `vercel.json` (Vercel builds `apps/web` from the repo root), `commitlint.config.js` (scope list), `lint-staged.config.js`, `.husky/` (pre-commit gitleaks), `.changeset/` | Workspace, commit hooks, commit scopes |
 
 `packages/sync` comes in Stage 1 (clarification j).
 

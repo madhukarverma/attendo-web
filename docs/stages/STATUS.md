@@ -35,7 +35,7 @@ The plan is in [stage-00-plan.md](stage-00-plan.md). There's one PR per task gro
 - [x] TG7 `feat/stage0-ui-tokens`: tokens and contrast
 - [x] TG8 `feat/stage0-ui-motion`: motion registry and Storybook
 - [x] TG9 `feat/stage0-db`: Supabase base schema
-- [ ] TG10 `feat/stage0-web-skeleton`: Next.js app and placeholder routes
+- [x] TG10 `feat/stage0-web-skeleton`: Next.js app and placeholder routes
 - [ ] TG11 `feat/stage0-web-security`: env validation, headers, proxy
 - [ ] TG12 `feat/stage0-web-routes`: health, internal guards, logger, errors
 - [ ] TG13 `ci/stage0-gates`: remaining required gates
@@ -48,9 +48,11 @@ The plan is in [stage-00-plan.md](stage-00-plan.md). There's one PR per task gro
 
 ## Next action
 
-Start TG10 (Next.js app and placeholder routes). One thread builds TG10 to TG19 in order, one
-PR each, and merges each once CI is green. Storybook runs locally with `pnpm storybook`
-(http://localhost:6006); the database with `pnpm exec supabase start` (see supabase/CLAUDE.md).
+Start TG11 (env validation, security headers, proxy). One thread builds TG11 to TG19 in order,
+one PR each, and merges each once CI is green. Locally: the app with `pnpm dev`
+(http://localhost:3000), Storybook with `pnpm storybook` (http://localhost:6006), the database
+with `pnpm exec supabase start` (see supabase/CLAUDE.md). Vercel deploys `main` to
+attendo-web-lovat.vercel.app from the root `vercel.json`.
 
 ## Owner steps coming up
 

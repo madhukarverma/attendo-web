@@ -1,3 +1,4 @@
+import { playwrightReporter } from '@attendo/config/reporters';
 import { defineConfig, devices } from '@playwright/test';
 
 // Runs against a production build (spec 14.1): `pnpm build` first, then Playwright starts
@@ -14,7 +15,7 @@ export default defineConfig({
   forbidOnly: ci,
   retries: 0,
   workers: 2,
-  reporter: ci ? 'github' : 'line',
+  reporter: playwrightReporter,
   use: { baseURL, trace: 'retain-on-failure' },
   projects: [
     {

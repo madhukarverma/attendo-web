@@ -6,7 +6,10 @@
   "exports": {
     "./eslint": "./eslint.js",
     "./prettier": "./prettier.js",
-    "./reporters": "./reporters.js",
+    "./reporters": {
+      "types": "./reporters.d.ts",
+      "default": "./reporters.js"
+    },
     "./tailwind/theme.css": "./tailwind/theme.css",
     "./tsconfig.base.json": "./tsconfig.base.json"
   },
