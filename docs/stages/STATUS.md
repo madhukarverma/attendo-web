@@ -41,7 +41,8 @@ The plan is in [stage-00-plan.md](stage-00-plan.md). There's one PR per task gro
 - [x] TG13 `ci/stage0-gates`: remaining required gates
 - [x] TG14 `feat/stage0-services`: Vercel, Sentry, preview checks (the run on a real preview
   and the build-log review wait on the Owner's Vercel steps; TG19 records them)
-- [ ] TG15 `ci/stage0-nightly`: nightly runs, Dependabot, final protection
+- [x] TG15 `ci/stage0-nightly`: nightly runs, Dependabot, final protection (the protection itself
+  is an Owner step: the cloud session can't call that API)
 - [ ] TG16 `ops/stage0-backup`: keep-alive, backup, restore drill
 - [ ] TG17 `docs/stage0-docs`: CLAUDE.md, README, CONTRIBUTING, architecture, traceability
 - [ ] TG18 `docs/stage0-security`: threat model v1 and runbooks
@@ -49,40 +50,45 @@ The plan is in [stage-00-plan.md](stage-00-plan.md). There's one PR per task gro
 
 ## Next action
 
-Start TG15 (nightly runs, Dependabot, final branch protection). One thread builds TG15 to TG19
-in order, one PR each, and merges each once CI is green. Since TG13 the required
-checks are `ci`, `security`, `db`, `web (build and smoke)` and `pr (title, IDs, changeset)`. Locally: the app with `pnpm dev`
+Start TG16 (keep-alive, backup, restore drill). One thread builds TG16 to TG19 in order, one PR
+each, and merges each once CI is green. Since TG13 the required checks are `ci`, `security`, `db`,
+`web (build and smoke)` and `pr (title, IDs, changeset)`. Since TG15 `nightly.yml` runs the full
+Playwright set on four browsers, Lighthouse and the audits at 02:00 IST. After TG15 merges,
+dispatch it on `main` and add the run to TG15's evidence (the exit gate "all CI checks green on
+an empty app") in TG16's PR. Locally: the app with `pnpm dev`
 (http://localhost:3000), Storybook with `pnpm storybook` (http://localhost:6006), the database
 with `pnpm exec supabase start` (see supabase/CLAUDE.md). Vercel deploys `main` to
 attendo-web-lovat.vercel.app from the root `vercel.json`.
 
 ## Owner steps coming up
 
-- Now (TG3, approved 10 Dec 2026): turn on interim branch protection for `main`. The cloud session
-  can't call that GitHub API. In GitHub, Settings > Branches > Add classic branch protection rule,
+- Now (TG3 interim, approved 10 Dec 2026; TG15 makes it final with the same rule): turn on branch
+  protection for `main`. The cloud session can't call that GitHub API. In GitHub, Settings > Branches > Add classic branch protection rule,
   pattern `main`: require a pull request before merging (0 approvals), require status checks to
   pass with `ci`, `security`, `db`, `web (build and smoke)` and `pr (title, IDs, changeset)`
   (TG13 added the last two), require linear history, and do not allow bypassing. Or run this one
   line in a terminal signed in with `gh`:
   `gh api -X PUT repos/madhukarverma/attendo-web/branches/main/protection -F "required_status_checks[strict]=false" -f "required_status_checks[contexts][]=ci" -f "required_status_checks[contexts][]=security" -f "required_status_checks[contexts][]=db" -f "required_status_checks[contexts][]=web (build and smoke)" -f "required_status_checks[contexts][]=pr (title, IDs, changeset)" -F enforce_admins=true -F "required_pull_request_reviews[required_approving_review_count]=0" -F restrictions=null -F required_linear_history=true -F allow_force_pushes=false -F allow_deletions=false`
+- TG15: in GitHub, Settings › Advanced Security (or Code security): turn on Dependabot alerts
+  and Dependabot security updates (security updates are off as of 11 Dec 2026). Weekly version
+  updates already run from `.github/dependabot.yml`.
 - TG9: put `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_URL` in the GitHub `staging` environment, then
   run `supabase login` and `supabase link` once in your own terminal.
-- TG14: the Vercel import, its environment variables and the Turnstile widget are done (11 Dec
-  2026, Root Directory `./`, ADR-0025). Still to do:
+- TG14: the Vercel import, the Turnstile widget and every Vercel environment variable are done
+  (11 Dec 2026: Supabase `attendo-prod` for Production, `attendo-staging` for Preview and
+  Development, Turnstile, Upstash, `NEXT_PUBLIC_SENTRY_DSN`), and so are the Supabase Auth URLs in
+  both projects. Still to do:
   - In Vercel, Settings › Deployment Protection: turn on "Protection Bypass for Automation", and
     put its value in the GitHub secret `VERCEL_AUTOMATION_BYPASS_SECRET` (Settings › Secrets and
-    variables › Actions). The `preview` workflow fails until then.
-  - `NEXT_PUBLIC_SENTRY_DSN` in Vercel for Preview and Production (ACCOUNTS_SETUP.md section 6).
-  - Supabase Auth redirect URLs, the Google OAuth origin, the UptimeRobot sign-up.
+    variables › Actions). The `preview` workflow fails until then. Once it passes on a preview,
+    add `preview (headers and Lighthouse)` to the required checks (spec 15.5 item 7); it stays
+    optional until previews build and the secret is set.
+  - The Google OAuth origin, the UptimeRobot sign-up.
   - Together, on the first preview that builds: read its build log for leaked values (SEC-S-027).
   - Never authorise a preview for a fork's pull request in Vercel: the `preview` workflow runs as
     the deployed commit wrote it, with the bypass secret.
   - When you're back: ADR-0027 (Sentry in the browser loads lazily, without browser traces) was
     accepted under your "decide without me" instruction; say if you want browser traces back.
-- TG11: the build now needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in
-  Vercel (Settings > Environment Variables). Preview gets the `attendo-staging` values and
-  Production the `attendo-prod` ones (spec 15.4). Without them the build stops with "Invalid public
-  environment variables: ... is missing". After adding them, redeploy the failed preview.
 - Before Stage 1 goes live: set Vercel's Production Branch to `production` (spec 15.4,
   ADR-0025). Until then `main` deploys placeholder pages to attendo-web-lovat.vercel.app.
 - TG16: the age key pair, the private `attendo-backups` repo and its secrets, the restore drill.
@@ -133,3 +139,10 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
 - Browser Sentry has no performance traces and misses errors from before it loads (ADR-0027).
 - The guard hook is a guardrail, not a security boundary: it allows anything it can't parse, such
   as a file read inside `$(...)` in double quotes or a script run with `node -e`.
+- Since 11 Dec 2026 production's `/api/health` answers `db: "down"`: `attendo-prod` has no
+  migrations yet, so the `public.health` RPC is missing. Expected until the first release applies
+  the migrations to production (spec 15.4); staging gets them from `db-staging.yml` on merge once
+  its secrets are in the `staging` environment (TG9 Owner step).
+- Dependabot (TG15) should take its Node version from `.nvmrc` (read in dependabot-core's
+  `node_version_manager.rb`, not yet seen in a run). Check the first Monday run under Insights ›
+  Dependency graph › Dependabot; if it reports an engine error, record a fix here.

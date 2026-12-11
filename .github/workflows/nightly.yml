@@ -1,0 +1,145 @@
+# Nightly checks on main (spec 14.1, 15.4; Stage 0 TG15): the full Playwright set with axe on
+# Chromium, WebKit, Pixel 7 and iPhone 14 against a production build, Lighthouse CI on that build,
+# and the dependency audits (SEC-S-029), which can turn red with no code change when a new advisory
+# is published. Pull requests run only the smoke set on Chromium (ci.yml, web job).
+#
+# GitHub emails a failed scheduled run to whoever last changed the cron line, and pauses schedules
+# after 60 days with no repository activity. A pull request that changes this file, the Playwright
+# projects or the Lighthouse settings runs it too, so a change is proven before it merges.
+name: Nightly
+
+on:
+  schedule:
+    - cron: '30 20 * * *' # 02:00 IST
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/nightly.yml
+      - apps/web/playwright.config.ts
+      - lighthouserc.cjs
+
+permissions:
+  contents: read
+
+# A new push cancels a PR's older run; a manual dispatch never cancels a scheduled run.
+concurrency:
+  group: nightly-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# SEC-S-002: the build checks the public variables. Placeholders, not secrets: nothing here signs
+# in, so nothing calls Supabase (local address, never reached).
+env:
+  NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key-not-a-secret
+  NEXT_TELEMETRY_DISABLED: 1
+  TURBO_TELEMETRY_DISABLED: 1
+  DO_NOT_TRACK: 1
+
+jobs:
+  e2e:
+    name: e2e (Chromium, WebKit, Pixel 7, iPhone 14)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Build apps/web (next build, 14.1)
+        run: pnpm --filter @attendo/web build
+
+      - name: Install Chromium and WebKit for Playwright
+        run: pnpm --filter @attendo/web exec playwright install --with-deps chromium webkit
+
+      - name: Full Playwright set with axe, every project (14.1, A11Y-N-001)
+        run: pnpm --filter @attendo/web test:e2e
+
+      - name: Keep the traces of failed tests
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nightly-playwright-traces
+          path: apps/web/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  lighthouse:
+    name: lighthouse (local production build)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Build apps/web (next build, 14.1)
+        run: pnpm --filter @attendo/web build
+
+      # Same settings as the preview check (lighthouserc.cjs), on next start at port 3100 with the
+      # runner's Chrome. A slower runner can cost a point or two against a Vercel preview.
+      - name: Lighthouse CI, mobile (PERF-N-002)
+        run: >-
+          pnpm exec lhci autorun
+          --collect.startServerCommand="pnpm --filter @attendo/web start --port 3100"
+          --collect.startServerReadyPattern="Ready in"
+
+      # Safe to keep here, unlike the preview reports: no bypass secret is sent on this run.
+      - name: Keep the Lighthouse reports of a failed run
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nightly-lighthouse-reports
+          path: .lighthouseci/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  audit:
+    name: audit (pnpm audit, OSV-Scanner)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: High and critical advisories (pnpm audit, SEC-S-029)
+        run: pnpm audit --audit-level=high
+
+      # Built from source through the Go module proxy, checked against the Go checksum database.
+      - name: Known vulnerabilities in the lockfile (OSV-Scanner, SEC-S-029)
+        env:
+          OSV_SCANNER_VERSION: v2.7.1
+          GOTOOLCHAIN: auto
+        run: |
+          GOBIN="$RUNNER_TEMP/bin" go install "github.com/google/osv-scanner/v2/cmd/osv-scanner@${OSV_SCANNER_VERSION}"
+          # Exit 1 only means findings; scripts/check-osv.mjs decides which ones block.
+          "$RUNNER_TEMP/bin/osv-scanner" scan source -L pnpm-lock.yaml --format json \
+            --output-file "$RUNNER_TEMP/osv.json" || [ $? -eq 1 ]
+          node scripts/check-osv.mjs "$RUNNER_TEMP/osv.json"

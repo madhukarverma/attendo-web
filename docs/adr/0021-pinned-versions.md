@@ -113,7 +113,7 @@ Versions checked with `pnpm view` on 10 Dec 2026.
 | `react`, `react-dom` | 19 | 19.3.1 | |
 | `next-intl` | 4 | 4.17.2 | One locale, `en`, without i18n routing (4.7). Its message extractor brings `@swc/core` and `@parcel/watcher`, whose install scripts stay blocked (unused) |
 | `tailwindcss` | 4 | 4.3.5 | Same pin as TG7, now also a dev dependency of `apps/web` |
-| `@playwright/test` | | 1.66.0 | CI installs Chromium with `playwright install --with-deps chromium` |
+| `@playwright/test` | | 1.66.0 | CI installs Chromium with `playwright install --with-deps chromium`; the nightly run (TG15) adds WebKit |
 | `@axe-core/playwright` | | 4.14.1 | |
 | `@next/eslint-plugin-next` | | 16.5.1 | D5, ADR-0024: Next.js 16 no longer ships `next lint` |
 | `eslint-plugin-react-hooks` | | 7.1.1 | D5, ADR-0024: hook rules and the React Compiler rules (PERF-N-010) |
@@ -146,7 +146,7 @@ Versions checked with `pnpm view` on 11 Dec 2026.
 | Package | 3.3 major | Pin | Note |
 |---|---|---|---|
 | `@sentry/nextjs` | | 11.26.0 | apps/web; peer `next` ^16. Browser client loaded lazily (ADR-0027) |
-| `@lhci/cli` | | 0.17.0 | Root dev dependency; Lighthouse CI on previews (`lighthouserc.cjs`) |
+| `@lhci/cli` | | 0.17.0 | Root dev dependency; Lighthouse CI on previews and nightly on a local build (`lighthouserc.cjs`) |
 
 ### CI tools
 
@@ -171,9 +171,16 @@ Versions checked with `pnpm view` on 11 Dec 2026.
 ## Consequences
 
 - Builds are reproducible, and a version only changes through a reviewed pull request
-  (Dependabot from TG15).
+  (Dependabot from TG15: `.github/dependabot.yml`, weekly on Mondays, minor and patch grouped,
+  each major on its own, and a 3-day cooldown so a hijacked release is usually pulled before it
+  is proposed; security updates skip the wait). Bump the root `next` with `apps/web`'s: one
+  Dependabot pull request covers the whole workspace, so both move together. Dependabot doesn't
+  edit this file: whoever merges its pull request updates the pins listed here in the same pull
+  request (a commit on Dependabot's branch), so this list never drifts from `package.json` and the
+  workflows.
 - Moving past a table major needs a line here with the reason.
-- Pinning means updates don't arrive on their own: Dependabot and the weekly audit catch them.
+- Pinning means updates don't arrive on their own: Dependabot and the nightly audit (`pnpm audit`
+  and OSV-Scanner in `nightly.yml`) catch them.
 
 ## Alternatives considered
 

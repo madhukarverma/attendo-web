@@ -3,12 +3,16 @@ import { defineConfig, devices } from '@playwright/test';
 import { E2E_CRON_SECRET } from './e2e/cron-secret';
 
 // Runs against a production build (spec 14.1): `pnpm build` first, then Playwright starts
-// `next start`. CI installs Chromium with `playwright install`. Where the browser download is
-// blocked, PLAYWRIGHT_CHROMIUM_EXECUTABLE points at a Chromium that is already installed.
+// `next start`. Four projects: Chromium, WebKit and the mobile viewports Pixel 7 (Chromium) and
+// iPhone 14 (WebKit). PRs run the smoke set on Chromium (`test:smoke`); the nightly workflow runs
+// every test on all four (`test:e2e`). CI installs the browsers with `playwright install`. Where
+// the download is blocked, PLAYWRIGHT_CHROMIUM_EXECUTABLE points at a Chromium already installed
+// (it serves the two Chromium projects; WebKit then can't run).
 const port = 3100;
 const baseURL = `http://127.0.0.1:${String(port)}`;
 const ci = Boolean(process.env.CI);
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
+const chromiumLaunch = { launchOptions: executablePath ? { executablePath } : {} };
 
 export default defineConfig({
   testDir: './e2e',
@@ -19,13 +23,10 @@ export default defineConfig({
   reporter: playwrightReporter,
   use: { baseURL, trace: 'retain-on-failure' },
   projects: [
-    {
-      name: 'chromium',
-      use: {
-        ...devices['Desktop Chrome'],
-        launchOptions: executablePath ? { executablePath } : {},
-      },
-    },
+    { name: 'chromium', use: { ...devices['Desktop Chrome'], ...chromiumLaunch } },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+    { name: 'pixel-7', use: { ...devices['Pixel 7'], ...chromiumLaunch } },
+    { name: 'iphone-14', use: { ...devices['iPhone 14'] } },
   ],
   webServer: {
     command: `pnpm start --port ${String(port)}`,
