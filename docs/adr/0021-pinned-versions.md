@@ -175,9 +175,11 @@ Versions checked with `pnpm view` on 11 Dec 2026.
   each major on its own, and a 3-day cooldown so a hijacked release is usually pulled before it
   is proposed; security updates skip the wait). Bump the root `next` with `apps/web`'s: one
   Dependabot pull request covers the whole workspace, so both move together. Dependabot doesn't
-  edit this file: whoever merges its pull request updates the pins listed here in the same pull
-  request (a commit on Dependabot's branch), so this list never drifts from `package.json` and the
-  workflows.
+  edit this file, and the build thread pushes only to its own branch, so the next build pull
+  request after a Dependabot merge updates the pins listed here; the list never lags `main` by
+  more than one pull request. Dependabot capitalises its titles ("Bump ..."), which commitlint
+  refuses: lowercase the title before merging, and Dependabot then follows the style of its last
+  merged commit.
 - Moving past a table major needs a line here with the reason.
 - Pinning means updates don't arrive on their own: Dependabot and the nightly audit (`pnpm audit`
   and OSV-Scanner in `nightly.yml`) catch them.
