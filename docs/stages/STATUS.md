@@ -41,7 +41,8 @@ The plan is in [stage-00-plan.md](stage-00-plan.md). There's one PR per task gro
 - [x] TG13 `ci/stage0-gates`: remaining required gates
 - [x] TG14 `feat/stage0-services`: Vercel, Sentry, preview checks (the run on a real preview
   and the build-log review wait on the Owner's Vercel steps; TG19 records them)
-- [ ] TG15 `ci/stage0-nightly`: nightly runs, Dependabot, final protection
+- [x] TG15 `ci/stage0-nightly`: nightly runs, Dependabot, final protection (the protection itself
+  is an Owner step: the cloud session can't call that API)
 - [ ] TG16 `ops/stage0-backup`: keep-alive, backup, restore drill
 - [ ] TG17 `docs/stage0-docs`: CLAUDE.md, README, CONTRIBUTING, architecture, traceability
 - [ ] TG18 `docs/stage0-security`: threat model v1 and runbooks
@@ -49,22 +50,27 @@ The plan is in [stage-00-plan.md](stage-00-plan.md). There's one PR per task gro
 
 ## Next action
 
-Start TG15 (nightly runs, Dependabot, final branch protection). One thread builds TG15 to TG19
-in order, one PR each, and merges each once CI is green. Since TG13 the required
-checks are `ci`, `security`, `db`, `web (build and smoke)` and `pr (title, IDs, changeset)`. Locally: the app with `pnpm dev`
+Start TG16 (keep-alive, backup, restore drill). One thread builds TG16 to TG19 in order, one PR
+each, and merges each once CI is green. Since TG13 the required checks are `ci`, `security`, `db`,
+`web (build and smoke)` and `pr (title, IDs, changeset)`. Since TG15 `nightly.yml` runs the full
+Playwright set on four browsers, Lighthouse and the audits at 02:00 IST; record the first
+dispatched run on `main` in TG16's evidence. Locally: the app with `pnpm dev`
 (http://localhost:3000), Storybook with `pnpm storybook` (http://localhost:6006), the database
 with `pnpm exec supabase start` (see supabase/CLAUDE.md). Vercel deploys `main` to
 attendo-web-lovat.vercel.app from the root `vercel.json`.
 
 ## Owner steps coming up
 
-- Now (TG3, approved 10 Dec 2026): turn on interim branch protection for `main`. The cloud session
-  can't call that GitHub API. In GitHub, Settings > Branches > Add classic branch protection rule,
+- Now (TG3 interim, approved 10 Dec 2026; TG15 makes it final with the same rule): turn on branch
+  protection for `main`. The cloud session can't call that GitHub API. In GitHub, Settings > Branches > Add classic branch protection rule,
   pattern `main`: require a pull request before merging (0 approvals), require status checks to
   pass with `ci`, `security`, `db`, `web (build and smoke)` and `pr (title, IDs, changeset)`
   (TG13 added the last two), require linear history, and do not allow bypassing. Or run this one
   line in a terminal signed in with `gh`:
   `gh api -X PUT repos/madhukarverma/attendo-web/branches/main/protection -F "required_status_checks[strict]=false" -f "required_status_checks[contexts][]=ci" -f "required_status_checks[contexts][]=security" -f "required_status_checks[contexts][]=db" -f "required_status_checks[contexts][]=web (build and smoke)" -f "required_status_checks[contexts][]=pr (title, IDs, changeset)" -F enforce_admins=true -F "required_pull_request_reviews[required_approving_review_count]=0" -F restrictions=null -F required_linear_history=true -F allow_force_pushes=false -F allow_deletions=false`
+- TG15: in GitHub, Settings › Advanced Security (or Code security): turn on Dependabot alerts
+  and Dependabot security updates (security updates are off as of 11 Dec 2026). Weekly version
+  updates already run from `.github/dependabot.yml`.
 - TG9: put `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_URL` in the GitHub `staging` environment, then
   run `supabase login` and `supabase link` once in your own terminal.
 - TG14: the Vercel import, its environment variables and the Turnstile widget are done (11 Dec

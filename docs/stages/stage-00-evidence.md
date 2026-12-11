@@ -226,3 +226,35 @@ Run on 11 Dec 2026 (Linux cloud session, Node 26.15.0, Next.js 16.5.1, `@sentry/
 - Not yet proven: the `preview` workflow on a real Vercel preview. Previews fail to build until
   the Supabase values are in Vercel (TG11 Owner step), and the job needs the bypass secret (TG14
   Owner step).
+
+## TG15: nightly runs, Dependabot, final protection
+
+- `apps/web/playwright.config.ts` has four projects: `chromium` (Desktop Chrome), `webkit`
+  (Desktop Safari), `pixel-7` and `iphone-14` (spec 14.1). `test:smoke` now runs
+  `--project=chromium --grep @smoke`, so PRs keep the 62-test smoke set on Chromium; `test:e2e`
+  runs every test on all four.
+- `.github/workflows/nightly.yml`, at 02:00 IST, on manual dispatch, and on PRs that change it, the
+  Playwright projects or `lighthouserc.cjs`:
+  - `e2e`: production build, `playwright install --with-deps chromium webkit`, `test:e2e` (axe in
+    both themes on every open page, on every project), traces kept on failure.
+  - `lighthouse`: production build, `lhci autorun` with `next start` started by Lighthouse CI on
+    port 3100, the same assertions as the preview check (PERF-N-002).
+  - `audit`: `pnpm audit --audit-level=high` and OSV-Scanner through `check-osv.mjs` (SEC-S-029),
+    so a new advisory turns the night red with no code change.
+- `.github/dependabot.yml`: npm from the root (Dependabot reads `pnpm-workspace.yaml`, so one PR
+  covers every workspace package, the root `next` included) and GitHub Actions (SHA pins moved
+  with their version comments); weekly on Mondays at 06:00 IST, minor and patch grouped, majors
+  alone, a 3-day cooldown. Titles are `chore(deps): ...`, `chore(deps-dev): ...` and
+  `ci(deps): ...`: `deps-dev` joined the commitlint scopes, and `commitlint` accepts all three
+  shapes (checked locally). `check-pr-meta.mjs` already lets Dependabot's body through. Dependabot
+  picks its Node from `.nvmrc` (its `node_version_manager.rb`), so `engine-strict` and Node 26
+  don't stop it.
+- Local runs (cloud session, 11 Dec 2026):
+  - `playwright test --project=chromium --project=pixel-7` on `next start`: 124 tests pass (62 on
+    each). The cloud session can't download WebKit, so the `webkit` and `iphone-14` projects are
+    proven by this PR's own `nightly` run.
+  - `lhci autorun --collect.startServerCommand=...`: Lighthouse CI starts `next start`, runs 3
+    times on `/` and `/sign-in`, all assertions pass, and stops the server.
+- Final branch protection: the same rule as TG3's interim one (five required checks, linear
+  history, no force pushes, no deletions, admins included). The cloud session's proxy refuses
+  the branch protection API, so it stays an Owner step, with the one-line command in STATUS.md.
