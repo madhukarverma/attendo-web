@@ -85,8 +85,8 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
     optional until previews build and the secret is set.
   - The Google OAuth origin, the UptimeRobot sign-up.
   - Together, on the first preview that builds: read its build log for leaked values (SEC-S-027).
-  - Never authorise a preview for a fork's pull request in Vercel: the `preview` workflow runs as
-    the deployed commit wrote it, with the bypass secret.
+  - Never authorise a preview for a fork's pull request in Vercel: the `preview` workflow sends
+    the bypass secret to the preview, and a fork's code could read it from the request.
   - When you're back: ADR-0027 (Sentry in the browser loads lazily, without browser traces) was
     accepted under your "decide without me" instruction; say if you want browser traces back.
 - Before Stage 1 goes live: set Vercel's Production Branch to `production` (spec 15.4,

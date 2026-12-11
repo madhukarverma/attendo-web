@@ -226,6 +226,17 @@ Run on 11 Dec 2026 (Linux cloud session, Node 26.15.0, Next.js 16.5.1, `@sentry/
 - Not yet proven: the `preview` workflow on a real Vercel preview. Previews fail to build until
   the Supabase values are in Vercel (TG11 Owner step), and the job needs the bypass secret (TG14
   Owner step).
+- Follow-up, 12 Dec 2026: with the Vercel values set, PR #33's preview built, but the `preview`
+  workflow never started. The repository has no GitHub Deployments, so this Vercel project sends
+  no `deployment_status` events. Vercel's current way is a `repository_dispatch` event,
+  `vercel.deployment.success`, whose payload carries the deployment's `url`, `environment` and
+  `git.sha` (vercel/repository-dispatch `types.ts`). `preview.yml` now listens for it, keeps only
+  `environment: preview`, and also takes a manual run with an address. The host check now requires
+  this team's suffix (`-madhukarvermas-projects.vercel.app`), adds `https://` when the payload
+  leaves it out, and matches the whole value with Bash's `=~`, so a second line can't reach
+  `GITHUB_ENV` (checked locally: a deployment URL and the branch alias pass; another project's
+  host, `http://`, a trailing domain and a two-line value are refused). It only fires once the file
+  is on `main`.
 
 ## TG15: nightly runs, Dependabot, final protection
 

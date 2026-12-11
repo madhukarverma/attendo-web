@@ -3,32 +3,42 @@
 # (PERF-N-002). Previews stay behind Vercel's protection (SEC-S-019); these requests pass it with
 # the "Protection Bypass for Automation" secret, sent as a header and never printed.
 #
-# On deployment_status, GitHub runs this file as it is in the deployed commit, so a branch can
-# change this job: only collaborators can push branches, and fork previews must never be
-# authorised in Vercel (STATUS.md). The checks' own code comes from the default branch, the
-# secret reaches only the two steps that send it, and only to this project's own preview host.
+# Vercel reports a finished deployment with a repository_dispatch event (vercel.deployment.success).
+# This project sends no deployment_status events, so TG14's first trigger never fired. GitHub runs a
+# repository_dispatch workflow as it is on the default branch, so a branch can't change these
+# steps, and only callers with write access (Vercel's app, collaborators) can send the event. The
+# checks' code also comes from the default branch, and the secret reaches only the two steps that
+# send it, only to this team's preview host. A manual run checks one preview address again.
 name: Preview
 
 on:
-  deployment_status:
+  repository_dispatch:
+    types: [vercel.deployment.success]
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Preview address, https://attendo-web-...-madhukarvermas-projects.vercel.app
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: preview-${{ github.event.deployment.sha }}
+  group: preview-${{ github.event.client_payload.git.sha || inputs.url }}
   cancel-in-progress: true
 
 jobs:
   preview:
     name: preview (headers and Lighthouse)
+    # Vercel sends the event for production deployments too; those are checked by the nightly run.
     if: >-
-      github.event.deployment_status.state == 'success' &&
-      startsWith(github.event.deployment.environment, 'Preview')
+      github.event_name == 'workflow_dispatch' ||
+      github.event.client_payload.environment == 'preview'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      LHCI_BASE_URL: ${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
+      PREVIEW_URL: ${{ github.event.client_payload.url || inputs.url }}
     steps:
       # The scripts come from the default branch, not from the commit being previewed.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -46,20 +56,25 @@ jobs:
       - name: Install (frozen lockfile)
         run: pnpm install --frozen-lockfile
 
-      # The secret goes only to this project's previews (attendo-web-*.vercel.app), never to an
-      # address another integration put in the event.
-      - name: The address is this project's preview, and the bypass secret is set
+      # The secret goes only to this team's previews (attendo-web-*-madhukarvermas-projects.vercel.app),
+      # never to an address someone else put in the event. Bash's =~ anchors the whole value, so a
+      # second line can't slip a variable into GITHUB_ENV.
+      - name: The address is this team's preview, and the bypass secret is set
         env:
           HAS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET != '' }}
         run: |
-          if ! printf '%s' "$LHCI_BASE_URL" | grep -Eq '^https://attendo-web-[a-z0-9-]+\.vercel\.app/?$'; then
-            echo "::error::Not an attendo-web preview address: $LHCI_BASE_URL"
+          url="$PREVIEW_URL"
+          case "$url" in https://*) ;; *) url="https://$url" ;; esac
+          url="${url%/}"
+          if ! [[ "$url" =~ ^https://attendo-web-[a-z0-9-]+-madhukarvermas-projects\.vercel\.app$ ]]; then
+            echo "::error::Not an attendo-web preview address: $url"
             exit 1
           fi
           if [ "$HAS_SECRET" != 'true' ]; then
             echo "::error::Set the GitHub secret VERCEL_AUTOMATION_BYPASS_SECRET (Vercel > Settings > Deployment Protection > Protection Bypass for Automation)."
             exit 1
           fi
+          echo "LHCI_BASE_URL=$url" >> "$GITHUB_ENV"
 
       - name: Security headers grade A (SEC-S-028, D6)
         env:
