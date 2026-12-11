@@ -41,6 +41,40 @@ describe('0.3 traceability check', () => {
     assert.deepEqual(testNames('x.spec.ts', playwright), ['OPS-N-003 health', "a 'b' c"]);
   });
 
+  test('0.3 disabled JavaScript tests prove nothing: comments, skipped suites, skip options', () => {
+    const source = [
+      `// ${call('test', 'SEC-S-001 a line comment')}`,
+      `/* ${call('test', 'SEC-S-002 a block comment')} */`,
+      `describe.skip('suite', () => { ${call('test', 'SEC-S-003 inside a skipped suite')} });`,
+      `test.describe.fixme('suite', () => { ${call('test', 'SEC-S-004 a fixme suite')} });`,
+      'test' + "('SEC-S-005 skip option', { skip: true }, () => {});",
+      'describe' + "('SEC-S-006 todo option', { todo: 'later' }, () => {});",
+      "ID.test('SEC-S-007 a regular expression, not a test');",
+      'test' + "('SEC-S-008 runs', { skip: false }, () => {});",
+      call('test', 'SEC-S-009 at https://example.com // not a comment'),
+    ].join('\n');
+    assert.deepEqual(testNames('a.test.ts', source), [
+      'SEC-S-008 runs',
+      'SEC-S-009 at https://example.com // not a comment',
+    ]);
+  });
+
+  test('0.3 disabled pgTAP tests prove nothing: comments, skip(), todo blocks, SQL bodies', () => {
+    const sql = [
+      "-- select ok(true, 'SEC-S-001 commented out');",
+      "/* select ok(true, 'SEC-S-002 block comment'); */",
+      "select skip('SEC-S-003 skipped', 1);",
+      "select todo_start('later'); select ok(false, 'SEC-S-004 expected to fail'); select todo_end();",
+      "select throws_ok($$ insert into t values ('SEC-S-005 data') $$, '42501', 'SEC-S-006 denied');",
+      "select ok(true, 'SEC-S-007 counts -- even with dashes');",
+    ].join('\n');
+    assert.deepEqual(testNames('t.test.sql', sql), [
+      '42501',
+      'SEC-S-006 denied',
+      'SEC-S-007 counts -- even with dashes',
+    ]);
+  });
+
   test('0.3 reads pgTAP descriptions (string literals) from SQL tests', () => {
     assert.deepEqual(testNames('t.test.sql', FILES['supabase/tests/000.test.sql']), [
       'SEC-S-003 every table has RLS on',
@@ -77,7 +111,20 @@ describe('0.3 traceability check', () => {
       "docs/traceability.md:3: SEC-S-002: `a/missing.test.ts` doesn't exist",
       'docs/traceability.md:4: SEC-S-003: no test in `a/env.test.ts` names it',
       "docs/traceability.md:5: SEC-S-008: `.github/workflows/ci.yml` (a CI gate's file) doesn't mention it",
-      'docs/traceability.md:6: SEC-S-027 lists no test file and isn\'t marked "Manual check"',
+      'docs/traceability.md:6: SEC-S-027 lists no test file and isn\'t "Manual check: <how>"',
+    ]);
+  });
+
+  test('0.3 refuses a file that is neither a test nor a gate, and a manual check that says nothing', () => {
+    const files = { ...FILES, 'docs/ATTENDO_WEB_SPEC.md': 'SEC-S-002 and SEC-S-003' };
+    const markdown =
+      header +
+      '| SEC-S-002 | Env | `docs/ATTENDO_WEB_SPEC.md` | 0 |\n' +
+      '| SEC-S-030 | Threat model | Manual check | 0 |';
+    const { problems } = checkTraceability(markdown, reader(files), []);
+    assert.deepEqual(problems, [
+      "docs/traceability.md:3: SEC-S-002: `docs/ATTENDO_WEB_SPEC.md` is neither a test file nor a CI gate's file",
+      'docs/traceability.md:4: SEC-S-030 says "Manual check" but not how: "Manual check: <how>"',
     ]);
   });
 

@@ -3,14 +3,16 @@
 // - a row's ID doesn't have the 0.3 shape (AREA-T-NNN), or appears in two rows;
 // - a row's stage isn't a number from 0 to 10;
 // - a row lists a test file that doesn't exist, or has no test whose name contains the ID;
-// - a row lists a CI gate's file (a workflow, a Semgrep rule, a config a gate reads) that doesn't
-//   mention the ID;
-// - a row lists no file and doesn't start its Tests cell with "Manual check" (spec 0.3);
+// - a row lists one of the CI gates' files (GATE_FILE: a workflow, a Semgrep rule, the Lighthouse
+//   or Next.js config) that doesn't mention the ID, or any other file that isn't a test;
+// - a row lists no file and isn't "Manual check: <how>" (spec 0.3);
 // - a test name carries an ID that has no row, so the table can't fall behind the tests.
 //
 // Test names: the title of test(), it() or describe() (Vitest, node:test, Playwright) in a
-// *.test.* or *.spec.* file, and any string literal in a pgTAP *.test.sql file (its assertion
-// descriptions). Skipped tests (.skip, .todo, .fixme) don't count. Fixtures don't count.
+// *.test.* or *.spec.* file, and the string literals of a pgTAP *.test.sql file (its assertion
+// descriptions). Disabled tests prove nothing, so these don't count: comments, .skip, .todo and
+// .fixme calls, suites skipped with describe.skip, a { skip } or { todo } option, and pgTAP's
+// skip() and todo_start() ... todo_end(). Fixtures don't count.
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -30,10 +32,121 @@ const SKIP_DIRS = new Set([
   'playwright-report',
 ]);
 const TEST_FILE = /\.(test|spec)\.(m?[jt]sx?|c?js|sql)$/;
+/** The only non-test files a row may list: where a CI gate's rule or step lives. */
+export const GATE_FILE =
+  /^(?:\.github\/workflows\/[\w.-]+\.ya?ml|tools\/semgrep\/[\w.-]+\.ya?ml|lighthouserc\.cjs|apps\/web\/next\.config\.ts)$/;
+const MANUAL = /^manual check\b/i;
+const MANUAL_WITH_HOW = /^manual check\s*:\s*\S/i;
+
+// A call head that isn't a property of something else (so not ID.test(...)).
+const HEAD = String.raw`(?<![\w$.])`;
+const CHAIN = String.raw`(?:\.(?:only|describe|serial|parallel|concurrent|step))*`;
 // test('...'), it("..."), describe(`...`), test.describe('...'); not .skip, .todo or .fixme.
-const JS_TITLE =
-  /\b(?:test|it|describe)(?:\.(?:only|describe|serial|parallel|concurrent|step))*\s*\(\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1/g;
+const JS_TITLE = new RegExp(
+  String.raw`${HEAD}(?:test|it|describe)${CHAIN}\s*\(\s*(['"\x60])((?:\\.|(?!\1)[^\\])*)\1`,
+  'g',
+);
+// describe.skip(, test.describe.fixme(, describe.todo(: the whole suite is off.
+const SKIPPED_SUITE = new RegExp(
+  String.raw`${HEAD}(?:test\.)?describe\.(?:skip|todo|fixme)\s*(\()`,
+  'dg',
+);
+// test('...', { skip: true }, fn) or { todo: '...' } (node:test); { skip: false } still runs.
+const SKIP_OPTION = new RegExp(
+  String.raw`${HEAD}(?:test|it|describe)${CHAIN}\s*(\()\s*(['"\x60])(?:\\.|(?!\2)[^\\])*\2\s*,\s*\{[^{}]*\b(?:skip|todo)\s*:(?!\s*false\b)`,
+  'dg',
+);
 const SQL_LITERAL = /'((?:[^']|'')*)'/g;
+const SQL_SKIP = /\bskip\s*(\()/dgi;
+
+/** @param {string} text */
+const blank = (text) => text.replace(/[^\n]/g, ' ');
+
+/**
+ * Blanks comments (and, in SQL, dollar-quoted bodies), keeping strings and every offset.
+ * @param {string} text @param {'js' | 'sql'} language
+ * @returns {string}
+ */
+export function blankComments(text, language) {
+  let out = '';
+  let i = 0;
+  /** @type {string | null} */
+  let quote = null;
+  const quotes = language === 'js' ? ["'", '"', '\x60'] : ["'"];
+  while (i < text.length) {
+    const c = text[i] ?? '';
+    if (quote !== null) {
+      if (language === 'js' && c === '\\') {
+        out += text.slice(i, i + 2);
+        i += 2;
+        continue;
+      }
+      if (c === quote) quote = null;
+      out += c;
+      i += 1;
+      continue;
+    }
+    const two = text.slice(i, i + 2);
+    let stop = -1;
+    if (two === (language === 'js' ? '//' : '--')) {
+      const end = text.indexOf('\n', i);
+      stop = end === -1 ? text.length : end;
+    } else if (two === '/*') {
+      const end = text.indexOf('*/', i + 2);
+      stop = end === -1 ? text.length : end + 2;
+    } else if (language === 'sql' && c === '$') {
+      const tag = /^\$[A-Za-z_]*\$/.exec(text.slice(i))?.[0];
+      if (tag !== undefined) {
+        const end = text.indexOf(tag, i + tag.length);
+        stop = end === -1 ? text.length : end + tag.length;
+      }
+    }
+    if (stop !== -1) {
+      out += blank(text.slice(i, stop));
+      i = stop;
+      continue;
+    }
+    if (quotes.includes(c)) quote = c;
+    out += c;
+    i += 1;
+  }
+  return out;
+}
+
+/**
+ * The index of the parenthesis that closes the one at `open`, skipping strings.
+ * @param {string} code @param {number} open
+ */
+function closingParen(code, open) {
+  let depth = 0;
+  /** @type {string | null} */
+  let quote = null;
+  for (let i = open; i < code.length; i += 1) {
+    const c = code[i];
+    if (quote !== null) {
+      if (c === '\\') i += 1;
+      else if (c === quote) quote = null;
+    } else if (c === "'" || c === '"' || c === '\x60') quote = c;
+    else if (c === '(') depth += 1;
+    else if (c === ')' && (depth -= 1) === 0) return i;
+  }
+  return code.length - 1;
+}
+
+/**
+ * Blanks every call the pattern finds (group 1 is its opening parenthesis), arguments included.
+ * @param {string} code @param {RegExp} pattern
+ */
+function blankCalls(code, pattern) {
+  let out = code;
+  for (const match of code.matchAll(pattern)) {
+    const open = match.indices?.[1]?.[0];
+    if (open === undefined) continue;
+    const end = closingParen(code, open) + 1;
+    out = out.slice(0, match.index) + blank(out.slice(match.index, end)) + out.slice(end);
+  }
+  return out;
+}
 
 /**
  * The test names in one file.
@@ -41,9 +154,13 @@ const SQL_LITERAL = /'((?:[^']|'')*)'/g;
  * @returns {string[]}
  */
 export function testNames(file, text) {
-  const pattern = file.endsWith('.sql') ? SQL_LITERAL : JS_TITLE;
-  const group = file.endsWith('.sql') ? 1 : 2;
-  return [...text.matchAll(pattern)].map((m) => m[group] ?? '');
+  if (file.endsWith('.sql')) {
+    let code = blankCalls(blankComments(text, 'sql'), SQL_SKIP);
+    code = code.replace(/\btodo_start\b[\s\S]*?(?:\btodo_end\b|$)/gi, blank);
+    return [...code.matchAll(SQL_LITERAL)].map((m) => m[1] ?? '');
+  }
+  const code = blankCalls(blankCalls(blankComments(text, 'js'), SKIPPED_SUITE), SKIP_OPTION);
+  return [...code.matchAll(JS_TITLE)].map((m) => m[2] ?? '');
 }
 
 /**
@@ -143,15 +260,21 @@ export function checkTraceability(markdown, readTest, testFiles) {
     else seen.set(row.id, row.line);
     if (!/^(?:[0-9]|10)$/.test(row.stage.replace(/\s*\(.*\)$/, '')))
       problems.push(`${at}: ${row.id}'s stage "${row.stage}" isn't a number from 0 to 10`);
-    if (/^manual check\b/i.test(row.tests)) continue;
+    if (MANUAL.test(row.tests)) {
+      if (!MANUAL_WITH_HOW.test(row.tests))
+        problems.push(`${at}: ${row.id} says "Manual check" but not how: "Manual check: <how>"`);
+      continue;
+    }
     const files = [...row.tests.matchAll(/`([^`]+)`/g)].map((m) => m[1] ?? '');
     if (files.length === 0)
-      problems.push(`${at}: ${row.id} lists no test file and isn't marked "Manual check"`);
+      problems.push(`${at}: ${row.id} lists no test file and isn't "Manual check: <how>"`);
     for (const rel of files) {
       const text = readTest(rel);
       if (text === null) problems.push(`${at}: ${row.id}: \`${rel}\` doesn't exist`);
       else if (!TEST_FILE.test(rel)) {
-        if (!text.includes(row.id))
+        if (!GATE_FILE.test(rel))
+          problems.push(`${at}: ${row.id}: \`${rel}\` is neither a test file nor a CI gate's file`);
+        else if (!text.includes(row.id))
           problems.push(`${at}: ${row.id}: \`${rel}\` (a CI gate's file) doesn't mention it`);
       } else if (!namesOf(rel).some((name) => name.includes(row.id)))
         problems.push(`${at}: ${row.id}: no test in \`${rel}\` names it`);

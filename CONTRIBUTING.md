@@ -19,8 +19,8 @@ per pull request, record evidence, the Owner runs UAT, release. One stage at a t
 
 - Trunk-based. `main` is protected: changes land only through pull requests, history stays
   linear, no force pushes, and these checks must pass: `ci`, `security`, `db`,
-  `web (build and smoke)`, `pr (title, IDs, changeset)` and, from TG17 on,
-  `preview (headers and Lighthouse)`. No approving review is required, because the pull requests
+  `web (build and smoke)` and `pr (title, IDs, changeset)`; `preview (headers and Lighthouse)`
+  joins them once the Owner adds it in the branch settings. No approving review is required, because the pull requests
   come from the Owner's own account; the review is the reviewer pass.
 - Branch names: `feat/<stage>-<slug>`, `fix/<slug>`, `chore/<slug>`, `docs/<slug>`, at most 3 days
   old.
@@ -65,10 +65,16 @@ pnpm test                  # unit tests with coverage gates, plus the tooling te
 pnpm check:map             # every CLAUDE.md map path exists (rule 0.4.12)
 pnpm check:traceability    # every requirement ID has a named test (0.3)
 pnpm knip                  # no unused files, exports or dependencies
-pnpm build                 # with the bundle budgets (PERF-N-003)
+pnpm audit --audit-level=high
+node scripts/check-public-env-leak.mjs   # builds apps/web; no server-only value reaches the browser
+node scripts/check-bundle-budgets.mjs    # after that build (PERF-N-003)
 pnpm --filter @attendo/web test:smoke
 pnpm exec supabase start && pnpm exec supabase db reset && pnpm exec supabase test db
+pnpm db:types && git diff --exit-code -- packages/db/src/types.gen.ts
 ```
+
+gitleaks, Semgrep and OSV-Scanner run in the `security` job; locally, the pre-commit hook runs
+gitleaks on each commit.
 
 | Check on the pull request | What it runs |
 |---|---|
@@ -77,7 +83,7 @@ pnpm exec supabase start && pnpm exec supabase db reset && pnpm exec supabase te
 | `db` | A fresh local database with every migration, pgTAP, the RLS coverage check, generated types up to date |
 | `web (build and smoke)` | Production build, bundle budgets, the public-env leak check, Playwright smoke set with axe |
 | `pr (title, IDs, changeset)` | Conventional title, requirement IDs listed, changeset or a reason |
-| `preview (headers and Lighthouse)` | On the Vercel preview: security headers grade A, Lighthouse mobile 95+ on public pages |
+| `preview (headers and Lighthouse)` | On the Vercel preview: security headers grade A, Lighthouse mobile 95+ on public pages (a commit status from `preview.yml`; required once the Owner adds it) |
 
 Never skip, disable or delete a test, and never bypass a gate (rules 0.4.2 and 0.4.3). Fix the
 cause.

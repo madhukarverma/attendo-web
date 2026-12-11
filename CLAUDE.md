@@ -3,6 +3,7 @@
 A free PWA for NIT Trichy MCA 2026-29 students: attendance per subject (75% rule), timetable,
 calendar, class groups, tasks, focus timer, grades, friends, push reminders. Built stage by stage
 from the spec; Stage 0 (Foundations) is nearly done. Where things stand: `docs/stages/STATUS.md`.
+Audience: one batch, MCA Semester I, then Semester II from 4 Jan 2027 (spec 1.2).
 
 ## Map: where things live
 

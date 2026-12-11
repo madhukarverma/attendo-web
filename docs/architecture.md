@@ -40,7 +40,7 @@ What exists after Stage 0:
 | Box | State |
 |---|---|
 | Next.js app | Every route in 4.3 as a placeholder page; fonts, strings, tokens, Sentry (loaded when the page is idle) |
-| Proxy (`apps/web/src/proxy.ts`) | Built: refreshes the Supabase session, sets the CSP nonce on dynamic pages, sends signed-out visitors to sign-in, guards `/welcome` and `/onboarding`, blocks `/console` without a platform role |
+| Proxy (`apps/web/src/proxy.ts`) | Built: refreshes the Supabase session, sets the CSP nonce on dynamic pages, sends signed-out visitors to sign-in, guards `/welcome` and `/onboarding`, blocks `/console` without a platform role and an `aal2` session (MFA enrolment comes in Stage 4, so no one can open it yet) |
 | Route handlers | `/api/health` (queries the database), `/api/internal/{tick,daily,weekly}` (cron secret, placeholder jobs), `/api/ical/[file]` (404 until Stage 3) |
 | Postgres | The base migration: enums, `profiles` with its sign-up trigger, `platform_roles`, `audit_log`, `feature_flags`, `job_runs`, `health()`; RLS on every table, 133 pgTAP tests |
 | Auth | Configured (site URL, redirects); sign-in screens come in Stage 1 |
@@ -74,7 +74,8 @@ flowchart LR
 | Production | Built from the `production` branch by the Release workflow (Stage 1) | `attendo-prod` | Until Stage 1, `main` deploys placeholders to attendo-web-lovat.vercel.app (ADR-0025); `attendo-prod` has no migrations yet |
 
 Required checks on `main`: `ci`, `security`, `db`, `web (build and smoke)` and
-`pr (title, IDs, changeset)`; `preview (headers and Lighthouse)` joins them after TG17. Linear
+`pr (title, IDs, changeset)`; `preview (headers and Lighthouse)` joins them once the Owner adds it
+(it reports since TG16). Linear
 history, no force pushes, admins included.
 
 ## Repository layout (4.2)
@@ -103,8 +104,8 @@ Still to come: `apps/web/src/features/` (one folder per module, from Stage 1), `
 1. The proxy runs on every page request. It refreshes the Supabase session cookie, makes a fresh
    CSP nonce for dynamic pages, and applies the redirect matrix in `src/lib/routing/access.ts`:
    signed-out visitors to `/sign-in?next=...` (only a relative `next`), users without consent to
-   `/welcome`, users not onboarded to `/onboarding`, `/console` only with a platform role
-   (SEC-S-005).
+   `/welcome`, users not onboarded to `/onboarding`, `/console` only with a platform role and an
+   `aal2` session (SEC-S-005).
 2. Every response carries the SEC-S-028 headers (`next.config.ts` for static ones, the proxy for
    the nonce policy).
 3. The proxy is a convenience: every server action and RPC re-checks permissions (SEC-S-004).
@@ -116,8 +117,8 @@ Still to come: `apps/web/src/features/` (one folder per module, from Stage 1), `
 ## Rules every stage follows
 
 - **Feature boundaries (4.5):** each `features/<module>/` exposes only `index.ts`; features import
-  `packages/*` and other features' `index.ts`; `packages/core` imports nothing but `zod` and
-  `date-fns`; `packages/ui` imports no feature; route files only compose features. ESLint's
+  `packages/*` and other features' `index.ts`; `packages/core` imports nothing but `zod`, `date-fns`
+  and `uuid` (clarification a); `packages/ui` imports no feature; route files only compose features. ESLint's
   boundaries rules enforce it (`packages/config/eslint.js`).
 - **Data access (4.6):** the browser talks to Postgres only through `supabase-js` with the user's
   session, under RLS. Multi-step writes and writes to other users' rows go through

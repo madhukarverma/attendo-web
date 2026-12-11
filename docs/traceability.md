@@ -36,7 +36,7 @@ which part exists.
 | SEC-S-001 | No secrets in code, bundles or history | `scripts/test/check-public-env-leak.test.mjs`, `.github/workflows/ci.yml` | 0 |
 | SEC-S-002 | Env validated with Zod; server values never in client code | `apps/web/src/lib/env-schema.test.ts` | 0 |
 | SEC-S-003 | RLS on every table, no permissive `true` policy | `supabase/tests/000_rls_coverage.test.sql` | 0 |
-| SEC-S-005 | `/console` needs a platform role; internal routes need the cron secret | `apps/web/src/lib/routing/access.test.ts`, `apps/web/src/server/internal/guard.test.ts`, `apps/web/src/server/internal/job.test.ts`, `apps/web/src/lib/env-schema.test.ts`, `apps/web/e2e/api.spec.ts` | 0 (part: `aal2` with MFA in 4) |
+| SEC-S-005 | `/console` needs a platform role and `aal2`; internal routes need the cron secret | `apps/web/src/lib/routing/access.test.ts`, `apps/web/src/server/internal/guard.test.ts`, `apps/web/src/server/internal/job.test.ts`, `apps/web/src/lib/env-schema.test.ts`, `apps/web/e2e/api.spec.ts` | 0 (part: MFA enrolment in 4) |
 | SEC-S-008 | No string-built SQL, no `EXECUTE` with input | `tools/semgrep/sql.yml` | 0 |
 | SEC-S-009 | `dangerouslySetInnerHTML` banned by ESLint | `packages/config/test/eslint.test.js` | 0 |
 | SEC-S-010 | CSRF: state-changing routes take only `POST` with JSON and a same `Origin` | `apps/web/e2e/api.spec.ts` | 0 |

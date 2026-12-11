@@ -338,7 +338,7 @@ Run on 11 Dec 2026 (Linux cloud session, Node 26.15.0, Next.js 16.5.1, `@sentry/
 
 ## TG17: CLAUDE.md, README, CONTRIBUTING, architecture, traceability
 
-- `CLAUDE.md` rewritten to spec 15.9 in 92 lines: the map (every key folder and file, now with
+- `CLAUDE.md` rewritten to spec 15.9 in 93 lines: the map (every key folder and file, now with
   `README.md`, `CONTRIBUTING.md`, `docs/architecture.md` and `docs/traceability.md`), "Finding
   things", the twelve 0.4 rules plus the Owner's standing rules, a 0.2 summary, the commands (dev,
   test, e2e, database, release) and "Common tasks" for a feature module, a table, an RPC, a page,
@@ -356,7 +356,10 @@ Run on 11 Dec 2026 (Linux cloud session, Node 26.15.0, Next.js 16.5.1, `@sentry/
   check (SEC-S-019, SEC-S-027, SEC-S-030), and the stage that delivered it.
 - `scripts/check-traceability.mjs` (`pnpm check:traceability`, a step in the `ci` job): each row
   has the 0.3 ID shape, appears once and has a stage from 0 to 10; each listed test file has a
-  test whose name contains the ID (test(), it() and describe() titles, not skipped ones; pgTAP
-  descriptions in SQL); each listed gate file mentions it; a row without files says "Manual
-  check"; and every ID a test names has a row. 10 `node --test` cases with allow and deny cases.
+  test whose name contains the ID (test(), it() and describe() titles; pgTAP descriptions in SQL);
+  disabled tests don't count (comments, .skip, .todo and .fixme, skipped suites, `{ skip }` and
+  `{ todo }` options, pgTAP `skip()` and todo blocks, SQL inside dollar quotes); a non-test file
+  must be one of the CI gates' files (workflows, Semgrep rules, `lighthouserc.cjs`,
+  `apps/web/next.config.ts`) and mention the ID; a row without files says "Manual check: <how>";
+  and every ID a test names has a row. 11 `node --test` cases, most of them deny cases.
   On this repository: "Traceability: 31 IDs, each with a named test or a manual check."
