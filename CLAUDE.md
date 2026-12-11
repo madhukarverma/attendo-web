@@ -14,7 +14,8 @@ Audience: one batch, MCA Semester I, then Semester II from 4 Jan 2027 (spec 1.2)
 | `README.md`, `CONTRIBUTING.md` | Local setup and commands; branches, commits, PRs, gates, releases | Setup questions, process questions |
 | `docs/stages/` | `STATUS.md` (the handoff note), `stage-00-plan.md` (D1 to D7, TG1 to TG19), `stage-00-evidence.md` (proof per task group) | Start and end of every session, any Stage 0 task |
 | `docs/adr/` | Decision records; `README.md` indexes them, `0021-pinned-versions.md` lists every pinned version | Choosing or upgrading a dependency, before re-deciding anything |
-| `docs/runbooks/` | `restore.md`: backups, the `attendo-backups` caller, the restore drill | Backups, restoring data |
+| `docs/runbooks/` | `incident.md` (16.3, postmortems), `data-breach.md` (PRV-P-008, DPDP), `rotate-secrets.md` (20.1), `free-tier.md` (OPS-N-006), `supabase-paused.md`, `restore.md` (backups, the drill) | Something is down or leaked, a limit nears, a key changes, restoring data |
+| `docs/security/` | `threat-model.md`: STRIDE per module (SEC-S-030), a review-log line each stage | Any change to auth, access, secrets, CI or a new module |
 | `docs/ACCOUNTS_SETUP.md` | The Owner's free accounts, local tools and where each key goes | Accounts, env vars, local setup |
 | `seed/` | NIT Trichy data, copied unchanged (spec 6.9) | Seeding, anything about courses or dates |
 | `apps/web/` | The Next.js 16 app: routes in `src/app` (4.3), strings in `messages/en.json`, Playwright in `e2e/`; its own `CLAUDE.md` | Any page, route, string, env var or end-to-end test |
