@@ -1,0 +1,30 @@
+---
+paths:
+  - 'supabase/migrations/**'
+  - 'supabase/tests/**'
+---
+
+# Migrations and database tests
+
+- Every database change is a new file from `supabase migration new <name>`. Never edit a
+  migration that's already on `main`: fix forward with a new one (0.4 rule 6, 15.4).
+- Backward compatible with the deployed web version: expand now, contract in a later release
+  (15.4). A destructive change needs a written rollback plan in the PR and a backup first (15.7).
+- Every table lives in `public` with RLS enabled in the same migration (SEC-S-003), has
+  `created_at timestamptz not null default now()`, and limits text with
+  `check (char_length(col) <= N)` (section 6).
+- Policies follow the 6.7 table, and every new table gets a row there. No `true` policies; the
+  default is deny. Personal tables (6.4) get a select policy on `user_id = auth.uid()` and no
+  write policy for `authenticated`: writes go through `sync_push` (4.4.5).
+- Synced tables have the 4.4.2 row shape: `id uuid`, `user_id`, `client_updated_at`,
+  `updated_at` and `sync_seq` (set by trigger from `sync_seq_global`), `deleted_at` (soft delete).
+- Grants are explicit, because auto-grant is off: grant only what each 6.7 row needs, with
+  column-level `grant update (...)` where 6.7 says so (`profiles`). Revoke `execute` on functions
+  from `public` and grant it to the roles that call them.
+- RPCs (4.6): `security definer`, `set search_path = public`, the permission check first, no
+  `execute` of strings built from input (SEC-S-008), indexes per 6.8 for every lookup.
+- pgTAP in `supabase/tests/` for every policy: owner allowed, another user denied, anonymous
+  denied, each relevant role (6.7). RPCs and triggers get allow and deny cases too.
+- Check locally with `supabase db reset` then `supabase test db`. Never run `supabase link`,
+  `db push`, `--linked` or `--remote`: staging gets migrations from CI on merge, production from
+  the Release workflow (15.4).

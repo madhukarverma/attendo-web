@@ -4,7 +4,7 @@ The handoff note between sessions. Read it at the start of every session and upd
 end of every task group: tick the box, then rewrite "Next action" and "Open issues". Never put
 secret values here.
 
-Last updated: 10 Dec 2026
+Last updated: 11 Dec 2026
 
 ## Stages
 
@@ -29,7 +29,7 @@ The plan is in [stage-00-plan.md](stage-00-plan.md). There's one PR per task gro
 - [x] TG1 `docs/stage0-plan`: save the plan and status
 - [x] TG2 `chore/stage0-monorepo`: monorepo, toolchain, first CI
 - [x] TG3 `chore/stage0-claude-hooks`: hooks, permissions, quiet output, map check
-- [ ] TG4 `chore/stage0-claude-agents`: rules, reviewer, skills
+- [x] TG4 `chore/stage0-claude-agents`: rules, reviewer, skills
 - [ ] TG5 `docs/stage0-adrs`: ADRs 0001 to 0023
 - [ ] TG6 `feat/stage0-core`: Clock and IDs
 - [ ] TG7 `feat/stage0-ui-tokens`: tokens and contrast
@@ -48,8 +48,8 @@ The plan is in [stage-00-plan.md](stage-00-plan.md). There's one PR per task gro
 
 ## Next action
 
-Start TG4 (rules, reviewer, skills). TG4 to TG19 are being built in parallel, one PR each; they
-merge in order.
+Start TG5 (ADRs 0001 to 0023). One thread now builds TG5 to TG19 in order, one PR each, and
+merges each once CI is green.
 
 ## Owner steps coming up
 

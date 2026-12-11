@@ -16,6 +16,10 @@ workspace, toolchain and first CI exist; no app code yet.
 | `.claude/settings.json` | Permissions (denied reads of build output and the lockfile, denied hosted Supabase changes), hook registration, the TypeScript LSP plugin | Changing what Claude may run or read |
 | `.claude/hooks/` | `guard.mjs` blocks whole reads of the spec and curriculum, writes to .env files and edits to merged migrations; `format.mjs` runs Prettier and `eslint --fix` on each edited file; `test/` proves both | A hook blocked you, or changing a hook |
 | `scripts/` | Repo scripts in Node: `check-claude-map.mjs` checks every path in every CLAUDE.md map (CI); `test/` | A map check fails, adding a script |
+| `.claude/rules/` | Path-scoped rules Claude Code loads for matching files: `migrations.md` (Supabase migrations and pgTAP tests), `core.md`, `sync.md`, `features.md`, `internal-jobs.md`. Each names its paths in `paths:` | Editing those folders; a spec section a rule cites changed |
+| `.claude/agents/reviewer.md` | The read-only reviewer subagent: 15.6 checklist and 0.4 rules, Blocking and Non-blocking findings with file:line | Reviewing a PR before it merges (15.1) |
+| `.claude/skills/status/` | The /status skill: progress bars per stage and task group from STATUS.md (`progress.mjs`, tested in CI) | Asked where things stand |
+| `.claude/skills/handoff/` | The /handoff skill: updates STATUS.md (boxes, stage state, next action, Owner steps, open issues) | End of a task group or session |
 | `docs/ACCOUNTS_SETUP.md` | The Owner's checklist for the free accounts, local tools and where each key goes | The Owner asks about accounts, env vars or local setup |
 | `docs/stages/STATUS.md` | The handoff note: which stage and task group is done, in progress, next; Owner steps; open issues | Start and end of every session |
 | `docs/stages/stage-00-plan.md` | The approved Stage 0 plan: decisions D1 to D7, versions, task groups TG1 to TG19 | Working on any Stage 0 task group |
@@ -51,6 +55,11 @@ Stage 0 adds `apps/`, `supabase/` and the other packages next (spec 4.2).
 
 ## Start of every session
 
-1. Read this file, then `docs/stages/STATUS.md`.
+1. Read this file, then `docs/stages/STATUS.md` (`/status` shows it as progress bars).
 2. Read the spec sections the current stage lists.
 3. Say which stage you're on and what's next before doing anything.
+
+## End of every task group
+
+1. Run the `reviewer` subagent on the PR's diff (15.1) and fix every Blocking finding.
+2. Once it merges, run `/handoff` to update `docs/stages/STATUS.md`.
