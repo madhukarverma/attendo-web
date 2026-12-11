@@ -1,0 +1,28 @@
+# SEC-S-008: no string-built SQL anywhere. App code talks to the database through supabase-js
+# builders and RPCs; SQL lives in migrations, where dynamic SQL must not take input.
+rules:
+  - id: attendo-no-string-built-sql
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      SEC-S-008: SQL built from a template or concatenation. Use the supabase-js query builder or
+      an RPC with parameters instead.
+    pattern-either:
+      # A template literal that starts like a statement and interpolates a value.
+      - pattern-regex: (?i)`\s*(select\s+[\w*"]|insert\s+into\b|update\s+[\w."]+\s+set\b|delete\s+from\b)[^`]*\$\{
+      # A quoted string that starts like a statement and is concatenated with something.
+      - pattern-regex: (?i)(['"])\s*(select\s|insert\s+into\b|update\s|delete\s+from\b)(?:(?!\1)[^\n])*\1\s*\+
+  - id: attendo-no-execute-with-input
+    languages: [generic]
+    severity: ERROR
+    message: >-
+      SEC-S-008: EXECUTE with concatenated or %s-formatted input, or of a variable holding SQL
+      built elsewhere. Use format() with %I and %L inline, or EXECUTE ... USING with parameters.
+    paths:
+      include:
+        - '*.sql'
+    pattern-either:
+      - pattern-regex: (?is)\bexecute\s+(?!function\b|procedure\b|on\b)[^;]*\|\|
+      - pattern-regex: (?is)\bexecute\s+format\s*\([^;]*%(?:\d+\$)?s
+      # EXECUTE of a variable: the SQL was built somewhere this rule can't see.
+      - pattern-regex: (?is)\bexecute\s+(?!function\b|procedure\b|format\b)[a-z_][a-z0-9_.]*\s*(?:;|using\b)

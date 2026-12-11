@@ -1,0 +1,17 @@
+{
+  "results": [
+    {
+      "source": { "path": "pnpm-lock.yaml", "type": "lockfile" },
+      "packages": [
+        {
+          "package": { "name": "css-what", "version": "6.2.2", "ecosystem": "npm" },
+          "groups": [{ "ids": ["GHSA-0000-0000-0001"], "max_severity": "5.3" }]
+        },
+        {
+          "package": { "name": "glob", "version": "7.2.3", "ecosystem": "npm" },
+          "groups": [{ "ids": ["GHSA-0000-0000-0002"], "max_severity": "" }]
+        }
+      ]
+    }
+  ]
+}

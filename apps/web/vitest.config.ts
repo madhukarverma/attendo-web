@@ -14,5 +14,17 @@ export default defineConfig({
     include: ['src/**/*.test.ts'],
     environment: 'node',
     reporters: vitestReporters,
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**'],
+      // json-summary writes coverage/coverage-summary.json, the output turbo caches.
+      reporter: ['text-summary', 'json-summary'],
+      // Spec 14.1: feature code (src/features, from Stage 1) keeps 70%. Pages and layouts are
+      // proved by Playwright instead, so the rest of the app has no threshold.
+      thresholds: {
+        'src/features/**': { lines: 70, branches: 70, functions: 70, statements: 70 },
+      },
+    },
   },
 });

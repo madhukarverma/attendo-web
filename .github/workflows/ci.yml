@@ -1,8 +1,10 @@
 # Required checks on every pull request and on main (spec 15.5). Version 1, Stage 0 TG2:
 # install, PR title, format, lint, types, unit tests, knip, gitleaks, audit. TG3 adds the Claude
 # hook tests (inside pnpm test) and the CLAUDE.md map check. TG9 adds the db job (pgTAP), TG10 the
-# web job: production build of apps/web and the Playwright smoke set.
-# Later task groups add Lighthouse, OSV-Scanner and Semgrep.
+# web job: production build of apps/web and the Playwright smoke set. TG13 adds the security job
+# (gitleaks, Semgrep, OSV-Scanner), the public-env leak check and bundle budgets in the web job,
+# coverage gates, Turbo's cache and --affected, and pr.yml (PR title, requirement IDs, changeset).
+# TG14 adds Lighthouse CI on the Vercel preview.
 name: CI
 
 on:
@@ -21,6 +23,10 @@ concurrency:
 env:
   TURBO_TELEMETRY_DISABLED: 1
   DO_NOT_TRACK: 1
+  # Pull requests run Turbo tasks only for the packages they change and those that depend on
+  # them (compared with the base branch), and replay cached results. main runs every task again
+  # (--force), so an input Turbo doesn't hash, such as the Node patch release, can't slip by twice.
+  TURBO_FLAGS: ${{ github.event_name == 'pull_request' && '--affected' || '--force' }}
 
 jobs:
   ci:
@@ -30,7 +36,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0 # gitleaks scans the whole history (SEC-S-001)
+          fetch-depth: 0 # turbo --affected compares with the base branch
           persist-credentials: false
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -43,23 +49,31 @@ jobs:
       - name: Install (frozen lockfile)
         run: pnpm install --frozen-lockfile
 
-      - name: PR title is a Conventional Commit (15.2)
-        if: github.event_name == 'pull_request'
-        env:
-          PR_TITLE: ${{ github.event.pull_request.title }}
-        run: printf '%s\n' "$PR_TITLE" | pnpm exec commitlint
+      # Turbo's local cache, kept between runs: a task whose inputs haven't changed replays its
+      # result. Pull requests read main's cache; each branch writes its own.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-${{ github.job }}-${{ github.ref_name }}-${{ github.sha }}
+          restore-keys: |
+            turbo-${{ github.job }}-${{ github.ref_name }}-
+            turbo-${{ github.job }}-main-
 
       - name: Format (Prettier)
         run: pnpm format:check
 
       - name: Lint (zero warnings)
-        run: pnpm lint
+        run: |
+          pnpm turbo run lint $TURBO_FLAGS --output-logs=errors-only
+          pnpm exec eslint . --max-warnings=0
 
       - name: Type check
-        run: pnpm typecheck
+        run: pnpm turbo run typecheck $TURBO_FLAGS --output-logs=errors-only
 
-      - name: Unit tests
-        run: pnpm test
+      - name: Unit tests with the coverage gates (14.1) and the tooling tests
+        run: |
+          pnpm turbo run test $TURBO_FLAGS --output-logs=errors-only
+          pnpm test:tooling
 
       - name: CLAUDE.md maps point at real paths (rule 0.4.12)
         run: pnpm check:map
@@ -67,10 +81,33 @@ jobs:
       # Builds only when packages/ui or something it depends on changed (turbo --affected
       # compares with the PR's base branch).
       - name: Storybook builds (packages/ui, spec 9.6)
-        run: pnpm turbo run build-storybook --affected --output-logs=errors-only
+        run: pnpm turbo run build-storybook $TURBO_FLAGS --output-logs=errors-only
 
       - name: Unused files, exports and dependencies (knip, PERF-N-014)
         run: pnpm knip
+
+      - name: Dependency advisories (SEC-S-029)
+        run: pnpm audit --audit-level=high
+
+      # Saved after the job: keep only the last 7 days of entries, so the cache doesn't grow.
+      - name: Drop Turbo cache entries older than 7 days
+        run: find .turbo/cache -type f -mtime +7 -delete 2>/dev/null || true
+
+  # Security scans (15.5 item 8) that need no install: secrets in history, Semgrep's rules in
+  # tools/semgrep (SEC-S-008, SEC-S-011) and OSV-Scanner on the lockfile (SEC-S-029).
+  security:
+    name: security
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # gitleaks scans the whole history (SEC-S-001)
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
 
       - name: Secrets in history (gitleaks, SEC-S-001)
         env:
@@ -85,8 +122,26 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           "$RUNNER_TEMP/gitleaks" git --redact --no-banner --exit-code 1 .
 
-      - name: Dependency advisories (SEC-S-029)
-        run: pnpm audit --audit-level=high
+      - name: Semgrep rules pass their own tests, then scan the repository
+        env:
+          SEMGREP_VERSION: 1.189.0
+          SEMGREP_ENABLE_VERSION_CHECK: 0
+        run: |
+          pipx install "semgrep==${SEMGREP_VERSION}"
+          semgrep --test --metrics=off tools/semgrep
+          semgrep scan --config tools/semgrep --error --metrics=off --exclude tools/semgrep --quiet .
+
+      # Built from source through the Go module proxy, checked against the Go checksum database.
+      - name: Known vulnerabilities in the lockfile (OSV-Scanner, SEC-S-029)
+        env:
+          OSV_SCANNER_VERSION: v2.7.1
+          GOTOOLCHAIN: auto
+        run: |
+          GOBIN="$RUNNER_TEMP/bin" go install "github.com/google/osv-scanner/v2/cmd/osv-scanner@${OSV_SCANNER_VERSION}"
+          # Exit 1 only means findings; scripts/check-osv.mjs decides which ones block.
+          "$RUNNER_TEMP/bin/osv-scanner" scan source -L pnpm-lock.yaml --format json \
+            --output-file "$RUNNER_TEMP/osv.json" || [ $? -eq 1 ]
+          node scripts/check-osv.mjs "$RUNNER_TEMP/osv.json"
 
   # Database gate (Stage 0 TG9): every migration applies from scratch on the local stack, pgTAP
   # proves every policy and the RLS coverage rules (SEC-S-003), and the generated types match.
@@ -149,11 +204,25 @@ jobs:
       - name: Install (frozen lockfile)
         run: pnpm install --frozen-lockfile
 
-      - name: Build apps/web (next build, 14.1)
-        run: pnpm --filter @attendo/web build
+      # Builds apps/web (next build, 14.1) with a unique dummy value for every server-only
+      # variable, then fails if any of them reached a file the browser can download (SEC-S-001).
+      - name: Build apps/web and check no server-only value reaches the browser
+        run: node scripts/check-public-env-leak.mjs
+
+      - name: Bundle budgets (PERF-N-003)
+        run: node scripts/check-bundle-budgets.mjs
 
       - name: Install Chromium for Playwright
         run: pnpm --filter @attendo/web exec playwright install --with-deps chromium
 
       - name: Smoke set on next start (Playwright @smoke, axe, headers, redirects)
         run: pnpm --filter @attendo/web test:smoke
+
+      - name: Keep the traces of failed tests
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-traces
+          path: apps/web/test-results/
+          retention-days: 7
+          if-no-files-found: ignore

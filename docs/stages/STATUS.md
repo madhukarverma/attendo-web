@@ -38,7 +38,7 @@ The plan is in [stage-00-plan.md](stage-00-plan.md). There's one PR per task gro
 - [x] TG10 `feat/stage0-web-skeleton`: Next.js app and placeholder routes
 - [x] TG11 `feat/stage0-web-security`: env validation, headers, proxy
 - [x] TG12 `feat/stage0-web-routes`: health, internal guards, logger, errors
-- [ ] TG13 `ci/stage0-gates`: remaining required gates
+- [x] TG13 `ci/stage0-gates`: remaining required gates
 - [ ] TG14 `feat/stage0-services`: Vercel, Sentry, preview checks
 - [ ] TG15 `ci/stage0-nightly`: nightly runs, Dependabot, final protection
 - [ ] TG16 `ops/stage0-backup`: keep-alive, backup, restore drill
@@ -48,8 +48,9 @@ The plan is in [stage-00-plan.md](stage-00-plan.md). There's one PR per task gro
 
 ## Next action
 
-Start TG13 (the remaining required CI gates, 15.5). One thread builds TG13 to TG19 in order, one
-PR each, and merges each once CI is green. Locally: the app with `pnpm dev`
+Start TG14 (Sentry, Lighthouse CI and header checks on the Vercel preview). One thread builds
+TG14 to TG19 in order, one PR each, and merges each once CI is green. Since TG13 the required
+checks are `ci`, `security`, `db`, `web (build and smoke)` and `pr (title, IDs, changeset)`. Locally: the app with `pnpm dev`
 (http://localhost:3000), Storybook with `pnpm storybook` (http://localhost:6006), the database
 with `pnpm exec supabase start` (see supabase/CLAUDE.md). Vercel deploys `main` to
 attendo-web-lovat.vercel.app from the root `vercel.json`.
@@ -59,9 +60,10 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
 - Now (TG3, approved 10 Dec 2026): turn on interim branch protection for `main`. The cloud session
   can't call that GitHub API. In GitHub, Settings > Branches > Add classic branch protection rule,
   pattern `main`: require a pull request before merging (0 approvals), require status checks to
-  pass with `ci`, `db` and `web (build and smoke)`, require linear history, and do not allow
-  bypassing. Or run this one line in a terminal signed in with `gh`:
-  `gh api -X PUT repos/madhukarverma/attendo-web/branches/main/protection -F "required_status_checks[strict]=false" -f "required_status_checks[contexts][]=ci" -f "required_status_checks[contexts][]=db" -f "required_status_checks[contexts][]=web (build and smoke)" -F enforce_admins=true -F "required_pull_request_reviews[required_approving_review_count]=0" -F restrictions=null -F required_linear_history=true -F allow_force_pushes=false -F allow_deletions=false`
+  pass with `ci`, `security`, `db`, `web (build and smoke)` and `pr (title, IDs, changeset)`
+  (TG13 added the last two), require linear history, and do not allow bypassing. Or run this one
+  line in a terminal signed in with `gh`:
+  `gh api -X PUT repos/madhukarverma/attendo-web/branches/main/protection -F "required_status_checks[strict]=false" -f "required_status_checks[contexts][]=ci" -f "required_status_checks[contexts][]=security" -f "required_status_checks[contexts][]=db" -f "required_status_checks[contexts][]=web (build and smoke)" -f "required_status_checks[contexts][]=pr (title, IDs, changeset)" -F enforce_admins=true -F "required_pull_request_reviews[required_approving_review_count]=0" -F restrictions=null -F required_linear_history=true -F allow_force_pushes=false -F allow_deletions=false`
 - TG9: put `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_URL` in the GitHub `staging` environment, then
   run `supabase login` and `supabase link` once in your own terminal.
 - TG14: the Vercel import, its environment variables and the Turnstile widget are done (11 Dec
@@ -90,8 +92,21 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
   0.12.7 defaults (not `HttpOnly`, no `Secure`). Set `cookieOptions` when sign-in arrives, and
   weigh `HttpOnly` against the browser client reading the session. Also turn on asymmetric JWT
   keys so `getClaims` verifies locally instead of calling Supabase on every private page.
-- TG13: the `web` job keeps Playwright traces (`retain-on-failure`) but doesn't upload them yet:
-  add an `actions/upload-artifact` step (pinned SHA) with `if: failure()`.
+- Since TG13 the `security` job runs OSV-Scanner online in CI. The cloud sessions can't reach
+  api.osv.dev; there, `osv-scanner scan source -L pnpm-lock.yaml --offline-vulnerabilities
+  --download-offline-databases` works (the database comes from storage.googleapis.com). On 11 Dec
+  2026 it found 7 medium advisories (css-what, glob, minimatch: dev tools only), none blocking.
+- PERF-N-003: public pages are at 137.3 KB of their 150 KB budget (ADR-0026) before any Attendo
+  code. Stage 1's landing page has about 12 KB to spend; split anything bigger.
+- Turbo `--affected` and cached results apply only to pull requests; `main` runs every task with
+  `--force`, so an input Turbo doesn't hash (the Node 26 patch release CI picks, the runner image)
+  shows up on `main` at the latest. `turbo.json` hashes `.nvmrc`, `.npmrc` and
+  `pnpm-workspace.yaml` for every task.
+- Stage 1: `apps/web` runs only `src/**/*.test.ts` under Node. The first component or hook tests
+  need `*.test.tsx`, jsdom and Testing Library in `vitest.config.ts`, or `src/features/**` misses
+  its 70% gate.
+- Semgrep (CI) is pinned, its PyPI dependencies are not. Pin them with a hashed requirements file
+  if a Semgrep run ever changes without a version bump.
 - Since TG12 the internal job routes are guarded placeholders. Each job's stage adds its work, the
   service-role client (`SUPABASE_SERVICE_ROLE_KEY`, then required) and the `job_runs` row of
   OPS-N-004: tick in Stage 5, daily with the purges and archiving (Stages 4 and 8), weekly with

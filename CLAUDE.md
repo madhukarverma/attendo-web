@@ -15,7 +15,8 @@ workspace, toolchain, CI, database base schema and the Next.js app skeleton exis
 | `.claude/skills/animation-performance/` | Keeping animations cheap | Anything that moves |
 | `.claude/settings.json` | Permissions (denied reads of build output and the lockfile, denied hosted Supabase changes), hook registration, the TypeScript LSP plugin | Changing what Claude may run or read |
 | `.claude/hooks/` | `guard.mjs` blocks whole reads of the spec and curriculum, writes to .env files and edits to merged migrations; `format.mjs` runs Prettier and `eslint --fix` on each edited file; `test/` proves both | A hook blocked you, or changing a hook |
-| `scripts/` | Repo scripts in Node: `check-claude-map.mjs` checks every path in every CLAUDE.md map (CI); `test/` | A map check fails, adding a script |
+| `scripts/` | Repo scripts in Node, each proved in `test/` (fixtures in `test/fixtures/`): `check-claude-map.mjs` (every CLAUDE.md map path exists), `check-public-env-leak.mjs` (SEC-S-001), `check-bundle-budgets.mjs` (PERF-N-003, ADR-0026), `check-osv.mjs` (SEC-S-029), `check-pr-meta.mjs` (requirement IDs and changeset, 15.5) | A CI gate fails, adding a script |
+| `tools/semgrep/` | Semgrep rules (`*.yml`) with their test cases beside them (`*.ts`, `*.sql`: deliberately bad code, ignored by ESLint and knip): no string-built SQL, no `EXECUTE` with input, the service-role key only in `apps/web/src/server/internal/` | Semgrep flags a line, adding a rule |
 | `.claude/rules/` | Path-scoped rules Claude Code loads for matching files: `migrations.md` (Supabase migrations and pgTAP tests), `core.md`, `sync.md`, `features.md`, `internal-jobs.md`. Each names its paths in `paths:` | Editing those folders; a spec section a rule cites changed |
 | `.claude/agents/reviewer.md` | The read-only reviewer subagent: 15.6 checklist and 0.4 rules, Blocking and Non-blocking findings with file:line | Reviewing a PR before it merges (15.1) |
 | `.claude/skills/status/` | The /status skill: progress bars per stage and task group from STATUS.md (`progress.mjs`, tested in CI) | Asked where things stand |
@@ -31,8 +32,8 @@ workspace, toolchain, CI, database base schema and the Next.js app skeleton exis
 | `supabase/` | Supabase CLI 3 config, migrations and pgTAP tests; its own `CLAUDE.md` lists the files and commands | Any table, policy, RPC or migration |
 | `packages/db/` | `@attendo/db`: database types generated from the migrations (`pnpm db:types`; CI fails on drift) | Typing a query or RPC call |
 | `apps/web/` | The Next.js 16 app: routes in `src/app` (spec 4.3), strings in `messages/en.json`, Playwright smoke set in `e2e/`, `.env.example` with every 20.1 name; its own `CLAUDE.md` says which file to open | Any page, route, layout, string, env var or end-to-end test |
-| `.github/` | CI workflow (15.5 gates: `ci`, `db` and `web` jobs), `workflows/db-staging.yml` (migrations to staging on merge), PR template, CODEOWNERS | CI fails, adding a gate |
-| Root configs | `package.json` scripts, `pnpm-workspace.yaml`, `turbo.json`, `knip.json`, `vercel.json` (Vercel builds `apps/web` from the repo root), `commitlint.config.js` (scope list), `lint-staged.config.js`, `.husky/` (pre-commit gitleaks), `.changeset/` | Workspace, commit hooks, commit scopes |
+| `.github/` | CI workflow (15.5 gates: `ci`, `security`, `db` and `web` jobs), `workflows/pr.yml` (PR title, requirement IDs, changeset; reruns when the body is edited), `workflows/db-staging.yml` (migrations to staging on merge), PR template, CODEOWNERS | CI fails, adding a gate |
+| Root configs | `package.json` scripts, `pnpm-workspace.yaml`, `turbo.json`, `knip.json`, `.semgrepignore` (what Semgrep skips), `vercel.json` (Vercel builds `apps/web` from the repo root), `commitlint.config.js` (scope list), `lint-staged.config.js`, `.husky/` (pre-commit gitleaks), `.changeset/` | Workspace, commit hooks, commit scopes |
 
 `packages/sync` comes in Stage 1 (clarification j).
 

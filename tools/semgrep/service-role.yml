@@ -1,0 +1,15 @@
+# SEC-S-011: the service-role key is used only by internal jobs in apps/web/src/server/internal/.
+rules:
+  - id: attendo-service-role-only-in-internal
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      SEC-S-011: the service-role key is read outside apps/web/src/server/internal/. Only internal
+      jobs may use it; everything else uses the anon key and row-level security.
+    paths:
+      exclude:
+        - apps/web/src/server/internal/
+        - apps/web/src/lib/env-schema.ts
+        - '*.test.ts'
+        - '*.test.mjs'
+    pattern-regex: \bSUPABASE_SERVICE_ROLE_KEY\b
