@@ -20,6 +20,10 @@ Stage 0 TG14 measured `@sentry/nextjs` 11.26.0 on the placeholder app:
   causes, duplicates) is 22 KB, once the environment is read without Zod (Zod alone was 31 KB of
   that chunk).
 
+On 11 Dec 2026 the Owner asked the Agent to decide everything in the Stage 0 build without
+approval questions while they are away, so this ADR is Accepted on that instruction. The Owner
+can revisit it, browser traces above all, at the Stage 0 acceptance (TG19).
+
 ## Decision
 
 - The browser loads Sentry after the page: `SentryLoader` (in the root layout) imports
@@ -27,12 +31,20 @@ Stage 0 TG14 measured `@sentry/nextjs` 11.26.0 on the placeholder app:
   module starts a bare `BrowserClient` with `globalHandlersIntegration`, `linkedErrorsIntegration`
   and `dedupeIntegration`, all imported from `@sentry/nextjs`. No browser tracing and no replay.
 - It reads its three public values from `src/lib/browser-env.ts`, which reads the inlined
-  `NEXT_PUBLIC_*` names without Zod; the build has already checked them (`next.config.ts`).
+  `NEXT_PUBLIC_*` names without Zod; the build has already checked them (`next.config.ts`), and
+  a malformed DSN counts as unset there too.
+- Two of those values, `NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA` and `NEXT_PUBLIC_VERCEL_ENV`, are
+  public beyond the six names SEC-S-001 lists. They are Vercel's own system variables: a commit
+  SHA of a public repository and the name of an environment, not secrets. SEC-S-001's purpose,
+  no secret in the browser, holds; the leak check (TG13) still searches every server-only value.
 - The server uses `Sentry.init` from `instrumentation.ts`, and Next.js passes every uncaught
   request error to `captureRequestError` (`onRequestError`). Server traces are sampled at 10%.
 - Both share `src/lib/sentry/options.ts`: the DSN, the release (Vercel's commit SHA), the
-  environment (Vercel's), `dataCollection` with everything off, and `beforeSend` (an error
-  without a code is tagged `SYS-900`, then scrubbed by `scrub.ts`). Caught errors go through
+  environment (Vercel's), `dataCollection` with every field off (user info, cookies, headers,
+  bodies, query strings, database query data, queue arguments, stack frame variables, GraphQL,
+  AI and MCP content; only the five source lines around each frame are kept), `beforeSend` (an error
+  without a code is tagged `SYS-900`, then scrubbed by `scrub.ts`, which also cleans every
+  breadcrumb, at any depth, and every trace span). Caught errors go through
   `reportError(error, code)`, which sets the `code` tag.
 - `withSentryConfig` is not used: it exists for source map upload, which waits until releases
   (PUB-N-011), and for automatic instrumentation the bare setup doesn't need.

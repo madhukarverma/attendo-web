@@ -136,4 +136,30 @@ describe('SEC-S-024 Sentry scrubber', () => {
       'sentry.op': { value: 'http.server', type: 'string' },
     });
   });
+
+  it('SEC-S-024 scrubs nested breadcrumb data and drops logged console arguments', () => {
+    const out = scrubBreadcrumb({
+      category: 'console',
+      level: 'error',
+      message: `Error: No profile for ${email}`,
+      data: {
+        arguments: [{ message: `No profile for ${email}`, stack: 'Error: ...' }],
+        logger: 'console',
+        nested: { list: [`to ${email}`, { url: '/a?b=1' }], 'url.query': 'b=1', n: 1 },
+      },
+    });
+    expect(out).toEqual({
+      category: 'console',
+      level: 'error',
+      message: 'Error: No profile for [email]',
+      data: { logger: 'console', nested: { list: ['to [email]', { url: '/a' }], n: 1 } },
+    });
+  });
+
+  it('SEC-S-024 redacts URL-encoded addresses and drops a breadcrumb URL query', () => {
+    expect(redactEmails('/u/student%40nitt.edu/x')).toBe('/u/[email]/x');
+    expect(
+      scrubBreadcrumb({ category: 'fetch', data: { 'url.query': '?a=1', 'url.fragment': '#x' } }),
+    ).toEqual({ category: 'fetch', data: {} });
+  });
 });

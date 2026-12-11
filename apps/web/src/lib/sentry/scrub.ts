@@ -1,6 +1,6 @@
 // SEC-S-024 and rule 0.4.10: nothing personal reaches Sentry. The SDK's dataCollection options
 // already turn off bodies, cookies, headers, query strings and user details (options.ts); these
-// functions are the second line, run on every event and breadcrumb before it leaves:
+// functions are the second line, run on every event, breadcrumb and span before it leaves:
 // - request bodies, cookies, headers and query strings are dropped;
 // - query strings and fragments are cut from every URL;
 // - email addresses in any text become [email];
@@ -11,10 +11,12 @@ import type { Breadcrumb, BrowserOptions, Event } from '@sentry/nextjs';
 export type StreamedSpan = Parameters<NonNullable<BrowserOptions['beforeSendSpan']>>[0];
 
 const EMAIL = /[\w.!#$%&'*+/=?^`{|}~-]+@[\w-]+(?:\.[\w-]+)+/g;
+/** The same, URL-encoded (`%40`), as it appears in paths and encoded query values. */
+const ENCODED_EMAIL = /[\w.+-]+%40[\w-]+(?:\.[\w-]+)+/gi;
 
-/** Every email address in the text replaced by [email]. */
+/** Every email address in the text, plain or URL-encoded, replaced by [email]. */
 export function redactEmails(text: string): string {
-  return text.replace(EMAIL, '[email]');
+  return text.replace(EMAIL, '[email]').replace(ENCODED_EMAIL, '[email]');
 }
 
 /** The URL without its query string and fragment; anything else unchanged. */
@@ -23,30 +25,40 @@ export function stripQuery(url: string): string {
   return cut === -1 ? url : url.slice(0, cut);
 }
 
-/** URL fields in breadcrumb data (fetch, xhr, navigation). */
-const URL_KEYS = ['url', 'from', 'to'] as const;
+/** Keys that hold a URL or path in breadcrumb data (fetch, xhr, navigation): cut their queries. */
+const URL_KEY = /^(?:url|from|to|http\.url|url\.full|url\.path)$/;
+/**
+ * Keys dropped from breadcrumb data: query strings and fragments, and `arguments`, where the
+ * Console integration keeps whatever was logged (Next.js logs request errors with console.error).
+ */
+const DROPPED_KEY = /^(?:url\.query|url\.fragment|http\.query|http\.fragment|arguments)$/;
+/** Deep enough for any breadcrumb the SDK builds; anything deeper is dropped, not sent. */
+const MAX_DEPTH = 6;
 
-function scrubData(data: Record<string, unknown> | undefined): Record<string, unknown> | undefined {
-  if (!data) return data;
-  const out: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(data)) {
-    if (typeof value !== 'string') out[key] = value;
-    else if ((URL_KEYS as readonly string[]).includes(key))
-      out[key] = redactEmails(stripQuery(value));
-    else out[key] = redactEmails(value);
-  }
-  return out;
+/** Strings redacted at any depth, in arrays and objects alike. */
+function scrubValue(value: unknown, key: string, depth: number): unknown {
+  if (typeof value === 'string') return redactEmails(URL_KEY.test(key) ? stripQuery(value) : value);
+  if (value === null || typeof value !== 'object') return value;
+  if (depth >= MAX_DEPTH) return undefined;
+  if (Array.isArray(value)) return value.map((item) => scrubValue(item, key, depth + 1));
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([k]) => !DROPPED_KEY.test(k))
+      .map(([k, v]) => [k, scrubValue(v, k, depth + 1)]),
+  );
 }
 
 export function scrubBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb {
   return {
     ...breadcrumb,
     ...(breadcrumb.message === undefined ? {} : { message: redactEmails(breadcrumb.message) }),
-    ...(breadcrumb.data === undefined ? {} : { data: scrubData(breadcrumb.data) }),
+    ...(breadcrumb.data === undefined
+      ? {}
+      : { data: scrubValue(breadcrumb.data, '', 0) as Record<string, unknown> }),
   };
 }
 
-/** For beforeSend and beforeSendTransaction: returns a scrubbed copy, never drops the event. */
+/** For beforeSend: returns a scrubbed copy, never drops the event. */
 export function scrubEvent<T extends Event>(event: T): T {
   const out: T = { ...event };
   if (out.request) {

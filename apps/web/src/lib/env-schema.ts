@@ -10,7 +10,9 @@ import { z } from 'zod';
 // while it's unset (fail closed). It becomes required in Stage 5, when the tick does real work.
 // NEXT_PUBLIC_SENTRY_DSN (TG14) stays optional too: without it nothing is reported, which is what
 // local development and CI want; Vercel's Preview and Production set it. The VERCEL_* names are
-// Vercel's own system variables (the release and environment Sentry reports).
+// Vercel's own system variables (the release and environment Sentry reports). Their NEXT_PUBLIC_
+// copies are public beyond SEC-S-001's list of six: a commit SHA of a public repository and an
+// environment name are not secrets (ADR-0027).
 
 /**
  * Pasted values often carry spaces or a newline: trim them. Vercel and .env files also hold

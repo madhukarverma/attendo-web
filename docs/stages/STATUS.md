@@ -39,7 +39,8 @@ The plan is in [stage-00-plan.md](stage-00-plan.md). There's one PR per task gro
 - [x] TG11 `feat/stage0-web-security`: env validation, headers, proxy
 - [x] TG12 `feat/stage0-web-routes`: health, internal guards, logger, errors
 - [x] TG13 `ci/stage0-gates`: remaining required gates
-- [x] TG14 `feat/stage0-services`: Vercel, Sentry, preview checks
+- [x] TG14 `feat/stage0-services`: Vercel, Sentry, preview checks (the run on a real preview
+  and the build-log review wait on the Owner's Vercel steps; TG19 records them)
 - [ ] TG15 `ci/stage0-nightly`: nightly runs, Dependabot, final protection
 - [ ] TG16 `ops/stage0-backup`: keep-alive, backup, restore drill
 - [ ] TG17 `docs/stage0-docs`: CLAUDE.md, README, CONTRIBUTING, architecture, traceability
@@ -74,6 +75,10 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
   - `NEXT_PUBLIC_SENTRY_DSN` in Vercel for Preview and Production (ACCOUNTS_SETUP.md section 6).
   - Supabase Auth redirect URLs, the Google OAuth origin, the UptimeRobot sign-up.
   - Together, on the first preview that builds: read its build log for leaked values (SEC-S-027).
+  - Never authorise a preview for a fork's pull request in Vercel: the `preview` workflow runs as
+    the deployed commit wrote it, with the bypass secret.
+  - When you're back: ADR-0027 (Sentry in the browser loads lazily, without browser traces) was
+    accepted under your "decide without me" instruction; say if you want browser traces back.
 - TG11: the build now needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in
   Vercel (Settings > Environment Variables). Preview gets the `attendo-staging` values and
   Production the `attendo-prod` ones (spec 15.4). Without them the build stops with "Invalid public
@@ -119,9 +124,10 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
 - SEC-S-010: no user-facing route handler changes state yet. The first one (Stage 1) adds the
   shared check: `POST` with JSON only and `Origin` equal to `SITE_URL`.
 - Since TG14 the `preview` workflow sends the bypass secret as a header on every request the page
-  makes, to any host (Lighthouse can't limit it). The public pages request only their own origin
-  today. When `/sign-in` loads Turnstile (Stage 1), the header would reach Cloudflare too: switch
-  to Vercel's bypass cookie or block third parties in `lighthouserc.cjs` then.
+  makes, to any host (Chrome's extra headers can't be limited to one). The public pages request
+  only their own origin today, and `lighthouserc.cjs` blocks Sentry's hosts, which only get
+  traffic on an error. When `/sign-in` loads Turnstile (Stage 1), the header would reach
+  Cloudflare too: switch to Vercel's bypass cookie or block that host then.
 - Lighthouse covers `/` and `/sign-in`; `/app` (90 or more, PERF-N-002) joins when Stage 1 can
   sign a seeded test user in.
 - Browser Sentry has no performance traces and misses errors from before it loads (ADR-0027).

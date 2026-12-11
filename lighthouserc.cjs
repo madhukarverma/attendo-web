@@ -13,6 +13,10 @@ module.exports = {
       settings: {
         // Lighthouse's default is mobile: a mid-range phone on a throttled 4G connection.
         chromeFlags: '--headless --no-sandbox --disable-gpu --disable-dev-shm-usage',
+        // Chrome adds extra headers to every request, whatever the host. Sentry only gets traffic
+        // when an error happens; block it so the bypass secret can't reach it. Other outside
+        // hosts (Turnstile on /sign-in from Stage 1) need the same care: STATUS.md.
+        blockedUrlPatterns: ['*.sentry.io/*'],
         ...(bypass
           ? { extraHeaders: JSON.stringify({ 'x-vercel-protection-bypass': bypass }) }
           : {}),

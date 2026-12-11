@@ -215,6 +215,14 @@ Run on 11 Dec 2026 (Linux cloud session, Node 26.15.0, Next.js 16.5.1, `@sentry/
   `/sign-in` (budget 0.95), Accessibility 1.0, total blocking time 100 to 180 ms, with the Sentry
   chunk loaded during the run. Every request went to the app's own origin.
 - Semgrep (TG13) flagged a test value written as `` `select for ${email}` `` in `scrub.test.ts`; it's now `lookup for`.
+- Reviewer (15.1): one blocking finding, fixed. The Console integration keeps logged arguments in
+  `breadcrumb.data.arguments` (Next.js logs request errors with `console.error`), and the
+  scrubber only looked at top-level strings. It now drops `arguments`, scrubs nested data at any
+  depth, drops `url.query` and `url.fragment`, and redacts URL-encoded addresses (`%40`); tests
+  cover each. Also from the review: every `dataCollection` field off, a malformed DSN ignored in
+  the browser, the forced-error route a 404 on Vercel even with the flag, the bypass secret given
+  only to the steps that send it and only to `attendo-web-*.vercel.app`, Sentry blocked during
+  Lighthouse runs.
 - Not yet proven: the `preview` workflow on a real Vercel preview. Previews fail to build until
   the Supabase values are in Vercel (TG11 Owner step), and the job needs the bypass secret (TG14
   Owner step).

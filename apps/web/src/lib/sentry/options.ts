@@ -7,6 +7,8 @@ import { scrubBreadcrumb, scrubEvent, scrubSpan } from './scrub';
 
 export const TRACES_SAMPLE_RATE = 0.1;
 
+type DataCollection = NonNullable<BrowserOptions['dataCollection']>;
+
 /**
  * beforeSend: every error carries an error code as its `code` tag (OPS-N-001). reportError sets
  * the known one; an uncaught error is an unknown one, SYS-900 (spec 17). Then the scrubber.
@@ -26,6 +28,22 @@ export interface SentrySettings {
   environment: string | undefined;
 }
 
+/** Every DataCollection field, each off, so a new SDK default can't switch one on unnoticed. */
+const NO_DATA_COLLECTION = {
+  userInfo: false,
+  cookies: false,
+  httpHeaders: false,
+  httpBodies: [],
+  urlQueryParams: false,
+  graphQL: { document: false, variables: false },
+  genAI: { inputs: false, outputs: false },
+  mcp: { inputs: false, outputs: false },
+  databaseQueryData: false,
+  queues: false,
+  stackFrameVariables: false,
+  frameContextLines: 5,
+} satisfies Required<DataCollection>;
+
 /** The options both Sentry.init calls start from. */
 export function sentryOptions({ dsn, release, environment }: SentrySettings) {
   return {
@@ -35,15 +53,7 @@ export function sentryOptions({ dsn, release, environment }: SentrySettings) {
     environment: environment ?? 'development',
     tracesSampleRate: TRACES_SAMPLE_RATE,
     // SEC-S-024: the SDK collects none of these; scrubEvent removes them again if anything adds them.
-    dataCollection: {
-      userInfo: false,
-      cookies: false,
-      httpHeaders: false,
-      httpBodies: [],
-      urlQueryParams: false,
-      graphQL: { document: false, variables: false },
-      genAI: { inputs: false, outputs: false },
-    },
+    dataCollection: NO_DATA_COLLECTION,
     beforeSend,
     beforeSendSpan: scrubSpan,
     beforeBreadcrumb: scrubBreadcrumb,

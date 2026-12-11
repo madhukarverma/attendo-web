@@ -32,7 +32,7 @@ describe('OPS-N-001 Sentry configuration', () => {
     expect(options.environment).toBe('development');
   });
 
-  it('SEC-S-024 collects no user details, cookies, headers, bodies or query strings', () => {
+  it('SEC-S-024 collects no user details, cookies, headers, bodies, queries or variables', () => {
     expect(sentryOptions(settings).dataCollection).toEqual({
       userInfo: false,
       cookies: false,
@@ -41,6 +41,12 @@ describe('OPS-N-001 Sentry configuration', () => {
       urlQueryParams: false,
       graphQL: { document: false, variables: false },
       genAI: { inputs: false, outputs: false },
+      mcp: { inputs: false, outputs: false },
+      databaseQueryData: false,
+      queues: false,
+      stackFrameVariables: false,
+      // Source lines around each stack frame: code, not data.
+      frameContextLines: 5,
     });
   });
 

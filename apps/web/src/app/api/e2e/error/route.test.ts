@@ -2,8 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const supabase = { NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:54321' };
 
-async function load(flag: string | undefined) {
+async function load(flag: string | undefined, vercelEnv?: string) {
   vi.resetModules();
+  vi.stubEnv('VERCEL_ENV', vercelEnv);
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', supabase.NEXT_PUBLIC_SUPABASE_URL);
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'ci-placeholder-anon-key-not-a-secret');
   vi.stubEnv('ATTENDO_E2E', flag);
@@ -21,6 +22,13 @@ describe('SEC-S-025 the forced-error route', () => {
       const response = GET();
       expect(response.status).toBe(404);
       expect(await response.text()).toBe('');
+    }
+  });
+
+  it('SEC-S-025 stays a 404 on Vercel even with the flag on', async () => {
+    for (const vercelEnv of ['production', 'preview', 'development']) {
+      const { GET } = await load('on', vercelEnv);
+      expect(GET().status).toBe(404);
     }
   });
 

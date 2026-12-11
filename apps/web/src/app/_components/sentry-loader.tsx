@@ -7,9 +7,12 @@ import { useEffect } from 'react';
 export function SentryLoader() {
   useEffect(() => {
     const start = () => {
-      void import('../../lib/sentry/client').then(({ initBrowserSentry }) => {
-        initBrowserSentry();
-      });
+      // A failed chunk load (offline, a deploy in between) only means no reporting this visit.
+      import('../../lib/sentry/client')
+        .then(({ initBrowserSentry }) => {
+          initBrowserSentry();
+        })
+        .catch(() => undefined);
     };
     if (typeof window.requestIdleCallback === 'function') {
       const id = window.requestIdleCallback(start, { timeout: 4000 });
