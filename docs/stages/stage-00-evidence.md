@@ -100,3 +100,6 @@ Run on 11 Dec 2026 (Linux cloud session, Node 26.15.0, Next.js 16.5.1).
   and axe finds no serious or critical issue on any placeholder page in Light or Dark (A11Y-N-001).
 - `required-server-files.json` records `relativeAppDir: "apps/web"` under the repo root, which is
   what Vercel's Next.js builder uses to package the app when it builds from the root `vercel.json`.
+- Vercel: `main` at 7c870b0 (before this PR) failed to deploy, with no app at the root. The
+  preview of this PR at 26357f9 built and is Ready (deployment `8VRBjGEJEvqueLgYAijYPVa7rSdi`,
+  Vercel commit status "Deployment has completed"), from the root `vercel.json` (ADR-0025).

@@ -13,7 +13,7 @@ placeholder pages: every route in spec 4.3 renders one h1 and a "coming soon" li
 | `src/app/console/` | The staff console, never indexed | Console (Stages 4 and 9) |
 | `src/app/not-found.tsx` | The 404 page for every unknown path | 404 copy or layout |
 | `src/app/_components/placeholder.tsx` | The shared placeholder page; replace a route's two lines when its feature arrives | Replacing a placeholder |
-| `src/lib/i18n/` | next-intl request config (one locale, `en`, time zone Asia/Kolkata) and typed message keys | Adding a locale setting or message typing |
+| `src/lib/i18n/` | next-intl request config (one locale, `en-IN`, time zone Asia/Kolkata) and typed message keys | Adding a locale setting or message typing |
 | `messages/en.json` | Every user-facing string, keyed by feature (spec 4.7). No em dashes | Any copy change |
 | `e2e/` | Playwright: `smoke.spec.ts` (`@smoke`: home, 404, axe in both themes, console errors), `routes.ts` (one URL per 4.3 page) | Adding a page (add it to `routes.ts`), an end-to-end test |
 | `.env.example` | Every 20.1 variable name, empty, with what it is and where it's set | Adding or reading an env var |
@@ -24,7 +24,8 @@ placeholder pages: every route in spec 4.3 renders one h1 and a "coming soon" li
 Vercel builds this app from the repo root (the project was imported with root `./`): the root
 `vercel.json` sets the Next.js preset, installs with pnpm 10.34.9, runs `next build` here and reads
 `apps/web/.next`. Vercel's Next.js builder looks for `next` from the root, so the root
-`package.json` also lists `next` (same pin; knip ignores it there). Region `bom1` (Mumbai).
+`package.json` also lists `next` (same pin; knip ignores it there). Region `bom1` (Mumbai). Why:
+ADR-0025 (`docs/adr/0025-vercel-root-build.md`).
 
 ## Rules for this app
 
@@ -44,4 +45,6 @@ Vercel builds this app from the repo root (the project was imported with root `.
   `pnpm start`, `pnpm lint` (runs `next typegen` first, so the typed `PageProps` exist),
   `pnpm typecheck`.
 - `pnpm build && pnpm test:smoke`: the smoke set on `next start` (port 3100). Where Playwright
-  can't download browsers, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to an installed Chromium.
+  can't download browsers, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to an installed Chromium. On the
+  Owner's Windows PC, set `PLAYWRIGHT_BROWSERS_PATH` to a folder on `D:` before
+  `playwright install`, so the browsers don't fill `C:`.

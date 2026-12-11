@@ -30,7 +30,8 @@ Tick each box as you go.
 ## 3. Vercel (hosting)
 
 - [x] Sign up at vercel.com with GitHub (Hobby plan).
-- [ ] Don't import the repository yet. In Stage 0 (TG14) you import it in the Vercel dashboard, and Claude tells you which settings to choose: root directory `apps/web`, Node 26.x, production branch `production`, preview protection on. The function region, Mumbai (`bom1`), is set in the code (`apps/web/vercel.json`), so there's no Vercel CLI.
+- [x] Import the repository (done 11 Dec 2026): project `attendo-web`, Root Directory `./`, framework preset Other, domain attendo-web-lovat.vercel.app. The root `vercel.json` builds `apps/web` and sets the Mumbai (`bom1`) region, so there's no Vercel CLI ([ADR-0025](adr/0025-vercel-root-build.md)).
+- [ ] Before Stage 1 goes live: set the Production Branch to `production` (Settings › Git), keep Node 26.x and preview protection on.
 
 ## 4. Google sign-in (Google Cloud)
 

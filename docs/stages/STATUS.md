@@ -59,20 +59,24 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
 - Now (TG3, approved 10 Dec 2026): turn on interim branch protection for `main`. The cloud session
   can't call that GitHub API. In GitHub, Settings > Branches > Add classic branch protection rule,
   pattern `main`: require a pull request before merging (0 approvals), require status checks to
-  pass with `ci`, require linear history, and do not allow bypassing. Or run this one line in a
-  terminal signed in with `gh`:
-  `gh api -X PUT repos/madhukarverma/attendo-web/branches/main/protection -F "required_status_checks[strict]=false" -f "required_status_checks[contexts][]=ci" -F enforce_admins=true -F "required_pull_request_reviews[required_approving_review_count]=0" -F restrictions=null -F required_linear_history=true -F allow_force_pushes=false -F allow_deletions=false`
+  pass with `ci`, `db` and `web (build and smoke)`, require linear history, and do not allow
+  bypassing. Or run this one line in a terminal signed in with `gh`:
+  `gh api -X PUT repos/madhukarverma/attendo-web/branches/main/protection -F "required_status_checks[strict]=false" -f "required_status_checks[contexts][]=ci" -f "required_status_checks[contexts][]=db" -f "required_status_checks[contexts][]=web (build and smoke)" -F enforce_admins=true -F "required_pull_request_reviews[required_approving_review_count]=0" -F restrictions=null -F required_linear_history=true -F allow_force_pushes=false -F allow_deletions=false`
 - TG9: put `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_URL` in the GitHub `staging` environment, then
   run `supabase login` and `supabase link` once in your own terminal.
-- TG14: Vercel import and settings, environment variables, the protection bypass secret, Supabase
-  Auth redirect URLs, the Turnstile widget, the Google OAuth origin, the UptimeRobot sign-up.
+- TG14: the Vercel import, its environment variables and the Turnstile widget are done (11 Dec
+  2026, Root Directory `./`, ADR-0025). Still to do: the protection bypass secret, Supabase Auth
+  redirect URLs, the Google OAuth origin, the UptimeRobot sign-up.
+- Before Stage 1 goes live: set Vercel's Production Branch to `production` (spec 15.4,
+  ADR-0025). Until then `main` deploys placeholder pages to attendo-web-lovat.vercel.app.
 - TG16: the age key pair, the private `attendo-backups` repo and its secrets, the restore drill.
 - TG19: install the TypeScript language server, then run the UAT.
 
 ## Open issues
 
-- Quiet output: every `vitest.config` imports `vitestReporters` from `@attendo/config/reporters`
-  (packages/core does since TG6); the first `playwright.config` (TG13) must import
-  `playwrightReporter`.
+- Quiet output: every `vitest.config` imports `vitestReporters` and every `playwright.config`
+  `playwrightReporter` from `@attendo/config/reporters` (apps/web does since TG10).
+- TG13: the `web` job keeps Playwright traces (`retain-on-failure`) but doesn't upload them yet:
+  add an `actions/upload-artifact` step (pinned SHA) with `if: failure()`.
 - The guard hook is a guardrail, not a security boundary: it allows anything it can't parse, such
   as a file read inside `$(...)` in double quotes or a script run with `node -e`.
