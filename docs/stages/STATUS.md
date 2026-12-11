@@ -32,7 +32,7 @@ The plan is in [stage-00-plan.md](stage-00-plan.md). There's one PR per task gro
 - [x] TG4 `chore/stage0-claude-agents`: rules, reviewer, skills
 - [x] TG5 `docs/stage0-adrs`: ADRs 0001 to 0023
 - [x] TG6 `feat/stage0-core`: Clock and IDs
-- [ ] TG7 `feat/stage0-ui-tokens`: tokens and contrast
+- [x] TG7 `feat/stage0-ui-tokens`: tokens and contrast
 - [ ] TG8 `feat/stage0-ui-motion`: motion registry and Storybook
 - [ ] TG9 `feat/stage0-db`: Supabase base schema
 - [ ] TG10 `feat/stage0-web-skeleton`: Next.js app and placeholder routes
@@ -48,8 +48,8 @@ The plan is in [stage-00-plan.md](stage-00-plan.md). There's one PR per task gro
 
 ## Next action
 
-Start TG7 (design tokens and the contrast test). One thread now builds TG7 to TG19 in order, one
-PR each, and merges each once CI is green.
+Start TG8 (motion registry and Storybook). One thread now builds TG8 to TG19 in order, one PR
+each, and merges each once CI is green.
 
 ## Owner steps coming up
 

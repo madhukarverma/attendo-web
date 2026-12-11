@@ -1,4 +1,5 @@
 // Plain JavaScript, so the TypeScript program of this browser package needs no Node types.
+import { vitestReporters } from '@attendo/config/reporters';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
@@ -7,7 +8,7 @@ export default defineConfig({
     // Vitest empties CSS imports by default; tests read tokens.css as text (?raw).
     css: { include: [/tokens\.css/] },
     // Quiet locally, annotated in CI (TG3 output defaults).
-    reporters: process.env.CI ? ['default', 'github-actions'] : ['dot'],
+    reporters: vitestReporters,
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
