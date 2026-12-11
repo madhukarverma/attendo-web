@@ -34,7 +34,7 @@ The plan is in [stage-00-plan.md](stage-00-plan.md). There's one PR per task gro
 - [x] TG6 `feat/stage0-core`: Clock and IDs
 - [x] TG7 `feat/stage0-ui-tokens`: tokens and contrast
 - [x] TG8 `feat/stage0-ui-motion`: motion registry and Storybook
-- [ ] TG9 `feat/stage0-db`: Supabase base schema
+- [x] TG9 `feat/stage0-db`: Supabase base schema
 - [ ] TG10 `feat/stage0-web-skeleton`: Next.js app and placeholder routes
 - [ ] TG11 `feat/stage0-web-security`: env validation, headers, proxy
 - [ ] TG12 `feat/stage0-web-routes`: health, internal guards, logger, errors
@@ -48,9 +48,9 @@ The plan is in [stage-00-plan.md](stage-00-plan.md). There's one PR per task gro
 
 ## Next action
 
-Start TG9 (Supabase base schema). One thread builds TG9 to TG19 in order, one PR each, and
-merges each once CI is green. Storybook runs locally with `pnpm --filter @attendo/ui storybook`
-(http://localhost:6006).
+Start TG10 (Next.js app and placeholder routes). One thread builds TG10 to TG19 in order, one
+PR each, and merges each once CI is green. Storybook runs locally with `pnpm storybook`
+(http://localhost:6006); the database with `pnpm exec supabase start` (see supabase/CLAUDE.md).
 
 ## Owner steps coming up
 

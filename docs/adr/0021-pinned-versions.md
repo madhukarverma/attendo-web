@@ -94,6 +94,14 @@ Versions checked with `pnpm view` on 11 Dec 2026.
 Supporting packages (approved with the Stage 0 plan): `webpack` 5.113.0 (needed by
 `@storybook/nextjs`), `@types/react` 19.3.3, `@types/react-dom` 19.3.0.
 
+### Installed in Stage 0 TG9
+
+Versions checked with `pnpm view` on 11 Dec 2026.
+
+| Package | 3.3 major | Pin | Note |
+|---|---|---|---|
+| Supabase CLI (`supabase`) | 2 | 3.6.0 | D1: newest 3.x. A root dev dependency; its postinstall downloads the binary (`onlyBuiltDependencies`). v3 writes `supabase/config.jsonc` (not `config.toml`) and targets the local stack unless `--remote` and `--yes` are given |
+
 ### CI tools
 
 | Tool | Pin |
@@ -107,7 +115,6 @@ Supporting packages (approved with the Stage 0 plan): `webpack` 5.113.0 (needed 
 
 | Package | 3.3 major | Planned | Note |
 |---|---|---|---|
-| Supabase CLI (`supabase`) | 2 | 3.x | D1: 2.x has had no release since 3.0.0. v3 targets the local stack by default and needs `--yes` for hosted changes |
 | `motion` | 12 | 14.x | No 12.x release since 13.0. Added with the first animated component, after checking `LazyMotion`, `domAnimation` and `m.*` still exist. TG8 didn't need it: the registry is plain data in Motion's transition shape, and knip would flag an unused dependency |
 | `web-push` 3, `nodemailer` 7 | | decided when first used | Both majors look unmaintained |
 

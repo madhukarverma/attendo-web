@@ -1,0 +1,57 @@
+-- SEC-S-003 RLS coverage and 4.6 function rules, for every object in public. New tables, views
+-- and functions are checked automatically; only the allow-lists below need a reviewed edit.
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(6);
+
+select is_empty(
+  $$ select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+     where n.nspname = 'public' and c.relkind in ('r', 'p') and not c.relrowsecurity $$,
+  'SEC-S-003 every public table has RLS enabled'
+);
+
+-- sync_applied_ops (Stage 1) is the one table allowed RLS on with no policy (6.7).
+select is_empty(
+  $$ select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+     where n.nspname = 'public' and c.relkind in ('r', 'p')
+       and c.relname <> 'sync_applied_ops'
+       and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname) $$,
+  'SEC-S-003 every public table has at least one policy (sync_applied_ops excepted)'
+);
+
+-- Reviewed public reads: 6.7 says everyone reads feature_flags. Nothing else may use `true`.
+select is_empty(
+  $$ select tablename || '.' || policyname from pg_policies
+     where schemaname = 'public'
+       and (qual = 'true' or with_check = 'true')
+       and not (tablename = 'feature_flags' and policyname = 'feature_flags_select_all' and cmd = 'SELECT') $$,
+  'SEC-S-003 no permissive true policy outside the reviewed public-read list'
+);
+
+select is_empty(
+  $$ select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and p.prosecdef
+       and not coalesce(p.proconfig @> array['search_path=public'], false) $$,
+  '4.6 every SECURITY DEFINER function in public sets search_path = public'
+);
+
+-- Only health() is callable without signing in.
+select is_empty(
+  $$ select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and p.prokind = 'f'
+       and has_function_privilege('anon', p.oid, 'execute')
+       and p.proname <> 'health' $$,
+  '4.6 anon can execute no public function except health()'
+);
+
+-- Trigger and helper functions are never callable through the API.
+select is_empty(
+  $$ select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public'
+       and p.proname in ('handle_new_user', 'new_friend_code', 'set_updated_at', 'set_sync_seq', 'audit_log_is_insert_only')
+       and has_function_privilege('authenticated', p.oid, 'execute') $$,
+  '4.6 trigger and helper functions are not executable by authenticated'
+);
+
+select * from finish();
+rollback;
