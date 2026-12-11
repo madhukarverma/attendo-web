@@ -6,8 +6,9 @@
   "exports": {
     "./eslint": "./eslint.js",
     "./prettier": "./prettier.js",
-    "./tsconfig.base.json": "./tsconfig.base.json",
-    "./reporters": "./reporters.js"
+    "./reporters": "./reporters.js",
+    "./tailwind/theme.css": "./tailwind/theme.css",
+    "./tsconfig.base.json": "./tsconfig.base.json"
   },
   "scripts": {
     "lint": "eslint . --max-warnings=0",
@@ -22,6 +23,7 @@
   },
   "devDependencies": {
     "eslint": "10.15.0",
+    "tailwindcss": "4.3.5",
     "typescript": "6.0.3"
   }
 }

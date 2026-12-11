@@ -1,0 +1,211 @@
+/*
+ * Attendo design tokens (spec 9.2 to 9.5). The single source for colour, type, spacing, radius
+ * and depth. Tailwind reads them through packages/config/tailwind/theme.css; plain CSS uses
+ * var(--name). Every colour pair the spec lists is checked by src/color/contrast.test.ts
+ * (A11Y-N-002), which parses this file. If a pair fails, change only that token's L in steps of
+ * 0.01, note it here and in ADR-0014.
+ *
+ * Themes: Light is the default. <html data-theme="dark"> picks Dark, data-theme="light" picks
+ * Light, and no data-theme follows the device ("Match device", SET-F-010). The dark values
+ * appear twice (attribute and media query); the contrast test fails if the copies differ.
+ *
+ * Names avoid Tailwind's theme namespaces (--color-*, --text-*, --font-*, --spacing-*,
+ * --radius-*, --shadow-*), so the Tailwind theme can map them without a cycle.
+ */
+
+/* Light theme (9.2) */
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  --paper: oklch(0.985 0.004 255);
+  --surface: oklch(1 0 0);
+  --surface-2: oklch(0.96 0.008 255);
+  --line: oklch(0.88 0.012 255);
+  --ink: oklch(0.22 0.03 262);
+  --ink-2: oklch(0.4 0.025 262);
+  --ink-3: oklch(0.5 0.02 262);
+  --brand: oklch(0.86 0.17 92);
+  --brand-strong: oklch(0.76 0.16 82);
+  --focus: oklch(0.58 0.19 255);
+  --ok: oklch(0.6 0.16 150);
+  --warn: oklch(0.64 0.15 65);
+  --bad: oklch(0.54 0.2 27);
+  --on-brand: oklch(0.22 0.03 262);
+  --on-bad: oklch(1 0 0);
+
+  /* Subject colours, color_index 0 to 7. Marks only, never text (not contrast-tested, 9.2). */
+  --subject-0: #2a78d6;
+  --subject-1: #eb6834;
+  --subject-2: #1baf7a;
+  --subject-3: #eda100;
+  --subject-4: #e87ba4;
+  --subject-5: #008300;
+  --subject-6: #6250d6;
+  --subject-7: #e34948;
+}
+
+/* Dark theme (9.2), chosen in settings */
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --paper: oklch(0.17 0.02 262);
+  --surface: oklch(0.21 0.022 262);
+  --surface-2: oklch(0.25 0.024 262);
+  --line: oklch(0.34 0.02 262);
+  --ink: oklch(0.96 0.01 262);
+  --ink-2: oklch(0.8 0.015 262);
+  --ink-3: oklch(0.7 0.015 262);
+  --brand: oklch(0.86 0.17 92);
+  --brand-strong: oklch(0.8 0.16 88);
+  --focus: oklch(0.72 0.15 255);
+  --ok: oklch(0.74 0.15 150);
+  --warn: oklch(0.82 0.14 80);
+  --bad: oklch(0.7 0.17 27);
+  --on-brand: oklch(0.22 0.03 262);
+  --on-bad: oklch(0.17 0.02 262);
+
+  --subject-0: #3987e5;
+  --subject-1: #d95926;
+  --subject-2: #199e70;
+  --subject-3: #c98500;
+  --subject-4: #d55181;
+  --subject-5: #0ca30c;
+  --subject-6: #9085e9;
+  --subject-7: #e66767;
+}
+
+/* Dark theme (9.2), "Match device" on a dark device. Keep identical to the block above. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+
+    --paper: oklch(0.17 0.02 262);
+    --surface: oklch(0.21 0.022 262);
+    --surface-2: oklch(0.25 0.024 262);
+    --line: oklch(0.34 0.02 262);
+    --ink: oklch(0.96 0.01 262);
+    --ink-2: oklch(0.8 0.015 262);
+    --ink-3: oklch(0.7 0.015 262);
+    --brand: oklch(0.86 0.17 92);
+    --brand-strong: oklch(0.8 0.16 88);
+    --focus: oklch(0.72 0.15 255);
+    --ok: oklch(0.74 0.15 150);
+    --warn: oklch(0.82 0.14 80);
+    --bad: oklch(0.7 0.17 27);
+    --on-brand: oklch(0.22 0.03 262);
+    --on-bad: oklch(0.17 0.02 262);
+
+    --subject-0: #3987e5;
+    --subject-1: #d95926;
+    --subject-2: #199e70;
+    --subject-3: #c98500;
+    --subject-4: #d55181;
+    --subject-5: #0ca30c;
+    --subject-6: #9085e9;
+    --subject-7: #e66767;
+  }
+}
+
+/*
+ * Depth (9.5). Declared on every theme scope, so var(--ink) resolves to the theme in force
+ * there (a dark Storybook panel inside a light page gets dark shadows).
+ */
+:root,
+[data-theme] {
+  --depth-button: 0 4px 0 0 var(--ink);
+  --depth-button-pressed: 0 1px 0 0 var(--ink);
+  --depth-card: 0 3px 0 0 var(--ink);
+  --depth-overlay: 0 16px 40px oklch(0.22 0.03 262 / 0.18);
+}
+
+:root {
+  /* Focus ring (9.2): 3 px, offset 2 px, colour --focus */
+  --focus-width: 3px;
+  --focus-offset: 2px;
+
+  /*
+   * Faces (9.3). The app loads Bricolage Grotesque with next/font and sets --font-bricolage on
+   * <html>; until then the display face falls back to the body stack.
+   */
+  --face-body:
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Helvetica Neue',
+    Arial, sans-serif;
+  --face-display: var(--font-bricolage, ui-sans-serif), var(--face-body);
+  --face-code: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Roboto Mono', monospace;
+
+  /* Type scale (9.3): size / line height, tracking, weight, face. 1 rem = 16 px. */
+  --type-display-size: clamp(2.5rem, 6vw, 4rem);
+  --type-display-leading: 1.02;
+  --type-display-tracking: -0.03em;
+  --type-display-weight: 800;
+  --type-display-face: var(--face-display);
+
+  --type-h1-size: 2rem;
+  --type-h1-leading: 1.1;
+  --type-h1-tracking: -0.02em;
+  --type-h1-weight: 800;
+  --type-h1-face: var(--face-display);
+
+  --type-h2-size: 1.5rem;
+  --type-h2-leading: 1.15;
+  --type-h2-tracking: -0.015em;
+  --type-h2-weight: 700;
+  --type-h2-face: var(--face-display);
+
+  --type-h3-size: 1.125rem;
+  --type-h3-leading: 1.3;
+  --type-h3-tracking: -0.005em;
+  --type-h3-weight: 600;
+  --type-h3-face: var(--face-body);
+
+  --type-body-size: 1rem;
+  --type-body-leading: 1.5;
+  --type-body-tracking: 0;
+  --type-body-weight: 400;
+  --type-body-face: var(--face-body);
+
+  --type-body-strong-size: 1rem;
+  --type-body-strong-leading: 1.5;
+  --type-body-strong-tracking: 0;
+  --type-body-strong-weight: 600;
+  --type-body-strong-face: var(--face-body);
+
+  --type-small-size: 0.875rem;
+  --type-small-leading: 1.45;
+  --type-small-tracking: 0.005em;
+  --type-small-weight: 400;
+  --type-small-face: var(--face-body);
+
+  --type-caption-size: 0.75rem;
+  --type-caption-leading: 1.4;
+  --type-caption-tracking: 0.01em;
+  --type-caption-weight: 500;
+  --type-caption-face: var(--face-body);
+
+  /* number-xl also needs font-variant-numeric: tabular-nums */
+  --type-number-xl-size: 3.5rem;
+  --type-number-xl-leading: 1;
+  --type-number-xl-tracking: -0.03em;
+  --type-number-xl-weight: 800;
+  --type-number-xl-face: var(--face-display);
+
+  /* Spacing (9.4), px. --space-N is N x 4 px, the same step names Tailwind uses. No other values. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* Radius (9.5), px. --corner-4 is only the concentric floor (DS-U-001), not a scale step. */
+  --corner-4: 4px;
+  --corner-6: 6px;
+  --corner-10: 10px;
+  --corner-16: 16px;
+  --corner-24: 24px;
+  --corner-32: 32px;
+  --corner-full: 9999px;
+}
