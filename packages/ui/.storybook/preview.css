@@ -1,0 +1,6 @@
+/* The page behind every story uses the theme's paper and ink, like the app's body. */
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--face-body);
+}

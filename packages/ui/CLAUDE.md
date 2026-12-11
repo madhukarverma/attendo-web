@@ -1,6 +1,7 @@
 # packages/ui (`@attendo/ui`)
 
-The design system (spec section 9): tokens now, components and Storybook from later task groups.
+The design system (spec section 9): tokens, the motion registry and Storybook's Foundations
+stories now; components from Stage 1.
 `packages/ui` imports nothing from features or the app (spec 4.5).
 
 | File | What's inside | Open it when |
@@ -13,6 +14,9 @@ The design system (spec section 9): tokens now, components and Storybook from la
 | `src/color/contrast.test.ts` | A11Y-N-002: every listed pair, every theme, read from the real `tokens.css` | The contrast test fails |
 | `src/tokens.test.ts` | 9.3 to 9.5 scales in `tokens.css` match the spec exactly | Changing a non-colour token |
 | `test/tokens-css.ts` | Test helper that parses `tokens.css` (read through Vite `?raw`) | A test can't find a rule |
+| `src/motion/modes.ts` | 9.8 motion registry: `MotionMode`, `MotionTokens`, Apple and None values, `resolveMotionMode` (SET-F-030) | Anything that moves; adding a motion mode |
+| `.storybook/` | Storybook 11 with `@storybook/nextjs`: `main.js` (stories glob), `preview.js` (tokens and the Light, Dark, Match device switch) | Storybook won't build or a story looks unthemed |
+| `src/foundations/` | Foundations stories: colours and contrast pairs in both themes, type, spacing, radius and depth, motion tokens; `theme-panels.tsx` draws Light and Dark side by side | Checking a token by eye; adding a story |
 
 ## Rules
 
@@ -30,4 +34,9 @@ The design system (spec section 9): tokens now, components and Storybook from la
   `shadow-overlay`. Off-scale Tailwind defaults (`p-5`, `bg-white`, `rounded-lg`) don't exist.
 - The app sets `--font-bricolage` on `<html>` with `next/font` (`variable` option); without it
   the display face falls back to the body stack.
-- Coverage gate: 80% (spec 14.1). Tests that prove a spec item name its ID.
+- Motion: components read durations and springs only from `src/motion/modes.ts`, never
+  hard-coded values (ADR-0013). None mode makes every transition instant.
+- Storybook: `pnpm --filter @attendo/ui storybook` serves http://localhost:6006. CI builds it
+  when this package or one it depends on changes (`turbo run build-storybook --affected`).
+- Coverage gate: 80% (spec 14.1), over `src/**/*.ts` (stories are `.tsx` and not counted). Tests
+  that prove a spec item name its ID.

@@ -80,6 +80,20 @@ Versions checked with `pnpm view` on 10 Dec 2026.
 Supporting packages (approved with the Stage 0 plan): `@vitest/coverage-v8` 5.1.2 (must match
 `vitest`), `vite` 8.4.2 (the required peer of `vitest`, newest 8.x). Same pins as TG6.
 
+### Installed in Stage 0 TG8
+
+Versions checked with `pnpm view` on 11 Dec 2026.
+
+| Package | 3.3 major | Pin | Note |
+|---|---|---|---|
+| `storybook` | | 11.0.4 | Newest stable (no 3.3 major). The plan named 10.x (10.6.9 on 27 Nov); 11.0.0 shipped on 1 Dec. 10.x's webpack builder needs `webpack-dev-middleware` ^6, which fails the high audit gate (GHSA-g84c-rxfj-3j2c); 11.x needs ^8.3 and passes |
+| `@storybook/nextjs` | | 11.0.4 | Must match `storybook`. The framework the plan names |
+| `next` | 16 | 16.5.1 | A dev dependency of `packages/ui` for `@storybook/nextjs`; the same pin as `apps/web` |
+| `react`, `react-dom` | 19 | 19.3.1 | The same pins as `apps/web` |
+
+Supporting packages (approved with the Stage 0 plan): `webpack` 5.113.0 (needed by
+`@storybook/nextjs`), `@types/react` 19.3.3, `@types/react-dom` 19.3.0.
+
 ### CI tools
 
 | Tool | Pin |
@@ -94,7 +108,7 @@ Supporting packages (approved with the Stage 0 plan): `@vitest/coverage-v8` 5.1.
 | Package | 3.3 major | Planned | Note |
 |---|---|---|---|
 | Supabase CLI (`supabase`) | 2 | 3.x | D1: 2.x has had no release since 3.0.0. v3 targets the local stack by default and needs `--yes` for hosted changes |
-| `motion` | 12 | 14.x | No 12.x release since 13.0. Added in TG8 only after checking `LazyMotion`, `domAnimation` and `m.*` still exist |
+| `motion` | 12 | newest major at first use | No 12.x release since 13.0 (15.0.2 is current on 11 Dec 2026). TG8 didn't need it: the registry is plain data in Motion's transition shape. Added with the first animated component, after checking `LazyMotion`, `domAnimation` and `m.*` still exist |
 | `web-push` 3, `nodemailer` 7 | | decided when first used | Both majors look unmaintained |
 
 ## Consequences

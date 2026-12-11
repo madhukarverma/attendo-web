@@ -41,3 +41,20 @@ Run on 10 Dec 2026 (Linux cloud session, Node 26.15.0, pnpm 10.34.9, gitleaks 8.
 - Branch protection: GitHub refused the protection API call from the cloud session ("Write access
   to this GitHub API path is not permitted through this proxy"), so it is an Owner step in
   STATUS.md.
+
+## TG8: motion registry and Storybook
+
+Run on 11 Dec 2026 (Linux cloud session, Node 26.15.0, pnpm 10.34.9).
+
+- `packages/ui/src/motion/modes.test.ts`: Apple uses the 9.8 table values and settles within
+  300 ms (MOT-U-001); None disables everything (instant springs and timings, no idle loops); with
+  no choice, reduced motion selects None and otherwise Apple; an explicit choice always wins
+  (SET-F-030).
+- `pnpm --filter @attendo/ui build-storybook` builds Storybook 11.0.4 in about 7 seconds. The
+  Colours (tokens, subjects, contrast pairs), Type, Space, radius and depth, and Motion stories
+  render with no page errors in Chromium, each colour and depth story in Light and Dark panels.
+- Storybook 10.6.10 (the plan's major) failed `pnpm audit --audit-level=high` through
+  `@storybook/builder-webpack5 > webpack-dev-middleware` ^6 (GHSA-g84c-rxfj-3j2c), so 11.0.4 is
+  pinned instead (ADR-0021).
+- Gates: `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm knip`,
+  `pnpm check:map` and `pnpm audit --audit-level=high` pass.

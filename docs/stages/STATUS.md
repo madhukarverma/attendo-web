@@ -33,7 +33,7 @@ The plan is in [stage-00-plan.md](stage-00-plan.md). There's one PR per task gro
 - [x] TG5 `docs/stage0-adrs`: ADRs 0001 to 0023
 - [x] TG6 `feat/stage0-core`: Clock and IDs
 - [x] TG7 `feat/stage0-ui-tokens`: tokens and contrast
-- [ ] TG8 `feat/stage0-ui-motion`: motion registry and Storybook
+- [x] TG8 `feat/stage0-ui-motion`: motion registry and Storybook
 - [ ] TG9 `feat/stage0-db`: Supabase base schema
 - [ ] TG10 `feat/stage0-web-skeleton`: Next.js app and placeholder routes
 - [ ] TG11 `feat/stage0-web-security`: env validation, headers, proxy
@@ -48,8 +48,9 @@ The plan is in [stage-00-plan.md](stage-00-plan.md). There's one PR per task gro
 
 ## Next action
 
-Start TG8 (motion registry and Storybook). One thread now builds TG8 to TG19 in order, one PR
-each, and merges each once CI is green.
+Start TG9 (Supabase base schema). One thread builds TG9 to TG19 in order, one PR each, and
+merges each once CI is green. Storybook runs locally with `pnpm --filter @attendo/ui storybook`
+(http://localhost:6006).
 
 ## Owner steps coming up
 
