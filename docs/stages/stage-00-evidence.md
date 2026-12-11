@@ -50,9 +50,11 @@ Run on 11 Dec 2026 (Linux cloud session, Node 26.15.0, pnpm 10.34.9).
   `packages/ui/motion/modes.ts`, next to TG7's `src/color/` and `src/shape/`, so the package's
   tsconfig, Vitest and coverage globs cover it.
 - `packages/ui/src/motion/modes.test.ts`: Apple uses the 9.8 table values and its tokens settle
-  within 300 ms (MOT-U-001 itself is proven with the first animated components); None disables everything (instant springs and timings, no idle loops); with
-  no choice, reduced motion selects None and otherwise Apple; an explicit choice always wins
-  (SET-F-030).
+  within 300 ms (MOT-U-001 itself is proven with the first animated components); None disables
+  everything (instant springs and timings, no idle loops); with no choice, reduced motion
+  selects None and otherwise Apple; an explicit choice always wins (SET-F-030).
+- Reviewer pass (fresh context): one Blocking finding, fixed: ADR-0021 had changed the planned
+  `motion` major; it stays 14.x.
 - `pnpm --filter @attendo/ui build-storybook` builds Storybook 11.0.4 in about 7 seconds. The
   Colours (tokens, subjects, contrast pairs), Type, Space, radius and depth, and Motion stories
   render with no page errors in Chromium, each colour and depth story in Light and Dark panels.
