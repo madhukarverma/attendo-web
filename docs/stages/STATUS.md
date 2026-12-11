@@ -67,6 +67,10 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
 - TG14: the Vercel import, its environment variables and the Turnstile widget are done (11 Dec
   2026, Root Directory `./`, ADR-0025). Still to do: the protection bypass secret, Supabase Auth
   redirect URLs, the Google OAuth origin, the UptimeRobot sign-up.
+- TG11: the build now needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in
+  Vercel (Settings > Environment Variables). Preview gets the `attendo-staging` values and
+  Production the `attendo-prod` ones (spec 15.4). Without them the build stops with "Invalid public
+  environment variables: ... is missing". After adding them, redeploy the failed preview.
 - Before Stage 1 goes live: set Vercel's Production Branch to `production` (spec 15.4,
   ADR-0025). Until then `main` deploys placeholder pages to attendo-web-lovat.vercel.app.
 - TG16: the age key pair, the private `attendo-backups` repo and its secrets, the restore drill.
