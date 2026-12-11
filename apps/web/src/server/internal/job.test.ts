@@ -16,12 +16,14 @@ function setup(job: Job = placeholderJob, configured: string | null = secret) {
       lines.push({ level, line });
     },
   });
+  const report = vi.fn<(error: unknown, code: string) => void>();
   const POST = internalJob('tick', job, {
     secret: () => configured ?? undefined,
     logger,
     clock: fixedClock(),
+    report,
   });
-  return { POST, lines };
+  return { POST, lines, report };
 }
 
 function call(POST: (request: Request) => Promise<Response>, header?: string) {
@@ -80,7 +82,8 @@ describe('SEC-S-005 internal jobs', () => {
 describe('SEC-S-025 a failing job', () => {
   it('SEC-S-025 answers SYS-900 with no stack trace or thrown message, and logs only the code', async () => {
     const leak = 'student@example.com could not be purged';
-    const { POST, lines } = setup(() => Promise.reject(new Error(leak)));
+    const thrown = new Error(leak);
+    const { POST, lines } = setup(() => Promise.reject(thrown));
     const response = await call(POST, secret);
     expect(response.status).toBe(500);
     const text = await response.text();
@@ -89,5 +92,17 @@ describe('SEC-S-025 a failing job', () => {
     expect(text).not.toMatch(/stack|\bat \S+:\d+/);
     expect(lines.map(({ line }) => line).join('\n')).not.toContain('student@example.com');
     expect(JSON.parse(lines[0]?.line ?? '{}')).toMatchObject({ level: 'error', code: 'SYS-900' });
+  });
+
+  it('OPS-N-001 sends the thrown error to Sentry with its code, and only then', async () => {
+    const thrown = new Error('boom');
+    const failing = setup(() => Promise.reject(thrown));
+    await call(failing.POST, secret);
+    expect(failing.report).toHaveBeenCalledExactlyOnceWith(thrown, 'SYS-900');
+
+    const fine = setup();
+    await call(fine.POST, secret);
+    await call(fine.POST, 'wrong');
+    expect(fine.report).not.toHaveBeenCalled();
   });
 });

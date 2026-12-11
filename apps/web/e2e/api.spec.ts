@@ -52,4 +52,15 @@ test.describe('route handlers', { tag: '@smoke' }, () => {
     expect(response.status()).toBe(404);
     expect(await response.text()).toBe('');
   });
+
+  test('SEC-S-025 a forced server error answers a bare 500: no message, no stack', async ({
+    request,
+  }) => {
+    const response = await request.get('/api/e2e/error');
+    expect(response.status()).toBe(500);
+    const body = await response.text();
+    expect(body).not.toContain('Forced failure');
+    expect(body).not.toMatch(/stack|\bat \S+:\d+|\.ts:\d+|\.js:\d+/);
+    expect(body.length).toBeLessThan(200);
+  });
 });

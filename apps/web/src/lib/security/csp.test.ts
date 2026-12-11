@@ -41,21 +41,31 @@ describe('SEC-S-028 content security policy (ADR-0023)', () => {
   });
 
   it('SEC-S-028 allows Supabase, Sentry, Vercel Analytics and Turnstile, and nothing broader', () => {
-    const parsed = directives(buildCsp({ supabaseUrl }));
-    expect(parsed.get('connect-src')).toEqual(
-      expect.arrayContaining([
-        'https://abcdefghijklmnop.supabase.co',
-        'wss://abcdefghijklmnop.supabase.co',
-        'https://*.ingest.sentry.io',
-        'https://challenges.cloudflare.com',
-        'https://va.vercel-scripts.com',
-      ]),
-    );
+    const sentryDsn = 'https://publickey@o123.ingest.us.sentry.io/456';
+    const parsed = directives(buildCsp({ supabaseUrl, sentryDsn }));
+    expect(parsed.get('connect-src')).toEqual([
+      "'self'",
+      'https://abcdefghijklmnop.supabase.co',
+      'wss://abcdefghijklmnop.supabase.co',
+      'https://o123.ingest.us.sentry.io',
+      'https://challenges.cloudflare.com',
+      'https://va.vercel-scripts.com',
+    ]);
     expect(parsed.get('frame-src')).toEqual(['https://challenges.cloudflare.com']);
     const everySource = [...parsed.values()].flat();
     expect(everySource).not.toContain('*');
     expect(everySource).not.toContain('https:');
     expect(everySource).not.toContain('http:');
+  });
+
+  it('OPS-N-001 the Sentry host comes from the DSN, without its key; no DSN, no host', () => {
+    const withDsn = buildCsp({
+      supabaseUrl,
+      sentryDsn: 'https://publickey@o9.ingest.de.sentry.io/1',
+    });
+    expect(directives(withDsn).get('connect-src')).toContain('https://o9.ingest.de.sentry.io');
+    expect(withDsn).not.toContain('publickey');
+    expect(buildCsp({ supabaseUrl })).not.toContain('sentry');
   });
 
   it('SEC-S-028 a local Supabase gets ws, not wss', () => {

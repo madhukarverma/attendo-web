@@ -12,17 +12,18 @@ placeholder pages: every route in spec 4.3 renders one h1 and a "coming soon" li
 | `src/app/app/` | The app shell (`layout.tsx`) and every `/app/*` page | Student features (Stages 2 to 9) |
 | `src/app/console/` | The staff console, never indexed | Console (Stages 4 and 9) |
 | `src/app/not-found.tsx` | The 404 page for every unknown path | 404 copy or layout |
-| `src/app/_components/placeholder.tsx` | The shared placeholder page; replace a route's two lines when its feature arrives | Replacing a placeholder |
+| `src/app/_components/` | `placeholder.tsx`, the shared placeholder page (replace a route's two lines when its feature arrives); `sentry-loader.tsx`, which starts browser error reporting once the page is idle (ADR-0027) | Replacing a placeholder, browser Sentry |
 | `src/lib/i18n/` | next-intl request config (one locale, `en-IN`, time zone Asia/Kolkata) and typed message keys | Adding a locale setting or message typing |
 | `messages/en.json` | Every user-facing string, keyed by feature (spec 4.7). No em dashes | Any copy change |
 | `src/proxy.ts` | The proxy (4.3): session refresh, the content security policy, redirects to sign-in, welcome and onboarding, the console block | Who may open a page, headers per request |
 | `src/lib/routing/access.ts` | Which rule each path follows and the redirect matrix, as pure functions | Adding a private route or changing a redirect |
 | `src/lib/security/` | `csp.ts` (nonce and static policies, ADR-0023), `headers.ts` (the other SEC-S-028 headers), `safe-next.ts` (no open redirects) | Allowing a new outside host, any header |
-| `src/lib/env-schema.ts`, `src/lib/env.ts`, `src/lib/public-env.ts` | Zod schemas for every 20.1 name; `serverEnv` (`server-only`) and `publicEnv` read them | Reading or adding an env var |
-| `src/instrumentation.ts` | Checks the environment once when a server starts (SEC-S-002) | Start-up checks |
+| `src/lib/env-schema.ts`, `src/lib/env.ts`, `src/lib/public-env.ts`, `src/lib/browser-env.ts` | Zod schemas for every 20.1 name and Vercel's own variables; `serverEnv` (`server-only`) and `publicEnv` read them; `browserEnv` reads the Sentry client's three public values without Zod | Reading or adding an env var |
+| `src/instrumentation.ts` | Checks the environment once when a server starts (SEC-S-002), then starts Sentry; `onRequestError` sends every uncaught request error to it | Start-up checks, server Sentry |
+| `src/lib/sentry/` | Sentry (OPS-N-001, SEC-S-024, ADR-0027): `options.ts` (shared settings, `beforeSend` tags `SYS-900`), `scrub.ts` (drops bodies, cookies, headers, query strings, emails, IP), `server.ts`, `client.ts` (the lazy bare browser client), `report.ts` (`reportError(error, code)`) | Reporting an error, anything sent to Sentry |
 | `src/lib/errors.ts` | `errorResponse(code, status)` and `NO_STORE`: an error body is `{ error: { code, message } }` from `errors.<CODE>` in `messages/en.json`, nothing else (SEC-S-025) | Any error response from a route handler |
 | `src/lib/logger.ts` | JSON log lines (OPS-N-002): route, code, duration, hashed user ID, counts; no free text | Logging anything on the server |
-| `src/app/api/` | Route handlers: `health` (OPS-N-003), `internal/{tick,daily,weekly}` (guarded jobs, POST only), `ical/[file]` (404 until Stage 3) | Adding or changing an API route |
+| `src/app/api/` | Route handlers: `health` (OPS-N-003), `internal/{tick,daily,weekly}` (guarded jobs, POST only), `ical/[file]` (404 until Stage 3), `e2e/error` (throws for the SEC-S-025 end-to-end check; a 404 unless Playwright's server sets `ATTENDO_E2E=on`) | Adding or changing an API route |
 | `src/server/` | Server-only code: `health.ts` and `health-db.ts` (the health answer and its database ping), `internal/guard.ts` (the cron secret, SEC-S-005) and `internal/job.ts` (`internalJob`, the wrapper every internal route uses) | Health, an internal job |
 | `src/lib/supabase/` | Supabase clients: `server.ts` (Server Components and actions), `browser.ts`, `proxy.ts` | Talking to Supabase |
 | `e2e/` | Playwright: `smoke.spec.ts` (`@smoke`: home, 404, axe in both themes, console errors), `security.spec.ts` (headers, nonces, redirects, CORS, source maps), `api.spec.ts` (health, internal job guards, iCal 404; `cron-secret.ts` is its test-only secret), `routes.ts` (one URL per 4.3 page, open or signed-in) | Adding a page (add it to `routes.ts`), an end-to-end test |
@@ -51,14 +52,20 @@ ADR-0025 (`docs/adr/0025-vercel-root-build.md`).
 - No `useMemo`, `useCallback` or `memo` by hand: the React Compiler does it (PERF-N-010).
 - Read the environment only through `serverEnv` (`src/lib/env.ts`) and `publicEnv`, never
   `process.env` elsewhere. When code first reads a variable, make it required in
-  `env-schema.ts` (clarification h) and set it in Vercel before merging. Two exceptions stay
+  `env-schema.ts` (clarification h) and set it in Vercel before merging. Exceptions stay
   optional: a variable whose absence makes the code fail closed while it only guards placeholders
-  (`CRON_SECRET` until Stage 5), and one Vercel sets itself (`VERCEL_GIT_COMMIT_SHA`).
+  (`CRON_SECRET` until Stage 5), the ones Vercel sets itself (`VERCEL_GIT_COMMIT_SHA`,
+  `VERCEL_ENV` and their `NEXT_PUBLIC_` copies), `NEXT_PUBLIC_SENTRY_DSN` (no DSN, no reporting:
+  local development and CI) and `ATTENDO_E2E` (Playwright only). The lazy Sentry client reads
+  `browserEnv` instead of `publicEnv`, to keep Zod out of its chunk (ADR-0027).
 - A new private route gets its rule in `src/lib/routing/access.ts`, and its layout calls
   `connection()` so the nonce applies. Public pages stay static.
 - A new outside host (script, image, API) goes into `csp.ts`, with a test.
 - Route handlers answer errors with `errorResponse` and set `NO_STORE`; logs go through `logger`
-  with codes and counts only, never `console` or personal data.
+  with codes and counts only, never `console` or personal data. A caught error that ends a request
+  also goes to `reportError(error, code)`; uncaught ones reach Sentry by themselves.
+- Nothing imports `@sentry/nextjs` into first-load code except `instrumentation.ts` (server):
+  in the browser it costs 81 KB (ADR-0027).
 - An internal job route is `export const POST = internalJob(name, job)` and nothing else;
   service-role code lives only in `src/server/internal/` (`.claude/rules/internal-jobs.md`).
 

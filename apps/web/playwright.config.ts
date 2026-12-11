@@ -34,7 +34,8 @@ export default defineConfig({
     timeout: 60_000,
     stdout: 'ignore',
     stderr: 'pipe',
-    // Added to the environment, so api.spec.ts can call an internal job with a known secret.
-    env: { CRON_SECRET: E2E_CRON_SECRET },
+    // Added to the environment, so api.spec.ts can call an internal job with a known secret and
+    // force a server error (/api/e2e/error, SEC-S-025).
+    env: { CRON_SECRET: E2E_CRON_SECRET, ATTENDO_E2E: 'on' },
   },
 });
