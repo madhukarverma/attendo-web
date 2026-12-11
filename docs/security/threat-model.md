@@ -64,7 +64,7 @@ flowchart LR
 | S | A forged or replayed session cookie opens `/app` | Supabase verifies the JWT on every refresh (`@supabase/ssr`); no custom JWT secrets (SEC-S-015) | Stage 1 E2E sign-in tests |
 | T | An open redirect through `/sign-in?next=` | `next` must be a relative path with a single leading `/`, otherwise ignored | `safe-next.test.ts` |
 | I | A private page or API answer cached for the wrong user | Private pages render per request (each carries a fresh nonce), so nothing caches them; API answers send `Cache-Control: no-store` | `api.spec.ts`, `errors.test.ts` |
-| E | Reaching `/console` without staff rights | Platform role plus an `aal2` session; and the proxy is only a convenience: every action and RPC re-checks (SEC-S-004, SEC-S-005) | `access.test.ts`, `api.spec.ts` |
+| E | Reaching `/console` without staff rights | Platform role plus an `aal2` session; and the proxy is only a convenience: every action and RPC re-checks (SEC-S-004, SEC-S-005) | `access.test.ts`, `security.spec.ts` |
 | E | Skipping consent or onboarding | Redirect matrix sends users without consent to `/welcome`, the rest to `/onboarding` | `access.test.ts` |
 
 ### Headers and browser hardening (`next.config.ts`, `src/lib/security/`)
@@ -84,7 +84,8 @@ flowchart LR
 | R | A job runs and no one can tell | Each run writes `job_runs` (OPS-N-004, from Stage 5 when jobs do work); logs are JSON lines (OPS-N-002) | `job.test.ts`, `logger.test.ts` |
 | I | `/api/health` leaks versions, hosts or secrets | Answers only `{ status, version, db, time }`; the database check calls `health()`, which reads nothing (OPS-N-003) | `health.test.ts`, `api.spec.ts` |
 | D | Flooding `/api/health` or the internal routes | Vercel's platform limits; the internal routes refuse before any work; rate limits with Upstash arrive with the first form in Stage 1 (SEC-S-018) | Accepted for Stage 0 |
-| I | `/api/e2e/error` used to probe errors | A 404 unless the Playwright server sets `ATTENDO_E2E=on`; even then the answer carries no stack trace (SEC-S-025) | `route.test.ts`, `api.spec.ts` |
+| I | `/api/e2e/error` used to probe errors | A 404 unless the Playwright server sets `ATTENDO_E2E=on`, and always a 404 on Vercel (`VERCEL_ENV` set), so a misplaced flag can't spend the Sentry quota; even in tests the answer carries no stack trace (SEC-S-025) | `route.test.ts`, `api.spec.ts` |
+| I | The placeholders `/api/ical/[file]` and `/auth/callback` leak something before their stage | The feed answers a bodyless 404 with `no-store` until Stage 3; the callback only redirects to `/sign-in` until Stage 1 | `api.spec.ts` (feed) |
 
 ### Configuration and secrets
 
@@ -112,7 +113,7 @@ flowchart LR
 |---|---|---|---|
 | T | Code reaches `main` without checks | Branch protection: PRs only, required checks, linear history, no force pushes, admins included (15.2) | STATUS, TG15 evidence |
 | T | A hijacked dependency or Action | Exact pins (ADR-0021), Actions pinned by commit SHA, Dependabot with a 3-day cooldown, `pnpm audit` and OSV-Scanner (SEC-S-029), frozen lockfile | `ci.yml`, `nightly.yml` |
-| I | A fork PR reads secrets | Fork PRs get no secrets; `preview.yml` runs only from `main`'s copy and sends the bypass secret only to this team's preview host; Vercel asks before deploying a fork (never authorise one) | `preview.yml` |
+| I | A fork PR reads secrets | Fork PRs get no secrets; `preview.yml` runs only from `main`'s copy and starts only for this team's preview address; Vercel asks before deploying a fork (never authorise one). Caveat: Lighthouse sends the bypass header with every request the page makes, to any host (see accepted risks) | `preview.yml` |
 | T | A forged `repository_dispatch` marks a commit green | Only callers with write access (Vercel's app, collaborators) can send it; the URL and commit are validated; the check still runs for real | `preview.yml` |
 | I | Backups readable by others | Encrypted with `age` before they touch disk; artifacts only in the private `attendo-backups` repo; the private key never touches CI (16.4, D3) | `backup-reusable.yml`, `docs/runbooks/restore.md` |
 | D | Supabase pauses after 7 idle days; GitHub disables schedules after 60 days without commits | `keep-alive.yml` every 3 days (OPS-N-007); `docs/runbooks/supabase-paused.md` | `keep-alive.test.mjs` |
@@ -146,6 +147,8 @@ flowchart LR
 | Data export, import, deletion (8) | Formula injection, malicious import files, incomplete deletion | CSV escaping (SEC-S-016), Zod on import, deletion job with purge checks |
 | Avatars (8) | Malicious files, path traversal in Storage | Images only by magic bytes, re-encoded, 1 MB, `avatars/{uid}/*` policies (SEC-S-012) |
 | Feedback (8) | Spam, personal data in free text | Rate limits, contact field hidden from developers |
+| Settings (2, 9) | Changing another user's settings, unsafe values in synced settings | Owner-only RLS on settings rows; Zod on every value before it is stored or applied |
+| Service worker and offline data (1, 2) | Personal data left in IndexedDB or the cache on a shared device; a stale or hijacked service worker | Sign-out clears Dexie and the query cache (4.4.9); `/api/*`, `/auth/*`, `/console/*` and Supabase requests are never cached, and cached `/app` pages carry no personal data, which lives in IndexedDB (4.8); a new service worker waits for the user's reload |
 | Public site (1, 10) | Defacement through content injection | Static pages, CSP, no user content |
 
 ## Accepted risks (Stage 0)
@@ -155,6 +158,10 @@ flowchart LR
   Backups therefore run only from the private `attendo-backups` repository.
 - No rate limits yet: the only open endpoints are `/api/health` and placeholder pages.
 - Sentry and Upstash may store technical data outside India (PRV-P-006); never personal data.
+- The preview check's bypass header goes with every request the previewed page makes, to any host
+  (Chrome's extra headers can't be limited to one). Today the public pages request only their own
+  origin and Lighthouse blocks Sentry's hosts; when `/sign-in` loads Turnstile (Stage 1), switch to
+  Vercel's bypass cookie or block that host (STATUS open issues).
 - One Owner account holds every service: losing its 2FA device would lock the project out.
   Recovery codes must be stored offline (`docs/runbooks/rotate-secrets.md`).
 - Dependabot can't fix 7 moderate advisories deep in dev tooling; none is high or critical, none
@@ -164,4 +171,4 @@ flowchart LR
 
 | Date | Stage | Change |
 |---|---|---|
-| 12 Dec 2026 | 0 | v1: Stage 0 surface in detail, one row per planned module |
+| 12 Dec 2026 | 0 | v1: Stage 0 surface in detail, one row per planned module (TG18 review: placeholders, settings, service worker, preview header caveat) |

@@ -16,10 +16,13 @@ the Rules before sending anything (the government's summary:
 
 ## Where the record lives
 
-The repository is public. The breach record (timeline, affected accounts, evidence, copies of the
-notices) lives offline with the Owner, or in the private `attendo-backups` repository, never in
-`attendo-web`, an issue, Sentry, or a chat with Claude. When you ask Claude for help, describe the
-fault, not the people (rule 10 in `CLAUDE.md`).
+The breach record (timeline, affected accounts, evidence, copies of the notices) holds real user
+data, so it never goes into git: not `attendo-web` (public), not `attendo-backups` (history would
+outlive the retention and erasure rules), not an issue, Sentry, or a chat with Claude. Keep it
+offline only: a folder on the USB drive with the backup key, encrypted with `age` to the Owner's
+key (`age -r <public key> -o record.tar.age record.tar`), and delete it once the Board's case is
+closed and PRV-P-007 allows. When you ask Claude for help, describe the fault, not the people
+(rule 10 in `CLAUDE.md`).
 
 ## 1. Contain (first hour)
 
@@ -30,11 +33,11 @@ fault, not the people (rule 10 in `CLAUDE.md`).
   Firewall if needed.
 - Keep evidence; don't delete rows or logs. Copy what you need straight away: Vercel's runtime logs
   are kept for only 1 hour on Hobby, and Supabase's for a short time on Free. Export the relevant
-  `audit_log` rows (6.5) into the private record.
+  `audit_log` rows (6.5) into the offline record.
 
 ## 2. Assess (same day)
 
-Write down, in the private record:
+Write down, in the offline record:
 
 - what happened and how it was found, with times in IST;
 - which data (tables and columns: names, emails, attendance, marks, messages), and whether it was
@@ -63,7 +66,7 @@ message per person, in plain words, with:
    Settings, watch for phishing emails pretending to be Attendo);
 5. who to contact with questions: the grievance address shown on `/privacy` (PRV-P-004).
 
-No blame, no jargon, no stack traces (rule 7). Keep a copy of each notice in the private record.
+No blame, no jargon, no stack traces (rule 7). Keep a copy of each notice in the offline record.
 
 ## 5. Full report to the Board (within 72 hours)
 
@@ -78,7 +81,7 @@ Unless the Board grants more time on a written request, send within 72 hours of 
 
 ## 6. Record and learn
 
-- Finish the private record: timeline, decisions, notices, the Board's reference number.
+- Finish the offline record: timeline, decisions, notices, the Board's reference number.
 - Write the public postmortem (`incident.md` step 6) without personal data.
 - Add the threat to `docs/security/threat-model.md` with its mitigation and the test that proves
   it, and a review-log line.

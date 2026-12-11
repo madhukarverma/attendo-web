@@ -28,11 +28,13 @@ which part exists.
 | OPS-N-001 | Sentry: browser and server errors, scrubbed, no replay | `apps/web/src/lib/sentry/options.test.ts`, `apps/web/src/lib/browser-env.test.ts`, `apps/web/src/lib/security/csp.test.ts`, `apps/web/src/server/internal/job.test.ts` | 0 |
 | OPS-N-002 | Structured JSON server logs, hashed user ID | `apps/web/src/lib/logger.test.ts` | 0 |
 | OPS-N-003 | `/api/health` without secrets | `apps/web/src/server/health.test.ts`, `apps/web/e2e/api.spec.ts`, `supabase/tests/040_flags_jobs_health.test.sql` | 0 (part: UptimeRobot is an Owner step) |
+| OPS-N-006 | Free-tier guard and the monthly Vercel usage check | Manual check: reviewer pass on `docs/runbooks/free-tier.md` (TG18); the weekly job gets its test in its stage | 0 (part: the runbook; the weekly job and console page in 9) |
 | OPS-N-007 | Keep-alive: each Supabase project runs a query every 3 days | `scripts/test/keep-alive.test.mjs` | 0 |
 | PERF-N-002 | Lighthouse mobile 95+ on public pages | `lighthouserc.cjs`, `.github/workflows/preview.yml` | 0 (part: `/app` joins in 1) |
 | PERF-N-003 | JavaScript budgets per page (ADR-0026) | `scripts/test/check-bundle-budgets.test.mjs` | 0 |
 | PERF-N-010 | React Compiler on | `apps/web/next.config.ts` | 0 |
 | PERF-N-014 | knip: no unused files, exports or dependencies | `.github/workflows/ci.yml` | 0 |
+| PRV-P-008 | Breach response runbook: contain, assess, notify, record | Manual check: reviewer pass on `docs/runbooks/data-breach.md` (TG18), re-read in Stage 8's PRV-P review | 0 |
 | SEC-S-001 | No secrets in code, bundles or history | `scripts/test/check-public-env-leak.test.mjs`, `.github/workflows/ci.yml` | 0 |
 | SEC-S-002 | Env validated with Zod; server values never in client code | `apps/web/src/lib/env-schema.test.ts` | 0 |
 | SEC-S-003 | RLS on every table, no permissive `true` policy | `supabase/tests/000_rls_coverage.test.sql` | 0 |

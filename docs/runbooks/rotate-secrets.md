@@ -24,7 +24,7 @@ dashboards by the Owner, never pasted into a chat, a file, an issue or a commit 
    request, a sign-in once sign-in exists.
 5. Revoke the old value in the service's dashboard. On a leak, do this as soon as step 2 is done,
    even if it means a few minutes of errors.
-6. Note the date and the variable name (never the value) in the private record if it was a leak
+6. Note the date and the variable name (never the value) in the offline breach record if it was a leak
    (`data-breach.md`), or in the `incident.md` timeline.
 
 ## Where each one lives
@@ -37,11 +37,11 @@ variables › Actions, or › Environments (`staging`, `production`) where noted
 |---|---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | Not a secret | Vercel; GitHub variables `SUPABASE_{STAGING,PRODUCTION}_URL` | Changes only if a project is recreated |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` (a `sb_publishable_...` key) | Supabase › the project › Settings › API Keys › create a publishable key | Vercel (Production gets attendo-prod's, Preview and Development get attendo-staging's); GitHub variables `SUPABASE_{STAGING,PRODUCTION}_PUBLISHABLE_KEY` | Public by design (RLS applies); rotate only if abused. Delete the old key after the redeploy |
-| `SUPABASE_SERVICE_ROLE_KEY` (a `sb_secret_...` key, Stage 1) | Supabase › Settings › API Keys › create a secret key | Vercel Production (attendo-prod's) and Preview (attendo-staging's) | Bypasses RLS: on a leak, rotate first, then `data-breach.md`. Delete the old key, which revokes it at once |
+| `SUPABASE_SERVICE_ROLE_KEY` (a `sb_secret_...` key, Stage 1) | Supabase › Settings › API Keys › create a secret key | Vercel Production (attendo-prod's) and Preview (attendo-staging's) | Bypasses RLS: on a leak, rotate first, then `data-breach.md`. Delete the old key, which revokes it at once. The legacy `service_role` JWT is a second way in while legacy keys are enabled: disable them (Settings › API Keys › Legacy API keys) once nothing uses them, and if it leaked, disable them at once |
 | `SUPABASE_DB_URL` (TG9) | Supabase › the project › Database settings › Reset database password | GitHub › Environments `staging` and `production`; `attendo-backups` secrets `STAGING_SUPABASE_DB_URL` and `PROD_SUPABASE_DB_URL` (Session pooler string) | Resetting the password revokes the old one at once |
 | `SUPABASE_ACCESS_TOKEN` (TG9) | supabase.com › Account › Access Tokens › Generate | GitHub › Environments `staging` and `production` | Revoke the old token in the same page |
 | `CRON_SECRET` (Stage 5) | Your computer: `openssl rand -base64 48` (the guard needs at least 32 bytes) | Vercel (all environments); Supabase Vault in each project, for `pg_cron` | Set both places before the next minute tick, or jobs fail closed until they match |
-| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (Stage 5) | Your computer: `pnpm dlx web-push generate-vapid-keys` | Vercel | Every push subscription breaks: students must turn reminders on again. Only on a leak |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (Stage 5) | Your computer, with the `web-push` version pinned in ADR-0021 (`pnpm --filter @attendo/web exec web-push generate-vapid-keys` once Stage 5 adds it), never an unpinned download | Vercel | Every push subscription breaks: students must turn reminders on again. Only on a leak |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Upstash › the database › reset the credentials | Vercel (all environments) | The old token stops at once; rate limits fail open or closed as the route decides |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Cloudflare › Turnstile › the widget › Rotate secret key | Vercel (all environments) | The site key stays the same; only the secret changes |
 | `NEXT_PUBLIC_SENTRY_DSN` | Sentry › attendo-web › Settings › Client Keys (DSN) › Generate new key | Vercel (all environments) | Public by design; rotate if someone floods it. Disable the old key |

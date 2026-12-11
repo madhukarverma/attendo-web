@@ -390,4 +390,9 @@ Run on 11 Dec 2026 (Linux cloud session, Node 26.15.0, Next.js 16.5.1, `@sentry/
 - `docs/runbooks/supabase-paused.md` (3.2, OPS-N-007): why projects pause, GitHub's automatic
   disabling of schedules after 60 days without activity in a public repository and how to
   re-enable them, the signs of a pause, how to resume, and what to do past the dashboard's window.
+- `docs/traceability.md`: manual rows for PRV-P-008 (the breach runbook) and OPS-N-006 (part: the
+  runbook; the weekly job comes later), "33 IDs, each with a named test or a manual check".
+- Reviewer pass (SEC-S-030's manual check): 3 Blocking findings fixed (a fix reaches production
+  through the Release workflow from Stage 1, never by promoting a `main` build; the breach record
+  stays offline, never in git; traceability rows), and all 11 Non-blocking ones taken.
 - `CLAUDE.md` map: the six runbooks and `docs/security/` (94 lines; `pnpm check:map` passes).

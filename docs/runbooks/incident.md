@@ -26,11 +26,12 @@ Where an incident shows up first:
   backup in `attendo-backups`.
 - Vercel emails when a production deployment fails.
 - A student's report: feedback in the app (Stage 8), the support address, or the class group.
-- The console's System page (Stage 5): the last successful `tick` is older than 5 minutes
+- The console's System page (Stage 9): the last successful `tick` is older than 5 minutes
   (OPS-N-004).
 
 First checks, in this order: `https://attendo-web-lovat.vercel.app/api/health` (it says `db: "down"`
-when Supabase is unreachable or paused); Vercel › attendo-web › Deployments (did a deployment
+when Supabase is unreachable or paused, and also until production has its first migrations, so
+check the Keep-alive log too); Vercel › attendo-web › Deployments (did a deployment
 just go live?); Supabase › the project › Logs; Sentry › Issues; <https://www.vercel-status.com> and
 <https://status.supabase.com>.
 
@@ -49,13 +50,14 @@ Stop the harm first; the real fix comes in step 5. Pick the first option that wo
 
 1. **Roll back the app.** Vercel › attendo-web › the Production Deployment tile › Instant Rollback.
    On the Hobby plan only the deployment just before the current one is offered. After a rollback
-   Vercel stops moving production to new pushes; undo it with the tile's Manage button (promote
-   the fixed deployment) once the fix is merged. A rollback doesn't undo a migration.
+   Vercel stops moving production to new pushes until you promote a deployment (step 5). A
+   rollback doesn't undo a migration.
 2. **Turn a feature off.** Each risky feature sits behind a row in `public.feature_flags`
    (`enabled = false`). The console's flag switch arrives with the console; until then, ask Claude
    for the one-line update and run it in Supabase › SQL Editor of that project.
-3. **Stop a job.** Vercel › Settings › Cron Jobs › Disable Cron Jobs (it stays off across
-   rollbacks until switched back on); for `pg_cron` (Stage 5), `select cron.unschedule('<job>')`.
+3. **Stop a job.** The jobs run on `pg_cron` (Stage 5; `vercel.json` has no crons). Pause one
+   without deleting it: `select cron.alter_job(jobid, active := false) from cron.job where jobname
+   = '<job>';` in the project's SQL Editor, and `active := true` to resume it.
 4. **Revoke a leaked secret** with `rotate-secrets.md`.
 5. **Block abuse.** Vercel › Firewall: Attack Mode for a flood of requests, or an IP block (up to
    10 on Hobby). Suspend a misbehaving account from the console (Stage 4).
@@ -76,15 +78,24 @@ Stop the harm first; the real fix comes in step 5. Pick the first option that wo
   fix and passes after it, a changeset, every gate green (rules 2 and 3 in `CLAUDE.md`). An
   incident is never a reason to skip a test or a check.
 - Database changes only as a new migration; never edit an applied one (rule 6).
-- After the merge: promote the fixed deployment (if you rolled back), switch flags and cron jobs
-  back on, and watch Sentry and `/api/health` for an hour.
+- Getting the fix to production:
+  - Until Stage 1 sets Vercel's Production Branch to `production`, a merge to `main` deploys
+    production itself. If you rolled back, open the Production Deployment tile › Manage and
+    promote the merge's deployment.
+  - From Stage 1, `main` reaches only staging. Run the Release workflow as a patch release
+    (15.7): it applies production migrations first, takes the extra backup before a destructive
+    one (16.4) and moves `production`. If you rolled back, promote the new production deployment
+    with Manage. Never promote a `main` build to production: it would skip the migrations and the
+    backup.
+- Then switch flags and paused jobs back on, and watch Sentry and `/api/health` for 30 minutes
+  (15.7).
 
 ## 6. Postmortem (within 3 days)
 
 Blameless: it asks what let the mistake through, not who made it. Commit it as
 `docs/postmortems/YYYY-MM-DD-<short-title>.md` (add `docs/postmortems/` to the `CLAUDE.md` map with
 the first one). The repository is public, so a postmortem never holds personal data, a secret, a
-user ID or an IP address; details of a breach stay in the private record (`data-breach.md`).
+user ID or an IP address; details of a breach stay in the offline record (`data-breach.md`).
 
 ```markdown
 # Postmortem: title (SEVn)

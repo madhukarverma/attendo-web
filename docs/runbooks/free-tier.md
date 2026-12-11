@@ -16,7 +16,7 @@ Limits change; check the linked page when a number matters.
 | Sentry Developer | 5,000 errors a month (spec 3.2) | New errors are dropped until the month ends | Sentry › Stats |
 | Gmail SMTP | About 500 emails a day, shared by auth and app emails (spec 3.2) | Sign-up and reset emails stop until the next day | The Attendo Gmail account |
 | GitHub, public `attendo-web` | Standard runners without a monthly cap | None for minutes; keep CI lean anyway (15.4) | Actions tab |
-| GitHub, private `attendo-backups` | GitHub Free's allowance for private repositories (minutes and artifact storage) | Backups stop until the next month | GitHub › Settings › Billing and licensing |
+| GitHub, private `attendo-backups` | GitHub Free's allowance for private repositories (minutes and artifact storage) | Backups stop: minutes come back the next month, storage as old artifacts expire (30 days) | GitHub › Settings › Billing and licensing |
 | UptimeRobot Free | 5-minute checks (spec 3.2) | Not a usage limit | UptimeRobot dashboard |
 | Cloudflare Turnstile | Free | Not a usage limit | Cloudflare › Turnstile |
 
@@ -33,7 +33,8 @@ Supabase and Upstash too.
 2. Supabase › attendo-prod › Usage, then attendo-staging › Usage.
 3. Upstash › the database › Usage.
 4. Sentry › Stats: errors this month.
-5. GitHub › `attendo-backups` › the latest Backup run is green and its artifacts are listed.
+5. GitHub › `attendo-backups` › Actions › Weekly backup: the latest run is green and its artifacts
+   are listed.
 6. Anything above 80%: follow the next section. Everything below: nothing to record.
 
 ## Above 80% of a limit
@@ -45,8 +46,9 @@ Find the cause before cutting anything. Usually it is one of these:
 - **Bots or abuse:** Vercel › Firewall shows the sources; turn on Attack Mode or block IPs, check
   Turnstile is on the form being hit.
 - **Real growth:** good news, but the plan stays free. Options that cost nothing: cache public
-  pages longer, lower Sentry's trace sample rate, trim images, delete old rows sooner within the
-  retention rules (PRV-P-007), move work from functions to the client.
+  pages longer, lower Sentry's trace sample rate, trim images, move work from functions to the
+  client. Deleting rows sooner than PRV-P-007 says is deleting user data: only with the Owner's
+  decision (0.5).
 
 Write down which option you took in STATUS.md's open issues. If none of them keeps Attendo within
 the free limits, stop and ask the Owner; never upgrade on your own.

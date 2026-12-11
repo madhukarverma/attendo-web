@@ -32,7 +32,9 @@ TG18. Both projects (attendo-prod and attendo-staging) were paused once already,
 ## Signs it's paused
 
 - Supabase emails that the project is about to pause, or has paused.
-- `/api/health` answers `db: "down"` (production), and the Keep-alive run is red.
+- The Keep-alive run is red, and its log says which project failed. (Production's `/api/health`
+  answers `db: "down"` until production has its first migrations, so on its own it isn't a sign.)
+- The Weekly backup run in `attendo-backups` fails to connect.
 - Sign-in fails and pages that read data show errors; marks keep saving offline on the device and
   sync later (from Stage 2).
 
@@ -54,6 +56,17 @@ Stage 5's plan says how the next tick catches up, and its runbook section belong
 
 ## Past the dashboard's window
 
-If a project can no longer be resumed from the dashboard, create a new Free project in `ap-south-1`,
-apply the migrations, and load the latest backup with `restore.md`. Then update the project's URL
-and keys everywhere (`rotate-secrets.md`, the rows for `NEXT_PUBLIC_SUPABASE_URL` and the keys).
+Backups fail while a project is paused and their artifacts expire after 30 days, so a long pause
+can leave no backup to restore: resume within days, not months.
+
+If a project can no longer be resumed from the dashboard, create a new Free project in
+`ap-south-1`, apply the migrations, and load the latest backup with `restore.md` if one is left.
+Then point everything at the new project (`rotate-secrets.md` has each place):
+
+- Vercel: `NEXT_PUBLIC_SUPABASE_URL`, the publishable key, the secret key;
+- GitHub: the `SUPABASE_*_URL` and `SUPABASE_*_PUBLISHABLE_KEY` variables (Keep-alive), and the
+  environment's `SUPABASE_DB_URL` and `SUPABASE_ACCESS_TOKEN`;
+- `attendo-backups`: `PROD_SUPABASE_DB_URL` or `STAGING_SUPABASE_DB_URL`;
+- the new project's Auth settings: Site URL and redirect URLs, the Google provider (and the new
+  callback in Google Cloud), custom SMTP;
+- the new project's Vault: `CRON_SECRET` (from Stage 5).
