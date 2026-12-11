@@ -17,6 +17,7 @@ import { createProxySupabase } from './lib/supabase/proxy';
 
 const dev = process.env.NODE_ENV === 'development';
 const supabaseUrl = publicEnv.NEXT_PUBLIC_SUPABASE_URL;
+const sentryDsn = publicEnv.NEXT_PUBLIC_SENTRY_DSN;
 
 /**
  * Reads the signed-in visitor, or null. A session that can't be read counts as signed out (fail
@@ -56,7 +57,7 @@ export async function proxy(request: NextRequest) {
 
   if (!isDynamicAccess(access)) {
     const response = NextResponse.next();
-    response.headers.set('Content-Security-Policy', buildCsp({ supabaseUrl, dev }));
+    response.headers.set('Content-Security-Policy', buildCsp({ supabaseUrl, sentryDsn, dev }));
     return response;
   }
 
@@ -82,14 +83,14 @@ export async function proxy(request: NextRequest) {
   if (decision.kind === 'notFound') {
     // Renders the static 404 page, so it gets the static policy.
     const response = NextResponse.rewrite(new URL('/_hidden', request.url), { status: 404 });
-    response.headers.set('Content-Security-Policy', buildCsp({ supabaseUrl, dev }));
+    response.headers.set('Content-Security-Policy', buildCsp({ supabaseUrl, sentryDsn, dev }));
     return commit(response);
   }
 
   // Next.js reads the nonce from the request's policy and puts it on its own scripts. Pages can
   // read it from x-nonce for scripts of their own.
   const nonce = createNonce();
-  const csp = buildCsp({ nonce, supabaseUrl, dev });
+  const csp = buildCsp({ nonce, supabaseUrl, sentryDsn, dev });
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-nonce', nonce);
   requestHeaders.set('Content-Security-Policy', csp);

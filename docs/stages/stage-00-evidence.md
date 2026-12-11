@@ -180,3 +180,49 @@ seeds were removed afterwards.
   of failed tests for 7 days; the `ci` job keeps Turbo's cache between runs and runs Turbo tasks
   with `--affected` on pull requests; `pr.yml` checks the PR title, requirement IDs and changeset
   and runs again when the title or body is edited.
+
+## TG14: Sentry, preview checks
+
+Run on 11 Dec 2026 (Linux cloud session, Node 26.15.0, Next.js 16.5.1, `@sentry/nextjs` 11.26.0,
+`@lhci/cli` 0.17.0, Chrome for Testing 158).
+
+- **Bundle cost, measured (ADR-0027).** `Sentry.init` in `instrumentation-client.ts` took every
+  page from 137.3 KB to 218.3 KB gzipped first load. Loaded lazily, `Sentry.init` was still a
+  114 KB chunk; a bare `BrowserClient` with the error integrations was 53 KB, and 22 KB once the
+  public values were read without Zod. Pages now load 137.5 KB (the loader), under 150 KB.
+- **Delivery, against a stand-in Sentry on 127.0.0.1** (`NEXT_PUBLIC_SENTRY_DSN` pointing at a
+  local HTTP server that logs envelopes):
+  - Server: `GET /api/e2e/error?token=abc&email=student@nitt.edu` answered a bare 500. The event
+    arrived with `release` set to the commit, `environment: preview`, trace `sample_rate` 0.1,
+    `request.url` without its query string, no headers, cookies or user; nothing in the envelope
+    contained `nitt.edu` or `token=abc`.
+  - Browser: on `/about?ref=student@nitt.edu`, the lazy chunk loaded at idle; an uncaught
+    `Error('Browser failure for student@nitt.edu')` arrived as `Browser failure for [email]`, with
+    the release and environment, no URL and no user. No console errors, so the CSP allowed the
+    DSN's host and nothing else was needed.
+- `pnpm test` in `apps/web`: new tests for the scrubber (bodies, cookies, headers, query strings,
+  IP and user details dropped; emails redacted in messages, exceptions, breadcrumbs, spans; an
+  event never dropped), the Sentry options (10% traces, replay off, release and environment,
+  `dataCollection` all off, every hook wired, `SYS-900` tag on uncaught errors), the job wrapper
+  (a failing job reports its error with `SYS-900`, a passing or refused one reports nothing), the
+  CSP (only the DSN's host, never its key) and the forced-error route (404 unless
+  `ATTENDO_E2E=on`).
+- `pnpm test:smoke`: 62 Playwright tests pass. New: `/api/e2e/error` answers 500 with no message
+  and no stack (SEC-S-025).
+- `node scripts/check-headers.mjs http://127.0.0.1:3100` on `next start`: every SEC-S-028 header
+  and CSP rule holds on `/` (static policy) and `/sign-in` (nonce policy). 6 `node --test` cases.
+- `lhci autorun` on `next start`, mobile, 3 runs each: Performance 0.99 on `/` and 0.98 to 0.99 on
+  `/sign-in` (budget 0.95), Accessibility 1.0, total blocking time 100 to 180 ms, with the Sentry
+  chunk loaded during the run. Every request went to the app's own origin.
+- Semgrep (TG13) flagged a test value written as `` `select for ${email}` `` in `scrub.test.ts`; it's now `lookup for`.
+- Reviewer (15.1): one blocking finding, fixed. The Console integration keeps logged arguments in
+  `breadcrumb.data.arguments` (Next.js logs request errors with `console.error`), and the
+  scrubber only looked at top-level strings. It now drops `arguments`, scrubs nested data at any
+  depth, drops `url.query` and `url.fragment`, and redacts URL-encoded addresses (`%40`); tests
+  cover each. Also from the review: every `dataCollection` field off, a malformed DSN ignored in
+  the browser, the forced-error route a 404 on Vercel even with the flag, the bypass secret given
+  only to the steps that send it and only to `attendo-web-*.vercel.app`, Sentry blocked during
+  Lighthouse runs.
+- Not yet proven: the `preview` workflow on a real Vercel preview. Previews fail to build until
+  the Supabase values are in Vercel (TG11 Owner step), and the job needs the bypass secret (TG14
+  Owner step).

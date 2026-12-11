@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Bricolage_Grotesque } from 'next/font/google';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
+import { SentryLoader } from './_components/sentry-loader';
 import './globals.css';
 
 // Display face (spec 9.3): self-hosted by next/font at build time, with a metric-adjusted
@@ -35,6 +36,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           {t('skipToContent')}
         </a>
         {children}
+        <SentryLoader />
       </body>
     </html>
   );

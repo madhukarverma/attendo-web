@@ -139,6 +139,15 @@ Versions checked with `pnpm view` on 11 Dec 2026.
 | `vitest` | | 5.1.2 | Same pin as `packages/core` and `packages/ui`, for the app's unit tests |
 | `@vitest/coverage-v8` | | 5.1.2 | Must match `vitest`; the 70% gate on `src/features` (14.1) |
 
+### Installed in Stage 0 TG14
+
+Versions checked with `pnpm view` on 11 Dec 2026.
+
+| Package | 3.3 major | Pin | Note |
+|---|---|---|---|
+| `@sentry/nextjs` | | 11.26.0 | apps/web; peer `next` ^16. Browser client loaded lazily (ADR-0027) |
+| `@lhci/cli` | | 0.17.0 | Root dev dependency; Lighthouse CI on previews (`lighthouserc.cjs`) |
+
 ### CI tools
 
 | Tool | Pin |

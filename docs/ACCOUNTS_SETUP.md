@@ -53,7 +53,7 @@ Tick each box as you go.
 
 - [x] Sign up at sentry.io (Developer plan, free) and create a Next.js project named `attendo-web` (organisation `attendo-j2`).
 - [x] In the project's Security & Privacy settings, turn on "Prevent Storing of IP Addresses" and keep the data scrubbers on (SEC-S-024).
-- [ ] Keep the DSN handy (`NEXT_PUBLIC_SENTRY_DSN`). Claude tells you when you need an auth token.
+- [ ] Put the DSN in Vercel as `NEXT_PUBLIC_SENTRY_DSN` for both Preview and Production (Settings › Environment Variables), then redeploy. Since TG14 the app reports errors with it; without it nothing is sent. Leave Vercel's "Automatically expose System Environment Variables" on, so each event names its commit. No auth token is needed until releases upload source maps.
 
 ## 7. Upstash (rate limiting)
 

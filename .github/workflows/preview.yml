@@ -1,0 +1,73 @@
+# Checks on each Vercel preview (spec 14.1, 15.5 item 7; Stage 0 decision D6): the security
+# headers would grade A (SEC-S-028) and Lighthouse mobile scores 95 or more on public pages
+# (PERF-N-002). Previews stay behind Vercel's protection (SEC-S-019); these requests pass it with
+# the "Protection Bypass for Automation" secret, sent as a header and never printed.
+#
+# On deployment_status, GitHub runs this file as it is in the deployed commit, so a branch can
+# change this job: only collaborators can push branches, and fork previews must never be
+# authorised in Vercel (STATUS.md). The checks' own code comes from the default branch, the
+# secret reaches only the two steps that send it, and only to this project's own preview host.
+name: Preview
+
+on:
+  deployment_status:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-${{ github.event.deployment.sha }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    name: preview (headers and Lighthouse)
+    if: >-
+      github.event.deployment_status.state == 'success' &&
+      startsWith(github.event.deployment.environment, 'Preview')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      LHCI_BASE_URL: ${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
+    steps:
+      # The scripts come from the default branch, not from the commit being previewed.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      # The secret goes only to this project's previews (attendo-web-*.vercel.app), never to an
+      # address another integration put in the event.
+      - name: The address is this project's preview, and the bypass secret is set
+        env:
+          HAS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET != '' }}
+        run: |
+          if ! printf '%s' "$LHCI_BASE_URL" | grep -Eq '^https://attendo-web-[a-z0-9-]+\.vercel\.app/?$'; then
+            echo "::error::Not an attendo-web preview address: $LHCI_BASE_URL"
+            exit 1
+          fi
+          if [ "$HAS_SECRET" != 'true' ]; then
+            echo "::error::Set the GitHub secret VERCEL_AUTOMATION_BYPASS_SECRET (Vercel > Settings > Deployment Protection > Protection Bypass for Automation)."
+            exit 1
+          fi
+
+      - name: Security headers grade A (SEC-S-028, D6)
+        env:
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: node scripts/check-headers.mjs "$LHCI_BASE_URL"
+
+      # Reports stay on the runner: they record the request headers, the bypass secret included.
+      - name: Lighthouse CI, mobile (PERF-N-002)
+        env:
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: pnpm exec lhci autorun

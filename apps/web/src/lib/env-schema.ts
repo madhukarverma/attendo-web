@@ -8,6 +8,11 @@ import { z } from 'zod';
 // whose code first reads it. Stage 0 code reads the two Supabase values (required) and
 // CRON_SECRET, which stays optional because its only reader, the cron guard, refuses every call
 // while it's unset (fail closed). It becomes required in Stage 5, when the tick does real work.
+// NEXT_PUBLIC_SENTRY_DSN (TG14) stays optional too: without it nothing is reported, which is what
+// local development and CI want; Vercel's Preview and Production set it. The VERCEL_* names are
+// Vercel's own system variables (the release and environment Sentry reports). Their NEXT_PUBLIC_
+// copies are public beyond SEC-S-001's list of six: a commit SHA of a public repository and an
+// environment name are not secrets (ADR-0027).
 
 /**
  * Pasted values often carry spaces or a newline: trim them. Vercel and .env files also hold
@@ -42,6 +47,8 @@ const httpsUrl = z.url({ protocol: /^https$/ });
 const text = z.string().trim().min(1);
 /** Random secrets compared or hashed by the app: at least 32 characters (SEC-S-005). */
 const strongSecret = z.string().min(32);
+const commitSha = z.string().regex(/^[0-9a-f]{7,40}$/);
+const vercelEnv = z.enum(['production', 'preview', 'development']);
 
 const publicEnvSchema = z.object({
   NEXT_PUBLIC_SITE_URL: optional(webUrl),
@@ -49,7 +56,10 @@ const publicEnvSchema = z.object({
   NEXT_PUBLIC_SUPABASE_ANON_KEY: required(z.string().trim().min(20)),
   NEXT_PUBLIC_VAPID_PUBLIC_KEY: optional(text),
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: optional(text),
-  NEXT_PUBLIC_SENTRY_DSN: optional(httpsUrl),
+  // https; plain http only on localhost, where the end-to-end tests run a stand-in for Sentry.
+  NEXT_PUBLIC_SENTRY_DSN: optional(webUrl),
+  NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA: optional(commitSha),
+  NEXT_PUBLIC_VERCEL_ENV: optional(vercelEnv),
 });
 
 const serverEnvSchema = z.object({
@@ -70,7 +80,11 @@ const serverEnvSchema = z.object({
   OWNER_ALERT_EMAIL: optional(z.email()),
   // Set by Vercel on every build and function, not by the Owner: /api/health shows its first 7
   // characters (OPS-N-003).
-  VERCEL_GIT_COMMIT_SHA: optional(z.string().regex(/^[0-9a-f]{7,40}$/)),
+  VERCEL_GIT_COMMIT_SHA: optional(commitSha),
+  VERCEL_ENV: optional(vercelEnv),
+  // Set only by Playwright's server (playwright.config.ts): turns on /api/e2e/error. Never in
+  // Vercel or .env files.
+  ATTENDO_E2E: optional(z.literal('on')),
 });
 
 export type PublicEnv = z.infer<typeof publicEnvSchema>;
