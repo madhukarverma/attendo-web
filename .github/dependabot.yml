@@ -1,0 +1,44 @@
+# Dependency updates (SEC-S-029, spec 3: Dependabot, weekly, grouped; Stage 0 TG15).
+# - npm: the root covers the whole pnpm workspace (pnpm-workspace.yaml lists apps/* and packages/*),
+#   so one pull request moves a package everywhere it is used, such as the root `next` that Vercel
+#   needs (ADR-0025) together with apps/web's. Minor and patch releases come grouped; each major
+#   comes on its own, to be read against its migration notes (ADR-0021 lists what is held back).
+# - Actions: pinned by commit SHA with the version in a comment; Dependabot moves both.
+# - Cooldown: a release is proposed only after it has been out for a few days, so a hijacked
+#   version is usually pulled before it reaches us. Security updates skip the wait.
+# Titles are Conventional Commits with the deps scope (commitlint, pr.yml); check-pr-meta.mjs lets
+# Dependabot's own body through.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Asia/Kolkata
+    cooldown:
+      default-days: 3
+    groups:
+      npm:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: chore
+      include: scope
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Asia/Kolkata
+    cooldown:
+      default-days: 3
+    groups:
+      actions:
+        patterns: ['*']
+    commit-message:
+      prefix: ci
+      include: scope

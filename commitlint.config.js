@@ -32,6 +32,8 @@ const areas = [
   'seed',
   'ci',
   'deps',
+  // Dependabot's scope for devDependencies (.github/dependabot.yml).
+  'deps-dev',
   'docs',
   'adr',
   'claude',
