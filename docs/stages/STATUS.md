@@ -39,7 +39,7 @@ The plan is in [stage-00-plan.md](stage-00-plan.md). There's one PR per task gro
 - [x] TG11 `feat/stage0-web-security`: env validation, headers, proxy
 - [x] TG12 `feat/stage0-web-routes`: health, internal guards, logger, errors
 - [x] TG13 `ci/stage0-gates`: remaining required gates
-- [ ] TG14 `feat/stage0-services`: Vercel, Sentry, preview checks
+- [x] TG14 `feat/stage0-services`: Vercel, Sentry, preview checks
 - [ ] TG15 `ci/stage0-nightly`: nightly runs, Dependabot, final protection
 - [ ] TG16 `ops/stage0-backup`: keep-alive, backup, restore drill
 - [ ] TG17 `docs/stage0-docs`: CLAUDE.md, README, CONTRIBUTING, architecture, traceability
@@ -48,8 +48,8 @@ The plan is in [stage-00-plan.md](stage-00-plan.md). There's one PR per task gro
 
 ## Next action
 
-Start TG14 (Sentry, Lighthouse CI and header checks on the Vercel preview). One thread builds
-TG14 to TG19 in order, one PR each, and merges each once CI is green. Since TG13 the required
+Start TG15 (nightly runs, Dependabot, final branch protection). One thread builds TG15 to TG19
+in order, one PR each, and merges each once CI is green. Since TG13 the required
 checks are `ci`, `security`, `db`, `web (build and smoke)` and `pr (title, IDs, changeset)`. Locally: the app with `pnpm dev`
 (http://localhost:3000), Storybook with `pnpm storybook` (http://localhost:6006), the database
 with `pnpm exec supabase start` (see supabase/CLAUDE.md). Vercel deploys `main` to
@@ -67,8 +67,13 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
 - TG9: put `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_URL` in the GitHub `staging` environment, then
   run `supabase login` and `supabase link` once in your own terminal.
 - TG14: the Vercel import, its environment variables and the Turnstile widget are done (11 Dec
-  2026, Root Directory `./`, ADR-0025). Still to do: the protection bypass secret, Supabase Auth
-  redirect URLs, the Google OAuth origin, the UptimeRobot sign-up.
+  2026, Root Directory `./`, ADR-0025). Still to do:
+  - In Vercel, Settings › Deployment Protection: turn on "Protection Bypass for Automation", and
+    put its value in the GitHub secret `VERCEL_AUTOMATION_BYPASS_SECRET` (Settings › Secrets and
+    variables › Actions). The `preview` workflow fails until then.
+  - `NEXT_PUBLIC_SENTRY_DSN` in Vercel for Preview and Production (ACCOUNTS_SETUP.md section 6).
+  - Supabase Auth redirect URLs, the Google OAuth origin, the UptimeRobot sign-up.
+  - Together, on the first preview that builds: read its build log for leaked values (SEC-S-027).
 - TG11: the build now needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in
   Vercel (Settings > Environment Variables). Preview gets the `attendo-staging` values and
   Production the `attendo-prod` ones (spec 15.4). Without them the build stops with "Invalid public
@@ -113,7 +118,12 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
   the console's System page (Stage 9). TG16's keep-alive calls `/api/health`.
 - SEC-S-010: no user-facing route handler changes state yet. The first one (Stage 1) adds the
   shared check: `POST` with JSON only and `Origin` equal to `SITE_URL`.
-- SEC-S-025 asks for an end-to-end check of a forced error. The unit tests force one through the
-  job wrapper; the end-to-end check comes with Sentry in TG14, which needs a test-only route.
+- Since TG14 the `preview` workflow sends the bypass secret as a header on every request the page
+  makes, to any host (Lighthouse can't limit it). The public pages request only their own origin
+  today. When `/sign-in` loads Turnstile (Stage 1), the header would reach Cloudflare too: switch
+  to Vercel's bypass cookie or block third parties in `lighthouserc.cjs` then.
+- Lighthouse covers `/` and `/sign-in`; `/app` (90 or more, PERF-N-002) joins when Stage 1 can
+  sign a seeded test user in.
+- Browser Sentry has no performance traces and misses errors from before it loads (ADR-0027).
 - The guard hook is a guardrail, not a security boundary: it allows anything it can't parse, such
   as a file read inside `$(...)` in double quotes or a script run with `node -e`.
