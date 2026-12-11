@@ -335,3 +335,31 @@ Run on 11 Dec 2026 (Linux cloud session, Node 26.15.0, Next.js 16.5.1, `@sentry/
 - Not yet proven: a green scheduled keep-alive run on `main`, the backup run, its artifact being
   visible only to the Owner, and the drill. The backup needs the Owner's age key and
   `attendo-backups`; the drill needs staging's migrations.
+
+## TG17: CLAUDE.md, README, CONTRIBUTING, architecture, traceability
+
+- `CLAUDE.md` rewritten to spec 15.9 in 93 lines: the map (every key folder and file, now with
+  `README.md`, `CONTRIBUTING.md`, `docs/architecture.md` and `docs/traceability.md`), "Finding
+  things", the twelve 0.4 rules plus the Owner's standing rules, a 0.2 summary, the commands (dev,
+  test, e2e, database, release) and "Common tasks" for a feature module, a table, an RPC, a page,
+  an error code, a notification kind and a design token. `scripts/check-claude-map.mjs` now also
+  fails when the root `CLAUDE.md` reaches 100 lines (test "15.9 the root CLAUDE.md stays under
+  100 lines").
+- `README.md` (what it is, status, local setup with Node 26, pnpm, Docker and gitleaks, commands,
+  links) and `CONTRIBUTING.md` (15.1 roles, 15.2 branches and commits, 15.3 pull requests, the
+  15.5 gates and which check runs each, database changes, 15.7 releases).
+- `docs/architecture.md`: section 4 as built, with the 4.1 diagram plus the proxy, a table of
+  what exists after Stage 0 and what each later stage adds, a delivery diagram (CI, preview
+  check, merges, staging migrations, nightly, keep-alive, backups), the 15.4 environments as they
+  are today, the repository layout, the request path and the 4.4 to 4.8 rules.
+- `docs/traceability.md`: 31 Stage 0 IDs, each with its test files, a CI gate's file, or a manual
+  check (SEC-S-019, SEC-S-027, SEC-S-030), and the stage that delivered it.
+- `scripts/check-traceability.mjs` (`pnpm check:traceability`, a step in the `ci` job): each row
+  has the 0.3 ID shape, appears once and has a stage from 0 to 10; each listed test file has a
+  test whose name contains the ID (test(), it() and describe() titles; pgTAP descriptions in SQL);
+  disabled tests don't count (comments, .skip, .todo and .fixme, skipped suites, `{ skip }` and
+  `{ todo }` options, pgTAP `skip()` and todo blocks, SQL inside dollar quotes); a non-test file
+  must be one of the CI gates' files (workflows, Semgrep rules, `lighthouserc.cjs`,
+  `apps/web/next.config.ts`) and mention the ID; a row without files says "Manual check: <how>";
+  and every ID a test names has a row. 11 `node --test` cases, most of them deny cases.
+  On this repository: "Traceability: 31 IDs, each with a named test or a manual check."

@@ -17,6 +17,7 @@
     "format": "prettier --write . --log-level=warn",
     "format:check": "prettier --check . --log-level=warn",
     "check:map": "node scripts/check-claude-map.mjs",
+    "check:traceability": "node scripts/check-traceability.mjs",
     "knip": "knip",
     "changeset": "changeset",
     "prepare": "husky",

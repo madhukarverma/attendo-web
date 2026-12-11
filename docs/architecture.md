@@ -1,0 +1,134 @@
+# Architecture
+
+Spec section 4, kept current with what is built (15.8). The spec is the target; this page says
+how far the code has got. Last updated: Stage 0, TG17 (12 Dec 2026). Decisions behind each choice
+are ADRs in `docs/adr/`.
+
+## System overview (4.1)
+
+```mermaid
+flowchart LR
+  subgraph Browser["Browser (PWA)"]
+    UI["Next.js app<br/>React UI"] --> Q["TanStack Query<br/>shared data cache"]
+    UI --> L["Dexie (IndexedDB)<br/>personal data + outbox"]
+    SW["Service worker<br/>(Serwist)"]
+  end
+  subgraph Vercel["Vercel (bom1)"]
+    PX["Proxy<br/>session, CSP nonce, redirects"]
+    RSC["Server components<br/>and route handlers"]
+    API["/api/internal/* jobs<br/>/api/ical/[file]<br/>/api/health"]
+  end
+  subgraph Supabase["Supabase (ap-south-1)"]
+    AUTH["Auth"]
+    PG["Postgres + RLS<br/>RPC functions"]
+    CRON["pg_cron + pg_net"]
+    ST["Storage"]
+  end
+  UI --> PX --> RSC
+  L <-->|"sync_push / sync_pull RPC"| PG
+  Q <-->|"supabase-js (RLS)"| PG
+  UI --> AUTH
+  RSC --> PG
+  CRON -->|"every minute, secret header"| API
+  API -->|"Web Push"| SW
+  API --> PG
+  GCal["Google Calendar<br/>or any calendar app"] -->|"subscribes"| API
+```
+
+What exists after Stage 0:
+
+| Box | State |
+|---|---|
+| Next.js app | Every route in 4.3 as a placeholder page; fonts, strings, tokens, Sentry (loaded when the page is idle) |
+| Proxy (`apps/web/src/proxy.ts`) | Built: refreshes the Supabase session, sets the CSP nonce on dynamic pages, sends signed-out visitors to sign-in, guards `/welcome` and `/onboarding`, blocks `/console` without a platform role and an `aal2` session (MFA enrolment comes in Stage 4, so no one can open it yet) |
+| Route handlers | `/api/health` (queries the database), `/api/internal/{tick,daily,weekly}` (cron secret, placeholder jobs), `/api/ical/[file]` (404 until Stage 3) |
+| Postgres | The base migration: enums, `profiles` with its sign-up trigger, `platform_roles`, `audit_log`, `feature_flags`, `job_runs`, `health()`; RLS on every table, 133 pgTAP tests |
+| Auth | Configured (site URL, redirects); sign-in screens come in Stage 1 |
+| TanStack Query, Dexie, the sync RPCs | Stage 1 (`packages/sync`, clarification j) and Stage 2 (attendance) |
+| Service worker, manifest | Stage 2 |
+| pg_cron, pg_net, Web Push | Stage 5 (reminders) |
+| Storage | Stage 8 (avatars) |
+| Calendar feed | Stage 3 |
+
+## Delivery (15.4, 15.5)
+
+```mermaid
+flowchart LR
+  PR["Pull request<br/>to main"] --> CI["CI: ci, security,<br/>db, web, pr"]
+  PR --> VP["Vercel preview<br/>(protected)"]
+  VP -->|"repository_dispatch"| PV["preview.yml: headers<br/>and Lighthouse"]
+  PV -->|"commit status"| PR
+  CI --> M["Squash merge<br/>to main"]
+  M --> VD["Vercel deploys main"]
+  M --> DS["db-staging.yml:<br/>migrations to staging"]
+  N["nightly.yml 02:00 IST"] -->|"checks"| M
+  K["keep-alive.yml<br/>every 3 days"] --> SB["Both Supabase<br/>projects"]
+  B["attendo-backups (private)<br/>weekly"] -->|"calls backup-reusable.yml"| SB
+```
+
+| Environment | Web | Database | Today |
+|---|---|---|---|
+| Local | `pnpm dev` (http://localhost:3000) | `pnpm exec supabase start` (Docker) | Works |
+| Preview | Vercel preview per PR, behind Vercel's protection | `attendo-staging` | Works; `preview.yml` checks headers and Lighthouse with the bypass secret |
+| Staging | Vercel's branch URL for `main` | `attendo-staging` | Migrations arrive once the Owner adds the `staging` environment's secrets (TG9) |
+| Production | Built from the `production` branch by the Release workflow (Stage 1) | `attendo-prod` | Until Stage 1, `main` deploys placeholders to attendo-web-lovat.vercel.app (ADR-0025); `attendo-prod` has no migrations yet |
+
+Required checks on `main`: `ci`, `security`, `db`, `web (build and smoke)` and
+`pr (title, IDs, changeset)`; `preview (headers and Lighthouse)` joins them once the Owner adds it
+(it reports since TG16). Linear
+history, no force pushes, admins included.
+
+## Repository layout (4.2)
+
+```text
+attendo-web/
+  apps/web/           Next.js app: routes in src/app, proxy, lib (env, logger, errors, security,
+                      Sentry, Supabase clients), server (health, internal jobs), e2e/ (Playwright)
+  packages/core/      Pure domain logic: the Clock (14.3) and row IDs (4.4.3) so far
+  packages/db/        Database types generated from the migrations
+  packages/ui/        Tokens, contrast maths, the radius rule, the motion registry, Storybook
+  packages/config/    ESLint (boundaries), Prettier, TypeScript base, test reporters
+  supabase/           CLI config, migrations (forward-only), pgTAP tests
+  scripts/            CI checks and the keep-alive, each with node:test tests
+  tools/semgrep/      Semgrep rules and their test cases
+  seed/               NIT Trichy CSV data (copied unchanged)
+  docs/               Spec, ADRs, stages, runbooks, architecture, traceability
+  .github/            Workflows, PR template, CODEOWNERS, Dependabot
+```
+
+Still to come: `apps/web/src/features/` (one folder per module, from Stage 1), `apps/web/src/sw/`
+(Stage 2), `packages/sync` (Stage 1), `supabase/seed/` (Stage 1).
+
+## Request path
+
+1. The proxy runs on every page request. It refreshes the Supabase session cookie, makes a fresh
+   CSP nonce for dynamic pages, and applies the redirect matrix in `src/lib/routing/access.ts`:
+   signed-out visitors to `/sign-in?next=...` (only a relative `next`), users without consent to
+   `/welcome`, users not onboarded to `/onboarding`, `/console` only with a platform role and an
+   `aal2` session (SEC-S-005).
+2. Every response carries the SEC-S-028 headers (`next.config.ts` for static ones, the proxy for
+   the nonce policy).
+3. The proxy is a convenience: every server action and RPC re-checks permissions (SEC-S-004).
+4. Errors leave as `{ error: { code, message } }` only (SEC-S-025); Sentry gets them scrubbed
+   (SEC-S-024); logs are JSON lines with a hashed user ID (OPS-N-002).
+5. `/api/internal/*` accept only `POST` with the cron secret, compared in constant time
+   (SEC-S-005); only `server/internal/**` may use the service-role key (SEC-S-011, Semgrep).
+
+## Rules every stage follows
+
+- **Feature boundaries (4.5):** each `features/<module>/` exposes only `index.ts`; features import
+  `packages/*` and other features' `index.ts`; `packages/core` imports nothing but `zod`, `date-fns`
+  and `uuid` (clarification a); `packages/ui` imports no feature; route files only compose features. ESLint's
+  boundaries rules enforce it (`packages/config/eslint.js`).
+- **Data access (4.6):** the browser talks to Postgres only through `supabase-js` with the user's
+  session, under RLS. Multi-step writes and writes to other users' rows go through
+  `SECURITY DEFINER` RPCs that check permissions first, set `search_path`, and have pgTAP tests.
+  Every input crossing a trust boundary is checked with Zod on the client and again on the server
+  (Zod in server actions, SQL checks in RPCs).
+- **Offline-first sync (4.4, from Stage 1):** personal data lives in IndexedDB (Dexie) with an
+  outbox; `sync_push` and `sync_pull` RPCs exchange rows by `sync_seq`; IDs are made on the device
+  (`packages/core` row IDs).
+- **Strings (4.7):** all copy in `apps/web/messages/en.json`, ICU messages, `Intl` in `en-IN`.
+- **PWA (4.8, Stage 2):** Serwist precaches the build; `/app` pages are network first with a
+  cached fallback; `/api/*`, `/auth/*`, `/console/*` and Supabase requests are never cached.
+- **Time:** code reads the time only through the `Clock` in `packages/core` (14.3).

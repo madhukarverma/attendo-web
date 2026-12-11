@@ -1,72 +1,93 @@
 # Attendo Web
 
-A free web app (PWA) for NIT Trichy MCA 2026-29 students: attendance per subject (75% rule),
-timetable and calendar, class groups, tasks, focus timer, grades (SGPA/CGPA), friends, push
-reminders. Built stage by stage from the spec. Stage 0 (Foundations) is in progress: the
-workspace, toolchain, CI, database base schema and the Next.js app skeleton exist; no features yet.
+A free PWA for NIT Trichy MCA 2026-29 students: attendance per subject (75% rule), timetable,
+calendar, class groups, tasks, focus timer, grades, friends, push reminders. Built stage by stage
+from the spec; Stage 0 (Foundations) is nearly done. Where things stand: `docs/stages/STATUS.md`.
+Audience: one batch, MCA Semester I, then Semester II from 4 Jan 2027 (spec 1.2).
 
 ## Map: where things live
 
 | Folder or file | What's inside | Open it when |
 |---|---|---|
-| `docs/ATTENDO_WEB_SPEC.md` | The single source of truth: rules for you (section 0), stack, architecture, domain formulas, data model, features, design, security, process, stages (section 18) | Always, before planning any work |
-| `seed/` | NIT Trichy data: institution, terms, courses with credits, curriculum, two academic calendars, grading. Copied unchanged; see spec 6.9 | Seeding the database, anything about courses or dates |
-| `.claude/skills/apple-design/` | The Owner's motion and gesture skill (the "Apple" motion mode, spec 9.8) | Animations, gestures |
-| `.claude/skills/animation-performance/` | Keeping animations cheap | Anything that moves |
-| `.claude/settings.json` | Permissions (denied reads of build output and the lockfile, denied hosted Supabase changes), hook registration, the TypeScript LSP plugin | Changing what Claude may run or read |
-| `.claude/hooks/` | `guard.mjs` blocks whole reads of the spec and curriculum, writes to .env files and edits to merged migrations; `format.mjs` runs Prettier and `eslint --fix` on each edited file; `test/` proves both | A hook blocked you, or changing a hook |
-| `scripts/` | Repo scripts in Node, each proved in `test/` (fixtures in `test/fixtures/`): `check-claude-map.mjs` (every CLAUDE.md map path exists), `check-public-env-leak.mjs` (SEC-S-001), `check-bundle-budgets.mjs` (PERF-N-003, ADR-0026), `check-osv.mjs` (SEC-S-029), `check-pr-meta.mjs` (requirement IDs and changeset, 15.5), `check-headers.mjs` (SEC-S-028 headers grade A on a URL, D6), `keep-alive.mjs` (OPS-N-007: each Supabase project runs a query) | A CI gate fails, adding a script |
-| `tools/semgrep/` | Semgrep rules (`*.yml`) with their test cases beside them (`*.ts`, `*.sql`: deliberately bad code, ignored by ESLint and knip): no string-built SQL, no `EXECUTE` with input, the service-role key only in `apps/web/src/server/internal/` | Semgrep flags a line, adding a rule |
-| `.claude/rules/` | Path-scoped rules Claude Code loads for matching files: `migrations.md` (Supabase migrations and pgTAP tests), `core.md`, `sync.md`, `features.md`, `internal-jobs.md`. Each names its paths in `paths:` | Editing those folders; a spec section a rule cites changed |
-| `.claude/agents/reviewer.md` | The read-only reviewer subagent: 15.6 checklist and 0.4 rules, Blocking and Non-blocking findings with file:line | Reviewing a PR before it merges (15.1) |
-| `.claude/skills/status/` | The /status skill: progress bars per stage and task group from STATUS.md (`progress.mjs`, tested in CI) | Asked where things stand |
-| `.claude/skills/handoff/` | The /handoff skill: updates STATUS.md (boxes, stage state, next action, Owner steps, open issues) | End of a task group or session |
-| `docs/ACCOUNTS_SETUP.md` | The Owner's checklist for the free accounts, local tools and where each key goes | The Owner asks about accounts, env vars or local setup |
-| `docs/stages/STATUS.md` | The handoff note: which stage and task group is done, in progress, next; Owner steps; open issues | Start and end of every session |
-| `docs/stages/stage-00-plan.md` | The approved Stage 0 plan: decisions D1 to D7, versions, task groups TG1 to TG19 | Working on any Stage 0 task group |
-| `docs/stages/stage-00-evidence.md` | Proof for each Stage 0 task group and exit gate | Recording or checking a gate |
-| `docs/runbooks/` | Operations runbooks: `restore.md` (backups, the `attendo-backups` caller, the restore drill) | Backups, restoring data |
-| `docs/adr/` | Architecture decision records: `README.md` indexes them (0001 to 0023 are the locked decisions of spec 2) and says how to add one; `0021-pinned-versions.md` lists every pinned version | Choosing or upgrading a dependency, any lasting decision, before re-deciding anything |
-| `packages/config/` | Shared ESLint preset (4.5 boundaries, SEC-S-009, rule 0.4.11), Prettier, `tsconfig.base.json` and `reporters.js` (quiet Vitest and Playwright output locally, GitHub reporters in CI); `test/` proves them | Lint or TypeScript settings, a boundary rule |
-| `packages/core/` | `@attendo/core`: pure domain logic. Now the `Clock` (14.3) and row IDs (4.4.3); its own `CLAUDE.md` lists the files | Reading the time, creating row IDs, any section 5 rule |
-| `packages/ui/` | `@attendo/ui`: design tokens (`tokens.css`), OKLCH contrast maths, the concentric radius rule, the motion registry and Storybook (Foundations stories); its own `CLAUDE.md` lists the files | Any colour, type, spacing, radius, shadow or motion; the contrast test (A11Y-N-002); Storybook |
-| `supabase/` | Supabase CLI 3 config, migrations and pgTAP tests; its own `CLAUDE.md` lists the files and commands | Any table, policy, RPC or migration |
-| `packages/db/` | `@attendo/db`: database types generated from the migrations (`pnpm db:types`; CI fails on drift) | Typing a query or RPC call |
-| `apps/web/` | The Next.js 16 app: routes in `src/app` (spec 4.3), strings in `messages/en.json`, Playwright smoke set in `e2e/`, `.env.example` with every 20.1 name; its own `CLAUDE.md` says which file to open | Any page, route, layout, string, env var or end-to-end test |
-| `.github/` | CI workflow (15.5 gates: `ci`, `security`, `db` and `web` jobs), `workflows/pr.yml` (PR title, requirement IDs, changeset; reruns when the body is edited), `workflows/preview.yml` (header check and Lighthouse CI on each Vercel preview, started by Vercel's `repository_dispatch` event, with the bypass secret; reports the commit status `preview (headers and Lighthouse)` on the PR's commit), `workflows/nightly.yml` (02:00 IST: the full Playwright set on Chromium, WebKit, Pixel 7 and iPhone 14, Lighthouse on a local build, `pnpm audit` and OSV), `dependabot.yml` (weekly, grouped), `workflows/keep-alive.yml` (every 3 days, OPS-N-007), `workflows/backup-reusable.yml` (encrypted `pg_dump`, called from the private `attendo-backups` repo, 16.4), `workflows/db-staging.yml` (migrations to staging on merge), PR template, CODEOWNERS | CI fails, adding a gate |
-| Root configs | `package.json` scripts, `pnpm-workspace.yaml`, `turbo.json`, `knip.json`, `.semgrepignore` (what Semgrep skips), `lighthouserc.cjs` (Lighthouse CI, PERF-N-002), `vercel.json` (Vercel builds `apps/web` from the repo root), `commitlint.config.js` (scope list), `lint-staged.config.js`, `.husky/` (pre-commit gitleaks), `.changeset/` | Workspace, commit hooks, commit scopes |
+| `docs/ATTENDO_WEB_SPEC.md` | The single source of truth: rules (0), stack, architecture, formulas, data model, features, design, security, process, stages (18) | Always, before planning any work |
+| `docs/architecture.md`, `docs/traceability.md` | Section 4 as built, with diagrams; every requirement ID with its tests and stage (`pnpm check:traceability`) | How the pieces fit; adding a requirement ID or its test |
+| `README.md`, `CONTRIBUTING.md` | Local setup and commands; branches, commits, PRs, gates, releases | Setup questions, process questions |
+| `docs/stages/` | `STATUS.md` (the handoff note), `stage-00-plan.md` (D1 to D7, TG1 to TG19), `stage-00-evidence.md` (proof per task group) | Start and end of every session, any Stage 0 task |
+| `docs/adr/` | Decision records; `README.md` indexes them, `0021-pinned-versions.md` lists every pinned version | Choosing or upgrading a dependency, before re-deciding anything |
+| `docs/runbooks/` | `restore.md`: backups, the `attendo-backups` caller, the restore drill | Backups, restoring data |
+| `docs/ACCOUNTS_SETUP.md` | The Owner's free accounts, local tools and where each key goes | Accounts, env vars, local setup |
+| `seed/` | NIT Trichy data, copied unchanged (spec 6.9) | Seeding, anything about courses or dates |
+| `apps/web/` | The Next.js 16 app: routes in `src/app` (4.3), strings in `messages/en.json`, Playwright in `e2e/`; its own `CLAUDE.md` | Any page, route, string, env var or end-to-end test |
+| `packages/core/` | Pure domain logic: the `Clock` (14.3), row IDs (4.4.3); its own `CLAUDE.md` | Reading the time, row IDs, any section 5 rule |
+| `packages/ui/` | Tokens (`tokens.css`), contrast maths, radius rule, motion registry, Storybook; its own `CLAUDE.md` | Any colour, type, spacing, radius, shadow or motion |
+| `packages/db/` | Database types generated from the migrations (`pnpm db:types`; CI fails on drift) | Typing a query or RPC call |
+| `packages/config/` | ESLint preset (4.5 boundaries, SEC-S-009), Prettier, `tsconfig.base.json`, test reporters; `test/` proves them | Lint or TypeScript settings, a boundary rule |
+| `supabase/` | CLI config, migrations, pgTAP tests; its own `CLAUDE.md` lists them and the commands | Any table, policy, RPC or migration |
+| `scripts/` | CI checks and the keep-alive, each proved in `test/`: `check-claude-map.mjs`, `check-traceability.mjs`, `check-public-env-leak.mjs`, `check-bundle-budgets.mjs`, `check-osv.mjs`, `check-pr-meta.mjs`, `check-headers.mjs`, `keep-alive.mjs` | A CI gate fails, adding a script |
+| `tools/semgrep/` | Semgrep rules with deliberately bad test cases beside them (SEC-S-008, SEC-S-011) | Semgrep flags a line, adding a rule |
+| `.github/` | `workflows/ci.yml` (jobs `ci`, `security`, `db`, `web`), `workflows/pr.yml`, `workflows/preview.yml` (a commit status on the PR), `workflows/nightly.yml`, `workflows/keep-alive.yml`, `workflows/backup-reusable.yml`, `workflows/db-staging.yml`; `dependabot.yml`, PR template, CODEOWNERS | CI fails, adding a gate |
+| Root configs | `package.json` scripts, `pnpm-workspace.yaml`, `turbo.json`, `knip.json`, `lighthouserc.cjs`, `vercel.json`, `commitlint.config.js` (scopes), `lint-staged.config.js`, `.husky/`, `.changeset/`, `.semgrepignore` | Workspace, commit hooks, commit scopes |
+| `.claude/settings.json`, `.claude/hooks/` | Permissions and hooks: `guard.mjs` blocks whole-spec reads, .env writes and edits to merged migrations; `format.mjs` formats each edited file | A hook blocked you, changing what Claude may run |
+| `.claude/rules/` | Path-scoped rules: `migrations.md`, `core.md`, `sync.md`, `features.md`, `internal-jobs.md` | Editing those folders |
+| `.claude/agents/reviewer.md` | The read-only reviewer: 15.6 checklist, 0.4 rules, Blocking and Non-blocking findings | Before a PR merges (15.1) |
+| `.claude/skills/` | `status/` (/status progress bars), `handoff/` (/handoff updates STATUS.md), `apple-design/` (motion, 9.8), `animation-performance/` | Where things stand, end of a task group, anything that moves |
 
-`packages/sync` comes in Stage 1 (clarification j).
+`packages/sync` comes in Stage 1, `apps/web/src/features/` with the first feature module.
 
 ## Finding things (keep context small)
 
-- Read the map first and open only the file the task needs.
-- Never scan a whole folder when the map says where to look.
-- Never read `docs/ATTENDO_WEB_SPEC.md` whole (about 41k tokens). List its headings with
-  `grep -n '^#' docs/ATTENDO_WEB_SPEC.md`, then read only the sections the task needs.
-- Never read `seed/nitt_mca_curriculum.csv` whole (about 37k tokens). Search it by course code.
-- A folder with many files or its own rules gets a short `CLAUDE.md` of its own: what each file
-  is, and which one to open for which kind of question.
-- When a folder or key file is added, moved or renamed, update the map in the same change.
+- Read the map first and open only the file the task needs; never scan a folder the map covers.
+- Never read the spec whole (about 41k tokens): `grep -n '^#' docs/ATTENDO_WEB_SPEC.md`, then
+  read the sections you need. Never read `seed/nitt_mca_curriculum.csv` whole: search by course.
+- A folder with many files or its own rules gets a short `CLAUDE.md` of its own.
 
-## Rules (full list: spec section 0)
+## Rules (spec 0.4; never broken)
 
-- Follow the stage protocol in spec 0.2: plan first, wait for the Owner's approval, then build.
-- One stage at a time. Never start the next stage until the current one is accepted.
-- Never commit secrets or `.env` files. Never ask the Owner to paste secret values in chat:
-  name the variable and where it goes (spec 20.1); the Owner enters it in the dashboard.
-- Never skip a test or a gate to make a build pass.
-- Only free-tier services (spec 3). If something would cost money, stop and ask.
-- Ask the Owner questions in chat, never inside the spec or other files.
-- The audience is one batch: MCA Semester I, then Semester II from 4 Jan 2027 (spec 1.2).
+1. No secrets, keys, `.env` files or real user data in git; `.env.example` has empty values.
+2. Never disable, skip or delete a test to make a build pass. Fix the cause.
+3. Never bypass a 15.5 gate or merge with a red check.
+4. The service-role key only in `apps/web/src/server/internal/**`, each use guarded (SEC-S-011).
+5. No dependency outside spec 3.3 without an ADR the Owner approves.
+6. Database changes only as new migrations; never edit an applied one.
+7. No em dash, emoji icon or stack trace in a user-facing string.
+8. Never auto-mark attendance; it is always the student's own action.
+9. No notification without the user's opt-in for that type.
+10. Never log personal data (names, emails, messages, marks, attendance) or send it to Sentry.
+11. TypeScript `strict`; no `any` or `@ts-ignore` without a reason comment and an issue link.
+12. Keep this file accurate: update the map in the same change that adds, moves or renames.
 
-## Start of every session
+Also: only free-tier services (stop and ask if something costs money); never ask the Owner to
+paste a secret in chat (name the variable and where it goes, 20.1); ask questions in chat, never
+inside files.
 
-1. Read this file, then `docs/stages/STATUS.md` (`/status` shows it as progress bars).
-2. Read the spec sections the current stage lists.
-3. Say which stage you're on and what's next before doing anything.
+## Stage protocol (spec 0.2)
 
-## End of every task group
+Read the stage (18) and its sections; plan with IDs, files and tests; wait for the Owner's
+approval; build one task group per PR on a short branch, with every gate passing locally; record
+evidence in `stage-NN-evidence.md`; the Owner runs UAT; release (15.7). One stage at a time.
 
-1. Run the `reviewer` subagent on the PR's diff (15.1) and fix every Blocking finding.
-2. Once it merges, run `/handoff` to update `docs/stages/STATUS.md`.
+## Commands
+
+- Dev: `pnpm dev` (http://localhost:3000), `pnpm storybook` (http://localhost:6006).
+- Test: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm check:map`, `pnpm check:traceability`,
+  `pnpm knip`, `pnpm build`.
+- E2E: `pnpm --filter @attendo/web test:smoke` (Chromium), `test:e2e` (all four projects).
+- Database: `pnpm exec supabase start`, `pnpm exec supabase db reset`, `pnpm exec supabase test db`,
+  `pnpm db:types`. Never `link`, `db push`, `--linked` or `--remote`.
+- Release: the Release workflow (Stage 1, 15.7), after `pnpm changeset` in each user-facing PR.
+
+## Common tasks (open in this order)
+
+- Feature module: spec 4.5 and its section 8 entry, `.claude/rules/features.md`, rules in `packages/core/src/<area>/`, `apps/web/src/features/<module>/index.ts`, `messages/en.json`, then `commitlint.config.js` if the scope is new.
+- Table: spec 6 and 6.7, `.claude/rules/migrations.md`, `pnpm exec supabase migration new`, pgTAP in `supabase/tests/` (and `050_role_matrix.test.sql`), `pnpm db:types`, `supabase/CLAUDE.md`.
+- RPC: spec 4.6, `.claude/rules/migrations.md`, a migration with `SECURITY DEFINER`, a permission check first and `SET search_path`, pgTAP, `pnpm db:types`, the feature's `server/` or `queries.ts`.
+- Page: spec 4.3, a route file in `apps/web/src/app` that only composes features, `src/lib/routing/access.ts`, `e2e/routes.ts`, `messages/en.json`.
+- Error code: spec 17, `docs/error-codes.md` (from Stage 1), `errors.<CODE>` in `messages/en.json`, `errorResponse()` in `src/lib/errors.ts`.
+- Notification kind: spec 8.7 and 5, `.claude/rules/internal-jobs.md`, a migration, `packages/core/src/notifications/`, the minute job in `apps/web/src/server/internal/`, settings strings.
+- Design token: spec 9.2 to 9.5, `packages/ui/CLAUDE.md`, `packages/ui/tokens.css`, the contrast test, the Foundations stories.
+
+## Every session
+
+Start: read this file and `docs/stages/STATUS.md` (`/status`), then the spec sections the stage
+lists; say which stage and task group is next. End of a task group: run the `reviewer` subagent
+on the PR diff and fix every Blocking finding; once merged, `/handoff` updates STATUS.md.
