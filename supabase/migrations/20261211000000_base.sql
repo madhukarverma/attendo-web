@@ -2,14 +2,18 @@
 -- ADR-0005. Once this is on main it is never edited: later changes are new migrations (rule 0.4.6).
 --
 -- Grants are explicit. New tables, functions and sequences in public get no privileges by
--- default, so every grant below is deliberate and RLS decides which rows a grant reaches.
+-- default, not even for the service role, so every grant below is deliberate and RLS decides which
+-- rows a grant reaches. Every later migration grants what its own objects need.
 
 -- ---------------------------------------------------------------------------------------------
 -- Default privileges: nothing is exposed to the Data API unless granted here.
 -- ---------------------------------------------------------------------------------------------
-alter default privileges in schema public revoke all on tables from anon, authenticated;
-alter default privileges in schema public revoke all on sequences from anon, authenticated;
-alter default privileges in schema public revoke execute on functions from public, anon, authenticated;
+alter default privileges in schema public revoke all on tables from anon, authenticated, service_role;
+alter default privileges in schema public revoke all on sequences from anon, authenticated, service_role;
+alter default privileges in schema public revoke execute on functions from anon, authenticated, service_role;
+-- PUBLIC's execute right on new functions is a global default, which a per-schema line cannot take
+-- away.
+alter default privileges revoke execute on functions from public;
 
 -- ---------------------------------------------------------------------------------------------
 -- Extensions
@@ -49,7 +53,9 @@ end;
 $$;
 
 -- 4.4.2: synced tables get a fresh sync_seq and updated_at on every insert and update, so pull
--- (4.4.6) can page by sync_seq. Attached to each synced table when it is created (Stage 1 on).
+-- (4.4.6) can page by sync_seq. Attached to each synced table when it is created (Stage 1 on). It
+-- runs as the writer, so the migration that adds a synced table also grants usage on
+-- sync_seq_global to each role that writes it.
 create function public.set_sync_seq()
 returns trigger
 language plpgsql
@@ -67,7 +73,9 @@ $$;
 -- ---------------------------------------------------------------------------------------------
 create table public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
-  display_name text not null check (char_length(btrim(display_name)) between 1 and 60),
+  -- 2 to 60 characters with no leading or trailing spaces (AUTH-F-002).
+  display_name text not null
+    check (char_length(display_name) between 2 and 60 and display_name = btrim(display_name)),
   avatar_url text check (avatar_url is null or char_length(avatar_url) <= 500),
   -- Foreign keys to institutions, programmes and terms arrive in Stage 1 (clarification b).
   institution_id uuid,
@@ -152,7 +160,8 @@ $$;
 --   age_confirmed boolean true (the 18+ confirmation)
 --   terms_version text, the accepted terms version
 -- Google sign-ups carry full_name instead and no consent, so their consent fields stay null until
--- /welcome. The display name falls back from display_name to full_name to the email prefix.
+-- /welcome. The display name is the first of display_name, full_name and the email prefix that
+-- still has 2 characters once trimmed and cut to 60, else 'Student'.
 create function public.handle_new_user()
 returns trigger
 language plpgsql
@@ -161,21 +170,32 @@ set search_path = public
 as $$
 declare
   meta jsonb := coalesce(new.raw_user_meta_data, '{}'::jsonb);
-  chosen_name text;
-  consent boolean;
+  candidate text;
+  chosen_name text := 'Student';
+  consent boolean := false;
   terms text;
 begin
   begin
-    chosen_name := nullif(btrim(meta ->> 'display_name'), '');
-    chosen_name := coalesce(chosen_name, nullif(btrim(meta ->> 'full_name'), ''));
-    chosen_name := coalesce(chosen_name, nullif(btrim(split_part(coalesce(new.email, ''), '@', 1)), ''));
-    chosen_name := btrim(left(coalesce(chosen_name, 'Student'), 60));
+    foreach candidate in array array[
+      meta ->> 'display_name',
+      meta ->> 'full_name',
+      split_part(coalesce(new.email, ''), '@', 1)
+    ] loop
+      candidate := btrim(left(btrim(coalesce(candidate, '')), 60));
+      if char_length(candidate) >= 2 then
+        chosen_name := candidate;
+        exit;
+      end if;
+    end loop;
 
     terms := nullif(btrim(meta ->> 'terms_version'), '');
-    consent := jsonb_typeof(meta -> 'age_confirmed') = 'boolean'
-      and (meta ->> 'age_confirmed')::boolean
-      and terms is not null
-      and char_length(terms) <= 40;
+    -- coalesce: a missing age_confirmed makes the expression null, which must mean no consent.
+    consent := coalesce(
+      jsonb_typeof(meta -> 'age_confirmed') = 'boolean'
+        and (meta ->> 'age_confirmed')::boolean
+        and terms is not null
+        and char_length(terms) <= 40,
+      false);
     if not consent then
       terms := null;
     end if;
@@ -260,7 +280,7 @@ with (security_barrier = true)
 as
 select id, action, created_at
 from public.audit_log
-where public.has_platform_role('developer', 'admin', 'super_admin');
+where (select public.has_platform_role('developer', 'admin', 'super_admin'));
 
 -- ---------------------------------------------------------------------------------------------
 -- 6.5 feature_flags and job_runs
@@ -304,7 +324,8 @@ as $$
 $$;
 
 -- ---------------------------------------------------------------------------------------------
--- 6.7 Row Level Security: on for every table, default deny, then one policy per rule
+-- 6.7 Row Level Security: on for every table, default deny, then one policy per rule. Role checks
+-- sit in (select ...) so Postgres runs them once per query, not once per row.
 -- ---------------------------------------------------------------------------------------------
 alter table public.profiles enable row level security;
 alter table public.platform_roles enable row level security;
@@ -320,7 +341,7 @@ using (id = (select auth.uid()));
 
 create policy profiles_select_admin on public.profiles
 for select to authenticated
-using (public.has_platform_role('admin', 'super_admin'));
+using ((select public.has_platform_role('admin', 'super_admin')));
 
 -- The column-level grant below limits this to display_name, avatar_url and the share_* flags.
 create policy profiles_update_own on public.profiles
@@ -335,12 +356,12 @@ using (user_id = (select auth.uid()));
 
 create policy platform_roles_select_admin on public.platform_roles
 for select to authenticated
-using (public.has_platform_role('admin', 'super_admin'));
+using ((select public.has_platform_role('admin', 'super_admin')));
 
 -- audit_log: admin and above read; inserts come only from SECURITY DEFINER functions and jobs.
 create policy audit_log_select_admin on public.audit_log
 for select to authenticated
-using (public.has_platform_role('admin', 'super_admin'));
+using ((select public.has_platform_role('admin', 'super_admin')));
 
 -- feature_flags: everyone reads; admin and above write (clarification c: developers get staging
 -- writes with the console's flags page in Stage 9).
@@ -350,21 +371,21 @@ using (true);
 
 create policy feature_flags_insert_admin on public.feature_flags
 for insert to authenticated
-with check (public.has_platform_role('admin', 'super_admin'));
+with check ((select public.has_platform_role('admin', 'super_admin')));
 
 create policy feature_flags_update_admin on public.feature_flags
 for update to authenticated
-using (public.has_platform_role('admin', 'super_admin'))
-with check (public.has_platform_role('admin', 'super_admin'));
+using ((select public.has_platform_role('admin', 'super_admin')))
+with check ((select public.has_platform_role('admin', 'super_admin')));
 
 create policy feature_flags_delete_admin on public.feature_flags
 for delete to authenticated
-using (public.has_platform_role('admin', 'super_admin'));
+using ((select public.has_platform_role('admin', 'super_admin')));
 
 -- job_runs: developer and above read; only internal jobs (service role) write.
 create policy job_runs_select_developer on public.job_runs
 for select to authenticated
-using (public.has_platform_role('developer', 'admin', 'super_admin'));
+using ((select public.has_platform_role('developer', 'admin', 'super_admin')));
 
 -- ---------------------------------------------------------------------------------------------
 -- Grants (explicit; RLS still applies to anon and authenticated)

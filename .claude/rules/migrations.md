@@ -19,9 +19,13 @@ paths:
   write policy for `authenticated`: writes go through `sync_push` (4.4.5).
 - Synced tables have the 4.4.2 row shape: `id uuid`, `user_id`, `client_updated_at`,
   `updated_at` and `sync_seq` (set by trigger from `sync_seq_global`), `deleted_at` (soft delete).
-- Grants are explicit, because auto-grant is off: grant only what each 6.7 row needs, with
-  column-level `grant update (...)` where 6.7 says so (`profiles`). Revoke `execute` on functions
-  from `public` and grant it to the roles that call them.
+- Grants are explicit, because auto-grant is off (the base migration revokes the defaults, the
+  service role's included): grant only what each 6.7 row needs, with column-level
+  `grant update (...)` where 6.7 says so (`profiles`), and grant the service role what internal
+  jobs need. New functions get no `execute` by default: grant it to the roles that call them.
+  A table using `set_sync_seq` also needs `usage` on `sync_seq_global` for each role that writes it.
+- Role checks in policies go inside `(select public.has_platform_role(...))`, so Postgres runs them
+  once per query.
 - RPCs (4.6): `security definer`, `set search_path = public`, the permission check first, no
   `execute` of strings built from input (SEC-S-008), indexes per 6.8 for every lookup.
 - pgTAP in `supabase/tests/` for every policy: owner allowed, another user denied, anonymous

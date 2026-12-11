@@ -69,14 +69,20 @@ Run on 11 Dec 2026 (Linux cloud session, Node 26.15.0, pnpm 10.34.9).
 Run on 11 Dec 2026 (Linux cloud session, Docker 29, Supabase CLI 3.6.0, Postgres 17).
 
 - `supabase db reset` applies `20261211000000_base.sql` from scratch with no errors.
-- `supabase test db`: 5 files, 75 pgTAP tests, all pass. They cover the sign-up trigger (names
-  from metadata, Google `full_name`, the email prefix and odd types; consent only with a boolean
-  `age_confirmed` and a `terms_version`; a 60-character cap), friend codes (format, uniqueness,
-  500 draws from `new_friend_code`), every 6.7 policy for the owner, another user, anonymous and
-  each staff role, the column-level `profiles` grant (`is_teacher_verified`, `friend_code` and
-  `onboarded_at` are refused), the insert-only `audit_log` (update, delete and truncate refused
-  even for the service role and the owner), the developer-only `audit_log_actions` view, and
-  `health()` for anonymous callers.
+- `supabase test db`: 6 files, 133 pgTAP tests, all pass. They cover the sign-up trigger (names
+  from metadata, Google `full_name`, the email prefix and odd types; a name under 2 characters
+  falls through to the next candidate, then to "Student"; the 60-character cut; consent only with
+  a boolean `age_confirmed` and a `terms_version`, so a missing `age_confirmed` records neither),
+  the display name check (1 or 61 characters and outer spaces refused), friend codes (format,
+  uniqueness, 500 draws from `new_friend_code`), the column-level `profiles` grant (the owner's
+  edits are stored; `is_teacher_verified`, `friend_code` and `onboarded_at` are refused), the
+  insert-only `audit_log` (the service role has no update, delete or truncate grant; for the
+  owner the trigger refuses all three), and `health()` for anonymous callers.
+  `050_role_matrix.test.sql` runs student, moderator, maintainer, developer, admin and super admin
+  against every table and the `audit_log_actions` view: what each reads, which flag writes stick,
+  and that none edits another user's profile.
+- New objects in `public` get no privileges: a probe function created after the migration has
+  execute for its owner only, and a probe table has no grants.
 - Seeded violation: with RLS switched off on `job_runs`, `000_rls_coverage.test.sql` fails
   "SEC-S-003 every public table has RLS enabled"; switched back on, it passes.
 - `pnpm db:types` generates `packages/db/src/types.gen.ts`; CI regenerates it and fails on drift.

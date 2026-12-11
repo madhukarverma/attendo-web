@@ -12,6 +12,7 @@ The database: Supabase CLI 3.x config, migrations and pgTAP tests (spec 6, ADR-0
 | `tests/020_platform_roles.test.sql` | Role visibility and `has_platform_role()` | Staff roles |
 | `tests/030_audit_log.test.sql` | Insert-only audit log, admin and developer access | Audit logging |
 | `tests/040_flags_jobs_health.test.sql` | Feature flags, job runs and `health()` | Flags, jobs, the /api/health route |
+| `tests/050_role_matrix.test.sql` | Every platform role against every table and view: reads, flag writes, no edits to other profiles | A new staff role or a policy that names roles |
 
 ## Commands (run from the repository root)
 

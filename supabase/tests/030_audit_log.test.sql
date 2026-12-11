@@ -1,7 +1,7 @@
 -- 6.5 audit_log: insert-only for everyone, admins read it, developers read actions only (section 7).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(15);
+select plan(16);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000000b1', 'student@example.com'),
@@ -17,11 +17,15 @@ select lives_ok(
   $$ insert into public.audit_log (actor_id, action, target_type, target_id, metadata)
      values ('00000000-0000-4000-8000-0000000000b3', 'role.grant', 'profile', '00000000-0000-4000-8000-0000000000b2', '{"role": "developer"}') $$,
   '6.5 the service role can append to the audit log');
-select throws_ok($$ update public.audit_log set action = 'edited' $$, '42501', 'audit_log is insert-only',
+-- No update, delete or truncate grant: refused before the insert-only trigger is reached.
+select throws_ok($$ update public.audit_log set action = 'edited' $$, '42501', null,
   '6.5 the service role cannot update audit entries');
-select throws_ok($$ delete from public.audit_log $$, '42501', 'audit_log is insert-only',
+select throws_ok($$ delete from public.audit_log $$, '42501', null,
   '6.5 the service role cannot delete audit entries');
+select throws_ok($$ truncate public.audit_log $$, '42501', null,
+  '6.5 the service role cannot truncate the audit log');
 reset role;
+-- The table owner holds every grant, so the trigger is what stops it.
 select throws_ok($$ truncate public.audit_log $$, '42501', 'audit_log is insert-only',
   '6.5 not even the owner can truncate the audit log');
 select throws_ok($$ update public.audit_log set metadata = '{}' $$, '42501', 'audit_log is insert-only',
