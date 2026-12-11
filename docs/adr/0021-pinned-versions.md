@@ -154,12 +154,14 @@ Versions checked with `pnpm view` on 11 Dec 2026.
 |---|---|
 | `actions/checkout` | v7.0.1, `3d3c42e5aac5ba805825da76410c181273ba90b1` |
 | `pnpm/action-setup` | v6.1.1, `73e46992e05b19abd31f2f3c20e0e7370d762115` |
-| `actions/setup-node` | v7.1.0, `949feb2413d6458794dcd2491c4babbbce0c15c1` |
+| `actions/setup-node` | v7.2.0, `8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce` (Dependabot, #34) |
 | gitleaks | 8.30.1, linux x64 tarball SHA-256 `551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb` |
 | `actions/cache` | v6.1.0, `55cc8345863c7cc4c66a329aec7e433d2d1c52a9` (Turbo's cache) |
 | `actions/upload-artifact` | v7.0.2, `cf430e030ddbb5b0abf93d22962f4752f3646cd9` (Playwright traces) |
 | Semgrep | 1.189.0, from PyPI with `pipx` |
 | OSV-Scanner | v2.7.1, `go install`, module hash `h1:U7tpL4Gjajxb/laKd9Is1YswSZVu/mbLhReVlUpi57g=` |
+| age (backup, TG16) | 1.4.0, linux amd64 tarball SHA-256 `63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd` |
+| PostgreSQL client (backup, TG16) | Major = the server's major (16.4), read at run time. Minor = the PostgreSQL apt repository's current release for that major: the repository keeps no older ones, so a fixed minor would break the weekly backup at the next release. apt checks the repository's signature, and each run logs the exact package version |
 
 ### Planned majors (pinned when added)
 

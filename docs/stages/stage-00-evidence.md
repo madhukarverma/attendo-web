@@ -301,19 +301,37 @@ Run on 11 Dec 2026 (Linux cloud session, Node 26.15.0, Next.js 16.5.1, `@sentry/
   Storage buckets, which the Storage API reads from Postgres, so each project runs a real query
   either way. It also reads production's `/api/health`, which must say `db: "ok"` once production
   has `health()`. The four values are repository variables (public by design, SEC-S-002).
-  5 `node --test` cases: both projects read, a foreign host refused, `health()` first, Storage only
-  on a 404, paused or broken projects fail, the app required only once production has `health()`.
-- This changes clarification d slightly: production now has a Vercel deployment, and staging has
-  no stable public address (previews sit behind Vercel's protection), so both databases are pinged
-  directly and the app check runs against production.
+  9 `node --test` cases: both projects read, a foreign host refused, `health()` first, Storage only
+  on a 404, paused or broken projects fail, the app required only once production has `health()`,
+  and whole runs (`run()`): before migrations, production with `health()` but the app down, a
+  paused production, a missing variable.
+- Green on PR #36 once the four repository variables were set (12 Dec 2026, from the Supabase
+  dashboards in the Owner's browser): run
+  https://github.com/madhukarverma/attendo-web/actions/runs/48872410085 (attempt 2) logged
+  "staging: database queried (storage)", "production: database queried (storage)" and "app
+  /api/health: HTTP 503, db down (not required until production has its migrations)".
+- Clarification d is updated in `stage-00-plan.md` to match: production now has a Vercel
+  deployment, and staging has no stable public address (previews sit behind Vercel's protection),
+  so both databases are pinged directly and the app check runs against production. Decided under
+  the Owner's "decide without me" instruction.
 - `.github/workflows/backup-reusable.yml` (16.4, D3 option 2): reads the server's major with the
-  runner's `psql`, installs the matching `postgresql-client` and `age`, then streams two dumps
-  (the app's schemas; all restorable data with the same exclusions as `supabase db dump`) through
-  `gzip` into `age -r`, uploads them as a 30-day artifact and logs only sizes and SHA-256 values.
-  The private `attendo-backups` repo calls it (caller in `docs/runbooks/restore.md`).
+  runner's `psql`, installs the matching `postgresql-client` (major pinned to the server, minor
+  logged) and age 1.4.0 (tarball checked against its SHA-256; ADR-0021), then streams two dumps
+  (the app's schemas; the app's data and `auth`, without Storage, `cron`, `net`, `pgmq` and
+  `supabase_functions`, which come from the migrations) through `gzip` into `age -r`, uploads them
+  as a 30-day artifact and logs only sizes and SHA-256 values. It accepts classic and
+  post-quantum (`age1pq1`, age-keygen's default since 1.4) public keys; age 1.4.0 was checked
+  locally to round-trip both through `gzip | age -r` and `age -d | gunzip`. The private
+  `attendo-backups` repo calls it (caller in `docs/runbooks/restore.md`).
+- `preview.yml` now reports `preview (headers and Lighthouse)` as a commit status on the previewed
+  commit (pending, then success or failure, linked to the run), because a `repository_dispatch`
+  run's own check sits on `main`'s commit. That makes 15.5 item 7 a requirable check; it joins
+  the required checks after TG17's preview reports it. `actionlint` 1.7.12 passes on the changed
+  workflows.
 - `docs/runbooks/restore.md`: the Owner's setup (age key on USB, `attendo-backups`, session pooler
   addresses because GitHub's runners have no IPv6), the drill (staging backup, local decrypt,
   `supabase db reset --no-seed`, data load in one transaction with triggers off, row counts,
   profile, `supabase test db`, timings against RTO 4 h) and a real restore.
-- Not yet proven: a green scheduled keep-alive run on `main`, the backup run and the drill. The
-  backup needs the Owner's age key and `attendo-backups`; the drill needs staging's migrations.
+- Not yet proven: a green scheduled keep-alive run on `main`, the backup run, its artifact being
+  visible only to the Owner, and the drill. The backup needs the Owner's age key and
+  `attendo-backups`; the drill needs staging's migrations.

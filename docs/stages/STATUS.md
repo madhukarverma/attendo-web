@@ -43,8 +43,9 @@ The plan is in [stage-00-plan.md](stage-00-plan.md). There's one PR per task gro
   and the build-log review wait on the Owner's Vercel steps; TG19 records them)
 - [x] TG15 `ci/stage0-nightly`: nightly runs, Dependabot, final protection (protection turned on
   12 Dec 2026 in the Owner's browser)
-- [x] TG16 `ops/stage0-backup`: keep-alive, backup, restore drill (the `attendo-backups` repo, its
-  secrets and the drill wait on the Owner's age key; TG19 records the drill)
+- [x] TG16 `ops/stage0-backup`: keep-alive, backup, restore drill (keep-alive green on its PR;
+  still pending: the first backup run, its artifact visible only to the Owner, and the drill, which
+  wait on the Owner's age key and `attendo-backups`; TG19 records them)
 - [ ] TG17 `docs/stage0-docs`: CLAUDE.md, README, CONTRIBUTING, architecture, traceability
 - [ ] TG18 `docs/stage0-security`: threat model v1 and runbooks
 - [ ] TG19 `docs/stage0-close`: evidence, LSP, UAT
@@ -53,7 +54,10 @@ The plan is in [stage-00-plan.md](stage-00-plan.md). There's one PR per task gro
 
 Start TG17 (CLAUDE.md, README, CONTRIBUTING, architecture, traceability). One thread builds TG17
 to TG19 in order, one PR each, and merges each once CI is green. Since TG13 the required checks are `ci`, `security`, `db`,
-`web (build and smoke)` and `pr (title, IDs, changeset)`. Since TG15 `nightly.yml` runs the full
+`web (build and smoke)` and `pr (title, IDs, changeset)`. Since TG16 `preview.yml` reports
+`preview (headers and Lighthouse)` as a commit status on each PR's head commit: once TG17's
+preview has reported it, add it to `main`'s required checks (15.5 item 7; done in the Owner's
+browser, which may ask for a GitHub sudo code). Since TG15 `nightly.yml` runs the full
 Playwright set on four browsers, Lighthouse and the audits at 02:00 IST. Since TG16
 `keep-alive.yml` queries both Supabase databases every 3 days. Locally: the app with `pnpm dev`
 (http://localhost:3000), Storybook with `pnpm storybook` (http://localhost:6006), the database
@@ -70,7 +74,8 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
   both projects.
   - Done 12 Dec 2026 in your browser: the Vercel "Protection Bypass for Automation" secret, saved
     as the GitHub secret `VERCEL_AUTOMATION_BYPASS_SECRET`; the `preview` check passes on a real
-    preview. It can't be a required check: Vercel's event runs it on `main`'s commit, not the PR's.
+    preview. Since TG16 it reports to the PR's commit, so it becomes a required check after TG17
+    (see Next action).
   - The Google OAuth origin, the UptimeRobot sign-up.
   - Together, on the first preview that builds: read its build log for leaked values (SEC-S-027).
   - Never authorise a preview for a fork's pull request in Vercel: the `preview` workflow sends
@@ -79,8 +84,8 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
     accepted under your "decide without me" instruction; say if you want browser traces back.
 - Before Stage 1 goes live: set Vercel's Production Branch to `production` (spec 15.4,
   ADR-0025). Until then `main` deploys placeholder pages to attendo-web-lovat.vercel.app.
-- TG16 (`docs/runbooks/restore.md`): run `age-keygen` on your own computer and keep the private
-  key on your USB drive; then the private `attendo-backups` repo with the variable
+- TG16 (`docs/runbooks/restore.md`): install age 1.4.0, run `age-keygen` on your own computer and
+  keep the private key on your USB drive; then the private `attendo-backups` repo with the variable
   `BACKUP_AGE_PUBLIC_KEY`, the secrets `PROD_SUPABASE_DB_URL` and `STAGING_SUPABASE_DB_URL`
   (session pooler addresses) and the caller workflow from the runbook; then the drill together.
 - TG19: install the TypeScript language server, then run the UAT.

@@ -86,32 +86,43 @@ export async function checkApp(appUrl, required, fetchImpl = fetch) {
   return required ? line : `${line} (not required until production has its migrations)`;
 }
 
-if (import.meta.main) {
-  const { projects, problems } = readProjects(process.env);
-  if (problems.length > 0) {
-    process.stderr.write(`Keep-alive (OPS-N-007):\n- ${problems.join('\n- ')}\n`);
-    process.exit(1);
-  }
+/**
+ * The whole keep-alive: every project, then the app. Collects failures instead of stopping, so one
+ * paused project doesn't hide the state of the other.
+ * @param {Record<string, string | undefined>} env @param {Fetch} [fetchImpl]
+ * @returns {Promise<{ lines: string[], failures: string[] }>}
+ */
+export async function run(env, fetchImpl = fetch) {
+  const { projects, problems } = readProjects(env);
+  if (problems.length > 0) return { lines: [], failures: problems };
+  /** @type {string[]} */
+  const lines = [];
   /** @type {string[]} */
   const failures = [];
   let productionHasHealth = false;
   for (const project of projects) {
     try {
-      const via = await pingProject(project);
+      const via = await pingProject(project, fetchImpl);
       if (project.name === 'PRODUCTION') productionHasHealth = via === 'health';
-      process.stdout.write(`${project.name.toLowerCase()}: database queried (${via}).\n`);
+      lines.push(`${project.name.toLowerCase()}: database queried (${via}).`);
     } catch (error) {
       failures.push(error instanceof Error ? error.message : String(error));
     }
   }
-  const appUrl = process.env.APP_URL?.trim();
+  const appUrl = env.APP_URL?.trim();
   if (appUrl) {
     try {
-      process.stdout.write(`${await checkApp(appUrl, productionHasHealth)}\n`);
+      lines.push(await checkApp(appUrl, productionHasHealth, fetchImpl));
     } catch (error) {
       failures.push(error instanceof Error ? error.message : String(error));
     }
   }
+  return { lines, failures };
+}
+
+if (import.meta.main) {
+  const { lines, failures } = await run(process.env);
+  for (const line of lines) process.stdout.write(`${line}\n`);
   if (failures.length > 0) {
     process.stderr.write(`Keep-alive failed (OPS-N-007):\n- ${failures.join('\n- ')}\n`);
     process.exit(1);

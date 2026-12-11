@@ -9,6 +9,10 @@
 # steps, and only callers with write access (Vercel's app, collaborators) can send the event. The
 # checks' code also comes from the default branch, and the secret reaches only the two steps that
 # send it, only to this team's preview host. A manual run checks one preview address again.
+#
+# The run happens on the default branch, so its own check doesn't show on the pull request. It
+# reports to the previewed commit instead, as the commit status `preview (headers and
+# Lighthouse)`, which branch protection requires (15.5 item 7).
 name: Preview
 
 on:
@@ -20,9 +24,14 @@ on:
         description: Preview address, https://attendo-web-...-madhukarvermas-projects.vercel.app
         required: true
         type: string
+      sha:
+        description: Commit to report the result to (optional, 40 hex characters)
+        required: false
+        type: string
 
 permissions:
   contents: read
+  statuses: write # the result on the previewed commit
 
 concurrency:
   group: preview-${{ github.event.client_payload.git.sha || inputs.url }}
@@ -39,7 +48,19 @@ jobs:
     timeout-minutes: 15
     env:
       PREVIEW_URL: ${{ github.event.client_payload.url || inputs.url }}
+      PREVIEW_SHA: ${{ github.event.client_payload.git.sha || inputs.sha }}
+      STATUS_CONTEXT: preview (headers and Lighthouse)
+      GH_TOKEN: ${{ github.token }}
     steps:
+      - name: Report "pending" on the previewed commit
+        run: |
+          [ -n "$PREVIEW_SHA" ] || { echo "No commit given: the result stays on this run only."; exit 0; }
+          [[ "$PREVIEW_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Not a commit SHA: $PREVIEW_SHA"; exit 1; }
+          echo "STATUS_SHA=$PREVIEW_SHA" >> "$GITHUB_ENV"
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$PREVIEW_SHA" -f state=pending \
+            -f context="$STATUS_CONTEXT" -f description='Checking the Vercel preview' \
+            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >/dev/null
+
       # The scripts come from the default branch, not from the commit being previewed.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -86,3 +107,13 @@ jobs:
         env:
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: pnpm exec lhci autorun
+
+      # A cancelled run leaves "pending": the newer run for the same commit reports instead.
+      - name: Report the result on the previewed commit
+        if: always() && env.STATUS_SHA != '' && job.status != 'cancelled'
+        env:
+          RESULT: ${{ job.status == 'success' && 'success' || 'failure' }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$STATUS_SHA" -f state="$RESULT" \
+            -f context="$STATUS_CONTEXT" -f description="Headers and Lighthouse: $RESULT" \
+            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >/dev/null

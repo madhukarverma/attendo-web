@@ -6,20 +6,33 @@ Drills happen at Stage 0 and Stage 10, into a local database only.
 ## How backups work
 
 - `.github/workflows/backup-reusable.yml` (this repo) dumps one database with the `pg_dump` that
-  matches its major version and pipes each dump through `gzip` into `age -r <public key>`. Two
-  encrypted files per run: `...-schema.sql.gz.age` (the app's schemas) and `...-data.sql.gz.age`
-  (all restorable data, users included). Only sizes and SHA-256 checksums reach the log.
+  matches its major version and pipes each dump through `gzip` into `age -r <public key>` (age
+  1.4.0, ADR-0021). Two encrypted files per run: `...-schema.sql.gz.age` (the app's schemas) and
+  `...-data.sql.gz.age` (the app's data and `auth`, so users too). Only sizes and SHA-256
+  checksums reach the log.
+- Not in the backup: Storage files (avatars) and Storage's tables, because the files don't live in
+  Postgres and the buckets come from the migrations; after a real restore, avatars show the
+  default until users upload them again. Nor `cron`, `net`, `pgmq` or `supabase_functions`: jobs,
+  queues and hooks come from the migrations, and the rest is transient. So the data loads into a
+  freshly migrated database without clashing.
 - The private repository `attendo-backups` calls it every week, so the artifacts (30 days) are
   visible only to the Owner. The private key lives offline on the Owner's USB drive; CI only ever
   has the public key.
+- Never call the reusable workflow from `attendo-web` itself: it is public, so anyone signed in to
+  GitHub could download the artifact (D3). The same holds for the extra backup before a
+  destructive migration (16.4): the Release workflow (Stage 1) dispatches `attendo-backups`'
+  workflow instead of calling this one.
 
 ## One-time setup (Owner)
 
-1. On your own computer: `age-keygen -o attendo-backup.key`. Move `attendo-backup.key` to the USB
-   drive (never to cloud storage), and copy the `age1...` public key it prints.
+1. On your own computer, with age 1.4.0 (https://github.com/FiloSottile/age/releases):
+   `age-keygen -o attendo-backup.key`. It makes a post-quantum hybrid key by default; its public key
+   starts `age1pq1` and is about 1,950 characters long, which the workflow accepts (so is a classic
+   `age1...` key from `-pq=false`). Move `attendo-backup.key` to the USB drive (never to cloud
+   storage), and copy the public key it prints.
 2. Create the private repository `attendo-backups` (no template, no README needed).
 3. In `attendo-backups` › Settings › Secrets and variables › Actions:
-   - variable `BACKUP_AGE_PUBLIC_KEY` = the `age1...` public key;
+   - variable `BACKUP_AGE_PUBLIC_KEY` = the public key;
    - secret `PROD_SUPABASE_DB_URL` = production's **Session pooler** connection string (Supabase ›
      Connect; the direct address is IPv6-only and GitHub's runners have no IPv6), with the
      database password filled in;

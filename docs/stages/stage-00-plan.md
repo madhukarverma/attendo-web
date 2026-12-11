@@ -95,8 +95,12 @@ securityheaders.com can't get past Vercel's preview protection: it would grade t
 - c. The `feature_flags` rule "developer may write, on staging only" needs an environment marker,
   so it lands with the console's flags page (Stage 9). Stage 0 allows writes by admin and above
   only.
-- d. Production has no deployment until Stage 1. Until then, the keep-alive pings the production
-  Supabase REST endpoint directly with the public anon key; staging uses `/api/health`.
+- d. The keep-alive pings both Supabase projects directly through REST with their public keys
+  (`health()`, or Storage's bucket list while a project has no migrations), and reads production's
+  `/api/health`, required to say `db: "ok"` once production has `health()`. (Updated in TG16: `main`
+  now deploys to production, and staging has no stable public address, since previews sit behind
+  Vercel's protection; the approved text pinged production directly and used staging's
+  `/api/health`.)
 - e. Lighthouse CI in Stage 0 runs on `/` and `/sign-in`. `/app` (seeded) joins in Stage 1, once
   sign-in exists.
 - f. The Release workflow (15.7) is written in Stage 1, the first release.
@@ -453,8 +457,8 @@ scripts are Node (`.mjs`), so they run on Windows and in CI.
 **TG16 `ops/stage0-backup`: keep-alive, backup, restore drill**
 - IDs: OPS-N-007, 16.4, D3, clarification d.
 - Files:
-  - `keep-alive.yml`, every 3 days: staging `/api/health` must report `db: "ok"`; production gets
-    a REST ping until Stage 1;
+  - `keep-alive.yml`, every 3 days: a REST query on both projects, and production's
+    `/api/health` must report `db: "ok"` once production has its migrations (clarification d);
   - `.github/workflows/backup-reusable.yml`:
     - finds the server's Postgres major and installs the matching `pg_dump`;
     - pipes the dump straight into `age -r $BACKUP_AGE_PUBLIC_KEY`, so no plaintext touches the
