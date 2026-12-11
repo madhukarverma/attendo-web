@@ -396,3 +396,16 @@ Run on 11 Dec 2026 (Linux cloud session, Node 26.15.0, Next.js 16.5.1, `@sentry/
   through the Release workflow from Stage 1, never by promoting a `main` build; the breach record
   stays offline, never in git; traceability rows), and all 11 Non-blocking ones taken.
 - `CLAUDE.md` map: the six runbooks and `docs/security/` (94 lines; `pnpm check:map` passes).
+
+## Follow-up: the automatic preview run (12 Dec 2026)
+
+- Vercel's `repository_dispatch` events were off in the project's Git settings; turned on in the
+  Owner's browser, after which PR #38's deployments started `preview.yml` by themselves.
+- Those runs failed the address check: Vercel shortens commit addresses to
+  `attendo-<hash>-madhukarvermas-projects.vercel.app` (its anti-phishing rule for project names
+  that look like domains), while branch addresses keep `attendo-web-git-...`. The check now takes
+  both prefixes and still requires this team's suffix (checked locally: both real addresses pass;
+  another prefix, another team, `http://`, a trailing domain and a two-line value are refused).
+  Until this merged, each PR's check was run by hand with the branch address.
+- `preview (headers and Lighthouse)` became a required check on `main` on 12 Dec 2026 (the
+  Owner's browser, after GitHub's sudo confirmation), so `main` now has six.

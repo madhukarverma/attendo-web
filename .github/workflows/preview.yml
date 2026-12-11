@@ -21,7 +21,7 @@ on:
   workflow_dispatch:
     inputs:
       url:
-        description: Preview address, https://attendo-web-...-madhukarvermas-projects.vercel.app
+        description: Preview address, https://attendo[-web]-...-madhukarvermas-projects.vercel.app
         required: true
         type: string
       sha:
@@ -77,9 +77,11 @@ jobs:
       - name: Install (frozen lockfile)
         run: pnpm install --frozen-lockfile
 
-      # The secret goes only to this team's previews (attendo-web-*-madhukarvermas-projects.vercel.app),
-      # never to an address someone else put in the event. Bash's =~ anchors the whole value, so a
-      # second line can't slip a variable into GITHUB_ENV.
+      # The secret goes only to this team's previews, never to an address someone else put in the
+      # event. Branch addresses keep the project name (attendo-web-git-<branch>-<team>); commit
+      # addresses come shortened to attendo-<hash>-<team> by Vercel's anti-phishing rule, so both
+      # prefixes pass, and both must end in this team's suffix. Bash's =~ anchors the whole
+      # value, so a second line can't slip a variable into GITHUB_ENV.
       - name: The address is this team's preview, and the bypass secret is set
         env:
           HAS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET != '' }}
@@ -87,7 +89,7 @@ jobs:
           url="$PREVIEW_URL"
           case "$url" in https://*) ;; *) url="https://$url" ;; esac
           url="${url%/}"
-          if ! [[ "$url" =~ ^https://attendo-web-[a-z0-9-]+-madhukarvermas-projects\.vercel\.app$ ]]; then
+          if ! [[ "$url" =~ ^https://attendo(-web)?-[a-z0-9-]+-madhukarvermas-projects\.vercel\.app$ ]]; then
             echo "::error::Not an attendo-web preview address: $url"
             exit 1
           fi

@@ -58,11 +58,12 @@ Start TG19 (the evidence and the Stage 0 close). It merges once CI is green; Sta
 only after your UAT. At the end of every later stage, add that stage's modules to
 `docs/security/threat-model.md` and a line to its review log (SEC-S-030). Since TG17 each new requirement ID gets a row in
 `docs/traceability.md` (CI fails on an ID a test names without a row). Since TG13 the required checks are `ci`, `security`, `db`,
-`web (build and smoke)` and `pr (title, IDs, changeset)`. Since TG16 `preview.yml` reports
-`preview (headers and Lighthouse)` as a commit status on each PR's head commit: once a preview
-has reported it (TG17's PR was the first, 12 Dec 2026), add it to `main`'s required checks (15.5
-item 7; done in the Owner's browser: GitHub first asks you to verify your two-factor settings
-once, then may ask for a sudo code). Since TG15 `nightly.yml` runs the full
+`web (build and smoke)` and `pr (title, IDs, changeset)`, plus the preview check below. Since TG16 `preview.yml` reports
+`preview (headers and Lighthouse)` as a commit status on each PR's head commit, started by
+Vercel's `repository_dispatch` event; since 12 Dec 2026 it is one of `main`'s six required checks.
+If a preview's run fails before it reaches the page, rerun it by hand: Actions › Preview › Run workflow on
+`main`, with the PR branch's preview address and the
+head commit. Since TG15 `nightly.yml` runs the full
 Playwright set on four browsers, Lighthouse and the audits at 02:00 IST. Since TG16
 `keep-alive.yml` queries both Supabase databases every 3 days. Locally: the app with `pnpm dev`
 (http://localhost:3000), Storybook with `pnpm storybook` (http://localhost:6006), the database
