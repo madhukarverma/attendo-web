@@ -36,7 +36,7 @@ The plan is in [stage-00-plan.md](stage-00-plan.md). There's one PR per task gro
 - [x] TG8 `feat/stage0-ui-motion`: motion registry and Storybook
 - [x] TG9 `feat/stage0-db`: Supabase base schema
 - [x] TG10 `feat/stage0-web-skeleton`: Next.js app and placeholder routes
-- [ ] TG11 `feat/stage0-web-security`: env validation, headers, proxy
+- [x] TG11 `feat/stage0-web-security`: env validation, headers, proxy
 - [ ] TG12 `feat/stage0-web-routes`: health, internal guards, logger, errors
 - [ ] TG13 `ci/stage0-gates`: remaining required gates
 - [ ] TG14 `feat/stage0-services`: Vercel, Sentry, preview checks
@@ -48,8 +48,8 @@ The plan is in [stage-00-plan.md](stage-00-plan.md). There's one PR per task gro
 
 ## Next action
 
-Start TG11 (env validation, security headers, proxy). One thread builds TG11 to TG19 in order,
-one PR each, and merges each once CI is green. Locally: the app with `pnpm dev`
+Start TG12 (health route, internal job guards, logger, errors). One thread builds TG12 to TG19
+in order, one PR each, and merges each once CI is green. Locally: the app with `pnpm dev`
 (http://localhost:3000), Storybook with `pnpm storybook` (http://localhost:6006), the database
 with `pnpm exec supabase start` (see supabase/CLAUDE.md). Vercel deploys `main` to
 attendo-web-lovat.vercel.app from the root `vercel.json`.
@@ -67,6 +67,10 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
 - TG14: the Vercel import, its environment variables and the Turnstile widget are done (11 Dec
   2026, Root Directory `./`, ADR-0025). Still to do: the protection bypass secret, Supabase Auth
   redirect URLs, the Google OAuth origin, the UptimeRobot sign-up.
+- TG11: the build now needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in
+  Vercel (Settings > Environment Variables). Preview gets the `attendo-staging` values and
+  Production the `attendo-prod` ones (spec 15.4). Without them the build stops with "Invalid public
+  environment variables: ... is missing". After adding them, redeploy the failed preview.
 - Before Stage 1 goes live: set Vercel's Production Branch to `production` (spec 15.4,
   ADR-0025). Until then `main` deploys placeholder pages to attendo-web-lovat.vercel.app.
 - TG16: the age key pair, the private `attendo-backups` repo and its secrets, the restore drill.
@@ -76,6 +80,16 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
 
 - Quiet output: every `vitest.config` imports `vitestReporters` and every `playwright.config`
   `playwrightReporter` from `@attendo/config/reporters` (apps/web does since TG10).
+- Since TG11 the proxy sends signed-out visitors from `/app`, `/console`, `/welcome` and
+  `/onboarding` to sign in, so axe checks only the open pages; the signed-in placeholders come back
+  under axe once Stage 1 signs a test user in (`apps/web/e2e/routes.ts`, `signedInPages`).
+- The console needs a platform role and an `aal2` session (SEC-S-005), so no one can open it
+  until MFA enrolment exists (Stage 4). knip treats `src/lib/supabase/{server,browser}.ts` as
+  entries until Stage 1 imports them.
+- Stage 1 (AUTH-F-005): the proxy already writes Supabase auth cookies with the @supabase/ssr
+  0.12.7 defaults (not `HttpOnly`, no `Secure`). Set `cookieOptions` when sign-in arrives, and
+  weigh `HttpOnly` against the browser client reading the session. Also turn on asymmetric JWT
+  keys so `getClaims` verifies locally instead of calling Supabase on every private page.
 - TG13: the `web` job keeps Playwright traces (`retain-on-failure`) but doesn't upload them yet:
   add an `actions/upload-artifact` step (pinned SHA) with `if: failure()`.
 - The guard hook is a guardrail, not a security boundary: it allows anything it can't parse, such

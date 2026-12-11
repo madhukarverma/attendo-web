@@ -129,6 +129,11 @@ jobs:
     name: web (build and smoke)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    # SEC-S-002: the build checks the public variables. Placeholders, not secrets: the smoke set
+    # never signs in, so nothing calls Supabase (local address, never reached).
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key-not-a-secret
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -150,5 +155,5 @@ jobs:
       - name: Install Chromium for Playwright
         run: pnpm --filter @attendo/web exec playwright install --with-deps chromium
 
-      - name: Smoke set on next start (Playwright @smoke, axe, A11Y-N-001)
+      - name: Smoke set on next start (Playwright @smoke, axe, headers, redirects)
         run: pnpm --filter @attendo/web test:smoke

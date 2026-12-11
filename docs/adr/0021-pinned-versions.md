@@ -125,6 +125,18 @@ The root `package.json` also lists `next` 16.5.1 as a dev dependency, the same p
 Vercel's Next.js builder finds it: the Vercel project builds from the repo root (`vercel.json`),
 not from `apps/web`. Bump both together.
 
+### Installed in Stage 0 TG11 (apps/web)
+
+Versions checked with `pnpm view` on 11 Dec 2026.
+
+| Package | 3.3 major | Pin | Note |
+|---|---|---|---|
+| `@supabase/supabase-js` | 2 | 2.120.0 | |
+| `@supabase/ssr` | | 0.12.7 | Cookie sessions for the proxy, server and browser clients; peer `@supabase/supabase-js` ^2.114 |
+| `zod` | 4 | 4.6.7 | Environment schemas (SEC-S-002) |
+| `server-only` | | 0.0.1 | Named in SEC-S-002: importing `src/lib/env.ts` from client code fails the build |
+| `vitest` | | 5.1.2 | Same pin as `packages/core` and `packages/ui`, for the app's unit tests |
+
 ### CI tools
 
 | Tool | Pin |

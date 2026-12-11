@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { placeholderPages } from './routes';
+import { openPages } from './routes';
 
 /** Collects console errors and uncaught exceptions while a test runs. */
 function watchErrors(page: Page) {
@@ -42,7 +42,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(`every placeholder page (${colorScheme})`, { tag: '@smoke' }, () => {
     test.use({ colorScheme });
 
-    for (const path of placeholderPages) {
+    for (const path of openPages) {
       test(`A11Y-N-001 ${path} has one h1, no console errors and no serious axe issues`, async ({
         page,
       }) => {

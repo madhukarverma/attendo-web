@@ -31,6 +31,7 @@ Tick each box as you go.
 
 - [x] Sign up at vercel.com with GitHub (Hobby plan).
 - [x] Import the repository (done 11 Dec 2026): project `attendo-web`, Root Directory `./`, framework preset Other, domain attendo-web-lovat.vercel.app. The root `vercel.json` builds `apps/web` and sets the Mumbai (`bom1`) region, so there's no Vercel CLI ([ADR-0025](adr/0025-vercel-root-build.md)).
+- [ ] Since Stage 0 TG11 the build needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (Settings › Environment Variables). Give **Preview** the `attendo-staging` values and **Production** the `attendo-prod` values (spec 15.4); a build without them stops with "Invalid public environment variables". Then open the failed preview under Deployments and choose Redeploy.
 - [ ] Before Stage 1 goes live: set the Production Branch to `production` (Settings › Git), keep Node 26.x and preview protection on.
 
 ## 4. Google sign-in (Google Cloud)

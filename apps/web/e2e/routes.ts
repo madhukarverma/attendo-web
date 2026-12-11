@@ -1,5 +1,7 @@
-// One URL for every page in spec 4.3. Dynamic segments use a sample value.
-export const placeholderPages = [
+// One URL for every page in spec 4.3, by who may open it. Dynamic segments use a sample value.
+
+/** Pages anyone can open: static public pages and the signed-out auth screens. */
+export const openPages = [
   '/',
   '/about',
   '/privacy',
@@ -13,6 +15,11 @@ export const placeholderPages = [
   '/forgot-password',
   '/reset-password',
   '/verify-email',
+] as const;
+
+/** Pages the proxy sends signed-out visitors away from (4.3): checked as redirects until Stage 1
+ * signs a test user in, which brings their placeholders back under axe. */
+export const signedInPages = [
   '/welcome',
   '/onboarding',
   '/app',
