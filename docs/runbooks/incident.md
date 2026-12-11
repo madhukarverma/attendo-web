@@ -1,0 +1,100 @@
+# Runbook: incident response
+
+Spec 16.3 (severities and the six steps), 20.5 (postmortem template), Stage 0 TG18. Attendo has
+one operator, the Owner; Claude helps in a chat or a pull request. Keep a timeline in IST
+(UTC+05:30) from the first minute: time, what you saw, what you did.
+
+## Severity
+
+| Severity | Meaning | Examples | Response |
+|---|---|---|---|
+| SEV1 | Data loss or exposure; site down | `/app` or sign-in down for everyone; one student can read another's rows; a secret leaked | Act immediately; also follow `data-breach.md` if personal data may be exposed or lost |
+| SEV2 | A core feature broken (marking, sync, sign-in) | Marks don't save; sync loops; Google sign-in fails | Act the same day |
+| SEV3 | Minor bug | A wrong label, a layout glitch, a slow page | Fix in the next release |
+
+When unsure, pick the higher severity, and lower it once you know more.
+
+## 1. Detect
+
+Where an incident shows up first:
+
+- UptimeRobot emails when `/` or `/api/health` stops answering (OPS-N-003, once the Owner sets it
+  up; until then nothing watches the site between keep-alive runs).
+- Sentry emails on a new kind of error (its default alert rule, OPS-N-001). The error code is a
+  tag, never a user's data.
+- GitHub emails when a workflow fails: Keep-alive (database or app down), Nightly, the weekly
+  backup in `attendo-backups`.
+- Vercel emails when a production deployment fails.
+- A student's report: feedback in the app (Stage 8), the support address, or the class group.
+- The console's System page (Stage 5): the last successful `tick` is older than 5 minutes
+  (OPS-N-004).
+
+First checks, in this order: `https://attendo-web-lovat.vercel.app/api/health` (it says `db: "down"`
+when Supabase is unreachable or paused); Vercel › attendo-web › Deployments (did a deployment
+just go live?); Supabase › the project › Logs; Sentry › Issues; <https://www.vercel-status.com> and
+<https://status.supabase.com>.
+
+## 2. Assess
+
+- Pick the severity from the table. Write down when it started and who is affected (everyone, one
+  class group, one device type).
+- Ask: could anyone have seen, changed or lost someone else's data? If yes, it's SEV1 and
+  `data-breach.md` runs alongside this runbook from now on.
+- Ask: did it start with a deployment, a migration, a dashboard change, or a free-tier limit
+  (`free-tier.md`)? Is the database paused (`supabase-paused.md`)?
+
+## 3. Mitigate
+
+Stop the harm first; the real fix comes in step 5. Pick the first option that works:
+
+1. **Roll back the app.** Vercel › attendo-web › the Production Deployment tile › Instant Rollback.
+   On the Hobby plan only the deployment just before the current one is offered. After a rollback
+   Vercel stops moving production to new pushes; undo it with the tile's Manage button (promote
+   the fixed deployment) once the fix is merged. A rollback doesn't undo a migration.
+2. **Turn a feature off.** Each risky feature sits behind a row in `public.feature_flags`
+   (`enabled = false`). The console's flag switch arrives with the console; until then, ask Claude
+   for the one-line update and run it in Supabase › SQL Editor of that project.
+3. **Stop a job.** Vercel › Settings › Cron Jobs › Disable Cron Jobs (it stays off across
+   rollbacks until switched back on); for `pg_cron` (Stage 5), `select cron.unschedule('<job>')`.
+4. **Revoke a leaked secret** with `rotate-secrets.md`.
+5. **Block abuse.** Vercel › Firewall: Attack Mode for a flood of requests, or an IP block (up to
+   10 on Hobby). Suspend a misbehaving account from the console (Stage 4).
+6. **Restore data** only when data is lost and nothing else helps: `restore.md` (RTO 4 hours).
+
+## 4. Communicate
+
+- Post a short note on the public status page (UptimeRobot, linked in the footer, OPS-N-003): what
+  is affected, what students should do meanwhile (for example "marks saved offline will sync
+  later"), and when the next update comes. Plain words, no blame, no stack traces, no names.
+- Update it when the state changes, and once more when it's resolved.
+- For a personal data breach, the notices to students and the Data Protection Board follow
+  `data-breach.md`; the status page note never names the people affected.
+
+## 5. Fix
+
+- A short branch `fix/<topic>` from `main` and a normal pull request: a test that fails before the
+  fix and passes after it, a changeset, every gate green (rules 2 and 3 in `CLAUDE.md`). An
+  incident is never a reason to skip a test or a check.
+- Database changes only as a new migration; never edit an applied one (rule 6).
+- After the merge: promote the fixed deployment (if you rolled back), switch flags and cron jobs
+  back on, and watch Sentry and `/api/health` for an hour.
+
+## 6. Postmortem (within 3 days)
+
+Blameless: it asks what let the mistake through, not who made it. Commit it as
+`docs/postmortems/YYYY-MM-DD-<short-title>.md` (add `docs/postmortems/` to the `CLAUDE.md` map with
+the first one). The repository is public, so a postmortem never holds personal data, a secret, a
+user ID or an IP address; details of a breach stay in the private record (`data-breach.md`).
+
+```markdown
+# Postmortem: title (SEVn)
+- Date, duration, detected by
+## Impact (who, what, how long)
+## Timeline (UTC+05:30)
+## Root cause
+## What went well / what didn't
+## Actions (owner, due date, requirement or issue link)
+```
+
+Each action becomes an issue or a requirement ID with a test, and the threat model
+(`docs/security/threat-model.md`) gets a review-log line if the incident showed a threat it missed.

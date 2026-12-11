@@ -1,0 +1,167 @@
+# Threat model (v1, Stage 0)
+
+SEC-S-030: STRIDE for each module, written in Stage 0 and updated at the end of every stage. This
+version covers in detail what exists after Stage 0: the proxy, the headers, the health and internal
+routes, the base schema, secrets, and CI/CD. Each planned module has one row, which its stage
+expands into a full section. Mitigations name their requirement IDs; where a test proves one,
+`docs/traceability.md` lists it.
+
+STRIDE: **S**poofing, **T**ampering, **R**epudiation, **I**nformation disclosure, **D**enial of
+service, **E**levation of privilege.
+
+## What we protect
+
+| Asset | Why it matters |
+|---|---|
+| Students' personal data: profile, attendance, marks, grades, tasks, friends | DPDP Act (spec 12); one batch of real students; never shared without a choice (PRV-P-009) |
+| Sessions and accounts | A stolen session reads and changes everything the student owns |
+| Staff powers (platform roles) | Moderators see users; admins grant roles and edit flags |
+| Secrets (20.1): service-role key, `CRON_SECRET`, database URLs, Supabase access token, VAPID private key, SMTP, Turnstile and Upstash secrets, Sentry auth token, `ICAL_TOKEN_PEPPER`, the Vercel bypass secret | Each bypasses RLS, a guard or a protection |
+| The backup private key (offline, on the Owner's USB drive) | Decrypts every backup |
+| Integrity of `main` and of the build | Whatever merges is deployed |
+| Availability inside the free tiers | A paused or over-quota project takes the app down (OPS-N-006, OPS-N-007) |
+
+## Who might attack
+
+- An anonymous visitor or bot on the public site and the APIs.
+- A signed-in student reaching for other students' data (IDOR), or for staff powers.
+- Someone holding a stolen session, cookie or token.
+- A malicious or compromised dependency, GitHub Action, or Dependabot update.
+- A fork pull request trying to read CI or preview secrets.
+- A compromised third party: Vercel, Supabase, GitHub, Sentry, Upstash, Cloudflare.
+- Mistakes: a secret pasted into a log, a policy that is too wide, a migration that drops data.
+
+## Trust boundaries
+
+```mermaid
+flowchart LR
+  B["Browser<br/>(untrusted)"] -->|"HTTPS, cookies<br/>SameSite=Lax"| P["Vercel: proxy,<br/>pages, routes"]
+  B -->|"anon key + user JWT,<br/>RLS decides"| SB["Supabase:<br/>Postgres, Auth"]
+  P -->|"user session (RLS)"| SB
+  P -->|"service role, only<br/>server/internal/**"| SB
+  C["Scheduler (pg_cron,<br/>from Stage 5)"] -->|"x-cron-secret"| P
+  GH["GitHub Actions"] -->|"DB URL secrets<br/>(environments)"| SB
+  V["Vercel"] -->|"repository_dispatch"| GH
+  GH -->|"bypass secret,<br/>team previews only"| P
+  BK["attendo-backups<br/>(private)"] -->|"pg_dump, encrypted<br/>with age"| SB
+```
+
+1. Browser to Vercel: everything from the browser is untrusted, including the proxy's input.
+2. Browser to Supabase directly: the anon (publishable) key is public by design (SEC-S-001); RLS
+   is the only gate, so every table has it (SEC-S-003).
+3. Vercel to Supabase as the user: RLS applies the same way.
+4. Vercel to Supabase with the service role: only `apps/web/src/server/internal/**`, behind the
+   cron secret (SEC-S-005, SEC-S-011).
+5. GitHub Actions to Supabase and Vercel: secrets live in GitHub environments and secrets, never in
+   the repository or the logs (SEC-S-001, SEC-S-027).
+
+## Stage 0 surface in detail
+
+### Proxy and page access (`apps/web/src/proxy.ts`, `src/lib/routing/access.ts`)
+
+| | Threat | Mitigation | Proof |
+|---|---|---|---|
+| S | A forged or replayed session cookie opens `/app` | Supabase verifies the JWT on every refresh (`@supabase/ssr`); no custom JWT secrets (SEC-S-015) | Stage 1 E2E sign-in tests |
+| T | An open redirect through `/sign-in?next=` | `next` must be a relative path with a single leading `/`, otherwise ignored | `safe-next.test.ts` |
+| I | A private page or API answer cached for the wrong user | Private pages render per request (each carries a fresh nonce), so nothing caches them; API answers send `Cache-Control: no-store` | `api.spec.ts`, `errors.test.ts` |
+| E | Reaching `/console` without staff rights | Platform role plus an `aal2` session; and the proxy is only a convenience: every action and RPC re-checks (SEC-S-004, SEC-S-005) | `access.test.ts`, `api.spec.ts` |
+| E | Skipping consent or onboarding | Redirect matrix sends users without consent to `/welcome`, the rest to `/onboarding` | `access.test.ts` |
+
+### Headers and browser hardening (`next.config.ts`, `src/lib/security/`)
+
+| | Threat | Mitigation | Proof |
+|---|---|---|---|
+| T | Injected script (XSS) | React escaping only, `dangerouslySetInnerHTML` banned (SEC-S-009); CSP with a per-request nonce and `strict-dynamic` on dynamic pages, a fixed allow-list on static ones (SEC-S-028, ADR-0023) | `eslint.test.js`, `csp.test.ts`, `security.spec.ts` |
+| T | Clickjacking, MIME sniffing, downgrade | `frame-ancestors 'none'`, `X-Content-Type-Options`, HSTS, `Referrer-Policy`, `Permissions-Policy` | `check-headers.mjs` grade A on each preview |
+| I | Cross-origin reads | No wildcard CORS anywhere (SEC-S-017) | `security.spec.ts` |
+| I | Source code or stack traces in production | No browser source maps, no debug routes (SEC-S-026); error bodies carry only a code and a message (SEC-S-025) | `security.spec.ts`, `errors.test.ts` |
+
+### Health and internal routes (`src/app/api/`)
+
+| | Threat | Mitigation | Proof |
+|---|---|---|---|
+| S | Anyone calls `/api/internal/{tick,daily,weekly}` | `x-cron-secret`, 32 or more bytes, compared in constant time; refuses everything when the secret is missing or short (fail closed); `POST` only (SEC-S-005, SEC-S-010) | `guard.test.ts`, `job.test.ts`, `api.spec.ts` |
+| R | A job runs and no one can tell | Each run writes `job_runs` (OPS-N-004, from Stage 5 when jobs do work); logs are JSON lines (OPS-N-002) | `job.test.ts`, `logger.test.ts` |
+| I | `/api/health` leaks versions, hosts or secrets | Answers only `{ status, version, db, time }`; the database check calls `health()`, which reads nothing (OPS-N-003) | `health.test.ts`, `api.spec.ts` |
+| D | Flooding `/api/health` or the internal routes | Vercel's platform limits; the internal routes refuse before any work; rate limits with Upstash arrive with the first form in Stage 1 (SEC-S-018) | Accepted for Stage 0 |
+| I | `/api/e2e/error` used to probe errors | A 404 unless the Playwright server sets `ATTENDO_E2E=on`; even then the answer carries no stack trace (SEC-S-025) | `route.test.ts`, `api.spec.ts` |
+
+### Configuration and secrets
+
+| | Threat | Mitigation | Proof |
+|---|---|---|---|
+| I | A secret committed or pasted into history | gitleaks in pre-commit and on the whole history in CI (SEC-S-001); `.env*` ignored except `.env.example` (SEC-S-002) | `ci.yml` `security` job |
+| I | A server-only value reaches the browser bundle | `server-only` imports; the build runs with a unique dummy for every server variable and fails if one appears in `.next/static` (SEC-S-001) | `check-public-env-leak.test.mjs` |
+| T | A wrong or missing variable makes the app run unsafely | Zod checks every variable at build and start-up; the app refuses to start (SEC-S-002) | `env-schema.test.ts` |
+| I | Personal data in logs or Sentry | Sentry `beforeSend` drops bodies, cookies, headers, query strings, emails and IPs; logs carry only a hashed user ID (SEC-S-024, rule 0.4.10) | `scrub.test.ts`, `logger.test.ts` |
+
+### Base schema (`supabase/migrations/20261211000000_base.sql`)
+
+| | Threat | Mitigation | Proof |
+|---|---|---|---|
+| I | A table readable by everyone | Default privileges revoked; RLS on every table, a policy each, no `true` policy except the reviewed `feature_flags` read (SEC-S-003) | `000_rls_coverage.test.sql` |
+| T | A student edits another profile, or their own protected columns | Own-row update policy plus a column-level grant (display name, avatar, sharing flags only) | `010_profiles.test.sql`, `050_role_matrix.test.sql` |
+| E | A student grants themselves a platform role | `platform_roles` has no write grant; grants only through the Stage 4 RPC; `has_platform_role()` is the only role check | `020_platform_roles.test.sql`, `050_role_matrix.test.sql` |
+| R | A staff action can't be traced, or its record is changed | `audit_log` is insert-only; admins and developers read it | `030_audit_log.test.sql` |
+| E | A `SECURITY DEFINER` function hijacked through `search_path` | Every definer function sets `search_path`; anon may execute only `health()` | `000_rls_coverage.test.sql` |
+| T | SQL injection | No string-built SQL, no `EXECUTE` with input (SEC-S-008) | Semgrep `tools/semgrep/sql.yml` |
+
+### CI/CD and the repository
+
+| | Threat | Mitigation | Proof |
+|---|---|---|---|
+| T | Code reaches `main` without checks | Branch protection: PRs only, required checks, linear history, no force pushes, admins included (15.2) | STATUS, TG15 evidence |
+| T | A hijacked dependency or Action | Exact pins (ADR-0021), Actions pinned by commit SHA, Dependabot with a 3-day cooldown, `pnpm audit` and OSV-Scanner (SEC-S-029), frozen lockfile | `ci.yml`, `nightly.yml` |
+| I | A fork PR reads secrets | Fork PRs get no secrets; `preview.yml` runs only from `main`'s copy and sends the bypass secret only to this team's preview host; Vercel asks before deploying a fork (never authorise one) | `preview.yml` |
+| T | A forged `repository_dispatch` marks a commit green | Only callers with write access (Vercel's app, collaborators) can send it; the URL and commit are validated; the check still runs for real | `preview.yml` |
+| I | Backups readable by others | Encrypted with `age` before they touch disk; artifacts only in the private `attendo-backups` repo; the private key never touches CI (16.4, D3) | `backup-reusable.yml`, `docs/runbooks/restore.md` |
+| D | Supabase pauses after 7 idle days; GitHub disables schedules after 60 days without commits | `keep-alive.yml` every 3 days (OPS-N-007); `docs/runbooks/supabase-paused.md` | `keep-alive.test.mjs` |
+| T | A migration destroys data | Forward-only migrations, expand then contract, a backup before destructive ones; a hook blocks edits to merged migrations | `.claude/hooks/guard.mjs` |
+
+### Third-party services
+
+| Service | What it holds | Main risk | Mitigation |
+|---|---|---|---|
+| Supabase (ap-south-1) | All data, Auth | Account takeover, project paused | Owner's account with 2FA; RLS; keep-alive; weekly encrypted backups |
+| Vercel (bom1) | The app, runtime secrets | Account takeover, leaked env | 2FA; env values set only in the dashboard; preview protection (SEC-S-019) |
+| GitHub | Code, CI secrets | Account takeover, malicious workflow | 2FA; branch protection; pinned Actions |
+| Sentry | Scrubbed errors | Personal data outside India | Scrubber and no replay (SEC-S-024, PRV-P-006) |
+| Upstash, Cloudflare Turnstile | Rate-limit counters, bot checks (Stage 1) | Keys leaked | Server-only keys, rotation runbook |
+
+## Planned modules (one row each until their stage)
+
+| Module (stage) | Main threats | Planned mitigations |
+|---|---|---|
+| Auth (1) | Credential stuffing, account enumeration, reset-link abuse, bots | Rate limits (SEC-S-018), Turnstile, single-use 1-hour links with no enumeration (SEC-S-014), Pwned Passwords range check, session rotation (SEC-S-015) |
+| Onboarding, college pack (1) | Tampered pack data, consent skipped | Packs writable only by maintainers (Stage 9) or migrations; consent recorded with the terms version (AUTH-F-002) |
+| Sync and personal data (1, 2) | IDOR through row IDs, replayed or forged outbox ops, future-dated marks | RLS on owner, `sync_push` checks every row (SEC-S-023), op IDs deduplicated, server-side validation (SEC-S-007) |
+| Attendance (2) | Auto-marking, tampered history | Marks only from the student's own action (rule 0.4.8); undo within limits |
+| Timetable, calendar feed (3) | Guessable or leaked feed tokens | HMAC-hashed tokens with a pepper, revocable, rate-limited, `GET` without credentials (SEC-S-017) |
+| Class groups (4) | Join-code brute force, rep abuse, harassment in announcements | Rate limits, rep limits, moderation and reports, links rendered as text (SEC-S-009) |
+| Console and staff (4, 9) | Staff account takeover, privilege escalation | TOTP MFA and `aal2`, 12-hour idle expiry (SEC-S-006), grants audited, no default credentials (SEC-S-020) |
+| Notifications, push (5) | Push to attacker endpoints, spam | Push-host allow-list (SEC-S-013), opt-in per type (rule 0.4.9), cron secret |
+| Tasks, focus, syllabus (6) | IDOR | Owner-only RLS, pgTAP per table |
+| Grades, insights, PDF (7) | Grades leaked to friends or teachers | Never shared by default (PRV-P-009), k-anonymity for teacher aggregates (GRP-P-001) |
+| Friends (8) | Stalking through friend codes, request spam | Request limits, sharing toggles, blocking |
+| Data export, import, deletion (8) | Formula injection, malicious import files, incomplete deletion | CSV escaping (SEC-S-016), Zod on import, deletion job with purge checks |
+| Avatars (8) | Malicious files, path traversal in Storage | Images only by magic bytes, re-encoded, 1 MB, `avatars/{uid}/*` policies (SEC-S-012) |
+| Feedback (8) | Spam, personal data in free text | Rate limits, contact field hidden from developers |
+| Public site (1, 10) | Defacement through content injection | Static pages, CSP, no user content |
+
+## Accepted risks (Stage 0)
+
+- The repository is public (required for free branch protection): code and workflow files are
+  readable, so nothing secret may live in them, and artifacts of public runs are downloadable.
+  Backups therefore run only from the private `attendo-backups` repository.
+- No rate limits yet: the only open endpoints are `/api/health` and placeholder pages.
+- Sentry and Upstash may store technical data outside India (PRV-P-006); never personal data.
+- One Owner account holds every service: losing its 2FA device would lock the project out.
+  Recovery codes must be stored offline (`docs/runbooks/rotate-secrets.md`).
+- Dependabot can't fix 7 moderate advisories deep in dev tooling; none is high or critical, none
+  ships to the browser (STATUS open issues).
+
+## Review log
+
+| Date | Stage | Change |
+|---|---|---|
+| 12 Dec 2026 | 0 | v1: Stage 0 surface in detail, one row per planned module |

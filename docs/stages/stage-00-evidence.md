@@ -363,3 +363,31 @@ Run on 11 Dec 2026 (Linux cloud session, Node 26.15.0, Next.js 16.5.1, `@sentry/
   `apps/web/next.config.ts`) and mention the ID; a row without files says "Manual check: <how>";
   and every ID a test names has a row. 11 `node --test` cases, most of them deny cases.
   On this repository: "Traceability: 31 IDs, each with a named test or a manual check."
+
+## TG18: threat model v1 and runbooks
+
+- `docs/security/threat-model.md` (SEC-S-030): what Attendo protects, who might attack, a
+  trust-boundary diagram, and STRIDE tables for the Stage 0 surface (the proxy and page access,
+  headers, the health and internal routes, configuration and secrets, the base schema, CI/CD and
+  the repository, third-party services), each mitigation naming its requirement ID and the test or
+  file that proves it; one row for each planned module, which its stage expands; accepted risks;
+  a review log that each stage adds a line to.
+- `docs/runbooks/incident.md` (16.3): the SEV1 to SEV3 table with examples, then detect, assess,
+  mitigate (Vercel Instant Rollback as it works on Hobby, feature flags, stopping cron jobs,
+  rotation, Firewall, restore), communicate (the status page), fix (a normal PR with every gate),
+  and a blameless postmortem within 3 days on the 20.5 template, with no personal data because the
+  repository is public.
+- `docs/runbooks/data-breach.md` (PRV-P-008): contain, assess, tell the Data Protection Board and
+  each affected student without delay, the Board's full report within 72 hours (Rule 7 of the
+  DPDP Rules, 2025, checked 12 Dec 2026), record; the breach record stays out of the public
+  repository.
+- `docs/runbooks/rotate-secrets.md` (20.1): when to rotate, the order (create, set, redeploy,
+  check, revoke, note), a row for every 20.1 variable with where to create and set it and what
+  rotating costs students, and the 2FA recovery codes.
+- `docs/runbooks/free-tier.md` (OPS-N-006, 3.4): the free limits of each service with links
+  (checked 12 Dec 2026), the weekly guard to come, the Owner's monthly Vercel usage check, and
+  what to do above 80% and at 100%, never upgrading without the Owner.
+- `docs/runbooks/supabase-paused.md` (3.2, OPS-N-007): why projects pause, GitHub's automatic
+  disabling of schedules after 60 days without activity in a public repository and how to
+  re-enable them, the signs of a pause, how to resume, and what to do past the dashboard's window.
+- `CLAUDE.md` map: the six runbooks and `docs/security/` (94 lines; `pnpm check:map` passes).
