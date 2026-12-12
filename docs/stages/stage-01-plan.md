@@ -98,7 +98,9 @@ default)
 **D9. Pull requests while Stage 0 is open**
 1. **Merge each pull request in order once its checks are green. Recommended.** The Owner
    approved this on 11 Dec 2026 for the whole build. TG1 to TG3 were built together while Stage 0
-   was open, so they arrive in one PR; later task groups get one PR each, as usual.
+   was open. TG1 and TG2 arrive in one PR; TG3 gets its own, because CI's Semgrep rule SEC-S-008
+   flags the generator and an exception needs the Owner's answer. Later task groups get one PR
+   each, as usual.
 
 ### Spec clarifications (taken along with the decisions)
 

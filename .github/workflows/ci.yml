@@ -75,11 +75,6 @@ jobs:
           pnpm turbo run test $TURBO_FLAGS --output-logs=errors-only
           pnpm test:tooling
 
-      # Never cached or skipped: a PR that edits only a seed CSV or a generated file still fails
-      # here when they disagree (6.9, Stage 1 clarification k).
-      - name: Seed SQL matches the CSVs (6.9)
-        run: pnpm --filter @attendo/scripts seed:check
-
       - name: CLAUDE.md maps point at real paths (rule 0.4.12)
         run: pnpm check:map
 

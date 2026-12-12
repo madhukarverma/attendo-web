@@ -11,7 +11,7 @@ Last updated: 12 Dec 2026
 | Stage | Name | State |
 |---|---|---|
 | 0 | Foundations | Awaiting the Owner's UAT: TG1 to TG19 merged; the drill, the LSP step and UAT are yours |
-| 1 | Identity, onboarding, college pack, public landing | In progress: TG1 to TG3 merged (plan, core rules, seed SQL); TG4 next |
+| 1 | Identity, onboarding, college pack, public landing | In progress: TG1 and TG2 merged (plan, core rules); TG3 waits for your Semgrep answer; TG4 next |
 | 2 | Attendance core | Not started |
 | 3 | Timetable and calendar | Not started |
 | 4 | Class groups, roles, moderation | Not started |
@@ -59,12 +59,12 @@ The plan is in [stage-00-plan.md](stage-00-plan.md). There's one PR per task gro
 
 The plan is in [stage-01-plan.md](stage-01-plan.md). It was written on 10 Dec 2026 while Stage 0
 was open; on 12 Dec 2026 you asked to keep building, so Stage 1 started before your Stage 0
-acceptance. TG1 to TG3 arrive together in one PR; each later task group gets its own.
+acceptance. TG1 and TG2 arrive together in one PR; each later task group gets its own.
 
 - [x] TG1 `docs/stage1-plan`: save the plan and status
 - [x] TG2 `feat/stage1-core-rules`: onboarding, short-name, password and display-name rules
-- [x] TG3 `feat/stage1-seed`: seed SQL from the CSVs (seeding stays off in
-  `supabase/config.jsonc` until TG4 creates the tables)
+- [ ] TG3 `feat/stage1-seed`: seed SQL from the CSVs (built; waits for your answer on the
+  Semgrep "no string-built SQL" rule, which flags the generator's two statement lines)
 - [ ] TG4 `feat/stage1-academics-db`: college pack tables, RLS and the profile links
 - [ ] TG5 `feat/stage1-sync-db`: synced tables and the sync RPCs
 - [ ] TG6 `feat/stage1-sync-engine`: the offline engine for subjects and preferences
@@ -81,8 +81,10 @@ acceptance. TG1 to TG3 arrive together in one PR; each later task group gets its
 
 ## Next action
 
-Stage 1 TG4: the college pack tables, RLS, the profile links and the two RPCs (plan TG4); it
-switches seeding back on. Stage 0 still waits for you: the restore drill (after the age key,
+Stage 1 TG4: the college pack tables, RLS, the profile links and the two RPCs (plan TG4). TG3
+(the seed generator and its SQL) follows once you answer the Semgrep question in the build
+thread; its seed steps in TG4 (seeding on, the staging apply, the twice-applied count test) move
+to TG3. Stage 0 still waits for you: the restore drill (after the age key,
 `attendo-backups` and staging's migrations), the language server, and UAT (the list at the end of
 `stage-00-evidence.md`). On "accepted", tick TG19 and mark Stage 0 done here. At the end of every later stage, add that stage's modules to
 `docs/security/threat-model.md` and a line to its review log (SEC-S-030). Since TG17 each new requirement ID gets a row in
@@ -185,5 +187,5 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
   `scripts/check-headers.mjs` fails on it (so the preview check catches it), then an override in
   `next.config.ts` or `vercel.json`, proved on a preview.
 - Seed data (6.9): in `seed/nitt_mca_curriculum.csv` line 79 (CA707, unit II) one topic reads
-  "- Familiarizing to different accents and tones", so its syllabus chip starts with a hyphen. The
+  "- Familiarizing to different accents and tones", so its syllabus chip (TG3) starts with a hyphen. The
   CSVs are your data, copied unchanged; say whether to fix the CSV (then `pnpm seed:generate`).
