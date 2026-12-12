@@ -1,10 +1,10 @@
 'use client';
 import { Button } from '@attendo/ui/components/button';
-import { TextField } from '@attendo/ui/components/text-field';
 import { useState, type SubmitEvent } from 'react';
 import { loadSchemas, useAuthSubmit } from '../hooks/use-auth-submit';
 import { forgotPasswordAction } from '../server/actions';
 import { fail, invalidInput } from '../server/result';
+import { EmailField } from './email-field';
 import type { FieldsCopy } from './copy';
 import { FormError } from './form-error';
 import { Turnstile } from './turnstile';
@@ -56,18 +56,7 @@ export function ForgotPasswordForm({
 
   return (
     <form className="flex flex-col gap-4" onSubmit={onSubmit}>
-      <TextField
-        label={copy.email}
-        name="email"
-        type="email"
-        autoComplete="email"
-        required
-        maxLength={254}
-        value={email}
-        onChange={(event) => {
-          setEmail(event.target.value);
-        }}
-      />
+      <EmailField copy={copy} value={email} onChange={setEmail} />
       <Turnstile
         siteKey={turnstileSiteKey}
         label={copy.securityCheck}

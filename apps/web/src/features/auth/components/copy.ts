@@ -18,12 +18,17 @@ export interface FieldsCopy {
   passwordBreached: string;
   displayName: string;
   displayNameHelper: string;
+  /** The browser's message for an address the schema would refuse, such as "name@gmail". */
+  emailInvalid: string;
+  /** The browser's message for a name under 2 characters once its spaces are tidied. */
+  displayNameInvalid: string;
   /** "Password strength: weak" and the rest, by passwordStrength's score, 0 to 4. */
   strength: readonly [string, string, string, string, string];
   securityCheck: string;
   google: string;
   or: string;
-  getHelp: string;
+  /** The ErrorNote's link (spec 9.6). Until Stage 8's feedback form, it opens the help page. */
+  reportProblem: string;
   errors: ErrorCopy;
 }
 

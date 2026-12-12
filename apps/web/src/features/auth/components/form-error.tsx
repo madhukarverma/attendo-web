@@ -3,7 +3,8 @@ import type { ReactNode } from 'react';
 import { failureMessage, helpHref, type FieldsCopy, type ShownCode } from './copy';
 
 // AUTH-F-008: a failed form shows "{message} ({CODE})" above its button, announced when it
-// appears, with a link to the code's help page (spec 17).
+// appears, with the "Report this problem" link (9.6). Until the feedback form (FDB-F-001, Stage 8)
+// exists, the link opens the code's help page (spec 17).
 
 export interface FormErrorProps {
   copy: FieldsCopy;
@@ -20,7 +21,7 @@ export function FormError({ copy, failure, action }: FormErrorProps) {
       message={failureMessage(copy.errors, failure)}
       code={failure.code}
       action={action}
-      report={{ href: helpHref(failure.code), label: copy.getHelp }}
+      report={{ href: helpHref(failure.code), label: copy.reportProblem }}
     />
   );
 }

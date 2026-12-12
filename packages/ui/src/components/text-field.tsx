@@ -1,9 +1,10 @@
-import { useId, type InputHTMLAttributes } from 'react';
+import { useId, type InputHTMLAttributes, type Ref } from 'react';
 import { WarningCircleIcon } from '@phosphor-icons/react/ssr';
 import { cx, messageWithCode } from './helpers';
 
 // TextField (spec 9.6): 48 px high, radius 10, label above, helper or error below. The error ends
-// with its code and is tied to the input with aria-describedby and aria-invalid.
+// with its code and is tied to the input with aria-describedby and aria-invalid. A caller's own
+// aria-describedby (a line it shows under the field, such as a strength meter) is kept after it.
 
 export interface FieldError {
   message: string;
@@ -15,13 +16,24 @@ export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
   helper?: string;
   error?: FieldError | null;
   id?: string;
+  /** The input itself, to focus it or set its validity (React 19 passes ref as a prop). */
+  ref?: Ref<HTMLInputElement>;
 }
 
-export function TextField({ label, helper, error, id, className, ...rest }: TextFieldProps) {
+export function TextField({
+  label,
+  helper,
+  error,
+  id,
+  className,
+  'aria-describedby': describedBy,
+  ...rest
+}: TextFieldProps) {
   const generated = useId();
   const inputId = id ?? generated;
   const noteId = `${inputId}-note`;
   const note = error ? messageWithCode(error.message, error.code) : helper;
+  const described = [note ? noteId : null, describedBy].filter(Boolean).join(' ');
   return (
     <div className={cx('ui-field', className)}>
       <label className="ui-field__label" htmlFor={inputId}>
@@ -32,7 +44,7 @@ export function TextField({ label, helper, error, id, className, ...rest }: Text
         id={inputId}
         className="ui-field__input"
         aria-invalid={error ? true : undefined}
-        aria-describedby={note ? noteId : undefined}
+        aria-describedby={described === '' ? undefined : described}
       />
       {note && (
         <p id={noteId} className={cx('ui-field__note', error && 'ui-field__note--error')}>

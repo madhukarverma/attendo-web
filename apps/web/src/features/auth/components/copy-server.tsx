@@ -44,32 +44,35 @@ export async function fieldsCopy(): Promise<FieldsCopy> {
     passwordBreached: t('passwordBreached'),
     displayName: t('displayName'),
     displayNameHelper: t('displayNameHelper'),
+    emailInvalid: t('emailInvalid'),
+    displayNameInvalid: t('displayNameInvalid'),
     strength: [strength(0), strength(1), strength(2), strength(3), strength(4)],
     securityCheck: t('securityCheck'),
     google: t('google'),
     or: t('or'),
-    getHelp: t('getHelp'),
+    reportProblem: t('reportProblem'),
     errors,
   };
 }
 
 export async function consentCopy(): Promise<ConsentCopy> {
   const t = await getTranslations('auth.common');
-  const privacy = (chunks: ReactNode) => (
-    <Link href="/privacy" className={TEXT_LINK}>
-      {chunks}
-    </Link>
-  );
+  // The links sit inside the sign-up form, so they open in a new tab: following one in the same
+  // tab would lose what the student has typed, password included. The tab is announced.
+  const newTab = t('newTab');
+  const link = (href: '/terms' | '/privacy') =>
+    function NewTabLink(chunks: ReactNode) {
+      return (
+        <Link href={href} className={TEXT_LINK} target="_blank" rel="noopener">
+          {chunks}
+          <span className="sr-only"> {newTab}</span>
+        </Link>
+      );
+    };
+  const privacy = link('/privacy');
   return {
     ageConfirmed: t('ageConfirmed'),
-    terms: t.rich('terms', {
-      terms: (chunks) => (
-        <Link href="/terms" className={TEXT_LINK}>
-          {chunks}
-        </Link>
-      ),
-      privacy,
-    }),
+    terms: t.rich('terms', { terms: link('/terms'), privacy }),
     notice: t.rich('notice', { privacy }),
   };
 }

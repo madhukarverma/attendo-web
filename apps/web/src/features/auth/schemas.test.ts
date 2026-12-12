@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { regexes } from 'zod/mini';
+import { EMAIL_PATTERN } from './email-pattern';
 import {
   consentSchema,
   forgotPasswordSchema,
@@ -63,5 +65,24 @@ describe('SEC-S-007 auth schemas', () => {
     expect(forgotPasswordSchema.safeParse({ email: 'a@b.co', turnstileToken: '' }).success).toBe(
       true,
     );
+  });
+
+  it('SEC-S-007 the email fields check the same pattern as Zod, so a typo stops in the browser', () => {
+    const samples = [
+      'asha@example.com',
+      "o'neil+mca@nitt.edu",
+      'a.b-c_d@mail.co.in',
+      'asha@gmail',
+      'asha@@gmail.com',
+      '.asha@gmail.com',
+      'asha..rao@gmail.com',
+      'asha.@gmail.com',
+      'asha@-gmail.com',
+      'asha@gmail.c',
+      'asha rao@gmail.com',
+    ];
+    for (const sample of samples)
+      expect(EMAIL_PATTERN.test(sample), sample).toBe(regexes.email.test(sample));
+    expect(signUpSchema.safeParse({ ...signUp, email: 'asha@gmail' }).success).toBe(false);
   });
 });

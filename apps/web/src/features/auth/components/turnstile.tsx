@@ -14,8 +14,8 @@ interface RenderOptions {
   callback: (token: string) => void;
   'expired-callback': () => void;
   'error-callback': () => boolean;
-  theme: 'auto';
-  size: 'flexible';
+  theme: 'auto' | 'light' | 'dark';
+  size: 'flexible' | 'compact';
   language: string;
 }
 
@@ -32,6 +32,15 @@ declare global {
 }
 
 let loading: Promise<TurnstileApi> | null = null;
+
+/** The widget follows a theme the student fixed (SET-F-010 sets data-theme on <html>), else the device. */
+function widgetTheme(): RenderOptions['theme'] {
+  const fixed = document.documentElement.dataset.theme;
+  return fixed === 'light' || fixed === 'dark' ? fixed : 'auto';
+}
+
+/** The flexible widget needs 300 px; a 320 px phone leaves the form 288, so it gets the compact one. */
+const FLEXIBLE_MIN_WIDTH = 300;
 
 /** Adds the script once per page; a widget that mounts while it loads waits for the same load. */
 function loadTurnstile(): Promise<TurnstileApi> {
@@ -88,8 +97,8 @@ export function Turnstile({ siteKey, label, onToken, resetKey }: TurnstileProps)
             report(null);
             return true;
           },
-          theme: 'auto',
-          size: 'flexible',
+          theme: widgetTheme(),
+          size: container.current.clientWidth < FLEXIBLE_MIN_WIDTH ? 'compact' : 'flexible',
           language: 'en',
         });
       },

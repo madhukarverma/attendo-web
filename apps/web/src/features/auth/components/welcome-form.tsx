@@ -1,10 +1,10 @@
 'use client';
 import { Button } from '@attendo/ui/components/button';
-import { TextField } from '@attendo/ui/components/text-field';
 import { useState, type SubmitEvent } from 'react';
 import { loadSchemas, useAuthSubmit } from '../hooks/use-auth-submit';
 import { recordConsentAction } from '../server/actions';
 import { invalidInput } from '../server/result';
+import { NameField } from './name-field';
 import { ConsentFields } from './consent-fields';
 import type { ConsentCopy, FieldsCopy } from './copy';
 import { FormError } from './form-error';
@@ -39,19 +39,7 @@ export function WelcomeForm({ copy, consent, submitLabel, suggestedName }: Welco
 
   return (
     <form className="flex flex-col gap-4" onSubmit={onSubmit}>
-      <TextField
-        label={copy.displayName}
-        name="displayName"
-        autoComplete="name"
-        required
-        minLength={2}
-        maxLength={60}
-        value={displayName}
-        helper={copy.displayNameHelper}
-        onChange={(event) => {
-          setDisplayName(event.target.value);
-        }}
-      />
+      <NameField copy={copy} value={displayName} onChange={setDisplayName} />
       <ConsentFields
         copy={consent}
         ageConfirmed={ageConfirmed}

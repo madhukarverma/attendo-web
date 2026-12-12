@@ -38,7 +38,10 @@
       "notice": "Attendo keeps your name, your email and what you record in the app, only to run it for you. <privacy>What we collect and why</privacy>",
       "or": "or",
       "google": "Continue with Google",
-      "getHelp": "Get help",
+      "reportProblem": "Report this problem",
+      "emailInvalid": "Enter your full email address, like name@example.com.",
+      "displayNameInvalid": "Enter 2 to 60 characters, not counting spaces at the ends.",
+      "newTab": "(opens in a new tab)",
       "securityCheck": "Security check",
       "strength": {
         "label": "Password strength: {level}",

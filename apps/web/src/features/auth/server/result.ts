@@ -46,15 +46,17 @@ const FIELDS: readonly string[] = [
   'turnstileToken',
 ] satisfies AuthField[];
 
-/**
- * A refused form: AUTH-104 when the password broke its rules, else SYS-900 (the browser runs the
- * same schema first, so only a tampered request gets here). Lists the fields, never the values.
- */
 /** What a refused Zod parse carries that this needs: the path and message of each issue. */
 interface ParseError {
   issues: readonly { path: readonly PropertyKey[]; message: string }[];
 }
 
+/**
+ * A refused form: AUTH-104 when the password broke its rules, else SYS-900. The browser checks
+ * the rest before the form runs this schema (the email and name fields check its pattern and
+ * length as the student types), so only a tampered request gets SYS-900. Lists the fields,
+ * never the values.
+ */
 export function invalidInput(error: ParseError): AuthResult {
   const fields = [
     ...new Set(

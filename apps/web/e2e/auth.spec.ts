@@ -62,7 +62,7 @@ test.describe('auth screens', { tag: '@smoke' }, () => {
     await page.getByLabel('Password').fill('a long password');
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(note(page)).toContainText('(SYS-500)');
-    await expect(page.getByRole('link', { name: 'Get help' })).toHaveAttribute(
+    await expect(page.getByRole('link', { name: 'Report this problem' })).toHaveAttribute(
       'href',
       '/help/errors/SYS-500',
     );
