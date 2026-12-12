@@ -141,6 +141,15 @@ default)
   (`CourseRecord`, `ElectiveSlotRecord`, `TermRecord`) so both merge cleanly.
 - m. The 5.3 nickname has no Stage 1 screen (Home cards start in Stage 2), so it's built in
   Stage 2.
+- n. Open, for the Owner (asked 12 Dec 2026): AUTH-F-005 asks for `HttpOnly` session cookies,
+  but `@supabase/ssr` leaves them readable by the browser client, which the sync engine (4.4: the
+  browser calls the sync RPCs with the user's session, 4.6) needs. Until the Owner chooses, TG7
+  keeps the library's behaviour, as Stage 0 already had it, and adds `Secure` (except on a local
+  http server), `SameSite=Lax` and the 30-day lifetime (D2). The risk: a script running on one
+  of the site's pages could read the session. Signed-in pages have the nonce CSP (SEC-S-028);
+  pre-rendered public pages allow inline scripts (ADR-0023) but carry no user content. The
+  choice, before TG10 wires sync: keep them readable (recorded in an ADR), or make them
+  `HttpOnly` and send the browser's Supabase calls through a server route that adds the session.
 
 ---
 
@@ -332,6 +341,50 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
     applies once custom SMTP is on;
   - Google Cloud: add each project's `https://<ref>.supabase.co/auth/v1/callback` as an
     authorised redirect URI.
+  - Supabase Auth, both projects: raise the "sign-ups and sign-ins" and token-refresh rate limits
+    (per IP; every server action comes from Vercel's addresses), and turn on "Secure password
+    change" so a password change needs a recent sign-in;
+  - Supabase Auth, both projects: add `https://attendo-web-lovat.vercel.app/**` to the redirect
+    URLs (today only `http://localhost:3000/**` is there). Recommended: switch the confirm-signup
+    and reset-password templates to
+    `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=signup` (`type=recovery` for
+    the reset), so a link opened in another browser than the one that asked still works.
+- Built (PR for TG7):
+  - `apps/web/src/features/auth/`: `schemas.ts`, and in `server/` one file per action as a pure
+    function of `AuthDeps` (`deps.ts`), wrapped by `actions.ts` (`'use server'`), which redirects
+    on success; tests pass fakes from `src/test/auth-fakes.ts`;
+  - order of checks: Zod, then Turnstile, then the rate limit, then the leaked-password check,
+    then Supabase. Upstash fails open after 1 second with a `rate_limit_unavailable` warning
+    (Supabase's own limits still apply); Turnstile fails closed after 5 seconds; Pwned
+    Passwords allows the password after 2 seconds with a `pwned_unavailable` warning;
+  - signing in with an unverified email sends a new verification mail (within the resend
+    limits) and answers `AUTH-102`; a suspended account is signed out again with `AUTH-109`
+    and the date;
+  - `/auth/callback` takes both a PKCE `code` (Google, and email links with Supabase's default
+    templates) and a `token_hash` with its `type`; Google's redirect carries `flow=google` so
+    its failures get `AUTH-106` or `AUTH-107`;
+  - `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` and `TURNSTILE_SECRET_KEY` are now
+    required (clarification h; Vercel has them for every environment); Vitest, Playwright,
+    the leak check and `nightly.yml` set placeholders;
+  - the rate-limit keys are an HMAC with `TURNSTILE_SECRET_KEY` as the key (Upstash never sees
+    it), because a plain hash of an IPv4 address or a roll-number email can be reversed; their
+    prefix names the environment (`attendo:production:signIn`), as the shared database needs;
+  - Supabase's own mail limit (`over_email_send_rate_limit`) counts only mails it sends, which
+    depends on whether the address has an account, so sign-up, reset and resend answer it as if
+    the mail went (with an `email_rate_limited` warning); `SYS-429` comes only from the Upstash
+    windows and Supabase's per-IP limit;
+  - @supabase/ssr 0.12.7 writes its own 400-day `maxAge` whatever `cookieOptions` say, so each
+    client's `setAll` sets the 30 days itself (the browser client gets its own `document.cookie`
+    methods for this); `proxy.test.ts` checks the cookie actually written;
+  - a profile that can't be read during sign-in signs the visitor out again with `SYS-500`, so
+    the suspension check fails closed;
+  - server actions call Supabase from Vercel's addresses, which every student shares, so
+    Supabase's per-IP auth limits must be raised (Owner step); the Upstash windows keep the
+    per-visitor limit;
+  - each feature's `index.ts` is a knip entry, like the packages' entry files: its exports are
+    the module's API, used by the screens in TG8;
+  - AUTH-F-007 (linking) needs no code: Supabase links a Google sign-in to a verified email
+    account by itself.
 
 **TG8 `feat/stage1-auth-screens`: the auth pages and `/welcome`**
 - Needs: TG7, TG9.

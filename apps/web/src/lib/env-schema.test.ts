@@ -56,36 +56,63 @@ describe('SEC-S-002 public environment', () => {
   });
 });
 
+// Stage 1 TG7: the auth actions read these three.
+const serverOk = {
+  UPSTASH_REDIS_REST_URL: 'https://example.upstash.io',
+  UPSTASH_REDIS_REST_TOKEN: 'upstash-token-for-tests',
+  TURNSTILE_SECRET_KEY: 'turnstile-secret-for-tests',
+};
+
 describe('SEC-S-002 server environment', () => {
-  it('SEC-S-002 clarification h: nothing is required before the code that reads it exists', () => {
-    expect(parseServerEnv({})).toEqual({});
+  it('SEC-S-002 clarification h: required once code reads it (the rate limits and Turnstile)', () => {
+    expect(parseServerEnv(serverOk)).toEqual(serverOk);
+    expect(() => parseServerEnv({})).toThrow(
+      /UPSTASH_REDIS_REST_URL is missing.*UPSTASH_REDIS_REST_TOKEN is missing.*TURNSTILE_SECRET_KEY is missing/u,
+    );
+  });
+
+  it('SEC-S-002 the Upstash URL must be its https REST address, not the redis:// one', () => {
+    const url = 'rediss://default:pw@example.upstash.io:6379';
+    let message = '';
+    try {
+      parseServerEnv({ ...serverOk, UPSTASH_REDIS_REST_URL: url });
+    } catch (error) {
+      message = error instanceof Error ? error.message : String(error);
+    }
+    expect(message).toContain('UPSTASH_REDIS_REST_URL');
+    expect(message).not.toContain('pw@');
   });
 
   it('SEC-S-005 a cron secret shorter than 32 characters is never used', () => {
     const warnings: string[] = [];
-    const env = parseServerEnv({ CRON_SECRET: 'short' }, (message) => warnings.push(message));
+    const env = parseServerEnv({ ...serverOk, CRON_SECRET: 'short' }, (message) =>
+      warnings.push(message),
+    );
     expect(env.CRON_SECRET).toBeUndefined();
     expect(warnings.join()).toContain('CRON_SECRET');
-    expect(parseServerEnv({ CRON_SECRET: 'x'.repeat(32) }).CRON_SECRET).toHaveLength(32);
+    expect(parseServerEnv({ ...serverOk, CRON_SECRET: 'x'.repeat(32) }).CRON_SECRET).toHaveLength(
+      32,
+    );
   });
 
   it('SEC-S-002 a malformed variable no code reads yet is dropped with a warning', () => {
     const warnings: string[] = [];
     const env = parseServerEnv(
       {
-        UPSTASH_REDIS_REST_URL: 'rediss://default:pw@example.upstash.io:6379',
+        ...serverOk,
+        ICAL_TOKEN_PEPPER: 'too-short-pepper',
         VAPID_SUBJECT: 'support@example.com',
         OWNER_ALERT_EMAIL: 'not an email',
         SMTP_PORT: '587',
       },
       (message) => warnings.push(message),
     );
-    expect(env).toEqual({ SMTP_PORT: 587 });
+    expect(env).toEqual({ ...serverOk, SMTP_PORT: 587 });
     expect(warnings).toHaveLength(1);
-    for (const name of ['UPSTASH_REDIS_REST_URL', 'VAPID_SUBJECT', 'OWNER_ALERT_EMAIL']) {
+    for (const name of ['ICAL_TOKEN_PEPPER', 'VAPID_SUBJECT', 'OWNER_ALERT_EMAIL']) {
       expect(warnings[0]).toContain(name);
     }
-    expect(warnings[0]).not.toContain('pw@');
+    expect(warnings[0]).not.toContain('too-short-pepper');
   });
 });
 

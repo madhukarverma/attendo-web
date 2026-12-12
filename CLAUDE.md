@@ -34,7 +34,8 @@ Audience: one batch, MCA Semester I, then Semester II from 4 Jan 2027 (spec 1.2)
 | `.claude/agents/reviewer.md` | The read-only reviewer: 15.6 checklist, 0.4 rules, Blocking and Non-blocking findings | Before a PR merges (15.1) |
 | `.claude/skills/` | `status/` (/status progress bars), `handoff/` (/handoff updates STATUS.md), `apple-design/` (motion, 9.8), `animation-performance/` | Where things stand, end of a task group, anything that moves |
 
-`apps/web/src/features/` comes with the first feature module.
+Feature modules live in `apps/web/src/features/<module>/` (4.5); `auth` is the first. Their map is
+in `apps/web/CLAUDE.md`.
 
 ## Finding things (keep context small)
 

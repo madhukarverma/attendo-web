@@ -13,6 +13,13 @@ export default defineConfig({
   test: {
     include: ['src/**/*.test.ts'],
     environment: 'node',
+    // Server variables 20.1 requires, so modules that read serverEnv load. Placeholders that
+    // reach nothing: tests that call Upstash or Turnstile pass fakes instead.
+    env: {
+      UPSTASH_REDIS_REST_URL: 'https://unit-test.upstash.invalid',
+      UPSTASH_REDIS_REST_TOKEN: 'unit-test-placeholder-token',
+      TURNSTILE_SECRET_KEY: 'unit-test-placeholder-secret',
+    },
     reporters: vitestReporters,
     coverage: {
       provider: 'v8',

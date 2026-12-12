@@ -11,7 +11,7 @@ Last updated: 12 Dec 2026
 | Stage | Name | State |
 |---|---|---|
 | 0 | Foundations | Awaiting the Owner's UAT: TG1 to TG19 merged; the drill, the LSP step and UAT are yours |
-| 1 | Identity, onboarding, college pack, public landing | In progress: TG1 to TG6 merged (plan, core rules, seed data, college pack tables, sync tables and RPCs, offline engine); TG7 next |
+| 1 | Identity, onboarding, college pack, public landing | In progress: TG1 to TG7 merged (plan, core rules, seed data, college pack tables, sync tables and RPCs, offline engine, auth server actions); TG8 next |
 | 2 | Attendance core | Not started |
 | 3 | Timetable and calendar | Not started |
 | 4 | Class groups, roles, moderation | Not started |
@@ -68,7 +68,7 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 - [x] TG4 `feat/stage1-academics-db`: college pack tables, RLS and the profile links
 - [x] TG5 `feat/stage1-sync-db`: synced tables and the sync RPCs
 - [x] TG6 `feat/stage1-sync-engine`: the offline engine for subjects and preferences
-- [ ] TG7 `feat/stage1-auth-server`: sign-up, sign-in and recovery on the server
+- [x] TG7 `feat/stage1-auth-server`: sign-up, sign-in and recovery on the server
 - [ ] TG8 `feat/stage1-auth-screens`: the auth pages and `/welcome`
 - [ ] TG9 `feat/stage1-ui-kit`: the components Stage 1 uses
 - [ ] TG10 `feat/stage1-app-shell`: the app shell and placeholder tabs
@@ -81,8 +81,11 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 
 ## Next action
 
-Stage 1 TG7: sign-up, sign-in and recovery on the server (Turnstile, the Upstash limits, the
-Pwned Passwords check). Since TG6 `packages/sync` is the offline engine for subjects and
+Stage 1 TG8: the auth pages and `/welcome` (needs TG9's components; the plan builds TG9 first if
+TG8 can't do without them). Since TG7 `apps/web/src/features/auth` has the eight auth server
+actions (sign up, sign in, forgot and reset password, resend verification, record consent, sign
+out, sign out everywhere) and `/auth/callback`; Turnstile, the Upstash limits and the Pwned
+Passwords check run on the server, and `UPSTASH_*` and `TURNSTILE_SECRET_KEY` are required. Since TG6 `packages/sync` is the offline engine for subjects and
 preferences (Dexie, outbox, push, pull, chip, sign-out); the app wires it in TG10 with
 `createRpcTransport` on its Supabase client. Since TG5 the database has `subjects`,
 `user_preferences` and `sync_applied_ops`, and the RPCs `sync_push`, `sync_pull`,
@@ -108,6 +111,23 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
 
 ## Owner steps coming up
 
+- TG7 (before anyone signs up for real; the screens arrive in TG8), in Supabase Auth for both
+  `attendo-staging` and `attendo-prod`:
+  - custom SMTP with the Gmail app password (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`,
+    `SMTP_FROM`), then raise the email rate limit that applies once custom SMTP is on;
+  - confirm email on; email OTP and link expiry 3600 seconds; refresh-token rotation on;
+    "Secure password change" on;
+  - Rate Limits: raise "sign-ups and sign-ins" and "token refreshes" (they count per IP, and
+    every server action reaches Supabase from Vercel's addresses; Upstash keeps the per-student
+    limits);
+  - redirect URLs: add `https://attendo-web-lovat.vercel.app/**` next to
+    `http://localhost:3000/**`;
+  - recommended: the confirm-signup and reset-password email templates link to
+    `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=signup` (`type=recovery` for
+    the reset), so a link opened in another browser still works;
+  - the Google provider with `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET`, and in
+    Google Cloud each project's `https://<ref>.supabase.co/auth/v1/callback` as an authorised
+    redirect URI.
 - TG9: put `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_URL` in the GitHub `staging` environment, then
   run `supabase login` and `supabase link` once in your own terminal.
 - TG14: the Vercel import, the Turnstile widget and every Vercel environment variable are done
@@ -143,10 +163,12 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
 - The console needs a platform role and an `aal2` session (SEC-S-005), so no one can open it
   until MFA enrolment exists (Stage 4). knip treats `src/lib/supabase/{server,browser}.ts` as
   entries until Stage 1 imports them.
-- Stage 1 (AUTH-F-005): the proxy already writes Supabase auth cookies with the @supabase/ssr
-  0.12.7 defaults (not `HttpOnly`, no `Secure`). Set `cookieOptions` when sign-in arrives, and
-  weigh `HttpOnly` against the browser client reading the session. Also turn on asymmetric JWT
-  keys so `getClaims` verifies locally instead of calling Supabase on every private page.
+- Stage 1 (AUTH-F-005): since TG7 every Supabase client sets the cookie options (30 days, Lax,
+  `Secure` off localhost). `HttpOnly` waits for your choice (Stage 1 clarification n, asked in
+  chat 12 Dec 2026): keep them readable by the browser client, or route its Supabase calls
+  through the server. Needed before TG10 wires sync.
+  Still to do: turn on asymmetric JWT keys so `getClaims` verifies locally instead of calling
+  Supabase on every private page.
 - Since TG13 the `security` job runs OSV-Scanner online in CI. The cloud sessions can't reach
   api.osv.dev; there, `osv-scanner scan source -L pnpm-lock.yaml --offline-vulnerabilities
   --download-offline-databases` works (the database comes from storage.googleapis.com). On 11 Dec

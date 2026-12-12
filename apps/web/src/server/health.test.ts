@@ -51,6 +51,7 @@ const secrets = {
   SUPABASE_SERVICE_ROLE_KEY: 'service-role-value-'.padEnd(40, 's'),
   CRON_SECRET: 'cron-secret-value-'.padEnd(48, 'c'),
   ICAL_TOKEN_PEPPER: 'ical-pepper-value-'.padEnd(48, 'p'),
+  UPSTASH_REDIS_REST_URL: 'https://upstash-url-value.upstash.io',
   UPSTASH_REDIS_REST_TOKEN: 'upstash-token-value',
   TURNSTILE_SECRET_KEY: 'turnstile-secret-value',
   SMTP_PASS: 'smtp-password-value',
