@@ -201,6 +201,15 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
   `SUPABASE_SERVICE_ROLE_KEY` in Vercel. Wire it into `/api/internal/daily` when the internal jobs
   get the service role (by Stage 5, which needs `CRON_SECRET` too); until then the op log grows by
   one small row per synced change.
+- The 6.6 preference shapes (`notification_prefs`, `focus_settings`, `home_layout`) are checked
+  in SQL only as JSON objects of at most 2,000 bytes (Stage 1 TG5). The stages that edit them
+  (5, 6 and 2) add field checks, such as `minutes_before` in 5, 10 or 15, to `sync_push` or the
+  table (4.6, SEC-S-007).
+- Synced row IDs share one primary key per table. A student can't overwrite another's row
+  (`sync_push` rejects it), but one could take a predictable UUID v5 first, so its owner's op is
+  refused for good. Subjects use v7 and preferences must use the user's ID, so TG5 is safe. Settle
+  it before Stage 2 (`attendance_marks`) and Stage 6 (`syllabus_progress`): key those tables by
+  `(user_id, id)`, or have `sync_push` recompute the v5 from the row (4.4.3).
 - Seed cleanup (D5) is deferred: the seed files only upsert, so a row removed from a CSV, or one
   whose natural key changes (an event's title, an outcome's position), stays beside its
   replacement. Until a later task group adds the cleanup (it needs another Semgrep exception you

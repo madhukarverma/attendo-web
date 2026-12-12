@@ -16,9 +16,11 @@ create table public.subjects (
   -- UUID v7 from the device (4.4.3).
   id uuid primary key,
   user_id uuid not null references public.profiles (id) on delete cascade,
-  -- A pack row that goes away leaves the subject in place, without the link.
-  term_id uuid references public.terms (id) on delete set null,
-  course_id uuid references public.courses (id) on delete set null,
+  -- Restrict, like the pack's own keys: a cascade would change the row outside sync_push and its
+  -- per-user lock, so its sync_seq could land behind a device's cursor (4.4.5). Removing a linked
+  -- term or course first unlinks its subjects through sync_push (Stage 9 console).
+  term_id uuid references public.terms (id) on delete restrict,
+  course_id uuid references public.courses (id) on delete restrict,
   name text not null check (char_length(name) between 1 and 80 and btrim(name) <> ''),
   code text check (code is null or char_length(code) between 1 and 12),
   type text not null default 'theory' check (type in ('theory', 'lab', 'other')),
@@ -295,7 +297,7 @@ begin
   begin
     kind := op ->> 'op';
     item := op -> 'row';
-    if kind not in ('upsert', 'delete') or jsonb_typeof(item) is distinct from 'object' then
+    if kind is null or kind not in ('upsert', 'delete') or jsonb_typeof(item) is distinct from 'object' then
       raise exception 'malformed op' using errcode = 'P0001';
     end if;
 
@@ -490,13 +492,10 @@ $$;
 
 -- ---------------------------------------------------------------------------------------------
 -- Grants (explicit; RLS decides the rows). No write grant on personal tables for anyone but the
--- functions' owner, and none at all on sync_applied_ops (6.7).
+-- functions' owner, and none at all on sync_applied_ops (6.7). The service role gets its reads
+-- with the internal job that needs them (Stage 5).
 -- ---------------------------------------------------------------------------------------------
 grant select on public.subjects, public.user_preferences to authenticated;
-
--- The service role (server/internal only, SEC-S-011) reads preferences and subjects for later
--- internal jobs; it writes neither.
-grant select on public.subjects, public.user_preferences to service_role;
 
 revoke execute on function public.sync_apply_subject(uuid, text, jsonb, timestamptz) from public, anon, authenticated, service_role;
 revoke execute on function public.sync_apply_user_preferences(uuid, text, jsonb, timestamptz) from public, anon, authenticated, service_role;

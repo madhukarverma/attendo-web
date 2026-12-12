@@ -1,10 +1,11 @@
 -- Stage 1 TG5: the synced tables subjects and user_preferences, sync_push and sync_pull (4.4.5,
 -- 4.4.6, 4.4.10), complete_onboarding (ONB-F-005, D4) and purge_sync_applied_ops (PRV-P-007).
 -- Users: a1 and b1 study programme P, c1 is a newcomer with no programme, d1 is mid-onboarding
--- in P's published term. Programme Q's term and course stand in for other people's IDs.
+-- in P's published term, e1 is a super admin. Programme Q's term and course stand in for other
+-- people's IDs.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(68);
+select plan(79);
 
 insert into public.institutions (id, slug, name, short_name, country, timezone, status) values
   ('11000000-0000-4000-8000-000000000001', 'sync-college', 'Sync College', 'SC', 'IN', 'Asia/Kolkata', 'active');
@@ -23,7 +24,9 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000001a1', 'sync.a@example.com'),
   ('00000000-0000-4000-8000-0000000001b1', 'sync.b@example.com'),
   ('00000000-0000-4000-8000-0000000001c1', 'sync.c@example.com'),
-  ('00000000-0000-4000-8000-0000000001d1', 'sync.d@example.com');
+  ('00000000-0000-4000-8000-0000000001d1', 'sync.d@example.com'),
+  ('00000000-0000-4000-8000-0000000001e1', 'sync.admin@example.com');
+insert into public.platform_roles (user_id, role) values ('00000000-0000-4000-8000-0000000001e1', 'super_admin');
 update public.profiles
 set institution_id = '11000000-0000-4000-8000-000000000001',
     programme_id = '31000000-0000-4000-8000-000000000001',
@@ -203,6 +206,31 @@ select results_eq(
   $$ values (true, true, 'DSA'::text) $$,
   '4.4.3 the restored row keeps its content');
 select is(
+  public.sync_push($$[{"opId": "71000000-0000-4000-8000-000000000018", "table": "subjects", "op": "delete",
+    "row": {"id": "61000000-0000-4000-8000-000000000001", "user_id": "00000000-0000-4000-8000-0000000001a1",
+            "client_updated_at": "2026-12-04T09:00:00Z"}}]$$) -> 0 ->> 'status',
+  'stale',
+  '4.4.5 a delete older than the stored change is stale');
+select is((select deleted_at from public.subjects where id = '61000000-0000-4000-8000-000000000001'), null,
+  '4.4.5 and the row stays live');
+select is(
+  public.sync_push($$[{"opId": "71000000-0000-4000-8000-000000000019", "table": "subjects", "op": "upsert",
+    "row": {"id": "61000000-0000-4000-8000-000000000001", "user_id": "00000000-0000-4000-8000-0000000001a1",
+            "lecture_hours": 40, "client_updated_at": "2026-12-04T12:00:00Z"}}]$$) -> 0 ->> 'status',
+  'applied',
+  '4.4.5 a change with the same client_updated_at as the stored one is applied (>=)');
+select is((select lecture_hours from public.subjects where id = '61000000-0000-4000-8000-000000000001'), 40::smallint,
+  '4.4.5 and its value is stored');
+select is(
+  public.sync_push($$[{"opId": "71000000-0000-4000-8000-00000000001a", "table": "subjects", "op": "upsert",
+    "row": {"id": "61000000-0000-4000-8000-000000000001", "user_id": "00000000-0000-4000-8000-0000000001a1",
+            "term_id": "41000000-0000-4000-8000-000000000003", "client_updated_at": "2026-12-04T13:00:00Z"}}]$$) -> 0 ->> 'status',
+  'rejected',
+  'SEC-S-023 moving an existing subject to another programme''s term is rejected');
+select is((select term_id from public.subjects where id = '61000000-0000-4000-8000-000000000001'),
+  '41000000-0000-4000-8000-000000000001'::uuid,
+  'SEC-S-023 and the subject keeps its term');
+select is(
   public.sync_push($$[{"opId": "71000000-0000-4000-8000-000000000011", "table": "subjects", "op": "delete",
     "row": {"id": "61000000-0000-4000-8000-00000000000f", "user_id": "00000000-0000-4000-8000-0000000001a1",
             "client_updated_at": "2026-12-04T10:00:00Z"}}]$$) -> 0 ->> 'status',
@@ -218,6 +246,9 @@ select is(
   (select jsonb_agg(e ->> 'status') from jsonb_array_elements(public.sync_push(jsonb_build_array(
     jsonb_build_object('opId', '71000000-0000-4000-8000-000000000012', 'table', 'profiles', 'op', 'upsert',
       'row', jsonb_build_object('id', '00000000-0000-4000-8000-0000000001a1', 'user_id', '00000000-0000-4000-8000-0000000001a1', 'client_updated_at', '2026-12-05T10:00:00Z')),
+    jsonb_build_object('opId', '71000000-0000-4000-8000-00000000001b', 'table', 'subjects',
+      'row', jsonb_build_object('id', '61000000-0000-4000-8000-000000000009', 'user_id', '00000000-0000-4000-8000-0000000001a1',
+        'name', 'No op', 'target_percent', 75, 'color_index', 0, 'client_updated_at', '2026-12-05T10:00:00Z')),
     jsonb_build_object('opId', '71000000-0000-4000-8000-000000000013', 'table', 'subjects', 'op', 'merge',
       'row', jsonb_build_object('id', '61000000-0000-4000-8000-000000000001', 'user_id', '00000000-0000-4000-8000-0000000001a1', 'client_updated_at', '2026-12-05T10:00:00Z')),
     jsonb_build_object('opId', '71000000-0000-4000-8000-000000000014', 'table', 'subjects', 'op', 'upsert',
@@ -230,8 +261,8 @@ select is(
       'row', jsonb_build_object('id', '61000000-0000-4000-8000-000000000008', 'user_id', '00000000-0000-4000-8000-0000000001a1',
         'name', 'Bad colour', 'target_percent', 75, 'color_index', 8, 'client_updated_at', '2026-12-05T10:00:00Z'))
   ))) e),
-  '["rejected", "rejected", "rejected", "rejected", "rejected", "rejected"]'::jsonb,
-  '4.4.5 an unknown table or op, a missing time, a row that is not an object, or a broken check is rejected');
+  '["rejected", "rejected", "rejected", "rejected", "rejected", "rejected", "rejected"]'::jsonb,
+  '4.4.5 an unknown table, a missing or unknown op, a missing time, a row that is not an object, or a broken check is rejected');
 select is(
   public.sync_push('[{"opId": "not-a-uuid", "table": "subjects", "op": "upsert", "row": {}}]'),
   '[{"opId": "not-a-uuid", "status": "rejected", "code": "SYNC-203"}]'::jsonb,
@@ -285,6 +316,12 @@ select results_eq(
   $$ select theme, motion_mode from public.user_preferences where id = '00000000-0000-4000-8000-0000000001a1' $$,
   $$ values ('dark'::text, 'none'::text) $$,
   '6.1 and keeps the earlier change');
+select is(
+  public.sync_push($$[{"opId": "71000000-0000-4000-8000-000000000025", "table": "user_preferences", "op": "upsert",
+    "row": {"id": "00000000-0000-4000-8000-0000000001a1", "user_id": "00000000-0000-4000-8000-0000000001a1",
+            "theme": "light", "client_updated_at": "2026-11-01T10:00:00Z"}}]$$) -> 0 ->> 'status',
+  'stale',
+  '4.4.5 an older preferences change is stale');
 select is(
   (select jsonb_agg(e ->> 'status') from jsonb_array_elements(public.sync_push($$[
     {"opId": "71000000-0000-4000-8000-000000000022", "table": "user_preferences", "op": "upsert",
@@ -383,6 +420,14 @@ select is(jsonb_array_length(public.sync_pull(0, 500) -> 'rows'), 1,
 -- ---------------------------------------------------------------------------------------------
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-4000-8000-0000000001c1", "role": "authenticated"}', true);
 select is(
+  public.sync_push($$[{"opId": "71000000-0000-4000-8000-00000000002f", "table": "user_preferences", "op": "upsert",
+    "row": {"id": "00000000-0000-4000-8000-0000000001c1", "user_id": "00000000-0000-4000-8000-0000000001c1",
+            "theme": "neon", "client_updated_at": "2026-12-01T09:00:00Z"}}]$$) -> 0 ->> 'status',
+  'rejected',
+  '6.1 a first preferences change with a bad value is rejected');
+select is_empty($$ select 1 from public.user_preferences $$,
+  '6.1 and leaves no row behind');
+select is(
   (select jsonb_agg(e ->> 'status') from jsonb_array_elements(public.sync_push($$[
     {"opId": "71000000-0000-4000-8000-000000000030", "table": "subjects", "op": "upsert",
      "row": {"id": "61000000-0000-4000-8000-000000000030", "user_id": "00000000-0000-4000-8000-0000000001c1",
@@ -442,10 +487,18 @@ select is(public.complete_onboarding(), current_setting('test.done')::timestampt
 -- ---------------------------------------------------------------------------------------------
 -- Anonymous callers, the op log and the purge (PRV-P-007).
 -- ---------------------------------------------------------------------------------------------
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-4000-8000-0000000001e1", "role": "authenticated", "aal": "aal2"}', true);
+select is(
+  (select count(*)::int from public.subjects) + (select count(*)::int from public.user_preferences)
+    + jsonb_array_length(public.sync_pull(0, 500) -> 'rows'),
+  0,
+  '6.7 a super admin sees no student''s subjects or preferences, by query or by pull');
+
 reset role;
 set local role anon;
 select set_config('request.jwt.claims', '{"role": "anon"}', true);
 select throws_ok($$ select public.sync_push('[]') $$, '42501', null, '4.4.5 anonymous callers can''t push');
+select throws_ok($$ select * from public.user_preferences $$, '42501', null, '6.7 anonymous callers can''t read preferences');
 select throws_ok($$ select * from public.subjects $$, '42501', null, '6.7 anonymous callers can''t read subjects');
 
 reset role;

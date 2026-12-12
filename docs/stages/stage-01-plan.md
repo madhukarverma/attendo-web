@@ -255,6 +255,8 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
   - a link to a term or course is checked when it is new or changes, so a student who changes
     programme can still edit older subjects; the term must be published;
   - a delete of a row the server never had is `applied` and creates nothing;
+  - `subjects.term_id` and `course_id` restrict deletes, like the pack's own keys: a cascade would
+    change rows outside `sync_push` and its lock, so a device's cursor could skip them;
   - `sync_pull(p_since_seq, p_limit)` refuses a limit outside 1 to 500 and returns
     `{ rows: [{ table, row }], max_seq }`;
   - `complete_onboarding()` returns the time it set, and the same time on a second call;
