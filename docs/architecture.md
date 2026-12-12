@@ -84,7 +84,8 @@ history, no force pushes, admins included.
 attendo-web/
   apps/web/           Next.js app: routes in src/app, proxy, lib (env, logger, errors, security,
                       Sentry, Supabase clients), server (health, internal jobs), e2e/ (Playwright)
-  packages/core/      Pure domain logic: the Clock (14.3) and row IDs (4.4.3) so far
+  packages/core/      Pure domain logic: the Clock (14.3), row IDs (4.4.3), onboarding, password
+                      and display-name rules, short names (Stage 1)
   packages/db/        Database types generated from the migrations
   packages/ui/        Tokens, contrast maths, the radius rule, the motion registry, Storybook
   packages/config/    ESLint (boundaries), Prettier, TypeScript base, test reporters

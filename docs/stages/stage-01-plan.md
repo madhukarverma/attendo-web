@@ -1,0 +1,412 @@
+# Stage 1 plan: Identity, onboarding, college pack, public landing (release 0.1.0)
+
+- Status: Written by the Agent on 10 Dec 2026. On 10 Dec 2026 the Owner asked for every decision
+  to be taken without approval questions while they are away, so each decision below takes its
+  recommended option. The Owner can change any of them at the next check-in.
+- Stage 0 task groups TG1 to TG19 merged by 12 Dec 2026; Stage 0 waits only for the Owner's
+  steps (the restore drill, the LSP step and the acceptance test). On 12 Dec 2026 the Owner
+  asked to keep building, so Stage 1 started before that acceptance (0.1 item 1 overrides 0.2
+  step 8 here). Each pull request merges once its checks are green, under the Owner's approval
+  of 11 Dec 2026.
+- Progress is tracked in [STATUS.md](STATUS.md), not in this file.
+
+## Context
+
+Stage 1 turns the empty Stage 0 foundation into something a student can use: sign up with Google
+or email, confirm they're 18 or older, accept the terms, pick their college, programme, semester
+and subjects, and land in an app shell with placeholder tabs. It also seeds the NIT Trichy
+college pack, starts the offline sync engine (for `subjects` and `user_preferences`), adds the
+theme and motion settings, and ships the public landing page with the full SEO set. The stage
+ends with release 0.1.0, the first production deploy.
+
+Sources read: spec 0, 3.3, 4.2 to 4.5, 4.8, 5.2, 5.5, 6.0 to 6.9, 8.1, 8.2, 8.12, 8.15, 9.6,
+9.8, 10, 11, 12, 13.1, 14.1 to 14.3, 15.2 to 15.7, 17, 18 (Stages 0 and 1), 19, 20.1 to 20.3;
+`docs/stages/stage-00-plan.md`; `docs/stages/STATUS.md`. Supabase plan limits were checked in
+its documentation on 10 Dec 2026.
+
+---
+
+## Decisions (taken as recommended, spec 0.5)
+
+**D1. The leaked-password check** (AUTH-F-001 says Supabase's leaked-password protection)
+Supabase offers that protection only on the Pro plan and above, which costs money (spec 3).
+1. **Check Have I Been Pwned's Pwned Passwords range API ourselves, in the sign-up and
+   reset-password server actions. Recommended.** It's free and needs no key. Only the first 5
+   hex characters of the password's SHA-1 hash leave the server (k-anonymity), and the URL is
+   fixed, so there's no SSRF surface (SEC-S-013). A breached password gets `AUTH-104` with the
+   helper text "This password has appeared in a data breach. Choose another one." When the API
+   doesn't answer within 2 seconds, the password is allowed and a counter is logged (no personal
+   data).
+2. Drop the check: length rule and strength meter only.
+3. Move staging and production to Pro. Costs money, so not offered.
+
+**D2. Idle sessions expire after 30 days** (AUTH-F-005)
+Supabase's inactivity timeout is also Pro only. Its free default keeps sessions until sign-out.
+1. **A sliding 30-day cookie. Recommended.** The `@supabase/ssr` cookies get `maxAge` 30 days,
+   and the proxy writes them again whenever it refreshes the session. A browser left idle for 30
+   days loses them and must sign in again. Refresh-token rotation and reuse detection (free) stay
+   on. The limit: a refresh token copied off a device stays valid until "Sign out everywhere".
+   The threat model records it.
+2. Keep Supabase's default (no idle expiry).
+
+**D3. The default theme** (6.1 says `theme default 'light'`; 8.12 says "Match device" is the
+default)
+1. **Store `system` by default, with values `light`, `dark` and `system`. Recommended.** 8.12 is
+   the feature rule, and SET-F-010 is in this stage.
+2. Default to `light`, following 6.1.
+
+**D4. Where onboarding progress lives** (ONB-F-005: a reload returns to the same step)
+1. **Work the step out from saved state. Recommended.** Steps 1 and 2 save to the profile through
+   an RPC when the student taps "Continue". Step 3 writes the subjects through the sync engine.
+   The step to resume is: no institution, step 1; no programme or term, step 2; no subjects in the
+   term, step 3; otherwise step 4 (`onboardingStep` in `packages/core`). It works across devices.
+   Ticks not yet saved stay in `sessionStorage`. At least one subject is needed to leave step 3.
+2. A `profiles.onboarding_step` column. Extra state that can drift from the real data.
+3. Local storage only. A reload on another device starts again.
+
+**D5. How the NIT Trichy pack reaches staging and production** (6.9)
+1. **Apply `supabase/seed/*.sql` after the migrations: `db-staging.yml` on every merge to `main`,
+   and the Release workflow on production, with `psql --single-transaction`. Recommended.** The
+   files are idempotent upserts with stable IDs, so applying them again changes only what the CSVs
+   changed. The CSVs stay the source of truth until the Stage 9 console edits packs. Stage 9 must
+   settle this before a maintainer edits a seeded row, because the next apply would overwrite it.
+   Upserts never delete: a row removed from a CSV, or one whose natural key changes (an event's
+   title is part of its ID; outcomes are keyed by their position), stays beside its replacement.
+   TG4 adds the cleanup: before the upserts, each file deletes that institution's pack rows whose
+   IDs the CSVs no longer produce.
+2. Copy the pack into a migration. Every CSV fix then needs a new migration.
+
+**D6. IDs of seeded rows**
+1. **UUID v5 of a natural key, with the 4.4.3 namespace (for example `seed|courses|nitt|MCA|CA711`).
+   Recommended.** Course units are keyed by their unit number (I, II), so a student's saved
+   syllabus progress keeps pointing at the same unit after a re-seed.
+2. Random IDs with natural-key upserts. Units, outcomes and calendar events have no natural
+   unique key, so they couldn't be upserted.
+
+**D7. The password strength meter** (AUTH-F-001). No meter library is in 3.3.
+1. **A small, deterministic rule in `packages/core`: length bands, character variety, and
+   penalties for runs and common words. Advisory only; only the length rules block.
+   Recommended.**
+2. `zxcvbn-ts`. Its dictionaries are about 400 KB, which breaks the 150 KB budget of the sign-up
+   page (PERF-N-003, ADR-0026), and it needs an ADR (0.4.5).
+
+**D8. Legal pages** (0.5: legal text going live is the Owner's call)
+1. **Templates in `docs/legal/`, shown on `/privacy` and `/terms` on staging. The production
+   release 0.1.0 waits for the Owner's review in the UAT. Recommended.**
+2. Placeholder pages until the Owner writes the text.
+
+**D9. Pull requests while Stage 0 is open**
+1. **Merge each pull request in order once its checks are green. Recommended.** The Owner
+   approved this on 11 Dec 2026 for the whole build. TG1 to TG3 were built together while Stage 0
+   was open. TG1 and TG2 arrive in one PR; TG3 gets its own, because CI's Semgrep rule SEC-S-008
+   flags the generator and an exception needs the Owner's answer. Later task groups get one PR
+   each, as usual.
+
+### Spec clarifications (taken along with the decisions)
+
+- a. `programmes.batch_label text null` (at most 40 characters) holds the class group name prefix
+  from `institution_nitt.csv` ("MCA 2026-29"). 6.9 asks for the prefix, but 6.2 has no column for
+  it. Stage 4 uses it to suggest group names.
+- b. The seeded calendar events carry `programme_id` = MCA, because their semester tags are MCA
+  semesters.
+- c. ONB-F-001 "while `multi_institution` is off, only NIT Trichy is shown" is met by the data,
+  not by code: onboarding lists institutions with `status = 'active'`. NIT Trichy is the only
+  active one, and a new college stays `hidden` until Stage 11 turns the flag on, so no code names
+  NIT Trichy (ACAD-F-001). A list with exactly one entry is preselected; the same rule preselects
+  MCA.
+- d. RLS lets any signed-in user read institutions with `status = 'active'` (name and city only
+  matter), because step 1 runs before the student has an institution. Everything else in the
+  pack stays "published and same institution" (6.7).
+- e. ONB-F-002, when no term of the chosen semester contains today or starts later: the latest
+  past term is used, so a student who joins late can still finish onboarding.
+- f. ONB-F-003: subject colours (`color_index`) count 0 to 7 in the order the subjects are listed,
+  then wrap.
+- g. Passwords longer than 72 bytes get `AUTH-104` (the bcrypt limit Supabase enforces).
+- h. Display names are trimmed, inner runs of spaces become one space, and control characters are
+  refused. Length counts characters the way Postgres `char_length` does.
+- i. `user_preferences` gets its row on the first change, written by the sync engine like any
+  other synced row. Until then the app uses the 6.1 and 6.6 defaults (with D3).
+- j. `scripts/` becomes a workspace package (`@attendo/scripts`) so turbo runs its lint, type
+  check and tests. Scripts are TypeScript that Node 26 runs directly (type stripping), with `.ts`
+  import extensions. No new dependency: the CSV parser and UUID v5 are written by hand.
+- k. The seed drift check is a unit test ("6.9 committed seed SQL matches the CSVs"), so CI needs
+  no new step for it.
+- l. `packages/core` imports leave out the file extension, like Stage 0 TG6's files (Bundler
+  resolution). Node scripts don't import core. Core's type names match the Stage 3 pull request
+  (`CourseRecord`, `ElectiveSlotRecord`, `TermRecord`) so both merge cleanly.
+- m. The 5.3 nickname has no Stage 1 screen (Home cards start in Stage 2), so it's built in
+  Stage 2.
+
+---
+
+## Versions
+
+Packages first used in Stage 1 are pinned when they're added, each checked with `pnpm view` at
+install, and ADR-0021 is updated in that PR. Expected majors (3.3): `@supabase/supabase-js` 2 and
+`@supabase/ssr`, `@upstash/ratelimit` 2 and `@upstash/redis`, `dexie` 4 and `dexie-react-hooks`,
+`@tanstack/react-query` 5, `react-hook-form` 7 and `@hookform/resolvers`, `zod` 4, the Radix
+primitives, `@phosphor-icons/react` 2, `sonner` 2, `fake-indexeddb`, `@testing-library/react`,
+`@testing-library/user-event`, `@axe-core/playwright`, `@lhci/cli`. TG2 adds `vitest` 5.1.2 and
+`@vitest/coverage-v8` 5.1.2 to `packages/core`, the versions Stage 0 TG6 plans.
+
+---
+
+## Task groups (one PR each, about 400 changed lines excluding tests and generated files)
+
+Every PR follows the Stage 0 routine: the 15.5 gates locally, the PR template, a reviewer pass in
+a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
+
+**TG1 `docs/stage1-plan`: save the plan and status** (built)
+- Files: this plan; STATUS.md (Stage 1 row and task groups); CLAUDE.md map rows.
+- Proof: docs only, reviewed in the PR.
+
+**TG2 `feat/stage1-core-rules`: onboarding, short-name, password and display-name rules** (built)
+- IDs: ONB-F-001, ONB-F-002, ONB-F-003, ONB-F-005, AUTH-F-001, AUTH-F-002, ACAD-F-001, 5.2;
+  D4, D7; clarifications c, e, f, g, h, l.
+- Files in `packages/core/src/`:
+  - `academics/short-name.ts` (`shortName`, `isLab`) and `academics/types.ts`;
+  - `onboarding/institutions.ts` (`selectableInstitutions`, `soleOptionId`);
+  - `onboarding/terms.ts` (`availableSemesters`, `termForSemester`);
+  - `onboarding/subjects.ts` (`subjectChoices`, `buildSubjectDrafts`);
+  - `onboarding/steps.ts` (`onboardingStep`);
+  - `auth/password.ts` (`checkPassword`, `passwordStrength`) and `auth/display-name.ts`;
+  - the package files, Vitest with the 95% gate, `CLAUDE.md`.
+- Proof: Vitest, every test named with its ID; 100% coverage. Fixtures are the real NIT Trichy
+  rows and dates, plus a second institution with an 80% minimum (ACAD-F-001).
+- Merge note: Stage 0 TG6 created the same package (`clock.ts`, `ids.ts`); the port is a union
+  of `index.ts`, `CLAUDE.md` and the coverage settings.
+
+**TG3 `feat/stage1-seed`: seed SQL from the CSVs** (built)
+- IDs: 6.9, 6.2, 19.1, 20.3; D5, D6; clarifications a, b, j, k.
+- Files:
+  - `scripts/` as `@attendo/scripts`: `seed-from-csv.ts` (writes the files; `--check` fails on
+    drift), `seed/{csv,curriculum,sql,pack,render,files}.ts`, tests, `CLAUDE.md`;
+  - `supabase/seed/00_institution_nitt.sql` to `07_nitt_academic_calendar_2027_jan.sql`, in
+    foreign-key order;
+  - root: `pnpm-workspace.yaml`, `eslint.config.js`, `knip.json`, `package.json`
+    (`pnpm seed:generate`).
+- Proof: node:test suites for the parser, the 20.3 rules (the spec vector), validation with
+  file and line, rendering, UUID v5 vectors computed by Python's `uuid.uuid5`, the real pack's
+  counts (59 courses, 26 electives, 5 slots, 57 syllabus courses, 2 terms, 31 and 42 events,
+  7 grades), and the drift check. Applied twice to a scratch Postgres 16 with the 6.2 tables:
+  the same counts both times (249 units, 201 outcomes, 73 events).
+- Merge note: Stage 0 TG9's `supabase/config.jsonc` already lists `./seed/*.sql`. Seeding is
+  switched off there until TG4's migration creates the tables (and `programmes.batch_label`),
+  because `supabase start` and `db reset` would otherwise run the seed against missing tables.
+
+**TG4 `feat/stage1-academics-db`: college pack tables, RLS and the profile links**
+- Needs: Stage 0 TG9.
+- IDs: ACAD-F-001, 6.2, 6.7 (academics rows), 6.8, SEC-S-003, SEC-S-023; Stage 0 clarification b;
+  clarifications a, d; D5.
+- Files:
+  - a migration with the 6.2 tables, their checks and uniques, `programmes.batch_label`, the
+    `calendar_events (institution_id, starts_on)` index, RLS per 6.7 with clarification d, and
+    write policies for maintainer and above (`has_platform_role`);
+  - the `profiles` foreign keys to institutions, programmes and terms;
+  - the RPC `set_academic_context(institution, programme, term)`: `SECURITY DEFINER`,
+    `search_path = public`; the institution is active, the programme is its own, and the term is
+    published and belongs to the programme;
+  - the RPC `record_consent(display_name, terms_version)` for `/welcome`, which sets
+    `age_confirmed_at` and `terms_version` only while they're null;
+  - seeding switched back on in `supabase/config.jsonc`; `db-staging.yml` applies the seed after
+    migrations (D5).
+  - the stale-row cleanup of D5 in the generated seed files.
+- Proof: pgTAP:
+  - published rows of one's own institution allowed; drafts denied to students and allowed to
+    maintainers; anonymous denied;
+  - a second, hidden institution with its own student: neither sees the other's rows
+    (ACAD-F-001);
+  - writes denied to students and allowed to maintainers;
+  - each RPC refuses a foreign programme, a draft term, a hidden institution and a second consent;
+  - the seed applied twice keeps the same counts.
+
+**TG5 `feat/stage1-sync-db`: synced tables and the sync RPCs**
+- Needs: TG4.
+- IDs: 4.4.2, 4.4.5, 4.4.6, 4.4.10 (pgTAP), 6.1 `user_preferences`, 6.4 `subjects`, 6.5
+  `sync_applied_ops`, 6.7, 6.8, SEC-S-018 (100 ops, 500 rows), SEC-S-023, SYNC-203; D3, D4.
+- Files:
+  - a migration with `subjects`, `user_preferences` (theme `light|dark|system`, default
+    `system`; motion `apple|none`; the 6.6 JSON defaults), `sync_applied_ops`, the `updated_at`
+    and `sync_seq` triggers, select-only RLS on own rows, and the `(user_id, sync_seq)` indexes;
+  - `sync_push(ops jsonb)` and `sync_pull(since_seq, limit)` with a per-table allow-list (later
+    stages add their tables). `sync_push` also checks that a subject's `term_id` and `course_id`
+    belong to the caller's programme (IDOR, SEC-S-023);
+  - the RPC `complete_onboarding()`: needs a term and at least one subject in it, then sets
+    `onboarded_at`;
+  - `purge_sync_applied_ops()` (older than 30 days, PRV-P-007), called by the daily job.
+- Proof: pgTAP for idempotency, last writer wins, stale ops, the future-clock clamp, cross-user
+  rejection (`SYNC-203`), soft deletes, the 101-op refusal, cursor paging, the advisory lock,
+  no write grants on personal tables, and `complete_onboarding` with and without subjects.
+
+**TG6 `feat/stage1-sync-engine`: the offline engine for subjects and preferences**
+- Needs: Stage 0 TG6 (IDs, Clock). Starts against TG5's contract before TG5 merges.
+- IDs: 4.4.1, 4.4.3, 4.4.4, 4.4.5, 4.4.6, 4.4.7, 4.4.8, 4.4.9, SYNC-201 to SYNC-205, SEC-S-007.
+- Files:
+  - `packages/db/src/schemas/{subjects,user-preferences}.ts`: strict Zod schemas (unknown keys
+    rejected);
+  - `packages/sync/src/`: `db.ts` (Dexie schema), `outbox.ts`, `push.ts`, `pull.ts`, `engine.ts`
+    (start, focus, `online`, every 60 seconds while visible, 2 seconds after a write),
+    `status.ts` (the chip states), `sign-out.ts`, and a `SyncTransport` interface so tests use a
+    fake server with the same last-writer-wins rules;
+  - `packages/sync/CLAUDE.md`.
+- Proof: Vitest with `fake-indexeddb`, 90% coverage: outbox order, batches of 100, applied and
+  stale entries removed, rejected entries retried and moved to `outbox_dead` after 5 attempts
+  (`SYNC-204`), pulls that don't overwrite a newer pending local change, cursor paging, the
+  debounce with fake timers, and the sign-out warning (`SYNC-205`) followed by a cleared Dexie.
+
+**TG7 `feat/stage1-auth-server`: sign-up, sign-in and recovery on the server**
+- Needs: Stage 0 TG10, TG11, TG12, TG14.
+- IDs: AUTH-F-001 to AUTH-F-009, SEC-S-004, SEC-S-007, SEC-S-010, SEC-S-014, SEC-S-015, SEC-S-018,
+  SEC-S-024, PRV-P-002; D1, D2.
+- Files:
+  - `apps/web/src/features/auth/server/`: sign up, sign in, forgot password, reset password,
+    resend verification, record consent, sign out, and sign out everywhere, each a server action
+    with Zod built on the core rules;
+  - `src/server/turnstile.ts` (`AUTH-108`), `src/server/rate-limit.ts` (the SEC-S-018 windows,
+    plus resend at 1 a minute and 5 a day; email keys are hashed before they reach Upstash),
+    `src/server/pwned-passwords.ts` (D1);
+  - `/auth/callback` (code exchange, the safe `next`, `AUTH-106` and `AUTH-107`);
+  - `src/lib/legal.ts` (the current `terms_version`); the cookie options (D2).
+- Proof: unit tests per action with fake Supabase, Upstash and Turnstile:
+  - an existing email gets the same screen as a new one (AUTH-F-008);
+  - the 6th sign-in in 10 minutes gets `AUTH-105`;
+  - a failed Turnstile gets `AUTH-108`; a breached or 9-character password gets `AUTH-104`;
+  - a reset signs out the other sessions; no response carries a stack trace.
+- Owner steps (names only; you enter the values):
+  - Supabase Auth, staging and production: custom SMTP with the Gmail app password (`SMTP_HOST`,
+    `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`); confirm email on; email OTP and link
+    expiry 3600 seconds; refresh-token rotation on; the Google provider with
+    `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET`; raise the email rate limit that
+    applies once custom SMTP is on;
+  - Google Cloud: add each project's `https://<ref>.supabase.co/auth/v1/callback` as an
+    authorised redirect URI.
+
+**TG8 `feat/stage1-auth-screens`: the auth pages and `/welcome`**
+- Needs: TG7, TG9.
+- IDs: AUTH-F-001 (the meter), AUTH-F-002, AUTH-F-003 (`/verify-email`), AUTH-F-004, AUTH-F-008,
+  PRV-P-002, A11Y-N-001.
+- Files: `/sign-in`, `/sign-up`, `/forgot-password`, `/reset-password`, `/verify-email` and
+  `/welcome`; `features/auth/components/` (forms, the meter, a Turnstile widget loaded only on
+  these pages, the Google button with `signInWithOAuth`); `auth.*` and `errors.AUTH-1xx` in
+  `messages/en.json`.
+- Proof: Testing Library tests (70%); Playwright for the sign-up part of journey 1; axe in both
+  themes; no console errors.
+
+**TG9 `feat/stage1-ui-kit`: the components Stage 1 uses**
+- Needs: Stage 0 TG7, TG8.
+- IDs: 9.6, DS-U-001, MOT-U-001, MOT-U-002, MOT-U-005, MOT-U-007 to MOT-U-009, A11Y-N-001,
+  A11Y-N-002.
+- Files: `packages/ui/src/components/`: Button, IconButton, TextField, Card, SegmentedControl,
+  Chip, Toast (sonner), EmptyState, ErrorNote, Skeleton, Navigation and a progress-dots
+  indicator, each with stories for every state; `packages/ui/src/theme/resolve-theme.ts`
+  (SET-F-010: `system` follows `prefers-color-scheme` live).
+- Proof: unit tests (80%), Storybook build, Playwright screenshot tests of each story state.
+
+**TG10 `feat/stage1-app-shell`: the app shell and placeholder tabs**
+- Needs: TG6, TG9.
+- IDs: 9.6 Navigation, 4.3 `/app/*`, 4.4.8 (the status chip), the one-time welcome card (8.2
+  "Finish"), 9.12.
+- Files: the `/app` layout (bottom bar under 1024 px, sidebar from 1024 px), placeholder pages for
+  Home, Classes, Tasks, Focus and Stats plus the sidebar's other items, each with its 9.12 empty
+  state; the sync provider (TanStack Query plus the engine); the status chip; the welcome card.
+- Proof: Playwright for keyboard navigation, the selected item, both breakpoints and axe; a unit
+  test that the welcome card shows once.
+
+**TG11 `feat/stage1-onboarding`: the four onboarding steps**
+- Needs: TG2, TG4, TG5, TG6, TG9.
+- IDs: ONB-F-001 to ONB-F-006, ACAD-F-001, 5.2; D4.
+- Files: `features/onboarding/` (the four steps with the 4-dot indicator, a hook that resumes from
+  saved state, server actions calling `set_academic_context` and `complete_onboarding`,
+  `queries.ts` through supabase-js and RLS, `schemas.ts`); the `/onboarding` route.
+- Proof: component tests for each step's loading, empty, error and content states; Playwright for
+  journey 1 (onboard, then reach Home) and a reload that resumes the same step; with the clock at
+  `TEST_NOW` (15 Sep 2026), Semester I picks the July 2026 term.
+
+**TG12 `feat/stage1-settings`: appearance, academics and account**
+- Needs: TG6, TG7, TG10, TG11.
+- IDs: SET-F-010, SET-F-030, ONB-F-006, AUTH-F-006; D3.
+- Files: `/app/settings` with Appearance (Light, Dark, Match device; Apple, None; applied
+  instantly, saved in `user_preferences`, a nonce'd pre-paint script so the page never flashes
+  the wrong theme), Academics (change institution, programme or term with the onboarding steps;
+  add, edit and archive subjects) and Account (sign out, and sign out everywhere, with the
+  `SYNC-205` warning).
+- Proof: Playwright switches theme and motion, reloads, and sees them kept; reduced motion
+  defaults to None unless Apple was picked; Academics changes reach the server.
+
+**TG13 `feat/stage1-public-site`: landing, public pages and the SEO set**
+- Needs: Stage 0 TG10, TG11; TG9.
+- IDs: PUB-F-001, PUB-F-002 (`/about`, `/privacy`, `/terms`, `/help`, 404, 500), PUB-N-001 to
+  PUB-N-013, SEC-S-009 (the JSON-LD exception), 9.7.
+- Files: `features/public-site/`; the pages; `public/og/*.png` (1200×630, one per page); the
+  favicon set and `manifest.webmanifest`; `app/sitemap.ts` and `app/robots.ts`; `public/llms.txt`
+  and `public/llms-full.txt` (from the help content); the JSON-LD component; `/help` with at
+  least 12 questions and a search box; `/about` with a placeholder until the Owner's story
+  arrives. The illustrated mascots stand in for screenshots until the end of Stage 2 (18).
+- Proof: journey 15 (`@smoke`); a test that every public page has a unique title and a 120 to 160
+  character description; Lighthouse on `/` meets PUB-N-013; axe; the page source has real HTML.
+- Owner inputs (19.3): the About story and the grievance email.
+
+**TG14 `docs/stage1-legal`: privacy policy and terms templates**
+- IDs: PRV-P-001 to PRV-P-010 (their text), PUB-F-002, AUTH-F-002 (`terms_version`); D8.
+- Files: `docs/legal/privacy.md` (what is collected and why, the processors and their regions,
+  every cookie, DPDP rights, retention, the 18+ rule, the grievance contact), `docs/legal/terms.md`,
+  `docs/legal/CHANGELOG.md` (each version's date becomes `terms_version`).
+- Proof: the Owner reviews them in the UAT (0.5) before production.
+
+**TG15 `ci/stage1-release`: journeys, Lighthouse and the Release workflow**
+- Needs: TG8, TG11, TG13; Stage 0 TG13, TG14.
+- IDs: 14.2 journeys 1 and 15, 14.3, PUB-N-013, PERF-N-002, 15.7; Stage 0 clarifications e, f; D5.
+- Files:
+  - `scripts/seed-test-users.ts`: the 14.3 users with confirmed emails through the admin API. It
+    refuses to run unless the target is local or staging (SEC-S-020);
+  - journey 1 reads the verification mail from Mailpit; journey 15;
+  - Lighthouse CI adds `/app` with a seeded user on the preview;
+  - `.github/workflows/release.yml` with the 15.7 steps, which applies the seed after the
+    production migrations (D5), and a dry-run input that stops before any production change.
+- Proof: green CI runs and a dry run of the Release workflow.
+
+**TG16 `docs/stage1-close`: evidence, traceability, threat model, release**
+- `docs/stages/stage-01-evidence.md`, the Stage 1 rows of `docs/traceability.md`, the threat
+  model for auth, onboarding, sync and the public site (with the D2 limit),
+  `docs/error-codes.md` and the help pages for the codes in use, a changeset that makes 0.1.0,
+  STATUS.md.
+- UAT (you): sign up with Google and with email, onboard, switch theme and motion, and review the
+  legal templates. On "accepted": run the Release workflow for 0.1.0, then run the
+  securityheaders.com scan on production (Stage 0 D6).
+
+---
+
+## Exit gates and where they're proven
+
+| Gate | Proven in |
+|---|---|
+| E2E journeys 1 and 15 pass | TG15, building on TG8, TG11 and TG13 |
+| Lighthouse on `/` meets PUB-N-013 | TG13, then TG15 in CI |
+| pgTAP covers profiles and academics RLS | TG4 and TG5 |
+| UAT: sign up with Google and email, onboard, switch theme and motion | TG16 |
+
+## Risks
+
+- **Stage 0 interfaces.** Stage 1 was written against the names in the Stage 0 plan:
+  `has_platform_role`, `set_updated_at`, `set_sync_seq`, `sync_seq_global`, the ID helpers and
+  `TEST_NOW` in `packages/core`, `resolveMotionMode`, `src/lib/env.ts`, `src/lib/supabase/*` and
+  the proxy's redirects. Stage 0 has merged; each task group checks the merged names before it
+  starts and adapts.
+- **Parallel stages touch the same files.** The Stage 2 to 8 pull requests also add files to
+  `packages/core`; type names already match the Stage 3 PR (clarification l). The Stage 0 `.mjs`
+  checks stay in the root `test:tooling` command; `@attendo/scripts` tests only its TypeScript.
+- **Gmail sending limits** (about 500 a day) are far above one batch's sign-ups. Supabase's email
+  rate limit must be raised once custom SMTP is on (TG7 Owner step), or verification mails stall.
+- **Lighthouse 95 on `/`** with the display font and the mascot art. Fonts are subset and
+  preloaded; images are sized and lazy below the fold. If the score can't be reached, I stop and
+  ask with the report (0.5).
+- **No local Supabase on the Owner's PC.** Free disk on that PC is low, so pgTAP and the journeys
+  run in CI; the cloud thread runs them in its own container.
+
+## Verification
+
+- Every PR: the 15.5 gates pass locally, then in CI; the reviewer pass is clean.
+- End of stage: on a fresh clone, `pnpm install --frozen-lockfile`, `pnpm lint`,
+  `pnpm typecheck`, `pnpm test`, `supabase start`, `supabase db reset` (the seed loads),
+  `supabase test db`, `pnpm build`, then the Playwright smoke set with journeys 1 and 15. After
+  that, the preview Lighthouse run is green and a Release dry run passes.

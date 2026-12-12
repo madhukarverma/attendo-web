@@ -10,7 +10,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
-      exclude: ['src/**/*.test.ts'],
+      exclude: ['src/**/*.test.ts', 'src/test-fixtures/**'],
       // json-summary writes coverage/coverage-summary.json, the output turbo caches.
       reporter: ['text-summary', 'json-summary'],
       // Spec 14.1: packages/core keeps 95% line and branch coverage.

@@ -2,7 +2,7 @@
 
 A free PWA for NIT Trichy MCA 2026-29 students: attendance per subject (75% rule), timetable,
 calendar, class groups, tasks, focus timer, grades, friends, push reminders. Built stage by stage
-from the spec; Stage 0 (Foundations) is nearly done. Where things stand: `docs/stages/STATUS.md`.
+from the spec; Stage 0 (Foundations) is built, Stage 1 is under way. Where things stand: `docs/stages/STATUS.md`.
 Audience: one batch, MCA Semester I, then Semester II from 4 Jan 2027 (spec 1.2).
 
 ## Map: where things live
@@ -12,14 +12,14 @@ Audience: one batch, MCA Semester I, then Semester II from 4 Jan 2027 (spec 1.2)
 | `docs/ATTENDO_WEB_SPEC.md` | The single source of truth: rules (0), stack, architecture, formulas, data model, features, design, security, process, stages (18) | Always, before planning any work |
 | `docs/architecture.md`, `docs/traceability.md` | Section 4 as built, with diagrams; every requirement ID with its tests and stage (`pnpm check:traceability`) | How the pieces fit; adding a requirement ID or its test |
 | `README.md`, `CONTRIBUTING.md` | Local setup and commands; branches, commits, PRs, gates, releases | Setup questions, process questions |
-| `docs/stages/` | `STATUS.md` (the handoff note), `stage-00-plan.md` (D1 to D7, TG1 to TG19), `stage-00-evidence.md` (proof per task group), `evidence/` (its screenshots) | Start and end of every session, any Stage 0 task |
+| `docs/stages/` | `STATUS.md` (the handoff note), `stage-00-plan.md` (D1 to D7, TG1 to TG19), `stage-00-evidence.md` (proof per task group), `evidence/` (its screenshots), `stage-01-plan.md` (D1 to D9, TG1 to TG16) | Start and end of every session, any stage task |
 | `docs/adr/` | Decision records; `README.md` indexes them, `0021-pinned-versions.md` lists every pinned version | Choosing or upgrading a dependency, before re-deciding anything |
 | `docs/runbooks/` | `incident.md` (16.3, postmortems), `data-breach.md` (PRV-P-008, DPDP), `rotate-secrets.md` (20.1), `free-tier.md` (OPS-N-006), `supabase-paused.md`, `restore.md` (backups, the drill) | Something is down or leaked, a limit nears, a key changes, restoring data |
 | `docs/security/` | `threat-model.md`: STRIDE per module (SEC-S-030), a review-log line each stage | Any change to auth, access, secrets, CI or a new module |
 | `docs/ACCOUNTS_SETUP.md` | The Owner's free accounts, local tools and where each key goes | Accounts, env vars, local setup |
 | `seed/` | NIT Trichy data, copied unchanged (spec 6.9) | Seeding, anything about courses or dates |
 | `apps/web/` | The Next.js 16 app: routes in `src/app` (4.3), strings in `messages/en.json`, Playwright in `e2e/`; its own `CLAUDE.md` | Any page, route, string, env var or end-to-end test |
-| `packages/core/` | Pure domain logic: the `Clock` (14.3), row IDs (4.4.3); its own `CLAUDE.md` | Reading the time, row IDs, any section 5 rule |
+| `packages/core/` | Pure domain logic: the `Clock` (14.3), row IDs (4.4.3), onboarding, password and name rules; its own `CLAUDE.md` | Reading the time, row IDs, any section 5 or 8 rule |
 | `packages/ui/` | Tokens (`tokens.css`), contrast maths, radius rule, motion registry, Storybook; its own `CLAUDE.md` | Any colour, type, spacing, radius, shadow or motion |
 | `packages/db/` | Database types generated from the migrations (`pnpm db:types`; CI fails on drift) | Typing a query or RPC call |
 | `packages/config/` | ESLint preset (4.5 boundaries, SEC-S-009), Prettier, `tsconfig.base.json`, test reporters; `test/` proves them | Lint or TypeScript settings, a boundary rule |

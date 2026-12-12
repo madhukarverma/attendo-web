@@ -149,16 +149,37 @@ describe('4.4.3 new-row IDs (UUID v7)', () => {
   });
 });
 
-test('4.2 the public entry exports the Clock and ID helpers', () => {
+test('4.2 the public entry exports the Clock, the ID helpers and the Stage 1 rules', () => {
   expect(Object.keys(core).sort()).toEqual([
+    'DISPLAY_NAME_MAX_LENGTH',
+    'DISPLAY_NAME_MIN_LENGTH',
     'ID_NAMESPACE',
+    'ONBOARDING_STEP_COUNT',
+    'PASSWORD_MAX_BYTES',
+    'PASSWORD_MIN_LENGTH',
+    'SUBJECT_CODE_MAX_LENGTH',
+    'SUBJECT_COLOR_COUNT',
+    'SUBJECT_NAME_MAX_LENGTH',
     'TEST_NOW',
     'attendanceMarkId',
+    'availableSemesters',
+    'buildSubjectDrafts',
+    'checkDisplayName',
+    'checkPassword',
     'fixedClock',
     'habitCheckinId',
+    'isLab',
     'newId',
+    'normaliseDisplayName',
+    'onboardingStep',
+    'passwordStrength',
+    'selectableInstitutions',
+    'shortName',
+    'soleOptionId',
+    'subjectChoices',
     'syllabusProgressId',
     'systemClock',
+    'termForSemester',
     'userPreferencesId',
   ]);
 });
