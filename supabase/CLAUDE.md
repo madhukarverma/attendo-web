@@ -7,12 +7,14 @@ The database: Supabase CLI 3.x config, migrations and pgTAP tests (spec 6, ADR-0
 |---|---|---|
 | `config.jsonc` | Local stack settings. Realtime, edge runtime and analytics are off (clarification l); seed files are `seed/*.sql` | The local stack won't start, or a service is needed |
 | `migrations/20261211000000_base.sql` | Stage 0 base: extensions, 6.0 enums, `sync_seq_global`, `set_updated_at` and `set_sync_seq`, `profiles` with the sign-up trigger and friend codes, `platform_roles` and `has_platform_role()`, insert-only `audit_log` and the `audit_log_actions` view, `feature_flags`, `job_runs`, `health()`, RLS and explicit grants | Any question about the base schema; never edit it, add a new migration |
+| `migrations/20261212003819_academics.sql` | Stage 1 TG4: the 6.2 college pack tables with their checks, the calendar index, the `profiles` links to the pack, `current_institution_id()`, RLS (students read published rows of their own college, anyone signed in reads active colleges, maintainer and above read and write everything), and the RPCs `set_academic_context` and `record_consent` | The pack's tables, who can read them, onboarding's saved college, programme and term |
 | `tests/000_rls_coverage.test.sql` | SEC-S-003 and 4.6 checks over every object in `public`: RLS on, a policy per table, no `true` policy outside the reviewed list, definer functions set `search_path`, anon executes only `health()` | A new table, view or function fails CI |
 | `tests/010_profiles.test.sql` | The sign-up trigger (names, consent, friend codes), profile RLS and the column-level update grant | Sign-up or profile rules |
 | `tests/020_platform_roles.test.sql` | Role visibility and `has_platform_role()` | Staff roles |
 | `tests/030_audit_log.test.sql` | Insert-only audit log, admin and developer access | Audit logging |
 | `tests/040_flags_jobs_health.test.sql` | Feature flags, job runs and `health()` | Flags, jobs, the /api/health route |
 | `tests/050_role_matrix.test.sql` | Every platform role against every table and view: reads, flag writes, no edits to other profiles | A new staff role or a policy that names roles |
+| `tests/060_academics.test.sql` | The pack for every role, ACAD-F-001 with a second hidden college, the table checks, and both RPCs' allow and deny cases | College packs, onboarding, the welcome page |
 
 ## Commands (run from the repository root)
 
@@ -28,7 +30,10 @@ The database: Supabase CLI 3.x config, migrations and pgTAP tests (spec 6, ADR-0
 - Sign-up metadata keys (`options.data` in `supabase.auth.signUp`) are read only by
   `handle_new_user`: `display_name`, `age_confirmed` (JSON boolean `true`) and `terms_version`.
   Google sign-ups bring `full_name` and no consent.
-- `has_platform_role('admin', 'super_admin')` is the only way a policy checks a staff role.
+- `has_platform_role('admin', 'super_admin')` is the only way a policy checks a staff role, and
+  `current_institution_id()` the only way a policy reads the caller's college.
+- RPC errors use SQLSTATE codes the server action maps: `42501` not signed in, `22023` a choice
+  that doesn't fit, `55000` already done (`record_consent`).
 - The one reviewed `true` policy is `feature_flags_select_all` (6.7: everyone reads flags). Any
   other `true` policy fails `000_rls_coverage.test.sql`.
 - Tests switch users with `set local role authenticated` and `request.jwt.claims`, inside one

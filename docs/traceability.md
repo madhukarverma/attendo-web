@@ -22,7 +22,7 @@ which part exists.
 |---|---|---|---|
 | A11Y-N-001 | WCAG 2.2 AA: axe on every open page in both themes | `apps/web/e2e/smoke.spec.ts` | 0 (part: full audit in 10) |
 | A11Y-N-002 | Token contrast test in `packages/ui` | `packages/ui/src/color/contrast.test.ts`, `packages/ui/src/color/oklch.test.ts` | 0 |
-| AUTH-F-002 | Sign-up consent: age and terms recorded by the sign-up trigger; display name rules | `supabase/tests/010_profiles.test.sql`, `packages/core/src/auth/display-name.test.ts` | 1 (part: the trigger, in 0; the name rules, in 1 TG2) |
+| AUTH-F-002 | Sign-up consent: age and terms recorded by the sign-up trigger; display name rules | `supabase/tests/010_profiles.test.sql`, `packages/core/src/auth/display-name.test.ts`, `supabase/tests/060_academics.test.sql` | 1 (part: the trigger, in 0; the name rules, in 1 TG2; `record_consent`, in 1 TG4) |
 | DS-U-001 | Concentric radius rule and the design tokens | `packages/ui/src/shape/concentric.test.ts`, `packages/ui/src/tokens.test.ts`, `packages/config/test/tailwind-theme.test.js` | 0 |
 | MOT-U-001 | Motion registry: one spring set per mode (9.8) | `packages/ui/src/motion/modes.test.ts` | 0 |
 | OPS-N-001 | Sentry: browser and server errors, scrubbed, no replay | `apps/web/src/lib/sentry/options.test.ts`, `apps/web/src/lib/browser-env.test.ts`, `apps/web/src/lib/security/csp.test.ts`, `apps/web/src/server/internal/job.test.ts` | 0 |
@@ -61,10 +61,11 @@ Rows appear as each task group lands; "(part)" names what exists so far
 
 | ID | Requirement | Tests | Stage |
 |---|---|---|---|
-| ACAD-F-001 | Multi-institution from day one: no code names a college | `packages/core/src/onboarding/institutions.test.ts`, `packages/core/src/onboarding/subjects.test.ts` | 1 (part: the core rules, TG2) |
+| ACAD-F-001 | Multi-institution from day one: no code names a college | `packages/core/src/onboarding/institutions.test.ts`, `packages/core/src/onboarding/subjects.test.ts`, `supabase/tests/060_academics.test.sql` | 1 (part: the core rules, TG2; the pack tables and RLS, TG4) |
 | AUTH-F-001 | Sign-up with Google or email and password; password rules and strength | `packages/core/src/auth/password.test.ts` | 1 (part: the password rules, TG2) |
-| ONB-F-001 | "Your college": active institutions, a sole one preselected | `packages/core/src/onboarding/institutions.test.ts` | 1 (part: the core rules, TG2) |
-| ONB-F-002 | "Your programme and semester": the term a student joins | `packages/core/src/onboarding/institutions.test.ts`, `packages/core/src/onboarding/terms.test.ts` | 1 (part: the core rules, TG2) |
+| ONB-F-001 | "Your college": active institutions, a sole one preselected | `packages/core/src/onboarding/institutions.test.ts`, `supabase/tests/060_academics.test.sql` | 1 (part: the core rules, TG2; RLS and `set_academic_context`, TG4) |
+| ONB-F-002 | "Your programme and semester": the term a student joins | `packages/core/src/onboarding/institutions.test.ts`, `packages/core/src/onboarding/terms.test.ts`, `supabase/tests/060_academics.test.sql` | 1 (part: the core rules, TG2; `set_academic_context`, TG4) |
 | ONB-F-003 | "Your subjects": checklist, electives, custom subjects | `packages/core/src/onboarding/subjects.test.ts` | 1 (part: the core rules, TG2) |
-| ONB-F-005 | Onboarding resumes at the same step | `packages/core/src/onboarding/steps.test.ts` | 1 (part: the core rules, TG2) |
+| ONB-F-005 | Onboarding resumes at the same step | `packages/core/src/onboarding/steps.test.ts`, `supabase/tests/060_academics.test.sql` | 1 (part: the core rules, TG2; the saved step, TG4) |
+| SEC-S-023 | IDOR: every ID received is checked against ownership or membership by RLS or the RPC | `supabase/tests/060_academics.test.sql` | 1 (part: `set_academic_context`, TG4; each later RPC adds its tests) |
 
