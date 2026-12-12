@@ -1,6 +1,6 @@
 # ADR-0006: Sign-in with Google, or email and password
 
-- Status: Accepted
+- Status: Accepted; for session cookies, refined by [ADR-0029](0029-readable-session-cookies.md)
 - Date: 2026-12-10
 
 ## Context

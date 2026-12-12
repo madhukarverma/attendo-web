@@ -1771,7 +1771,7 @@ nucleotide, 600 ms, once.
 6. Follow-through: when a card commits, the next card scales from 0.92 to 1 with `settle`.
 7. Staging: one animated element per moment. Don't animate siblings in parallel; stagger list items by 30 ms, at most 6 items.
 8. Origin-aware: menus and popovers grow from their trigger (`transform-origin` at the trigger).
-9. Interruptible: every animation can be interrupted mid-way and continues from its current value. Taps and toggles use CSS transitions timed from the registry; gestures use Motion values; no CSS keyframes for interactive elements (the Owner's choice, ADR-0028).
+9. Interruptible: every animation can be interrupted mid-way and continues from its current value. Taps, toggles and simple appearances use CSS transitions timed from the registry; gestures use Motion values; no CSS keyframes for interactive elements (the Owner's choice, ADR-0028).
 10. Shared element transitions: the subject row → subject page header uses the View Transitions API where supported, with a plain cross-fade otherwise.
 11. No scroll-triggered fade-ins, no cursor-following effects, no parallax.
 

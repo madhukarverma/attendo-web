@@ -175,4 +175,5 @@ flowchart LR
 | 12 Dec 2026 | 1 | TG4 and TG3: pack tables writable only by `is_pack_editor()` (staff role plus `aal2`); the seed generator's two statement lines carry an Owner-approved Semgrep exception for SEC-S-008, with values quoted and identifiers allowlisted (`scripts/seed/sql.test.ts`) |
 | 12 Dec 2026 | 1 | TG5: sync tables and RPCs, `sync_push` the only writer of personal tables (`080_sync.test.sql`), `purge_sync_applied_ops` for the service role only |
 | 12 Dec 2026 | 1 | TG7: auth server actions; Upstash and Turnstile secrets are now read (server only, required); outside calls go to two fixed URLs (Cloudflare siteverify, Pwned Passwords range); rate-limit keys are HMACs; `HttpOnly` cookies are an open Owner question (clarification n) |
-| 12 Dec 2026 | 1 | TG9: the UI kit adds no data path; sonner's injected stylesheet is the only third-party style. The Owner kept the session cookies readable (ADR-0029): no third-party script on signed-in pages, and a new script source needs a review here |
+| 12 Dec 2026 | 1 | TG9 (added after its merge): the UI kit adds no data path; sonner's injected stylesheet is the only third-party style |
+| 12 Dec 2026 | 1 | The Owner kept the session cookies readable (ADR-0029): no third-party script on signed-in pages, and a new script source needs a review here |

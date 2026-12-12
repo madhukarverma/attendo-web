@@ -1,6 +1,6 @@
 # ADR-0028: Simple state changes are CSS transitions timed from the motion registry
 
-- Status: Accepted (the Owner chose it on 12 Dec 2026, Stage 1 clarification o)
+- Status: Accepted
 - Date: 2026-12-12
 
 ## Context
