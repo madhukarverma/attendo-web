@@ -31,8 +31,10 @@ select is((select count(*)::int from public.courses), 59,
   '6.9 all 59 courses of the programme');
 select is((select count(*)::int from public.courses where type = 'elective' and semester_number is null), 26,
   '6.9 the 26 programme electives have no semester');
-select is((select count(*)::int from public.courses where lecture_hours is null), (select count(*)::int from public.courses where type in ('lab', 'other') or code in ('CA725', 'CA727')),
-  '6.9 a blank lecture_hours is null: labs, project work, CA725 and CA727');
+select is_empty(
+  $$ select code from public.courses
+     where (lecture_hours is null) <> (type in ('lab', 'other') or code in ('CA725', 'CA727')) $$,
+  '6.9 a blank lecture_hours is null exactly for labs, project work, CA725 and CA727');
 select results_eq(
   $$ select semester_number, name, elective_group from public.elective_slots order by semester_number, name $$,
   $$ values (3::smallint, 'Elective-I'::text, 'A'::bpchar), (4::smallint, 'Elective-II'::text, 'A'::bpchar),

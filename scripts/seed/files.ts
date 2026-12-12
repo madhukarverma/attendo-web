@@ -13,12 +13,16 @@ export function buildSeedFiles(seedDir: string = SEED_DIR): SeedFile[] {
   return renderPack(loadPack((file) => readFileSync(path.join(seedDir, file), 'utf8')));
 }
 
-function generatedFilesOnDisk(outDir: string): string[] {
-  if (!existsSync(outDir)) return [];
-  return readdirSync(outDir)
-    .filter((name) => name.endsWith('.sql'))
-    .filter((name) => readFileSync(path.join(outDir, name), 'utf8').startsWith(GENERATED_MARK))
-    .sort();
+function sqlFilesOnDisk(outDir: string): { generated: string[]; unmarked: string[] } {
+  const generated: string[] = [];
+  const unmarked: string[] = [];
+  if (!existsSync(outDir)) return { generated, unmarked };
+  for (const name of readdirSync(outDir).sort()) {
+    if (!name.endsWith('.sql')) continue;
+    const marked = readFileSync(path.join(outDir, name), 'utf8').startsWith(GENERATED_MARK);
+    (marked ? generated : unmarked).push(name);
+  }
+  return { generated, unmarked };
 }
 
 export interface Drift {
@@ -26,6 +30,12 @@ export interface Drift {
   stale: string[];
   /** Generated files on disk that the CSVs no longer produce. */
   extra: string[];
+  /**
+   * SQL files the generator didn't write. CI and db-staging apply every .sql file in the folder,
+   * so a hand-written one would reach staging unchecked; the check fails on it, and writing
+   * leaves it for a person to move into a migration.
+   */
+  unmarked: string[];
 }
 
 export function findDrift(files: readonly SeedFile[], outDir: string = OUT_DIR): Drift {
@@ -36,11 +46,13 @@ export function findDrift(files: readonly SeedFile[], outDir: string = OUT_DIR):
     })
     .map((file) => file.name);
   const names = new Set(files.map((file) => file.name));
-  const extra = generatedFilesOnDisk(outDir).filter((name) => !names.has(name));
-  return { stale, extra };
+  const onDisk = sqlFilesOnDisk(outDir);
+  const extra = onDisk.generated.filter((name) => !names.has(name));
+  const unmarked = onDisk.unmarked.filter((name) => !names.has(name));
+  return { stale, extra, unmarked };
 }
 
-/** Writes the files and removes generated files the CSVs no longer produce. */
+/** Writes the files and removes generated files the CSVs no longer produce; keeps unmarked ones. */
 export function writeSeedFiles(files: readonly SeedFile[], outDir: string = OUT_DIR): Drift {
   const drift = findDrift(files, outDir);
   mkdirSync(outDir, { recursive: true });

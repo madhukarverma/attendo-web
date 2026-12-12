@@ -133,8 +133,9 @@ default)
 - j. `scripts/` becomes a workspace package (`@attendo/scripts`) so turbo runs its lint, type
   check and tests. Scripts are TypeScript that Node 26 runs directly (type stripping), with `.ts`
   import extensions. No new dependency: the CSV parser and UUID v5 are written by hand.
-- k. The seed drift check is a unit test ("6.9 committed seed SQL matches the CSVs"), so CI needs
-  no new step for it.
+- k. The seed drift check is a unit test ("6.9 committed seed SQL matches the CSVs") and also
+  `seed:check`, which CI runs as its own uncached step so a turbo cache hit can't skip it. It
+  fails on a stale, removed or hand-written `.sql` file in `supabase/seed/`.
 - l. `packages/core` imports leave out the file extension, like Stage 0 TG6's files (Bundler
   resolution). Node scripts don't import core. Core's type names match the Stage 3 pull request
   (`CourseRecord`, `ElectiveSlotRecord`, `TermRecord`) so both merge cleanly.

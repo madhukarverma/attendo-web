@@ -65,21 +65,25 @@ test('6.9 rendering is deterministic', () => {
 });
 
 test('6.9 committed seed SQL matches the CSVs', () => {
-  assert.deepEqual(findDrift(files), { stale: [], extra: [] });
+  assert.deepEqual(findDrift(files), { stale: [], extra: [], unmarked: [] });
 });
 
-test('6.9 writing reports stale files, removes old generated files and keeps other files', () => {
+test('6.9 writing reports stale files, removes old generated files, keeps other files and flags hand-written SQL', () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'attendo-seed-'));
   try {
     assert.deepEqual(writeSeedFiles(files, dir).stale.length, files.length);
-    assert.deepEqual(findDrift(files, dir), { stale: [], extra: [] });
-    assert.deepEqual(writeSeedFiles(files, dir), { stale: [], extra: [] });
+    assert.deepEqual(findDrift(files, dir), { stale: [], extra: [], unmarked: [] });
+    assert.deepEqual(writeSeedFiles(files, dir), { stale: [], extra: [], unmarked: [] });
 
     writeFileSync(path.join(dir, files[2]?.name ?? ''), 'changed');
     writeFileSync(path.join(dir, '99_old.sql'), `${GENERATED_MARK} from seed/old.csv\n`);
     writeFileSync(path.join(dir, 'hand_written.sql'), 'select 1;\n');
     writeFileSync(path.join(dir, 'notes.txt'), 'not sql');
-    assert.deepEqual(findDrift(files, dir), { stale: ['02_nitt_mca_terms.sql'], extra: ['99_old.sql'] });
+    assert.deepEqual(findDrift(files, dir), {
+      stale: ['02_nitt_mca_terms.sql'],
+      extra: ['99_old.sql'],
+      unmarked: ['hand_written.sql'],
+    });
 
     writeSeedFiles(files, dir);
     assert.equal(readFileSync(path.join(dir, '02_nitt_mca_terms.sql'), 'utf8'), files[2]?.sql);
