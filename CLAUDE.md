@@ -12,7 +12,7 @@ Audience: one batch, MCA Semester I, then Semester II from 4 Jan 2027 (spec 1.2)
 | `docs/ATTENDO_WEB_SPEC.md` | The single source of truth: rules (0), stack, architecture, formulas, data model, features, design, security, process, stages (18) | Always, before planning any work |
 | `docs/architecture.md`, `docs/traceability.md` | Section 4 as built, with diagrams; every requirement ID with its tests and stage (`pnpm check:traceability`) | How the pieces fit; adding a requirement ID or its test |
 | `README.md`, `CONTRIBUTING.md` | Local setup and commands; branches, commits, PRs, gates, releases | Setup questions, process questions |
-| `docs/stages/` | `STATUS.md` (the handoff note), `stage-00-plan.md` (D1 to D7, TG1 to TG19), `stage-00-evidence.md` (proof per task group) | Start and end of every session, any Stage 0 task |
+| `docs/stages/` | `STATUS.md` (the handoff note), `stage-00-plan.md` (D1 to D7, TG1 to TG19), `stage-00-evidence.md` (proof per task group), `evidence/` (its screenshots) | Start and end of every session, any Stage 0 task |
 | `docs/adr/` | Decision records; `README.md` indexes them, `0021-pinned-versions.md` lists every pinned version | Choosing or upgrading a dependency, before re-deciding anything |
 | `docs/runbooks/` | `incident.md` (16.3, postmortems), `data-breach.md` (PRV-P-008, DPDP), `rotate-secrets.md` (20.1), `free-tier.md` (OPS-N-006), `supabase-paused.md`, `restore.md` (backups, the drill) | Something is down or leaked, a limit nears, a key changes, restoring data |
 | `docs/security/` | `threat-model.md`: STRIDE per module (SEC-S-030), a review-log line each stage | Any change to auth, access, secrets, CI or a new module |

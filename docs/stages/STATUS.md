@@ -10,7 +10,7 @@ Last updated: 12 Dec 2026
 
 | Stage | Name | State |
 |---|---|---|
-| 0 | Foundations | In progress: plan approved 27 Nov 2026 |
+| 0 | Foundations | Awaiting the Owner's UAT: TG1 to TG19 merged; the drill, the LSP step and UAT are yours |
 | 1 | Identity, onboarding, college pack, public landing | Not started |
 | 2 | Attendance core | Not started |
 | 3 | Timetable and calendar | Not started |
@@ -50,12 +50,16 @@ The plan is in [stage-00-plan.md](stage-00-plan.md). There's one PR per task gro
   (`pnpm check:traceability` in CI; CLAUDE.md held under 100 lines by `pnpm check:map`)
 - [x] TG18 `docs/stage0-security`: threat model v1 and runbooks (`docs/security/threat-model.md`;
   `docs/runbooks/{incident,data-breach,rotate-secrets,free-tier,supabase-paused}.md`)
-- [ ] TG19 `docs/stage0-close`: evidence, LSP, UAT
+- [ ] TG19 `docs/stage0-close`: evidence, LSP, UAT (the evidence is recorded: exit gates, CI
+  links, pgTAP and contrast output, the header check and a securityheaders.com scan, a preview
+  screenshot, the build-log review; still open: the drill timings, the LSP step and UAT, all
+  yours)
 
 ## Next action
 
-Start TG19 (the evidence and the Stage 0 close). It merges once CI is green; Stage 0 is done
-only after your UAT. At the end of every later stage, add that stage's modules to
+Stage 0 waits for you: the restore drill (after the age key, `attendo-backups` and staging's
+migrations), the language server, and UAT (the list at the end of `stage-00-evidence.md`). On
+"accepted", tick TG19 and mark Stage 0 done here. Stage 1's plan waits in PR #17. At the end of every later stage, add that stage's modules to
 `docs/security/threat-model.md` and a line to its review log (SEC-S-030). Since TG17 each new requirement ID gets a row in
 `docs/traceability.md` (CI fails on an ID a test names without a row). Since TG13 the required checks are `ci`, `security`, `db`,
 `web (build and smoke)` and `pr (title, IDs, changeset)`, plus the preview check below. Since TG16 `preview.yml` reports
@@ -89,7 +93,8 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
   - When you're back: ADR-0027 (Sentry in the browser loads lazily, without browser traces) was
     accepted under your "decide without me" instruction; say if you want browser traces back.
 - Before Stage 1 goes live: set Vercel's Production Branch to `production` (spec 15.4,
-  ADR-0025). Until then `main` deploys placeholder pages to attendo-web-lovat.vercel.app.
+  ADR-0025); and on its first production deploy, scan `/` and `/sign-in` on securityheaders.com
+  again (D6; done once on 12 Dec 2026 on the placeholder: A and A+). Until then `main` deploys placeholder pages to attendo-web-lovat.vercel.app.
 - TG16 (`docs/runbooks/restore.md`): install age 1.4.0, run `age-keygen` on your own computer and
   keep the private key on your USB drive; then the private `attendo-backups` repo with the variable
   `BACKUP_AGE_PUBLIC_KEY`, the secrets `PROD_SUPABASE_DB_URL` and `STAGING_SUPABASE_DB_URL`
@@ -149,3 +154,8 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
 - Dependabot security updates (on since 12 Dec 2026) can't fix the 7 moderate advisories in
   css-what, glob and minimatch: the fixed majors are outside what their parents (dev tools) allow,
   so those runs end in "update not possible". `pnpm audit --audit-level=high` and OSV stay green.
+- SEC-S-017: production's `/` answers `access-control-allow-origin: *` (Vercel's CDN adds it to
+  pre-rendered pages; found by the securityheaders.com scan, 12 Dec 2026). `/sign-in` doesn't.
+  Harmless without credentials, but the rule says no route. Before Stage 1 goes live:
+  `scripts/check-headers.mjs` fails on it (so the preview check catches it), then an override in
+  `next.config.ts` or `vercel.json`, proved on a preview.
