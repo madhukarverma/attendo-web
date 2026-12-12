@@ -89,8 +89,9 @@ attendo-web/
   packages/db/        Database types generated from the migrations
   packages/ui/        Tokens, contrast maths, the radius rule, the motion registry, Storybook
   packages/config/    ESLint (boundaries), Prettier, TypeScript base, test reporters
-  supabase/           CLI config, migrations (forward-only), pgTAP tests
-  scripts/            CI checks and the keep-alive, each with node:test tests
+  supabase/           CLI config, migrations (forward-only), pgTAP tests, seed/ (generated SQL)
+  scripts/            @attendo/scripts: CI checks and the keep-alive, each with node:test tests,
+                      and the seed generator (CSV to supabase/seed/*.sql)
   tools/semgrep/      Semgrep rules and their test cases
   seed/               NIT Trichy CSV data (copied unchanged)
   docs/               Spec, ADRs, stages, runbooks, architecture, traceability
@@ -98,7 +99,7 @@ attendo-web/
 ```
 
 Still to come: `apps/web/src/features/` (one folder per module, from Stage 1), `apps/web/src/sw/`
-(Stage 2), `packages/sync` (Stage 1), `supabase/seed/` (Stage 1).
+(Stage 2), `packages/sync` (Stage 1).
 
 ## Request path
 

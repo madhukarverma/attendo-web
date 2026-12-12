@@ -11,7 +11,7 @@ Last updated: 12 Dec 2026
 | Stage | Name | State |
 |---|---|---|
 | 0 | Foundations | Awaiting the Owner's UAT: TG1 to TG19 merged; the drill, the LSP step and UAT are yours |
-| 1 | Identity, onboarding, college pack, public landing | In progress: TG1, TG2 and TG4 merged (plan, core rules, college pack tables); TG3 next |
+| 1 | Identity, onboarding, college pack, public landing | In progress: TG1 to TG4 merged (plan, core rules, seed data, college pack tables); TG5 next |
 | 2 | Attendance core | Not started |
 | 3 | Timetable and calendar | Not started |
 | 4 | Class groups, roles, moderation | Not started |
@@ -63,10 +63,9 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 
 - [x] TG1 `docs/stage1-plan`: save the plan and status
 - [x] TG2 `feat/stage1-core-rules`: onboarding, short-name, password and display-name rules
-- [ ] TG3 `feat/stage1-seed`: seed SQL from the CSVs (built; you chose two marked Semgrep
-  exceptions on 12 Dec 2026; lands after TG4 with the seed steps TG4 left out)
-- [x] TG4 `feat/stage1-academics-db`: college pack tables, RLS and the profile links (seeding
-  stays off until TG3 lands)
+- [x] TG3 `feat/stage1-seed`: seed SQL from the CSVs (you chose two marked Semgrep exceptions on
+  12 Dec 2026; landed after TG4 with the seed steps TG4 left out; the D5 cleanup is deferred)
+- [x] TG4 `feat/stage1-academics-db`: college pack tables, RLS and the profile links
 - [ ] TG5 `feat/stage1-sync-db`: synced tables and the sync RPCs
 - [ ] TG6 `feat/stage1-sync-engine`: the offline engine for subjects and preferences
 - [ ] TG7 `feat/stage1-auth-server`: sign-up, sign-in and recovery on the server
@@ -82,9 +81,10 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 
 ## Next action
 
-Stage 1 TG3: the seed generator and its SQL, with the two marked Semgrep exceptions you chose;
-it also switches seeding on in `supabase/config.jsonc`, has `db-staging.yml` apply the seed, adds
-the stale-row cleanup (D5) and the twice-applied count test. Then TG5. Stage 0 still waits for you: the restore drill (after the age key,
+Stage 1 TG5: the synced tables (`subjects`, `user_preferences`, `sync_applied_ops`) and the sync
+RPCs (`sync_push`, `sync_pull`, `complete_onboarding`, `purge_sync_applied_ops`). Since TG3,
+`db reset` loads the NIT Trichy pack from `supabase/seed/`, CI applies it a second time, and
+`db-staging.yml` applies it after staging's migrations. Stage 0 still waits for you: the restore drill (after the age key,
 `attendo-backups` and staging's migrations), the language server, and UAT (the list at the end of
 `stage-00-evidence.md`). On "accepted", tick TG19 and mark Stage 0 done here. At the end of every later stage, add that stage's modules to
 `docs/security/threat-model.md` and a line to its review log (SEC-S-030). Since TG17 each new requirement ID gets a row in
@@ -193,4 +193,9 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
   of Stage 0) skips the control-character rule that `record_consent` and the core rule apply. Add
   the check in a later migration once `handle_new_user` cleans metadata names the same way, so a
   sign-up never loses its profile. Pack topic items and grading entries have no per-item length
-  limit yet (TG3 or Stage 9).
+  limit yet (Stage 9).
+- Seed cleanup (D5) is deferred: the seed files only upsert, so a row removed from a CSV, or one
+  whose natural key changes (an event's title, an outcome's position), stays beside its
+  replacement. Until a later task group adds the cleanup (it needs another Semgrep exception you
+  approve, or a migration-defined function the files call), such a change needs a hand-written
+  migration that deletes the old row.

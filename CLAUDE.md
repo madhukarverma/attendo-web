@@ -17,14 +17,14 @@ Audience: one batch, MCA Semester I, then Semester II from 4 Jan 2027 (spec 1.2)
 | `docs/runbooks/` | `incident.md` (16.3, postmortems), `data-breach.md` (PRV-P-008, DPDP), `rotate-secrets.md` (20.1), `free-tier.md` (OPS-N-006), `supabase-paused.md`, `restore.md` (backups, the drill) | Something is down or leaked, a limit nears, a key changes, restoring data |
 | `docs/security/` | `threat-model.md`: STRIDE per module (SEC-S-030), a review-log line each stage | Any change to auth, access, secrets, CI or a new module |
 | `docs/ACCOUNTS_SETUP.md` | The Owner's free accounts, local tools and where each key goes | Accounts, env vars, local setup |
-| `seed/` | NIT Trichy data, copied unchanged (spec 6.9) | Seeding, anything about courses or dates |
+| `seed/` | NIT Trichy data, copied unchanged (spec 6.9); `supabase/seed/` holds the SQL made from it | Seeding, anything about courses or dates |
 | `apps/web/` | The Next.js 16 app: routes in `src/app` (4.3), strings in `messages/en.json`, Playwright in `e2e/`; its own `CLAUDE.md` | Any page, route, string, env var or end-to-end test |
 | `packages/core/` | Pure domain logic: the `Clock` (14.3), row IDs (4.4.3), onboarding, password and name rules; its own `CLAUDE.md` | Reading the time, row IDs, any section 5 or 8 rule |
 | `packages/ui/` | Tokens (`tokens.css`), contrast maths, radius rule, motion registry, Storybook; its own `CLAUDE.md` | Any colour, type, spacing, radius, shadow or motion |
 | `packages/db/` | Database types generated from the migrations (`pnpm db:types`; CI fails on drift) | Typing a query or RPC call |
 | `packages/config/` | ESLint preset (4.5 boundaries, SEC-S-009), Prettier, `tsconfig.base.json`, test reporters; `test/` proves them | Lint or TypeScript settings, a boundary rule |
-| `supabase/` | CLI config, migrations, pgTAP tests; its own `CLAUDE.md` lists them and the commands | Any table, policy, RPC or migration |
-| `scripts/` | CI checks and the keep-alive, each proved in `test/`: `check-claude-map.mjs`, `check-traceability.mjs`, `check-public-env-leak.mjs`, `check-bundle-budgets.mjs`, `check-osv.mjs`, `check-pr-meta.mjs`, `check-headers.mjs`, `keep-alive.mjs` | A CI gate fails, adding a script |
+| `supabase/` | CLI config, migrations, pgTAP tests, `seed/` (generated, never hand-edited); its own `CLAUDE.md` lists them and the commands | Any table, policy, RPC, migration or seed row |
+| `scripts/` | The `@attendo/scripts` workspace: CI checks and the keep-alive, each proved in `test/` (`check-claude-map.mjs`, `check-traceability.mjs`, `check-public-env-leak.mjs`, `check-bundle-budgets.mjs`, `check-osv.mjs`, `check-pr-meta.mjs`, `check-headers.mjs`, `keep-alive.mjs`), and `seed-from-csv.ts` (`pnpm seed:generate`); its own `CLAUDE.md` | A CI gate fails, adding a script, a seed CSV changes |
 | `tools/semgrep/` | Semgrep rules with deliberately bad test cases beside them (SEC-S-008, SEC-S-011) | Semgrep flags a line, adding a rule |
 | `.github/` | `workflows/ci.yml` (jobs `ci`, `security`, `db`, `web`), `workflows/pr.yml`, `workflows/preview.yml` (a commit status on the PR), `workflows/nightly.yml`, `workflows/keep-alive.yml`, `workflows/backup-reusable.yml`, `workflows/db-staging.yml`; `dependabot.yml`, PR template, CODEOWNERS | CI fails, adding a gate |
 | Root configs | `package.json` scripts, `pnpm-workspace.yaml`, `turbo.json`, `knip.json`, `lighthouserc.cjs`, `vercel.json`, `commitlint.config.js` (scopes), `lint-staged.config.js`, `.husky/`, `.changeset/`, `.semgrepignore` | Workspace, commit hooks, commit scopes |
@@ -71,7 +71,7 @@ evidence in `stage-NN-evidence.md`; the Owner runs UAT; release (15.7). One stag
 
 - Dev: `pnpm dev` (http://localhost:3000), `pnpm storybook` (http://localhost:6006).
 - Test: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm check:map`, `pnpm check:traceability`,
-  `pnpm knip`, `pnpm build`.
+  `pnpm knip`, `pnpm build`. Seed SQL after a CSV edit: `pnpm seed:generate`.
 - E2E: `pnpm --filter @attendo/web test:smoke` (Chromium), `test:e2e` (all four projects).
 - Database: `pnpm exec supabase start`, `pnpm exec supabase db reset`, `pnpm exec supabase test db`,
   `pnpm db:types`. Never `link`, `db push`, `--linked` or `--remote`.

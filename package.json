@@ -19,6 +19,7 @@
     "check:map": "node scripts/check-claude-map.mjs",
     "check:traceability": "node scripts/check-traceability.mjs",
     "knip": "knip",
+    "seed:generate": "pnpm --filter @attendo/scripts seed",
     "changeset": "changeset",
     "prepare": "husky",
     "storybook": "pnpm --filter @attendo/ui storybook",

@@ -1,4 +1,5 @@
-# Applies new migrations to the staging database when they reach main (Stage 0 TG9, spec 15.4).
+# Applies new migrations to the staging database when they reach main (Stage 0 TG9, spec 15.4),
+# then the college pack seed (Stage 1 D5: idempotent upserts, each file in one transaction).
 # Production gets migrations only from the Release workflow (Stage 1). Until the Owner adds the
 # staging secrets, the job notes that and skips instead of failing.
 name: DB staging
@@ -6,7 +7,7 @@ name: DB staging
 on:
   push:
     branches: [main]
-    paths: ['supabase/migrations/**']
+    paths: ['supabase/migrations/**', 'supabase/seed/**']
   workflow_dispatch:
 
 permissions:
@@ -61,3 +62,12 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: pnpm exec supabase db push --remote="$SUPABASE_DB_URL" --yes
+
+      - name: Apply the college pack seed
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          for file in supabase/seed/*.sql; do
+            psql "$SUPABASE_DB_URL" --no-psqlrc --quiet -v ON_ERROR_STOP=1 --single-transaction -f "$file"
+          done

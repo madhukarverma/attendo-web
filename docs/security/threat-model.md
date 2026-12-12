@@ -105,7 +105,7 @@ flowchart LR
 | E | A student grants themselves a platform role | `platform_roles` has no write grant; grants only through the Stage 4 RPC; `has_platform_role()` is the only role check | `020_platform_roles.test.sql`, `050_role_matrix.test.sql` |
 | R | A staff action can't be traced, or its record is changed | `audit_log` is insert-only; admins and developers read it | `030_audit_log.test.sql` |
 | E | A `SECURITY DEFINER` function hijacked through `search_path` | Every definer function sets `search_path`; anon may execute only `health()` | `000_rls_coverage.test.sql` |
-| T | SQL injection | No string-built SQL, no `EXECUTE` with input (SEC-S-008) | Semgrep `tools/semgrep/sql.yml` |
+| T | SQL injection | No string-built SQL, no `EXECUTE` with input (SEC-S-008). Two Owner-approved, marked exceptions (12 Dec 2026): the seed generator's statement lines in `scripts/seed/sql.ts` and `render.ts`, which run only on the repository's CSVs, quote every value and allowlist table and column names | Semgrep `tools/semgrep/sql.yml`, `scripts/seed/sql.test.ts` |
 
 ### CI/CD and the repository
 
@@ -134,7 +134,7 @@ flowchart LR
 | Module (stage) | Main threats | Planned mitigations |
 |---|---|---|
 | Auth (1) | Credential stuffing, account enumeration, reset-link abuse, bots | Rate limits (SEC-S-018), Turnstile, single-use 1-hour links with no enumeration (SEC-S-014), Pwned Passwords range check, session rotation (SEC-S-015) |
-| Onboarding, college pack (1) | Tampered pack data, consent skipped | Packs writable only by maintainers (Stage 9) or migrations; consent recorded with the terms version (AUTH-F-002) |
+| Onboarding, college pack (1) | Tampered pack data, consent skipped | Packs writable only by maintainers and above in an `aal2` session (`is_pack_editor()`, Stage 9 console) or by the seed files the CSVs generate; consent recorded once with the terms version (AUTH-F-002, `record_consent`) |
 | Sync and personal data (1, 2) | IDOR through row IDs, replayed or forged outbox ops, future-dated marks | RLS on owner, `sync_push` checks every row (SEC-S-023), op IDs deduplicated, server-side validation (SEC-S-007) |
 | Attendance (2) | Auto-marking, tampered history | Marks only from the student's own action (rule 0.4.8); undo within limits |
 | Timetable, calendar feed (3) | Guessable or leaked feed tokens | HMAC-hashed tokens with a pepper, revocable, rate-limited, `GET` without credentials (SEC-S-017) |
@@ -172,3 +172,4 @@ flowchart LR
 | Date | Stage | Change |
 |---|---|---|
 | 12 Dec 2026 | 0 | v1: Stage 0 surface in detail, one row per planned module (TG18 review: placeholders, settings, service worker, preview header caveat) |
+| 12 Dec 2026 | 1 | TG4 and TG3: pack tables writable only by `is_pack_editor()` (staff role plus `aal2`); the seed generator's two statement lines carry an Owner-approved Semgrep exception for SEC-S-008, with values quoted and identifiers allowlisted (`scripts/seed/sql.test.ts`) |
