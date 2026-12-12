@@ -40,7 +40,8 @@ and the components switch before any screen ships.
   `MotionRoot`.
 - Taps and state changes (press, select, appear) use these CSS transitions. Interactive elements
   never use CSS keyframes; keyframes are only for idle loops (spinner, shimmer), which the
-  registry turns on or off.
+  registry turns on or off. So toasts have no swipe to dismiss until Stage 2 (sonner's swipe-out
+  is keyframes); they leave on their own or through their action.
 - Gestures (drag, swipe, sheets, from Stage 2) use Motion for React and its Motion values, as
   ADR-0013 says, because they need the gesture's velocity. `motion` is added then (ADR-0021,
   planned majors).

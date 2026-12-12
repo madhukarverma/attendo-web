@@ -310,6 +310,27 @@ test.describe('9.8 motion in the browser', () => {
     });
   });
 
+  test('MOT-U-001 toasts leave on the exit timing', async ({ page }) => {
+    await open(page, 'components-toast--shown-with-action', 'light', 'apple');
+    await expect(page.locator('.ui-toast')).toBeVisible();
+    // Press Undo and read the transition the moment sonner marks the toast as leaving.
+    const leaving = await page.evaluate(
+      () =>
+        new Promise<string>((resolve) => {
+          const toast = document.querySelector('.ui-toast');
+          if (toast === null) throw new Error('No toast');
+          new MutationObserver(() => {
+            if (toast.getAttribute('data-removed') === 'true') {
+              const style = getComputedStyle(toast);
+              resolve(`${style.transitionProperty} ${style.transitionDuration}`);
+            }
+          }).observe(toast, { attributes: true });
+          toast.querySelector<HTMLButtonElement>('.ui-toast__action')?.click();
+        }),
+    );
+    expect(leaving).toBe('transform, opacity 0.15s, 0.15s');
+  });
+
   test('SET-F-030 None mode shows toasts at once', async ({ page }) => {
     await open(page, 'components-toast--shown', 'light', 'none');
     await expect(page.locator('.ui-toast')).toBeVisible();

@@ -20,6 +20,9 @@ export function Toaster({ label }: ToasterProps) {
       containerAriaLabel={label}
       className="ui-toaster"
       position="bottom-center"
+      // No swipe to dismiss until gestures arrive with Motion values (Stage 2, MOT-U-009):
+      // sonner's swipe-out runs CSS keyframes. Toasts leave on their own or through their action.
+      swipeDirections={[]}
       duration={TOAST_DURATION_MS}
       offset={{ bottom: 'var(--ui-nav-clearance)' }}
       mobileOffset={{ bottom: 'var(--ui-nav-clearance)' }}

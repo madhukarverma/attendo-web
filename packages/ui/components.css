@@ -57,6 +57,12 @@
     outline-offset: var(--focus-offset);
   }
 
+  /* An interactive card is one tap target: when its link or button has focus, the ring is the
+     card's, not a second one inside it. */
+  .ui-card--interactive :focus-visible {
+    outline: none;
+  }
+
   /* Chunky borders (9.5): 2 px --ink in light, 2 px --line in dark. */
   .ui-button,
   .ui-chip,
@@ -661,24 +667,19 @@
     opacity var(--motion-exit-duration, 0ms) var(--motion-exit-easing, linear);
 }
 
-[data-sonner-toast].ui-toast[data-swiping='true'] {
-  transition: none;
-}
-
-[data-sonner-toast].ui-toast[data-swipe-out='true'][data-y-position] {
-  animation-duration: var(--motion-exit-duration, 0ms);
-  animation-timing-function: var(--motion-exit-easing, linear);
-}
-
 [data-sonner-toast].ui-toast > * {
   transition: opacity var(--motion-exit-duration, 0ms) var(--motion-exit-easing, linear);
 }
 
-/* Focus ring (9.2): sonner sets outline: 0 on the toast. */
+/* Focus ring (9.2): sonner sets outline: 0 on the toast and its own shadow when focused. */
 [data-sonner-toast].ui-toast:focus-visible,
 [data-sonner-toast].ui-toast .ui-toast__action:focus-visible {
   outline: var(--focus-width) solid var(--focus);
   outline-offset: var(--focus-offset);
+}
+
+[data-sonner-toast].ui-toast:focus-visible {
+  box-shadow: var(--depth-overlay);
 }
 
 [data-sonner-toast].ui-toast .ui-toast__title {

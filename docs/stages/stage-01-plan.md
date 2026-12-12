@@ -408,8 +408,8 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
 
 **TG9 `feat/stage1-ui-kit`: the components Stage 1 uses**
 - Needs: Stage 0 TG7, TG8.
-- IDs: 9.6, DS-U-001, MOT-U-001, MOT-U-002, MOT-U-005, MOT-U-007 to MOT-U-009, A11Y-N-001,
-  A11Y-N-002; clarification o.
+- IDs: 9.6, DS-U-001, MOT-U-001, MOT-U-005, MOT-U-007 to MOT-U-009, A11Y-N-001, A11Y-N-002;
+  clarification o (MOT-U-002 moved to TG10).
 - Files: `packages/ui/src/components/`: Button, IconButton, TextField, Card, SegmentedControl,
   Chip, Toast (sonner), EmptyState, ErrorNote, Skeleton, Navigation and a progress-dots
   indicator, each with stories for every state; `packages/ui/src/theme/resolve-theme.ts`

@@ -232,6 +232,7 @@ describe('Toast (9.6)', () => {
       className: 'ui-toaster',
       position: 'bottom-center',
       duration: TOAST_DURATION_MS,
+      swipeDirections: [],
       toastOptions: { unstyled: true, classNames: { toast: 'ui-toast' } },
     });
     expect(TOAST_DURATION_MS).toBe(5_000);
