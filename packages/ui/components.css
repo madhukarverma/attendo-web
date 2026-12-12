@@ -3,388 +3,639 @@
  * Storybook need no Tailwind scan of this package. Motion comes from the registry through the
  * --motion-* variables MotionRoot sets (src/motion/css.ts); without them everything is instant.
  * Only transform and opacity animate (13.4). Off-scale sizes are the 9.6 component sizes.
+ *
+ * Everything sits in the `components` cascade layer (the same layer as Tailwind's in the app, so
+ * utilities still win), except the toast rules at the end: see there.
  */
 
-:root {
-  /* Room the bottom navigation takes on phones and tablets, for toasts (9.6). */
-  --ui-nav-clearance: calc(64px + env(safe-area-inset-bottom, 0px) + var(--space-4));
-  /* Loop periods. Loops aren't transitions: the registry only turns them on or off (idle, 9.8),
-     through --motion-idle, and the spec gives no period. */
-  --ui-spin-period: 0.8s;
-  --ui-shimmer-period: 1.4s;
-}
-
-@media (min-width: 1024px) {
+@layer components {
   :root {
-    --ui-nav-clearance: var(--space-6);
+    /* Room the bottom navigation takes on phones and tablets, for toasts (9.6). */
+    --ui-nav-clearance: calc(64px + env(safe-area-inset-bottom, 0px) + var(--space-4));
+    /* Loop periods. Loops aren't transitions: the registry only turns them on or off (idle, 9.8),
+     through --motion-idle, and the spec gives no period. */
+    --ui-spin-period: 0.8s;
+    --ui-shimmer-period: 1.4s;
   }
-}
 
-.ui-visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
-}
+  @media (min-width: 1024px) {
+    :root {
+      --ui-nav-clearance: var(--space-6);
+    }
+  }
 
-:is(.ui-button, .ui-chip, .ui-card, .ui-field, .ui-segmented, .ui-nav, .ui-error-note, .ui-empty),
-:is(.ui-button, .ui-chip, .ui-card, .ui-field, .ui-segmented, .ui-nav, .ui-error-note, .ui-empty)
-  * {
-  box-sizing: border-box;
-}
+  .ui-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
 
-/* Focus ring (9.2): 3 px, offset 2 px, in --focus. */
-:is(
+  :is(.ui-button, .ui-chip, .ui-card, .ui-field, .ui-segmented, .ui-nav, .ui-error-note, .ui-empty),
+  :is(.ui-button, .ui-chip, .ui-card, .ui-field, .ui-segmented, .ui-nav, .ui-error-note, .ui-empty)
+    * {
+    box-sizing: border-box;
+  }
+
+  /* Focus ring (9.2): 3 px, offset 2 px, in --focus. */
+  :is(
+    .ui-button,
+    .ui-chip,
+    .ui-card--interactive,
+    .ui-nav__item,
+    .ui-error-note__report
+  ):focus-visible,
+  .ui-field__input:focus-visible,
+  .ui-segmented__segment:has(:focus-visible),
+  .ui-card--interactive:has(:focus-visible) {
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: var(--focus-offset);
+  }
+
+  /* Chunky borders (9.5): 2 px --ink in light, 2 px --line in dark. */
   .ui-button,
   .ui-chip,
-  .ui-card--interactive,
-  .ui-nav__item,
-  .ui-error-note__report
-):focus-visible,
-.ui-field__input:focus-visible,
-.ui-segmented__segment:has(:focus-visible) {
-  outline: var(--focus-width) solid var(--focus);
-  outline-offset: var(--focus-offset);
-}
+  .ui-card--interactive {
+    border: 2px solid var(--ink);
+  }
 
-/* Chunky borders (9.5): 2 px --ink in light, 2 px --line in dark. */
-.ui-button,
-.ui-chip,
-.ui-card--interactive {
-  border: 2px solid var(--ink);
-}
-
-:where([data-theme='dark']) :is(.ui-button, .ui-chip, .ui-card--interactive) {
-  border-color: var(--line);
-}
-
-@media (prefers-color-scheme: dark) {
-  :where(:root:not([data-theme])) :is(.ui-button, .ui-chip, .ui-card--interactive) {
+  :where([data-theme='dark']) :is(.ui-button, .ui-chip, .ui-card--interactive) {
     border-color: var(--line);
   }
-}
 
-/* ---------- Button and IconButton ---------- */
-
-.ui-button {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  /* 9.6 md: height 48, padding 0 20. */
-  height: 48px;
-  padding: 0 20px;
-  border-radius: var(--corner-full);
-  font-family: var(--face-body);
-  font-size: var(--type-body-strong-size);
-  line-height: var(--type-body-strong-leading);
-  font-weight: var(--type-body-strong-weight);
-  white-space: nowrap;
-  cursor: pointer;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-  transition: transform var(--motion-snappy-duration, 0ms) var(--motion-snappy-easing, linear);
-}
-
-.ui-button--sm {
-  /* 9.6 sm: height 40, padding 0 16. */
-  height: 40px;
-  padding: 0 var(--space-4);
-}
-
-/* A hit area of at least 44 x 44 (9.6, 9.9) for anything drawn smaller. */
-:is(.ui-button--sm, .ui-chip--pressable)::before {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: max(100%, 44px);
-  height: 44px;
-  transform: translate(-50%, -50%);
-}
-
-.ui-button--primary {
-  background: var(--brand);
-  color: var(--on-brand);
-  box-shadow: var(--depth-button);
-}
-
-.ui-button--secondary {
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: var(--depth-button);
-}
-
-.ui-button.ui-button--ghost {
-  background: transparent;
-  color: var(--ink);
-  border-color: transparent;
-}
-
-.ui-button--danger {
-  background: var(--bad);
-  color: var(--on-bad);
-}
-
-@media (hover: hover) {
-  .ui-button:hover:not(:disabled) {
-    filter: brightness(0.97);
+  @media (prefers-color-scheme: dark) {
+    :where(:root:not([data-theme])) :is(.ui-button, .ui-chip, .ui-card--interactive) {
+      border-color: var(--line);
+    }
   }
 
-  .ui-button--ghost:hover:not(:disabled) {
+  /* ---------- Button and IconButton ---------- */
+
+  .ui-button {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    /* 9.6 md: height 48, padding 0 20. */
+    height: 48px;
+    padding: 0 20px;
+    border-radius: var(--corner-full);
+    font-family: var(--face-body);
+    font-size: var(--type-body-strong-size);
+    line-height: var(--type-body-strong-leading);
+    font-weight: var(--type-body-strong-weight);
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform var(--motion-snappy-duration, 0ms) var(--motion-snappy-easing, linear);
+  }
+
+  .ui-button--sm {
+    /* 9.6 sm: height 40, padding 0 16. */
+    height: 40px;
+    padding: 0 var(--space-4);
+  }
+
+  /* A hit area of at least 44 x 44 (9.6, 9.9) for anything drawn smaller. */
+  :is(.ui-button--sm, .ui-chip--pressable)::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: 44px;
+    transform: translate(-50%, -50%);
+  }
+
+  .ui-button--primary {
+    background: var(--brand);
+    color: var(--on-brand);
+    box-shadow: var(--depth-button);
+  }
+
+  .ui-button--secondary {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--depth-button);
+  }
+
+  .ui-button.ui-button--ghost {
+    background: transparent;
+    color: var(--ink);
+    border-color: transparent;
+  }
+
+  .ui-button--danger {
+    background: var(--bad);
+    color: var(--on-bad);
+  }
+
+  @media (hover: hover) {
+    .ui-button:hover:not(:disabled, [aria-busy='true']) {
+      filter: brightness(0.97);
+    }
+
+    .ui-button--ghost:hover:not(:disabled, [aria-busy='true']) {
+      background: var(--surface-2);
+      filter: none;
+    }
+  }
+
+  /* Pressed (9.5, MOT-U-005): primary and secondary move down 3 px onto a 1 px shadow. */
+  :is(.ui-button--primary, .ui-button--secondary):active:not(:disabled, [aria-busy='true']) {
+    transform: translateY(3px);
+    box-shadow: var(--depth-button-pressed);
+  }
+
+  :is(.ui-button--ghost, .ui-button--danger):active:not(:disabled, [aria-busy='true']) {
+    transform: scale(0.97);
+  }
+
+  /* Disabled. A loading button isn't disabled (it keeps focus, aria-disabled) and keeps its colours. */
+  .ui-button:disabled {
     background: var(--surface-2);
-    filter: none;
+    color: var(--ink-3);
+    border-color: transparent;
+    box-shadow: none;
+    cursor: not-allowed;
   }
-}
 
-/* Pressed (9.5, MOT-U-005): primary and secondary move down 3 px onto a 1 px shadow. */
-:is(.ui-button--primary, .ui-button--secondary):active:not(:disabled) {
-  transform: translateY(3px);
-  box-shadow: var(--depth-button-pressed);
-}
+  .ui-button[aria-busy='true'] {
+    cursor: progress;
+  }
 
-:is(.ui-button--ghost, .ui-button--danger):active:not(:disabled) {
-  transform: scale(0.97);
-}
+  .ui-button__icon {
+    display: inline-flex;
+    width: 20px;
+    height: 20px;
+    align-items: center;
+    justify-content: center;
+  }
 
-/* Disabled, but not while loading: a busy button keeps its colours (9.6). */
-.ui-button:disabled:not([aria-busy='true']) {
-  background: var(--surface-2);
-  color: var(--ink-3);
-  border-color: transparent;
-  box-shadow: none;
-  cursor: not-allowed;
-}
-
-.ui-button[aria-busy='true'] {
-  cursor: progress;
-}
-
-.ui-button__icon {
-  display: inline-flex;
-  width: 20px;
-  height: 20px;
-  align-items: center;
-  justify-content: center;
-}
-
-/* Loading without an icon: the label keeps its width under the spinner, and stays in the
+  /* Loading without an icon: the label keeps its width under the spinner, and stays in the
    accessibility tree (opacity, not visibility), so the button keeps its name. */
-.ui-button--busy .ui-button__label {
-  opacity: 0;
-}
-
-.ui-button__overlay {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.ui-spinner {
-  width: 20px;
-  height: 20px;
-  border: 2px solid currentColor;
-  border-right-color: transparent;
-  border-radius: var(--corner-full);
-  animation: ui-spin var(--ui-spin-period) linear infinite;
-  animation-play-state: var(--motion-idle, paused);
-}
-
-@keyframes ui-spin {
-  to {
-    transform: rotate(1turn);
+  .ui-button--busy .ui-button__label {
+    opacity: 0;
   }
-}
 
-/* 9.6: a 44 x 44 circle with a 24 px icon. */
-.ui-icon-button {
-  width: 44px;
-  height: 44px;
-  padding: 0;
-}
+  .ui-button__overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
 
-.ui-icon-button .ui-button__icon {
-  width: 24px;
-  height: 24px;
-}
+  .ui-spinner {
+    width: 20px;
+    height: 20px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: var(--corner-full);
+    animation: ui-spin var(--ui-spin-period) linear infinite;
+    animation-play-state: var(--motion-idle, paused);
+  }
 
-/* ---------- TextField ---------- */
+  @keyframes ui-spin {
+    to {
+      transform: rotate(1turn);
+    }
+  }
 
-.ui-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
+  /* 9.6: a 44 x 44 circle with a 24 px icon. */
+  .ui-icon-button {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
 
-.ui-field__label {
-  font-size: var(--type-small-size);
-  line-height: var(--type-small-leading);
-  font-weight: 600;
-  color: var(--ink);
-}
+  .ui-icon-button .ui-button__icon {
+    width: 24px;
+    height: 24px;
+  }
 
-.ui-field__input {
-  /* 9.6: height 48, radius 10. */
-  height: 48px;
-  width: 100%;
-  padding: 0 var(--space-3);
-  border: 2px solid var(--ink-3);
-  border-radius: var(--corner-10);
-  background: var(--surface-2);
-  color: var(--ink);
-  font-family: var(--face-body);
-  font-size: var(--type-body-size);
-  line-height: var(--type-body-leading);
-}
+  /* ---------- TextField ---------- */
 
-.ui-field__input:focus {
-  border-color: var(--ink);
-}
+  .ui-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
 
-.ui-field__input[aria-invalid='true'] {
-  border-color: var(--bad);
-}
+  .ui-field__label {
+    font-size: var(--type-small-size);
+    line-height: var(--type-small-leading);
+    font-weight: 600;
+    color: var(--ink);
+  }
 
-.ui-field__input:disabled {
-  color: var(--ink-3);
-  cursor: not-allowed;
-}
+  .ui-field__input {
+    /* 9.6: height 48, radius 10. */
+    height: 48px;
+    width: 100%;
+    padding: 0 var(--space-3);
+    border: 2px solid var(--ink-3);
+    border-radius: var(--corner-10);
+    background: var(--surface-2);
+    color: var(--ink);
+    font-family: var(--face-body);
+    font-size: var(--type-body-size);
+    line-height: var(--type-body-leading);
+  }
 
-.ui-field__note {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-1);
-  margin: 0;
-  font-size: var(--type-small-size);
-  line-height: var(--type-small-leading);
-  color: var(--ink-2);
-}
+  .ui-field__input:focus {
+    border-color: var(--ink);
+  }
 
-/* The text stays --ink for contrast (A11Y-N-002); the icon carries --bad. */
-.ui-field__note--error {
-  color: var(--ink);
-}
+  .ui-field__input[aria-invalid='true'] {
+    border-color: var(--bad);
+  }
 
-.ui-field__icon {
-  flex: none;
-  color: var(--bad);
-}
+  .ui-field__input:disabled {
+    color: var(--ink-3);
+    cursor: not-allowed;
+  }
 
-/* ---------- Card ---------- */
+  .ui-field__note {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-1);
+    margin: 0;
+    font-size: var(--type-small-size);
+    line-height: var(--type-small-leading);
+    color: var(--ink-2);
+  }
 
-.ui-card {
-  display: block;
-  padding: var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--corner-24);
-  background: var(--surface);
-  color: var(--ink);
-}
+  /* The text stays --ink for contrast (A11Y-N-002); the icon carries --bad. */
+  .ui-field__note--error {
+    color: var(--ink);
+  }
 
-@media (min-width: 640px) {
+  .ui-field__icon {
+    flex: none;
+    color: var(--bad);
+  }
+
+  /* ---------- Card ---------- */
+
   .ui-card {
-    padding: var(--space-6);
+    display: block;
+    padding: var(--space-4);
+    border: 1px solid var(--line);
+    border-radius: var(--corner-24);
+    background: var(--surface);
+    color: var(--ink);
+  }
+
+  @media (min-width: 640px) {
+    .ui-card {
+      padding: var(--space-6);
+    }
+  }
+
+  .ui-card--interactive {
+    box-shadow: var(--depth-card);
+    cursor: pointer;
+  }
+
+  /* ---------- SegmentedControl ---------- */
+
+  .ui-segmented {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--ui-segments), minmax(0, 1fr));
+    /* 9.6: height 44, padding 4, radius full. */
+    height: 44px;
+    padding: var(--space-1);
+    border-radius: var(--corner-full);
+    background: var(--surface-2);
+  }
+
+  .ui-segmented__pill {
+    position: absolute;
+    top: var(--space-1);
+    bottom: var(--space-1);
+    left: var(--space-1);
+    width: calc((100% - 2 * var(--space-1)) / var(--ui-segments));
+    border-radius: var(--corner-full);
+    background: var(--ink);
+    transform: translateX(calc(var(--ui-segment-index) * 100%));
+    transition: transform var(--motion-snappy-duration, 0ms) var(--motion-snappy-easing, linear);
+  }
+
+  .ui-segmented__segment {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--corner-full);
+    color: var(--ink);
+    font-size: var(--type-small-size);
+    line-height: var(--type-small-leading);
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .ui-segmented__segment--on {
+    color: var(--paper);
+  }
+
+  /* ---------- Chip ---------- */
+
+  .ui-chip {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    /* 9.6: height 32, padding 0 12, radius full, caption weight 600. */
+    height: 32px;
+    padding: 0 var(--space-3);
+    border-radius: var(--corner-full);
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--face-body);
+    font-size: var(--type-caption-size);
+    line-height: var(--type-caption-leading);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .ui-chip--pressable {
+    cursor: pointer;
+    transition: transform var(--motion-snappy-duration, 0ms) var(--motion-snappy-easing, linear);
+  }
+
+  .ui-chip--pressable:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+
+  .ui-chip--selected {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .ui-chip:disabled {
+    color: var(--ink-3);
+    cursor: not-allowed;
+  }
+
+  /* ---------- EmptyState ---------- */
+
+  .ui-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-8) var(--space-4);
+    text-align: center;
+  }
+
+  .ui-empty__art {
+    /* 9.6: the mascot at 120 px. */
+    width: 120px;
+    height: 120px;
+    margin-bottom: var(--space-2);
+  }
+
+  .ui-empty__title {
+    margin: 0;
+    font-family: var(--face-display);
+    font-size: var(--type-h3-size);
+    line-height: var(--type-h3-leading);
+    letter-spacing: var(--type-h3-tracking);
+    font-weight: var(--type-h3-weight);
+    color: var(--ink);
+  }
+
+  .ui-empty__text {
+    max-width: 36ch;
+    margin: 0;
+    font-size: var(--type-small-size);
+    line-height: var(--type-small-leading);
+    color: var(--ink-2);
+  }
+
+  .ui-empty__action {
+    margin-top: var(--space-4);
+  }
+
+  /* ---------- ErrorNote ---------- */
+
+  .ui-error-note {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border-radius: var(--corner-16);
+    background: color-mix(in oklch, var(--bad) 12%, transparent);
+    color: var(--ink);
+  }
+
+  .ui-error-note__icon {
+    flex: none;
+    color: var(--bad);
+  }
+
+  .ui-error-note__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .ui-error-note__message {
+    margin: 0;
+    font-size: var(--type-body-size);
+    line-height: var(--type-body-leading);
+  }
+
+  .ui-error-note__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  .ui-error-note__report {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* ---------- Skeleton ---------- */
+
+  .ui-skeleton {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    background: var(--surface-2);
+  }
+
+  /* The shimmer: a non-interactive idle loop, so keyframes are fine; off unless Apple mode. */
+  .ui-skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in oklch, var(--surface) 70%, transparent),
+      transparent
+    );
+    transform: translateX(-100%);
+    animation: ui-shimmer var(--ui-shimmer-period) ease-in-out infinite;
+    animation-play-state: var(--motion-idle, paused);
+  }
+
+  [data-motion='none'] .ui-skeleton::after,
+  .ui-skeleton:not(:where([data-motion='apple'] *))::after {
+    animation: none;
+    opacity: 0;
+  }
+
+  @keyframes ui-shimmer {
+    to {
+      transform: translateX(100%);
+    }
+  }
+
+  /* ---------- ProgressDots ---------- */
+
+  .ui-dots {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .ui-dots__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: var(--corner-full);
+    background: var(--line);
+    transition: transform var(--motion-snappy-duration, 0ms) var(--motion-snappy-easing, linear);
+  }
+
+  .ui-dots__dot--done {
+    background: var(--ink);
+  }
+
+  .ui-dots__dot--current {
+    background: var(--brand);
+    transform: scale(1.5);
+  }
+
+  /* ---------- Navigation ---------- */
+
+  .ui-nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 40;
+    /* 9.6: 64 px plus the safe area, --surface, a 1 px --line on top. */
+    height: calc(64px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
+
+  .ui-nav__list {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    height: 64px;
+    margin: 0;
+    padding: var(--space-1) var(--space-2);
+    list-style: none;
+  }
+
+  .ui-nav__list--more {
+    display: none;
+  }
+
+  .ui-nav__item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    height: 100%;
+    min-width: 44px;
+    border-radius: var(--corner-full);
+    color: var(--ink-2);
+    font-size: var(--type-caption-size);
+    line-height: var(--type-caption-leading);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .ui-nav__item--current {
+    background: var(--brand);
+    color: var(--on-brand);
+  }
+
+  @media (min-width: 1024px) {
+    .ui-nav {
+      inset: 0 auto 0 0;
+      /* 9.6: a 248 px sidebar. */
+      width: 248px;
+      height: 100%;
+      padding: var(--space-4) var(--space-3);
+      border-top: 0;
+      border-right: 1px solid var(--line);
+      overflow-y: auto;
+    }
+
+    .ui-nav__list,
+    .ui-nav__list--more {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-1);
+      height: auto;
+      padding: 0;
+    }
+
+    .ui-nav__list--more {
+      margin-top: var(--space-4);
+      padding-top: var(--space-4);
+      border-top: 1px solid var(--line);
+    }
+
+    .ui-nav__item {
+      flex-direction: row;
+      justify-content: flex-start;
+      gap: var(--space-3);
+      height: 44px;
+      padding: 0 var(--space-4);
+      font-size: var(--type-body-strong-size);
+      line-height: var(--type-body-strong-leading);
+    }
   }
 }
 
-.ui-card--interactive {
-  box-shadow: var(--depth-card);
-  cursor: pointer;
-}
+/* ---------- Toast (outside the layer) ----------
+ * Sonner injects its own stylesheet when it loads, unlayered and after this one, and unlayered
+ * rules beat any layer. So these rules stay outside `@layer components`, and each is more specific
+ * than the sonner rule it replaces. Sonner's timings (400 ms, height included) give way to the
+ * registry: `enter` on arrival, `exit` on leaving, only transform and opacity (13.4), instant in
+ * None mode or without a MotionRoot.
+ */
 
-/* ---------- SegmentedControl ---------- */
-
-.ui-segmented {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(var(--ui-segments), minmax(0, 1fr));
-  /* 9.6: height 44, padding 4, radius full. */
-  height: 44px;
-  padding: var(--space-1);
-  border-radius: var(--corner-full);
-  background: var(--surface-2);
-}
-
-.ui-segmented__pill {
-  position: absolute;
-  top: var(--space-1);
-  bottom: var(--space-1);
-  left: var(--space-1);
-  width: calc((100% - 2 * var(--space-1)) / var(--ui-segments));
-  border-radius: var(--corner-full);
-  background: var(--ink);
-  transform: translateX(calc(var(--ui-segment-index) * 100%));
+[data-sonner-toaster].ui-toaster {
   transition: transform var(--motion-snappy-duration, 0ms) var(--motion-snappy-easing, linear);
 }
 
-.ui-segmented__segment {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--corner-full);
-  color: var(--ink);
-  font-size: var(--type-small-size);
-  line-height: var(--type-small-leading);
-  font-weight: 600;
-  cursor: pointer;
-  user-select: none;
-}
-
-.ui-segmented__segment--on {
-  color: var(--paper);
-}
-
-/* ---------- Chip ---------- */
-
-.ui-chip {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  /* 9.6: height 32, padding 0 12, radius full, caption weight 600. */
-  height: 32px;
-  padding: 0 var(--space-3);
-  border-radius: var(--corner-full);
-  background: var(--surface);
-  color: var(--ink);
-  font-family: var(--face-body);
-  font-size: var(--type-caption-size);
-  line-height: var(--type-caption-leading);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.ui-chip--pressable {
-  cursor: pointer;
-  transition: transform var(--motion-snappy-duration, 0ms) var(--motion-snappy-easing, linear);
-}
-
-.ui-chip--pressable:active:not(:disabled) {
-  transform: scale(0.96);
-}
-
-.ui-chip--selected {
-  background: var(--ink);
-  color: var(--paper);
-}
-
-.ui-chip:disabled {
-  color: var(--ink-3);
-  cursor: not-allowed;
-}
-
-/* ---------- Toast ---------- */
-
-.ui-toast {
+[data-sonner-toast].ui-toast {
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -398,20 +649,43 @@
   font-family: var(--face-body);
   font-size: var(--type-small-size);
   line-height: var(--type-small-leading);
-}
-
-/* Sonner's own transition, timed by the registry instead (MOT-U-001); instant in None mode. */
-[data-sonner-toast].ui-toast {
   transition:
     transform var(--motion-enter-duration, 0ms) var(--motion-enter-easing, linear),
     opacity var(--motion-enter-duration, 0ms) var(--motion-enter-easing, linear);
 }
 
-.ui-toast__title {
+/* Leaving, in every removed state (sonner's most specific one has five attributes). */
+[data-sonner-toast].ui-toast[data-removed='true'][data-front][data-swipe-out][data-expanded] {
+  transition:
+    transform var(--motion-exit-duration, 0ms) var(--motion-exit-easing, linear),
+    opacity var(--motion-exit-duration, 0ms) var(--motion-exit-easing, linear);
+}
+
+[data-sonner-toast].ui-toast[data-swiping='true'] {
+  transition: none;
+}
+
+[data-sonner-toast].ui-toast[data-swipe-out='true'][data-y-position] {
+  animation-duration: var(--motion-exit-duration, 0ms);
+  animation-timing-function: var(--motion-exit-easing, linear);
+}
+
+[data-sonner-toast].ui-toast > * {
+  transition: opacity var(--motion-exit-duration, 0ms) var(--motion-exit-easing, linear);
+}
+
+/* Focus ring (9.2): sonner sets outline: 0 on the toast. */
+[data-sonner-toast].ui-toast:focus-visible,
+[data-sonner-toast].ui-toast .ui-toast__action:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--focus-offset);
+}
+
+[data-sonner-toast].ui-toast .ui-toast__title {
   flex: 1;
 }
 
-.ui-toast__action {
+[data-sonner-toast].ui-toast .ui-toast__action {
   flex: none;
   min-height: 44px;
   padding: 0 var(--space-2);
@@ -423,239 +697,4 @@
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
-}
-
-/* ---------- EmptyState ---------- */
-
-.ui-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-8) var(--space-4);
-  text-align: center;
-}
-
-.ui-empty__art {
-  /* 9.6: the mascot at 120 px. */
-  width: 120px;
-  height: 120px;
-  margin-bottom: var(--space-2);
-}
-
-.ui-empty__title {
-  margin: 0;
-  font-family: var(--face-display);
-  font-size: var(--type-h3-size);
-  line-height: var(--type-h3-leading);
-  letter-spacing: var(--type-h3-tracking);
-  font-weight: var(--type-h3-weight);
-  color: var(--ink);
-}
-
-.ui-empty__text {
-  max-width: 36ch;
-  margin: 0;
-  font-size: var(--type-small-size);
-  line-height: var(--type-small-leading);
-  color: var(--ink-2);
-}
-
-.ui-empty__action {
-  margin-top: var(--space-4);
-}
-
-/* ---------- ErrorNote ---------- */
-
-.ui-error-note {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border-radius: var(--corner-16);
-  background: color-mix(in oklch, var(--bad) 12%, transparent);
-  color: var(--ink);
-}
-
-.ui-error-note__icon {
-  flex: none;
-  color: var(--bad);
-}
-
-.ui-error-note__body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.ui-error-note__message {
-  margin: 0;
-  font-size: var(--type-body-size);
-  line-height: var(--type-body-leading);
-}
-
-.ui-error-note__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-4);
-}
-
-.ui-error-note__report {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--ink);
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-/* ---------- Skeleton ---------- */
-
-.ui-skeleton {
-  position: relative;
-  display: block;
-  overflow: hidden;
-  background: var(--surface-2);
-}
-
-/* The shimmer: a non-interactive idle loop, so keyframes are fine; off unless Apple mode. */
-.ui-skeleton::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    color-mix(in oklch, var(--surface) 70%, transparent),
-    transparent
-  );
-  transform: translateX(-100%);
-  animation: ui-shimmer var(--ui-shimmer-period) ease-in-out infinite;
-  animation-play-state: var(--motion-idle, paused);
-}
-
-[data-motion='none'] .ui-skeleton::after,
-.ui-skeleton:not(:where([data-motion='apple'] *))::after {
-  animation: none;
-  opacity: 0;
-}
-
-@keyframes ui-shimmer {
-  to {
-    transform: translateX(100%);
-  }
-}
-
-/* ---------- ProgressDots ---------- */
-
-.ui-dots {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.ui-dots__dot {
-  width: 8px;
-  height: 8px;
-  border-radius: var(--corner-full);
-  background: var(--line);
-  transition: transform var(--motion-snappy-duration, 0ms) var(--motion-snappy-easing, linear);
-}
-
-.ui-dots__dot--done {
-  background: var(--ink);
-}
-
-.ui-dots__dot--current {
-  background: var(--brand);
-  transform: scale(1.5);
-}
-
-/* ---------- Navigation ---------- */
-
-.ui-nav {
-  position: fixed;
-  inset: auto 0 0;
-  z-index: 40;
-  /* 9.6: 64 px plus the safe area, --surface, a 1 px --line on top. */
-  height: calc(64px + env(safe-area-inset-bottom, 0px));
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-  border-top: 1px solid var(--line);
-  background: var(--surface);
-}
-
-.ui-nav__list {
-  display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-  height: 64px;
-  margin: 0;
-  padding: var(--space-1) var(--space-2);
-  list-style: none;
-}
-
-.ui-nav__list--more {
-  display: none;
-}
-
-.ui-nav__item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  height: 100%;
-  min-width: 44px;
-  border-radius: var(--corner-full);
-  color: var(--ink-2);
-  font-size: var(--type-caption-size);
-  line-height: var(--type-caption-leading);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.ui-nav__item--current {
-  background: var(--brand);
-  color: var(--on-brand);
-}
-
-@media (min-width: 1024px) {
-  .ui-nav {
-    inset: 0 auto 0 0;
-    /* 9.6: a 248 px sidebar. */
-    width: 248px;
-    height: 100%;
-    padding: var(--space-4) var(--space-3);
-    border-top: 0;
-    border-right: 1px solid var(--line);
-    overflow-y: auto;
-  }
-
-  .ui-nav__list,
-  .ui-nav__list--more {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    height: auto;
-    padding: 0;
-  }
-
-  .ui-nav__list--more {
-    margin-top: var(--space-4);
-    padding-top: var(--space-4);
-    border-top: 1px solid var(--line);
-  }
-
-  .ui-nav__item {
-    flex-direction: row;
-    justify-content: flex-start;
-    gap: var(--space-3);
-    height: 44px;
-    padding: 0 var(--space-4);
-    font-size: var(--type-body-strong-size);
-    line-height: var(--type-body-strong-leading);
-  }
 }

@@ -7,10 +7,18 @@ import { Toaster as SonnerToaster, toast } from 'sonner';
 
 export const TOAST_DURATION_MS = 5_000;
 
+export interface ToasterProps {
+  /** Names the region the toasts appear in, from the app's strings ("Notifications"). Sonner
+   * adds its keyboard shortcut to it (Alt+T moves focus to the toasts). */
+  label: string;
+}
+
 /** Put once in the app shell. */
-export function Toaster() {
+export function Toaster({ label }: ToasterProps) {
   return (
     <SonnerToaster
+      containerAriaLabel={label}
+      className="ui-toaster"
       position="bottom-center"
       duration={TOAST_DURATION_MS}
       offset={{ bottom: 'var(--ui-nav-clearance)' }}

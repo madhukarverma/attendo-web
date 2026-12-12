@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, MouseEvent, ReactNode } from 'react';
 import { cx } from './helpers';
 
 // Button and IconButton (spec 9.6, 9.5). Primary and secondary sit on a solid shadow and press
@@ -12,7 +12,10 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   size?: 'md' | 'sm';
   /** A Phosphor icon at 20 px, before the label. */
   icon?: ReactNode;
-  /** Shows the spinner and blocks presses; the label stays for screen readers. */
+  /**
+   * Shows the spinner and blocks presses (and form submits); the label stays for screen readers.
+   * The button stays focusable (aria-disabled, not disabled), so focus isn't lost mid-submit.
+   */
   loading?: boolean;
 }
 
@@ -29,14 +32,20 @@ export function Button({
   type = 'button',
   className,
   children,
+  onClick,
   ...rest
 }: ButtonProps) {
+  const block = (event: MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+  };
   return (
     <button
       {...rest}
       type={type}
-      disabled={disabled === true || loading}
+      disabled={disabled}
       aria-busy={loading || undefined}
+      aria-disabled={loading || undefined}
+      onClick={loading ? block : onClick}
       className={cx(
         'ui-button',
         `ui-button--${variant}`,

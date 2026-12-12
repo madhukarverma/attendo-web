@@ -10,6 +10,7 @@
     ".": "./src/index.ts",
     "./tokens.css": "./tokens.css",
     "./components.css": "./components.css",
+    "./components/*.stories": null,
     "./components/*": "./src/components/*.tsx"
   },
   "scripts": {

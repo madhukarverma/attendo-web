@@ -147,6 +147,9 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
     the bypass secret to the preview, and a fork's code could read it from the request.
   - When you're back: ADR-0027 (Sentry in the browser loads lazily, without browser traces) was
     accepted under your "decide without me" instruction; say if you want browser traces back.
+  - When you're back: Stage 1 clarification o (asked in chat 12 Dec 2026): taps and toggles use
+    CSS transitions timed from the motion registry (ADR-0028) rather than Motion values; keep
+    that, or Motion for React in every component now.
 - Before Stage 1 goes live: set Vercel's Production Branch to `production` (spec 15.4,
   ADR-0025); and on its first production deploy, scan `/` and `/sign-in` on securityheaders.com
   again (D6; done once on 12 Dec 2026 on the placeholder: A and A+). Until then `main` deploys placeholder pages to attendo-web-lovat.vercel.app.
@@ -158,6 +161,9 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
 
 ## Open issues
 
+- Stage 1 (14.1 Visual): since TG9 the story checks run axe, measure sizes and keep screenshots,
+  but don't compare them with baselines yet; TG15 adds baselines made in the Playwright container
+  image in CI, so diffs are reviewed from then on.
 - Quiet output: every `vitest.config` imports `vitestReporters` and every `playwright.config`
   `playwrightReporter` from `@attendo/config/reporters` (apps/web does since TG10).
 - Since TG11 the proxy sends signed-out visitors from `/app`, `/console`, `/welcome` and

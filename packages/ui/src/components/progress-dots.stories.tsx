@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs';
 import { ProgressDots } from './progress-dots';
 
-// The onboarding step dots (ONB-F-005): done, current and still to come.
+// The onboarding step dots (8.2): done, current and still to come.
 
 const meta = {
   title: 'Components/ProgressDots',

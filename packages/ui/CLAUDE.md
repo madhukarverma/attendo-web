@@ -15,7 +15,7 @@ and their Storybook stories.
 | `src/tokens.test.ts` | 9.3 to 9.5 scales in `tokens.css` match the spec exactly | Changing a non-colour token |
 | `test/tokens-css.ts` | Test helper that parses `tokens.css` (read through Vite `?raw`) | A test can't find a rule |
 | `src/motion/modes.ts` | 9.8 motion registry: `MotionMode`, `MotionTokens`, Apple and None values, `resolveMotionMode` (SET-F-030) | Anything that moves; adding a motion mode |
-| `.storybook/` | Storybook 11 with `@storybook/nextjs`: `main.js` (stories glob), `preview.js` (tokens and the Light, Dark, Match device switch) | Storybook won't build or a story looks unthemed |
+| `.storybook/` | Storybook 11 with `@storybook/nextjs`: `main.js` (stories glob), `preview.js` (tokens, component styles, and the Theme and Motion switches) | Storybook won't build or a story looks unthemed |
 | `src/foundations/` | Foundations stories: colours and contrast pairs in both themes, type, spacing, radius and depth, motion tokens; `theme-panels.tsx` draws Light and Dark side by side | Checking a token by eye; adding a story |
 | `src/components/` | The 9.6 components, one file each with its `*.stories.tsx` (every state): Button and IconButton, TextField, Card, SegmentedControl, Chip, Toast (sonner), EmptyState, ErrorNote, Skeleton, Navigation, ProgressDots, and `motion-root.tsx`; `helpers.ts` holds their pure rules | Any button, field, card, toast, navigation; adding a component |
 | `components.css` | The components' styles: plain CSS on the tokens, `ui-` classes, motion through the `--motion-*` variables | A component looks wrong; a size or state changes |
@@ -52,5 +52,6 @@ and their Storybook stories.
   runs the story checks: `pnpm --filter @attendo/ui build-storybook && pnpm --filter
   @attendo/ui test:stories` (set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` where the browser download is
   blocked). Every new story is checked automatically; any axe violation fails.
-- Coverage gate: 80% (spec 14.1), over `src/**/*.ts` (stories are `.tsx` and not counted). Tests
-  that prove a spec item name its ID.
+- Coverage gate: 80% (spec 14.1), over `src/**/*.{ts,tsx}`: the components count, stories and
+  `src/foundations/` don't. Component tests render to HTML with `react-dom/server` (no DOM
+  library). Tests that prove a spec item name its ID.

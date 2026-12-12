@@ -22,7 +22,7 @@ function Demo({ message, action, open }: { message: string; action?: string; ope
       <Button variant="secondary" onClick={show}>
         Show toast
       </Button>
-      <Toaster />
+      <Toaster label="Notifications" />
     </>
   );
 }

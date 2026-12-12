@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs';
 import { Button, IconButton } from './button';
 
 // Every Button state of spec 9.6: the four variants, the small size, with an icon, disabled and
-// loading. The story checks (test/stories.spec.ts) measure the 48 px and 40 px heights and the
+// loading. The story checks (e2e/stories.spec.ts) measure the 48 px and 40 px heights and the
 // 44 px hit area of the small one.
 
 const meta = {

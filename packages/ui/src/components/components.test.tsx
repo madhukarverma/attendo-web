@@ -1,0 +1,362 @@
+import type { Icon } from '@phosphor-icons/react';
+import type { ChangeEvent, MouseEvent, ReactElement, ReactNode } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
+
+// The 9.6 components rendered to HTML (react-dom/server, no DOM library): classes, ARIA and
+// structure. Their look, sizes and motion are checked in a browser by e2e/stories.spec.ts.
+
+const sonner = vi.hoisted(() => ({
+  toast: vi.fn<(message: string, options: object) => void>(),
+  toasterProps: [] as object[],
+}));
+
+vi.mock('sonner', () => ({
+  toast: sonner.toast,
+  Toaster: (props: object) => {
+    sonner.toasterProps.push(props);
+    return null;
+  },
+}));
+
+// A fixed id, so components with useId can also be called as plain functions to reach their
+// event handlers.
+vi.mock('react', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('react')>()),
+  useId: () => ':r0:',
+}));
+
+const { Button, IconButton } = await import('./button');
+const { Card } = await import('./card');
+const { Chip, StaticChip } = await import('./chip');
+const { EmptyState } = await import('./empty-state');
+const { ErrorNote } = await import('./error-note');
+const { MotionRoot } = await import('./motion-root');
+const { Navigation } = await import('./navigation');
+const { ProgressDots } = await import('./progress-dots');
+const { SegmentedControl } = await import('./segmented-control');
+const { Skeleton } = await import('./skeleton');
+const { TextField } = await import('./text-field');
+const { Toaster, TOAST_DURATION_MS, showToast } = await import('./toast');
+
+const html = (node: ReactNode) => renderToStaticMarkup(<>{node}</>);
+
+type Press = (event: MouseEvent<HTMLButtonElement>) => void;
+
+/** A Button called as a function (it has no hooks), to reach its click handler. */
+const buttonElement = (props: Parameters<typeof Button>[0]) =>
+  Button(props) as ReactElement<{ onClick?: Press }>;
+
+/** Every element of a rendered tree, depth first (for reaching event handlers). */
+function elements(node: ReactNode): ReactElement<Record<string, unknown>>[] {
+  if (node === null || typeof node !== 'object') return [];
+  if (Array.isArray(node)) return node.flatMap((child: ReactNode) => elements(child));
+  const element = node as ReactElement<Record<string, unknown>>;
+  return [element, ...elements(element.props.children as ReactNode)];
+}
+
+describe('Button and IconButton (9.6)', () => {
+  it('is a primary 48 px button of type "button" by default', () => {
+    const out = html(<Button>Save</Button>);
+    expect(out).toContain('type="button"');
+    expect(out).toContain('class="ui-button ui-button--primary"');
+    expect(out).toContain('<span class="ui-button__label">Save</span>');
+    expect(out).not.toContain('aria-busy');
+  });
+
+  it('takes a variant, the small size, an icon and a submit type', () => {
+    const out = html(
+      <Button variant="danger" size="sm" type="submit" icon={<svg />}>
+        Delete
+      </Button>,
+    );
+    expect(out).toContain('type="submit"');
+    expect(out).toContain('class="ui-button ui-button--danger ui-button--sm"');
+    expect(out).toContain('<span class="ui-button__icon"><svg></svg></span>');
+  });
+
+  it('A11Y-N-001 loading keeps the label and focus, shows a spinner and blocks presses', () => {
+    const out = html(<Button loading>Saving</Button>);
+    expect(out).toContain('aria-busy="true"');
+    expect(out).toContain('aria-disabled="true"');
+    expect(out).not.toContain('disabled=""');
+    expect(out).toContain('ui-button--busy');
+    expect(out).toContain('<span class="ui-button__label">Saving</span>');
+    expect(out).toContain(
+      'class="ui-button__overlay"><span class="ui-spinner" aria-hidden="true">',
+    );
+
+    const onClick = vi.fn();
+    const preventDefault = vi.fn();
+    const event = { preventDefault } as unknown as MouseEvent<HTMLButtonElement>;
+    buttonElement({ loading: true, onClick, children: 'Saving' }).props.onClick?.(event);
+    expect(preventDefault).toHaveBeenCalledOnce();
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('loading with an icon swaps the icon for the spinner, without the overlay', () => {
+    const out = html(
+      <Button loading icon={<svg />}>
+        Saving
+      </Button>,
+    );
+    expect(out).toContain('<span class="ui-button__icon"><span class="ui-spinner"');
+    expect(out).not.toContain('<svg');
+    expect(out).not.toContain('ui-button__overlay');
+    expect(out).not.toContain('ui-button--busy');
+  });
+
+  it('passes presses through when not loading, and disabled when asked', () => {
+    const onClick = vi.fn();
+    expect(buttonElement({ onClick, children: 'Go' }).props.onClick).toBe(onClick);
+    expect(html(<Button disabled>Go</Button>)).toContain('disabled=""');
+  });
+
+  it('A11Y-N-001 an icon button is named by its label, ghost by default', () => {
+    const out = html(<IconButton label="Try again" icon={<svg />} className="extra" />);
+    expect(out).toContain('aria-label="Try again"');
+    expect(out).toContain('class="ui-button ui-icon-button ui-button--ghost extra"');
+    expect(out).toContain('<span class="ui-button__icon" aria-hidden="true"><svg></svg></span>');
+    expect(html(<IconButton label="Add" variant="primary" icon={<svg />} />)).toContain(
+      'ui-button--primary',
+    );
+  });
+});
+
+describe('TextField (9.6, 9.12)', () => {
+  it('A11Y-N-001 ties the label to the input', () => {
+    const out = html(<TextField label="Email" type="email" />);
+    expect(out).toContain('<label class="ui-field__label" for=":r0:">Email</label>');
+    expect(out).toContain('id=":r0:"');
+    expect(out).not.toContain('aria-describedby');
+    expect(out).not.toContain('aria-invalid');
+  });
+
+  it('describes the input with its helper line', () => {
+    const out = html(<TextField label="Password" helper="At least 10 characters." id="pw" />);
+    expect(out).toContain('aria-describedby="pw-note"');
+    expect(out).toContain('<p id="pw-note" class="ui-field__note">At least 10 characters.</p>');
+  });
+
+  it('A11Y-N-001 an error marks the input invalid and ends with its code', () => {
+    const out = html(
+      <TextField
+        label="Email"
+        helper="We send a link."
+        error={{ message: 'Enter an email address.', code: 'AUTH-101' }}
+      />,
+    );
+    expect(out).toContain('aria-invalid="true"');
+    expect(out).toContain('aria-describedby=":r0:-note"');
+    expect(out).toContain('class="ui-field__note ui-field__note--error"');
+    expect(out).toContain('Enter an email address. (AUTH-101)');
+    expect(out).not.toContain('We send a link.');
+    expect(out).toContain('class="ui-field__icon"');
+  });
+});
+
+describe('Card and Chip (9.6)', () => {
+  it('is a div by default, any element on request, and interactive cards carry the class', () => {
+    expect(html(<Card>Text</Card>)).toBe('<div class="ui-card">Text</div>');
+    expect(html(<Card as="section" interactive aria-label="Today" />)).toBe(
+      '<section aria-label="Today" class="ui-card ui-card--interactive"></section>',
+    );
+  });
+
+  it('A11Y-N-001 a chip is a toggle that reports its state', () => {
+    expect(html(<Chip>Lab</Chip>)).toBe(
+      '<button type="button" aria-pressed="false" class="ui-chip ui-chip--pressable">Lab</button>',
+    );
+    expect(html(<Chip selected>Lab</Chip>)).toContain('aria-pressed="true"');
+    expect(html(<Chip selected>Lab</Chip>)).toContain('ui-chip--selected');
+    expect(html(<StaticChip>Lab</StaticChip>)).toBe('<span class="ui-chip">Lab</span>');
+  });
+});
+
+describe('SegmentedControl (9.6)', () => {
+  const segments = [
+    { value: 'light', label: 'Light' },
+    { value: 'dark', label: 'Dark' },
+    { value: 'system', label: 'Match device' },
+  ] as const;
+
+  it('A11Y-N-001 is a named radio group with the choice checked and the pill placed', () => {
+    const out = html(
+      <SegmentedControl
+        label="Theme"
+        segments={segments}
+        value="dark"
+        onChange={() => undefined}
+      />,
+    );
+    expect(out).toContain('role="radiogroup" aria-label="Theme"');
+    expect(out).toContain('--ui-segments:3;--ui-segment-index:1');
+    expect(out.match(/type="radio"/g)).toHaveLength(3);
+    expect(out.match(/name=":r0:"/g)).toHaveLength(3);
+    expect(out).toContain('checked="" value="dark"');
+    expect(out).toContain('ui-segmented__segment ui-segmented__segment--on');
+  });
+
+  it('puts the pill on the first segment for an unknown value, and takes a form name', () => {
+    const out = html(
+      <SegmentedControl
+        label="Theme"
+        name="theme"
+        segments={segments}
+        value={'other' as 'light'}
+        onChange={() => undefined}
+      />,
+    );
+    expect(out).toContain('--ui-segment-index:0');
+    expect(out).toContain('name="theme"');
+  });
+
+  it('reports the segment chosen', () => {
+    const onChange = vi.fn();
+    const tree = SegmentedControl({ label: 'Theme', segments, value: 'light', onChange });
+    const radios = elements(tree).filter((element) => element.props.type === 'radio');
+    expect(radios).toHaveLength(3);
+    (radios[2]?.props.onChange as (event: ChangeEvent<HTMLInputElement>) => void)(
+      {} as ChangeEvent<HTMLInputElement>,
+    );
+    expect(onChange).toHaveBeenCalledWith('system');
+  });
+});
+
+describe('Toast (9.6)', () => {
+  it('A11Y-N-001 names its region with the label given, bottom centre, 5 seconds', () => {
+    sonner.toasterProps.length = 0;
+    expect(html(<Toaster label="Notifications" />)).toBe('');
+    expect(sonner.toasterProps[0]).toMatchObject({
+      containerAriaLabel: 'Notifications',
+      className: 'ui-toaster',
+      position: 'bottom-center',
+      duration: TOAST_DURATION_MS,
+      toastOptions: { unstyled: true, classNames: { toast: 'ui-toast' } },
+    });
+    expect(TOAST_DURATION_MS).toBe(5_000);
+  });
+
+  it('shows a message, with an action when given', () => {
+    const onClick = vi.fn();
+    showToast('Marked present');
+    showToast('Marked present', { label: 'Undo', onClick });
+    expect(sonner.toast).toHaveBeenNthCalledWith(1, 'Marked present', {});
+    expect(sonner.toast).toHaveBeenNthCalledWith(2, 'Marked present', {
+      action: { label: 'Undo', onClick },
+    });
+  });
+});
+
+describe('EmptyState and ErrorNote (9.6, 9.12)', () => {
+  it('has an h3 title and one sentence, with optional art and action', () => {
+    const plain = html(<EmptyState title="No subjects yet" text="Add your subjects." />);
+    expect(plain).toContain('<h3 class="ui-empty__title">No subjects yet</h3>');
+    expect(plain).toContain('<p class="ui-empty__text">Add your subjects.</p>');
+    expect(plain).not.toContain('ui-empty__art');
+    expect(plain).not.toContain('ui-empty__action');
+
+    const full = html(
+      <EmptyState
+        title="No subjects yet"
+        text="Add your subjects."
+        headingLevel={2}
+        illustration={<svg />}
+        action={<button type="button">Add</button>}
+      />,
+    );
+    expect(full).toContain('<h2 class="ui-empty__title">');
+    expect(full).toContain('<div class="ui-empty__art"><svg></svg></div>');
+    expect(full).toContain('<div class="ui-empty__action"><button');
+  });
+
+  it('ends the message with its code; announced, with a report link and a retry', () => {
+    const quiet = html(<ErrorNote message="Something went wrong." code="SYS-500" />);
+    expect(quiet).toContain('Something went wrong. (SYS-500)');
+    expect(quiet).not.toContain('role="alert"');
+    expect(quiet).not.toContain('ui-error-note__actions');
+
+    const full = html(
+      <ErrorNote
+        message="Something went wrong."
+        code="SYS-500"
+        announce
+        report={{ href: '/help/errors/SYS-500', label: 'Report this problem' }}
+        action={<button type="button">Try again</button>}
+      />,
+    );
+    expect(full).toContain('role="alert"');
+    expect(full).toContain(
+      '<a class="ui-error-note__report" href="/help/errors/SYS-500">Report this problem</a>',
+    );
+    expect(full).toContain('<button type="button">Try again</button>');
+  });
+});
+
+describe('Skeleton, ProgressDots and MotionRoot', () => {
+  it('a skeleton block is sized as asked and hidden from screen readers', () => {
+    expect(html(<Skeleton height="20px" />)).toBe(
+      '<span class="ui-skeleton" style="width:100%;height:20px;border-radius:var(--corner-10)" aria-hidden="true"></span>',
+    );
+    expect(html(<Skeleton height="10px" width="40%" radius="var(--corner-full)" />)).toContain(
+      'width:40%;height:10px;border-radius:var(--corner-full)',
+    );
+  });
+
+  it('A11Y-N-001 the step dots are one image named by their label', () => {
+    const out = html(<ProgressDots count={4} current={2} label="Step 2 of 4" />);
+    expect(out).toContain('role="img" aria-label="Step 2 of 4"');
+    expect(out.match(/ui-dots__dot--done/g)).toHaveLength(1);
+    expect(out.match(/ui-dots__dot--current/g)).toHaveLength(1);
+    expect(out.match(/ui-dots__dot--todo/g)).toHaveLength(2);
+  });
+
+  it('SET-F-030 MotionRoot sets the mode and its variables', () => {
+    const apple = html(<MotionRoot mode="apple">x</MotionRoot>);
+    expect(apple).toContain('data-motion="apple"');
+    expect(apple).toContain('--motion-enter-duration:200ms');
+    expect(apple).toContain('--motion-idle:running');
+    const none = html(<MotionRoot mode="none">x</MotionRoot>);
+    expect(none).toContain('--motion-enter-duration:0ms');
+    expect(none).toContain('--motion-idle:paused');
+  });
+});
+
+describe('Navigation (9.6)', () => {
+  const FakeIcon = (({ weight }: { weight: string }) => (
+    <svg data-weight={weight} />
+  )) as unknown as Icon;
+  const primary = [
+    { href: '/', label: 'Home', icon: FakeIcon, exact: true },
+    { href: '/classes', label: 'Classes', icon: FakeIcon },
+  ];
+
+  it('A11Y-N-001 marks the current page, filled; Home only on its own path', () => {
+    const out = html(<Navigation label="Main" primary={primary} pathname="/classes/dsa" />);
+    expect(out).toContain('<nav aria-label="Main" class="ui-nav">');
+    expect(out).toContain(
+      '<a href="/classes" class="ui-nav__item ui-nav__item--current" aria-current="page"><svg data-weight="fill">',
+    );
+    expect(out).toContain('<a href="/" class="ui-nav__item"><svg data-weight="bold">');
+    expect(out).not.toContain('ui-nav__list--more');
+  });
+
+  it('adds the secondary list, and uses the app link component', () => {
+    const AppLink = ({ href, children }: { href: string; children: ReactNode }) => (
+      <a href={href} data-app-link="">
+        {children}
+      </a>
+    );
+    const out = html(
+      <Navigation
+        label="Main"
+        primary={primary}
+        secondary={[{ href: '/settings', label: 'Settings', icon: FakeIcon }]}
+        pathname="/"
+        link={AppLink}
+      />,
+    );
+    expect(out).toContain('class="ui-nav__list ui-nav__list--more"');
+    expect(out.match(/data-app-link/g)).toHaveLength(3);
+  });
+});

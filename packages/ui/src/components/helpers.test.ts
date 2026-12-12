@@ -24,7 +24,7 @@ describe('9.6 component helpers', () => {
     expect(isCurrentPath('/', '/', true)).toBe(true);
   });
 
-  it('ONB-F-005 the step dots mark done, current and to do, clamped to the steps', () => {
+  it('the onboarding step dots (8.2, 9.6) mark done, current and to do, clamped to the steps', () => {
     expect(dotStates(4, 2)).toEqual(['done', 'current', 'todo', 'todo']);
     expect(dotStates(4, 1)).toEqual(['current', 'todo', 'todo', 'todo']);
     expect(dotStates(4, 9)).toEqual(['done', 'done', 'done', 'current']);

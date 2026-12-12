@@ -1,6 +1,6 @@
 import { cx, dotStates } from './helpers';
 
-// The onboarding step dots (ONB-F-005, 9.6): done steps in --ink, the current one larger in
+// The onboarding step dots (8.2, 9.6): done steps in --ink, the current one larger in
 // --brand, the rest --line. The app gives the label ("Step 2 of 4") from its strings.
 
 export interface ProgressDotsProps {

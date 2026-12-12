@@ -111,11 +111,15 @@ test.describe('9.6 sizes', () => {
     expect(miss).toBeNull();
   });
 
-  test('loading keeps the width and blocks presses', async ({ page }) => {
+  test('loading keeps the width and focus, and blocks presses', async ({ page }) => {
     await open(page, 'components-button--loading-with-icon');
     const button = page.locator('.ui-button');
-    await expect(button).toBeDisabled();
+    // aria-disabled, not disabled: a button that starts loading keeps keyboard focus.
+    await expect(button).not.toHaveAttribute('disabled');
+    await expect(button).toHaveAttribute('aria-disabled', 'true');
     await expect(button).toHaveAttribute('aria-busy', 'true');
+    await button.focus();
+    await expect(button).toBeFocused();
     await expect(page.locator('.ui-spinner')).toHaveCount(1);
     const loading = await box(page, '.ui-button');
     await open(page, 'components-button--with-icon');
@@ -195,13 +199,35 @@ test.describe('9.6 sizes', () => {
     await expect(toast).toBeVisible();
     await expect(toast).toContainText('Marked present in Data Structures');
     await expect(toast.getByRole('button', { name: 'Undo' })).toBeVisible();
+    // The region is named with the label the app gives (sonner adds its Alt+T shortcut).
+    await expect(page.locator('section[aria-label^="Notifications"]')).toHaveCount(1);
     const found = await box(page, '.ui-toast');
     expect(Math.abs(found.x + found.width / 2 - 195)).toBeLessThanOrEqual(1);
     // Clear of the 64 px bar and its 16 px gap.
     expect(found.y + found.height).toBeLessThanOrEqual(844 - 64 - 16);
   });
 
-  test('ONB-F-005 the step dots mark done, current and to do', async ({ page }) => {
+  test('A11Y-N-001 the toast and its action show the focus ring from the keyboard', async ({
+    page,
+  }) => {
+    await open(page, 'components-toast--shown-with-action');
+    await expect(page.locator('.ui-toast')).toBeVisible();
+    const ring = () =>
+      page.evaluate(() => {
+        const focused = document.activeElement;
+        if (focused === null) return 'nothing focused';
+        const style = getComputedStyle(focused);
+        return `${focused.className} ${style.outlineStyle} ${style.outlineWidth}`;
+      });
+    // Show toast, then the toast, then its Undo button.
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    expect(await ring()).toMatch(/^ui-toast .*solid 3px$/);
+    await page.keyboard.press('Tab');
+    expect(await ring()).toMatch(/^ui-toast__action .*solid 3px$/);
+  });
+
+  test('the onboarding step dots (8.2) mark done, current and to do', async ({ page }) => {
     await open(page, 'components-progressdots--second-step');
     await expect(page.getByRole('img', { name: 'Step 2 of 4' })).toBeVisible();
     await expect(page.locator('.ui-dots__dot--done')).toHaveCount(1);
@@ -258,9 +284,36 @@ test.describe('9.8 motion in the browser', () => {
 
   test('SET-F-030 None mode moves the pill at once', async ({ page }) => {
     await open(page, 'components-segmentedcontrol--third-selected', 'light', 'none');
-    const { mid, end } = await pillTrack(page);
-    // 90 ms after choosing Light, the pill is already under Light; then Dark, at once.
+    const { mid, afterInterrupt, end } = await pillTrack(page);
+    // 90 ms after choosing Light, the pill is already under Light (left of Dark)...
     expect(mid).toBeLessThan(end);
+    // ...and one frame after choosing Dark it is already under Dark.
+    expect(afterInterrupt).toBe(end);
+  });
+
+  /** The toast's transitions, as the browser resolves them with sonner's own stylesheet loaded. */
+  function toastTiming(page: Page) {
+    return page.locator('.ui-toast').evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { property: style.transitionProperty, duration: style.transitionDuration };
+    });
+  }
+
+  test('MOT-U-001 toasts enter on the registry timing, only transform and opacity', async ({
+    page,
+  }) => {
+    await open(page, 'components-toast--shown', 'light', 'apple');
+    await expect(page.locator('.ui-toast')).toBeVisible();
+    expect(await toastTiming(page)).toEqual({
+      property: 'transform, opacity',
+      duration: '0.2s, 0.2s',
+    });
+  });
+
+  test('SET-F-030 None mode shows toasts at once', async ({ page }) => {
+    await open(page, 'components-toast--shown', 'light', 'none');
+    await expect(page.locator('.ui-toast')).toBeVisible();
+    expect((await toastTiming(page)).duration).toBe('0s, 0s');
   });
 
   test('MOT-U-005 a primary button presses down 3 px onto its pressed shadow', async ({ page }) => {
