@@ -408,6 +408,35 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
   `messages/en.json`.
 - Proof: Testing Library tests (70%); Playwright for the sign-up part of journey 1; axe in both
   themes; no console errors.
+- Built (PR for TG8):
+  - Each screen is a server component in `features/auth/components/<name>-screen.tsx` that
+    resolves its copy from `messages/en.json` and passes it, as props, to a client form (no
+    next-intl client runtime in the browser). Route files only render the screen.
+  - Every form checks its input with the same Zod schema as its server action (4.6, SEC-S-007).
+    The schemas are written with `zod/mini` and load after the page (`loadSchemas`), because
+    Zod's core is about 22 KB, more than the sign-in pages have left of the 150 KB public budget
+    (PERF-N-003, ADR-0026). `apps/web/package.json` declares `"sideEffects": ["*.css"]`, so each
+    page ships only its own form. First loads: `/sign-up` 148.7 KB, the others 145 to 146 KB.
+  - The browser's own checks (`required`, `type="email"`, `minLength`) stop an incomplete form;
+    the schema catches what they can't (over 72 bytes, a name that normalises too short). A
+    failure shows "{message} ({CODE})" above the button with a link to its help page; AUTH-104
+    shows under the password, naming a breach when D1 found one.
+  - Turnstile loads only on `/sign-up` and `/forgot-password`, added by the widget after the
+    page's own code, so `'strict-dynamic'` lets it run; a token works once, so the widget resets
+    after every answer. `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is now required (clarification h; Vercel
+    has it); CI and tests use Cloudflare's documented test site key.
+  - Google sign-in loads the Supabase browser client only when pressed.
+  - After a sign-up, `/verify-email` offers "Resend email" with the address from this tab's
+    sessionStorage (never in the address bar), and waits a minute after each send.
+  - Component tests render in jsdom with Testing Library (ADR-0030, the Owner's approval of
+    12 Dec 2026).
+  - Proof: `apps/web/src/features/auth/components/*.test.tsx` and `schemas.test.ts`;
+    `apps/web/e2e/auth.spec.ts` (the sign-up form up to the server's answer, sign-in through the
+    server action, the callback codes, `/verify-email`, "Forgot password", axe on the sign-up
+    form with its error note in both themes) and the smoke set's axe pass over every auth screen
+    with a stand-in Turnstile (`e2e/turnstile.ts`). This job has no Supabase, so the
+    sign-up journey stops at the server's answer (AUTH-108, the stand-in token); the rest of
+    journey 1 (the mail through Mailpit, onboarding, Home) arrives with TG15.
 
 **TG9 `feat/stage1-ui-kit`: the components Stage 1 uses**
 - Needs: Stage 0 TG7, TG8.

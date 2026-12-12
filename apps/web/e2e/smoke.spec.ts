@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { openPages } from './routes';
+import { standInTurnstile } from './turnstile';
 
 /** Collects console errors and uncaught exceptions while a test runs. */
 function watchErrors(page: Page) {
@@ -39,8 +40,12 @@ test.describe('public pages', { tag: '@smoke' }, () => {
 });
 
 for (const colorScheme of ['light', 'dark'] as const) {
-  test.describe(`every placeholder page (${colorScheme})`, { tag: '@smoke' }, () => {
+  test.describe(`every open page (${colorScheme})`, { tag: '@smoke' }, () => {
     test.use({ colorScheme });
+    // Sign-up and "Forgot password" load Turnstile: the stand-in keeps Cloudflare out of the run.
+    test.beforeEach(async ({ page }) => {
+      await standInTurnstile(page);
+    });
 
     for (const path of openPages) {
       test(`A11Y-N-001 ${path} has one h1, no console errors and no serious axe issues`, async ({

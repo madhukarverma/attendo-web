@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { signedInPages } from './routes';
+import { standInTurnstile } from './turnstile';
 
 // SEC-S-028, SEC-S-017, SEC-S-026 and the 4.3 proxy redirects, on `next start`.
 
@@ -56,6 +57,27 @@ test.describe('security headers and the proxy', { tag: '@smoke' }, () => {
     });
     await page.goto('/sign-in');
     await expect(page.locator('h1')).toHaveCount(1);
+    expect(errors).toEqual([]);
+  });
+
+  test('PERF-N-015 Turnstile loads only on sign-up and reset, and runs under the nonce policy', async ({
+    page,
+  }) => {
+    await standInTurnstile(page);
+    const errors: string[] = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error') errors.push(message.text());
+    });
+    const loads: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().startsWith('https://challenges.cloudflare.com/')) loads.push(request.url());
+    });
+    await page.goto('/sign-in');
+    await expect(page.locator('h1')).toHaveCount(1);
+    expect(loads).toEqual([]);
+    await page.goto('/sign-up');
+    await expect(page.getByText('Security check stand-in')).toBeVisible();
+    expect(loads).toHaveLength(1);
     expect(errors).toEqual([]);
   });
 

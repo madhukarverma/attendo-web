@@ -1,0 +1,138 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { authCopy, fakeTurnstile } from '../../../test/auth-ui';
+import { SignUpForm } from './sign-up-form';
+
+const actions = vi.hoisted(() => ({ signUpAction: vi.fn() }));
+vi.mock('../server/actions', () => actions);
+vi.mock('next-intl/server', () => import('../../../test/intl'));
+vi.mock('next/link', () => import('../../../test/link'));
+const router = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock('next/navigation', () => ({ useRouter: () => router }));
+
+const { fields, consent } = await authCopy();
+
+function renderForm() {
+  return render(
+    <SignUpForm
+      copy={fields}
+      consent={consent}
+      submitLabel="Create account"
+      turnstileSiteKey="1x00000000000000000000AA"
+    />,
+  );
+}
+
+async function fillAll(password = 'correct horse battery') {
+  const user = userEvent.setup();
+  await user.type(screen.getByLabelText('Your name'), '  Asha   Rao ');
+  await user.type(screen.getByLabelText('Email'), 'Asha@Example.com');
+  await user.type(screen.getByLabelText('Password'), password);
+  await user.click(screen.getByLabelText("I'm 18 or older"));
+  await user.click(screen.getByRole('checkbox', { name: /I accept the terms/u }));
+  return user;
+}
+
+beforeEach(() => {
+  actions.signUpAction.mockReset();
+  router.push.mockReset();
+  sessionStorage.clear();
+});
+afterEach(() => {
+  cleanup();
+  delete window.turnstile;
+});
+
+describe('AUTH-F-002 sign-up form', () => {
+  it('AUTH-F-002 asks for a name, email, password, the 18+ confirmation, the terms and Turnstile', async () => {
+    const turnstile = fakeTurnstile();
+    renderForm();
+    expect(screen.getByLabelText('Your name')).toBeTruthy();
+    expect(screen.getByLabelText("I'm 18 or older").hasAttribute('required')).toBe(true);
+    const terms = screen.getByRole('checkbox', { name: /I accept the terms/u });
+    expect(terms.hasAttribute('required')).toBe(true);
+    expect(screen.getByRole('link', { name: 'terms' }).getAttribute('href')).toBe('/terms');
+    expect(await screen.findByRole('group', { name: 'Security check' })).toBeTruthy();
+    expect(turnstile.render).toHaveBeenCalledWith(
+      expect.any(HTMLElement),
+      expect.objectContaining({ sitekey: '1x00000000000000000000AA', theme: 'auto' }),
+    );
+  });
+
+  it('PRV-P-002 shows what is kept and why, linking to the privacy policy', () => {
+    fakeTurnstile();
+    renderForm();
+    const notice = screen.getByRole('link', { name: 'What we collect and why' });
+    expect(notice.getAttribute('href')).toBe('/privacy');
+  });
+
+  it('AUTH-F-008 a valid sign-up sends the checked input and opens /verify-email, new address or not', async () => {
+    fakeTurnstile();
+    actions.signUpAction.mockResolvedValue({ ok: true });
+    renderForm();
+    const user = await fillAll();
+    await user.click(screen.getByRole('button', { name: 'Create account' }));
+    expect(actions.signUpAction).toHaveBeenCalledWith({
+      email: 'asha@example.com',
+      password: 'correct horse battery',
+      displayName: 'Asha Rao',
+      ageConfirmed: true,
+      termsAccepted: true,
+      turnstileToken: 'turnstile-test-token',
+    });
+    expect(router.push).toHaveBeenCalledWith('/verify-email');
+    expect(sessionStorage.getItem('attendo.verifyEmail')).toBe('asha@example.com');
+  });
+
+  it('AUTH-F-002 without a Turnstile token the form shows AUTH-108 and sends nothing', async () => {
+    fakeTurnstile(null);
+    renderForm();
+    const user = await fillAll();
+    await user.click(screen.getByRole('button', { name: 'Create account' }));
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Security check failed. Please try again. (AUTH-108)',
+    );
+    expect(actions.signUpAction).not.toHaveBeenCalled();
+  });
+
+  it('AUTH-F-001 a password over 72 bytes gets AUTH-104 in the browser, before any call', async () => {
+    fakeTurnstile();
+    renderForm();
+    const user = await fillAll('ü'.repeat(37));
+    await user.click(screen.getByRole('button', { name: 'Create account' }));
+    expect(screen.getByLabelText('Password').getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByText("Password doesn't meet the rules. (AUTH-104)")).toBeTruthy();
+    expect(actions.signUpAction).not.toHaveBeenCalled();
+  });
+
+  it('AUTH-F-001 a breached password names the breach, and the spent token is renewed', async () => {
+    const turnstile = fakeTurnstile();
+    actions.signUpAction.mockResolvedValue({
+      ok: false,
+      code: 'AUTH-104',
+      fields: ['password'],
+      breached: true,
+    });
+    renderForm();
+    const user = await fillAll();
+    await user.click(screen.getByRole('button', { name: 'Create account' }));
+    expect(
+      await screen.findByText(
+        'This password has appeared in a data breach. Choose another one. (AUTH-104)',
+      ),
+    ).toBeTruthy();
+    expect(turnstile.reset).toHaveBeenCalledWith('widget-1');
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it('SYS-429 the rate limit shows above the button', async () => {
+    fakeTurnstile();
+    actions.signUpAction.mockResolvedValue({ ok: false, code: 'SYS-429' });
+    renderForm();
+    const user = await fillAll();
+    await user.click(screen.getByRole('button', { name: 'Create account' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('(SYS-429)');
+  });
+});

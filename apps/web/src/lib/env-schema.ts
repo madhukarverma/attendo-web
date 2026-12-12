@@ -7,8 +7,9 @@ import { z } from 'zod';
 // Clarification h: every name in spec 20.1 is listed, and each becomes required in the stage
 // whose code first reads it. Stage 0 code reads the two Supabase values (required) and
 // CRON_SECRET; Stage 1's auth actions read the Upstash URL and token (rate limits, SEC-S-018) and
-// the Turnstile secret (bot check), all required since then. CRON_SECRET stays optional because its only reader, the cron guard, refuses every call
-// while it's unset (fail closed). It becomes required in Stage 5, when the tick does real work.
+// the Turnstile secret (bot check), all required since then; TG8's sign-up and reset screens read
+// the Turnstile site key, required since then. CRON_SECRET stays optional because its only
+// reader, the cron guard, refuses every call while it's unset (fail closed). It becomes required in Stage 5, when the tick does real work.
 // NEXT_PUBLIC_SENTRY_DSN (TG14) stays optional too: without it nothing is reported, which is what
 // local development and CI want; Vercel's Preview and Production set it. The VERCEL_* names are
 // Vercel's own system variables (the release and environment Sentry reports). Their NEXT_PUBLIC_
@@ -56,7 +57,7 @@ const publicEnvSchema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: required(webUrl),
   NEXT_PUBLIC_SUPABASE_ANON_KEY: required(z.string().trim().min(20)),
   NEXT_PUBLIC_VAPID_PUBLIC_KEY: optional(text),
-  NEXT_PUBLIC_TURNSTILE_SITE_KEY: optional(text),
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: required(text),
   // https; plain http only on localhost, where the end-to-end tests run a stand-in for Sentry.
   NEXT_PUBLIC_SENTRY_DSN: optional(webUrl),
   NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA: optional(commitSha),

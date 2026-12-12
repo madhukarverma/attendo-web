@@ -1,0 +1,223 @@
+// @vitest-environment jsdom
+import { act, cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { authCopy, fakeTurnstile } from '../../../test/auth-ui';
+import { ForgotPasswordForm } from './forgot-password-form';
+import { rememberEmail } from './remembered-email';
+import { ResendForm, RESEND_WAIT_MS } from './resend-form';
+import { ResetPasswordForm } from './reset-password-form';
+import { WelcomeForm } from './welcome-form';
+
+const actions = vi.hoisted(() => ({
+  forgotPasswordAction: vi.fn(),
+  resetPasswordAction: vi.fn(),
+  resendVerificationAction: vi.fn(),
+  recordConsentAction: vi.fn(),
+}));
+vi.mock('../server/actions', () => actions);
+vi.mock('next-intl/server', () => import('../../../test/intl'));
+vi.mock('next/link', () => import('../../../test/link'));
+
+const { fields, consent } = await authCopy();
+
+beforeEach(() => {
+  for (const action of Object.values(actions)) action.mockReset();
+  sessionStorage.clear();
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  delete window.turnstile;
+});
+
+describe('AUTH-F-004 forgot password', () => {
+  function renderForm() {
+    render(
+      <ForgotPasswordForm
+        copy={fields}
+        submitLabel="Send link"
+        sentMessage="If an account exists, we've sent a link."
+        turnstileSiteKey="1x00000000000000000000AA"
+      />,
+    );
+  }
+
+  it('AUTH-F-004 always answers "If an account exists, we have sent a link"', async () => {
+    fakeTurnstile();
+    actions.forgotPasswordAction.mockResolvedValue({ ok: true });
+    renderForm();
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Email'), 'Who@Example.com');
+    await user.click(screen.getByRole('button', { name: 'Send link' }));
+    expect(actions.forgotPasswordAction).toHaveBeenCalledWith({
+      email: 'who@example.com',
+      turnstileToken: 'turnstile-test-token',
+    });
+    expect((await screen.findByRole('status')).textContent).toBe(
+      "If an account exists, we've sent a link.",
+    );
+  });
+
+  it('AUTH-F-004 a failed security check shows AUTH-108 and renews the token', async () => {
+    const turnstile = fakeTurnstile();
+    actions.forgotPasswordAction.mockResolvedValue({ ok: false, code: 'AUTH-108' });
+    renderForm();
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Email'), 'who@example.com');
+    await user.click(screen.getByRole('button', { name: 'Send link' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('(AUTH-108)');
+    expect(turnstile.reset).toHaveBeenCalled();
+  });
+
+  it('AUTH-F-004 no token yet: AUTH-108 without a call', async () => {
+    fakeTurnstile(null);
+    renderForm();
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Email'), 'who@example.com');
+    await user.click(screen.getByRole('button', { name: 'Send link' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('(AUTH-108)');
+    expect(actions.forgotPasswordAction).not.toHaveBeenCalled();
+  });
+});
+
+describe('AUTH-F-004 new password', () => {
+  function renderForm() {
+    render(
+      <ResetPasswordForm
+        copy={fields}
+        submitLabel="Save password"
+        newLinkLabel="Ask for a new link"
+      />,
+    );
+  }
+
+  it('AUTH-F-004 an expired link offers a new one (AUTH-103)', async () => {
+    actions.resetPasswordAction.mockResolvedValue({ ok: false, code: 'AUTH-103' });
+    renderForm();
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('New password'), 'a brand new password');
+    await user.click(screen.getByRole('button', { name: 'Save password' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('(AUTH-103)');
+    expect(screen.getByRole('link', { name: 'Ask for a new link' }).getAttribute('href')).toBe(
+      '/forgot-password',
+    );
+  });
+
+  it('AUTH-F-004 a short password gets AUTH-104 before any call', async () => {
+    renderForm();
+    const user = userEvent.setup();
+    screen
+      .getByRole('button', { name: 'Save password' })
+      .closest('form')
+      ?.setAttribute('novalidate', '');
+    await user.type(screen.getByLabelText('New password'), 'short');
+    await user.click(screen.getByRole('button', { name: 'Save password' }));
+    expect(await screen.findByText("Password doesn't meet the rules. (AUTH-104)")).toBeTruthy();
+    expect(actions.resetPasswordAction).not.toHaveBeenCalled();
+  });
+
+  it('AUTH-F-004 a valid password goes to the action', async () => {
+    actions.resetPasswordAction.mockResolvedValue({ ok: true });
+    renderForm();
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('New password'), 'a brand new password');
+    await user.click(screen.getByRole('button', { name: 'Save password' }));
+    expect(actions.resetPasswordAction).toHaveBeenCalledWith({ password: 'a brand new password' });
+  });
+});
+
+describe('AUTH-F-003 resend the verification email', () => {
+  function renderForm() {
+    render(
+      <ResendForm
+        copy={fields}
+        submitLabel="Resend email"
+        sentMessage="We've sent a new link."
+        waitMessage="You can send another one in a minute."
+      />,
+    );
+  }
+
+  it('AUTH-F-003 offers the address the sign-up used, from this tab only', () => {
+    rememberEmail('asha@example.com');
+    renderForm();
+    expect(screen.getByLabelText<HTMLInputElement>('Email').value).toBe('asha@example.com');
+  });
+
+  it('AUTH-F-003 sends it, then waits a minute before the next one', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    actions.resendVerificationAction.mockResolvedValue({ ok: true });
+    renderForm();
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+    await user.type(screen.getByLabelText('Email'), 'asha@example.com');
+    await user.click(screen.getByRole('button', { name: 'Resend email' }));
+    expect(actions.resendVerificationAction).toHaveBeenCalledWith({ email: 'asha@example.com' });
+    const status = await screen.findByRole('status');
+    expect(status.textContent).toContain('You can send another one in a minute.');
+    expect(screen.getByRole('button', { name: 'Resend email' }).hasAttribute('disabled')).toBe(
+      true,
+    );
+    act(() => {
+      vi.advanceTimersByTime(RESEND_WAIT_MS);
+    });
+    expect(screen.getByRole('button', { name: 'Resend email' }).hasAttribute('disabled')).toBe(
+      false,
+    );
+  });
+
+  it('SYS-429 past the limits shows the rate limit', async () => {
+    actions.resendVerificationAction.mockResolvedValue({ ok: false, code: 'SYS-429' });
+    renderForm();
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Email'), 'asha@example.com');
+    await user.click(screen.getByRole('button', { name: 'Resend email' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('(SYS-429)');
+  });
+});
+
+describe('AUTH-F-002 /welcome for Google sign-ups', () => {
+  function renderForm(name = 'Asha Rao') {
+    render(
+      <WelcomeForm copy={fields} consent={consent} submitLabel="Continue" suggestedName={name} />,
+    );
+  }
+
+  it('AUTH-F-002 starts with the Google name and records the consent', async () => {
+    actions.recordConsentAction.mockResolvedValue({ ok: true, redirectTo: '/onboarding' });
+    renderForm();
+    expect(screen.getByLabelText<HTMLInputElement>('Your name').value).toBe('Asha Rao');
+    const user = userEvent.setup();
+    await user.click(screen.getByLabelText("I'm 18 or older"));
+    await user.click(screen.getByRole('checkbox', { name: /I accept the terms/u }));
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(actions.recordConsentAction).toHaveBeenCalledWith({
+      displayName: 'Asha Rao',
+      ageConfirmed: true,
+      termsAccepted: true,
+    });
+  });
+
+  it('PRV-P-002 without both boxes nothing is recorded', async () => {
+    renderForm();
+    const user = userEvent.setup();
+    screen
+      .getByRole('button', { name: 'Continue' })
+      .closest('form')
+      ?.setAttribute('novalidate', '');
+    await user.click(screen.getByLabelText("I'm 18 or older"));
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('(SYS-900)');
+    expect(actions.recordConsentAction).not.toHaveBeenCalled();
+  });
+
+  it('SYS-500 a server failure shows above the button', async () => {
+    actions.recordConsentAction.mockResolvedValue({ ok: false, code: 'SYS-500' });
+    renderForm();
+    const user = userEvent.setup();
+    await user.click(screen.getByLabelText("I'm 18 or older"));
+    await user.click(screen.getByRole('checkbox', { name: /I accept the terms/u }));
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('(SYS-500)');
+  });
+});

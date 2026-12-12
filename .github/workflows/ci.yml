@@ -224,10 +224,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     # SEC-S-002: the build checks the public variables. Placeholders, not secrets: the smoke set
-    # never signs in, so nothing calls Supabase (local address, never reached).
+    # never signs in, so nothing calls Supabase (local address, never reached). The Turnstile site
+    # key is Cloudflare's documented test key; the tests serve a stand-in widget anyway.
     env:
       NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key-not-a-secret
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

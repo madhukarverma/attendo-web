@@ -1,0 +1,90 @@
+'use client';
+import { Button } from '@attendo/ui/components/button';
+import { TextField } from '@attendo/ui/components/text-field';
+import { useState, type SubmitEvent } from 'react';
+import { loadSchemas, useAuthSubmit } from '../hooks/use-auth-submit';
+import { signInAction } from '../server/actions';
+import { fail } from '../server/result';
+import type { FieldsCopy, ShownCode } from './copy';
+import { FormError } from './form-error';
+import { GoogleButton } from './google-button';
+import { OrDivider } from './or-divider';
+
+// AUTH-F-001, AUTH-F-008, AUTH-F-009: email and password, or Google. The schema checks the form
+// in the browser first (4.6); the server answers AUTH-101 for a wrong email or password alike,
+// so the screen never says which one it was. A code in the address (from /auth/callback) shows
+// until the next try.
+
+export interface SignInFormProps {
+  copy: FieldsCopy;
+  submitLabel: string;
+  /** A safe path to open after sign-in (4.3). */
+  next?: string;
+  /** AUTH-103, AUTH-106 or AUTH-107 from /auth/callback. */
+  initialError?: ShownCode;
+}
+
+export function SignInForm({ copy, submitLabel, next, initialError }: SignInFormProps) {
+  const { pending, failure, setFailure, run } = useAuthSubmit();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [shown, setShown] = useState<ShownCode | null>(initialError ?? null);
+
+  function onSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setShown(null);
+    run(async () => {
+      const { signInSchema } = await loadSchemas();
+      const input = { email, password, ...(next === undefined ? {} : { next }) };
+      // A malformed email or an empty password: the server's answer for a wrong one.
+      if (!signInSchema.safeParse(input).success) {
+        return fail('AUTH-101', { fields: ['email', 'password'] });
+      }
+      return signInAction(input);
+    });
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <form className="flex flex-col gap-4" onSubmit={onSubmit}>
+        <TextField
+          label={copy.email}
+          name="email"
+          type="email"
+          autoComplete="email"
+          required
+          maxLength={254}
+          value={email}
+          onChange={(event) => {
+            setEmail(event.target.value);
+          }}
+        />
+        <TextField
+          label={copy.password}
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          required
+          maxLength={1_000}
+          value={password}
+          onChange={(event) => {
+            setPassword(event.target.value);
+          }}
+        />
+        <FormError copy={copy} failure={failure ?? (shown === null ? null : { code: shown })} />
+        <Button type="submit" className="w-full" loading={pending}>
+          {submitLabel}
+        </Button>
+      </form>
+      <OrDivider label={copy.or} />
+      <GoogleButton
+        label={copy.google}
+        next={next}
+        onUnavailable={() => {
+          setFailure(null);
+          setShown('AUTH-107');
+        }}
+      />
+    </div>
+  );
+}

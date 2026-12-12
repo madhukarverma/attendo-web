@@ -3,15 +3,16 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
 // Unit tests for the app's modules (env schema, CSP, safe redirects, the proxy's access rules,
-// errors, the logger, the cron guard, health). Pages and the proxy itself are covered by
-// Playwright (e2e/). `server-only` throws outside a React Server build, so tests swap it for an
+// errors, the logger, the cron guard, health) and the feature components, which Testing Library
+// renders in jsdom (a `// @vitest-environment jsdom` line at the top of each .test.tsx; ADR-0030).
+// Pages and the proxy itself are covered by Playwright (e2e/). `server-only` throws outside a React Server build, so tests swap it for an
 // empty module.
 export default defineConfig({
   resolve: {
     alias: { 'server-only': fileURLToPath(new URL('./src/test/server-only.ts', import.meta.url)) },
   },
   test: {
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.{ts,tsx}'],
     environment: 'node',
     // Server variables 20.1 requires, so modules that read serverEnv load. Placeholders that
     // reach nothing: tests that call Upstash or Turnstile pass fakes instead.
@@ -19,6 +20,8 @@ export default defineConfig({
       UPSTASH_REDIS_REST_URL: 'https://unit-test.upstash.invalid',
       UPSTASH_REDIS_REST_TOKEN: 'unit-test-placeholder-token',
       TURNSTILE_SECRET_KEY: 'unit-test-placeholder-secret',
+      // Cloudflare's documented test site key (always passes), public and not a secret.
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
     },
     reporters: vitestReporters,
     coverage: {
