@@ -161,6 +161,15 @@ Versions checked with `pnpm view` on 12 Dec 2026.
 `packages/sync` (checking the RPCs' answers). `dexie-react-hooks` comes with the first screen that
 reads Dexie (TG10 or TG11).
 
+### Installed in Stage 1 TG7
+
+Versions checked with `pnpm view` on 12 Dec 2026.
+
+| Package | 3.3 major | Pin | Note |
+|---|---|---|---|
+| `@upstash/ratelimit` | 2 | 2.2.4 | `apps/web`: the SEC-S-018 sliding windows (`src/server/services.ts`) |
+| `@upstash/redis` | | 1.41.1 | `apps/web`: the REST client `@upstash/ratelimit` stores its counters with |
+
 ### CI tools
 
 | Tool | Pin |

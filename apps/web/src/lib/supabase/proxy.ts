@@ -2,6 +2,7 @@ import type { Database } from '@attendo/db';
 import { createServerClient } from '@supabase/ssr';
 import type { NextRequest, NextResponse } from 'next/server';
 import { publicEnv } from '../public-env';
+import { authCookieOptions, isLocalHost } from './cookies';
 
 type CookieToSet = {
   name: string;
@@ -22,6 +23,8 @@ export function createProxySupabase(request: NextRequest) {
     publicEnv.NEXT_PUBLIC_SUPABASE_URL,
     publicEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     {
+      // Each refresh writes the cookies again with a fresh 30-day maxAge (D2).
+      cookieOptions: authCookieOptions(!isLocalHost(request.nextUrl.host)),
       cookies: {
         getAll: () => request.cookies.getAll(),
         setAll(cookies, headers) {

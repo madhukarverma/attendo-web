@@ -36,7 +36,16 @@ export default defineConfig({
     stdout: 'ignore',
     stderr: 'pipe',
     // Added to the environment, so api.spec.ts can call an internal job with a known secret and
-    // force a server error (/api/e2e/error, SEC-S-025).
-    env: { CRON_SECRET: E2E_CRON_SECRET, ATTENDO_E2E: 'on' },
+    // force a server error (/api/e2e/error, SEC-S-025). The server needs the Upstash and Turnstile
+    // values to start (SEC-S-002); no test signs up or in yet, so placeholders do where none are
+    // set (CI). They point at reserved .invalid hosts and are not secrets.
+    env: {
+      CRON_SECRET: E2E_CRON_SECRET,
+      ATTENDO_E2E: 'on',
+      UPSTASH_REDIS_REST_URL:
+        process.env.UPSTASH_REDIS_REST_URL ?? 'https://e2e-placeholder.upstash.invalid',
+      UPSTASH_REDIS_REST_TOKEN: process.env.UPSTASH_REDIS_REST_TOKEN ?? 'e2e-placeholder-token',
+      TURNSTILE_SECRET_KEY: process.env.TURNSTILE_SECRET_KEY ?? 'e2e-placeholder-secret',
+    },
   },
 });

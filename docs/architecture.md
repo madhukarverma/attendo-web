@@ -43,7 +43,7 @@ What exists after Stage 0:
 | Proxy (`apps/web/src/proxy.ts`) | Built: refreshes the Supabase session, sets the CSP nonce on dynamic pages, sends signed-out visitors to sign-in, guards `/welcome` and `/onboarding`, blocks `/console` without a platform role and an `aal2` session (MFA enrolment comes in Stage 4, so no one can open it yet) |
 | Route handlers | `/api/health` (queries the database), `/api/internal/{tick,daily,weekly}` (cron secret, placeholder jobs), `/api/ical/[file]` (404 until Stage 3) |
 | Postgres | The base migration: enums, `profiles` with its sign-up trigger, `platform_roles`, `audit_log`, `feature_flags`, `job_runs`, `health()`; RLS on every table, 133 pgTAP tests |
-| Auth | Configured (site URL, redirects); sign-in screens come in Stage 1 |
+| Auth | Configured (site URL, redirects). Since Stage 1 TG7 the email flows run as server actions in `apps/web/src/features/auth` with Turnstile, the Upstash limits and the Pwned Passwords check in front; the screens come in TG8 |
 | TanStack Query, Dexie, the sync RPCs | The RPCs and `packages/sync` built (Stage 1 TG5 and TG6, subjects and preferences); the app wires them in TG10; attendance in Stage 2 |
 | Service worker, manifest | Stage 2 |
 | pg_cron, pg_net, Web Push | Stage 5 (reminders) |

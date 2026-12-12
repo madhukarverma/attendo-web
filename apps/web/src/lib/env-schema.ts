@@ -6,7 +6,8 @@ import { z } from 'zod';
 //
 // Clarification h: every name in spec 20.1 is listed, and each becomes required in the stage
 // whose code first reads it. Stage 0 code reads the two Supabase values (required) and
-// CRON_SECRET, which stays optional because its only reader, the cron guard, refuses every call
+// CRON_SECRET; Stage 1's auth actions read the Upstash URL and token (rate limits, SEC-S-018) and
+// the Turnstile secret (bot check), all required since then. CRON_SECRET stays optional because its only reader, the cron guard, refuses every call
 // while it's unset (fail closed). It becomes required in Stage 5, when the tick does real work.
 // NEXT_PUBLIC_SENTRY_DSN (TG14) stays optional too: without it nothing is reported, which is what
 // local development and CI want; Vercel's Preview and Production set it. The VERCEL_* names are
@@ -67,9 +68,9 @@ const serverEnvSchema = z.object({
   CRON_SECRET: optional(strongSecret),
   VAPID_PRIVATE_KEY: optional(text),
   VAPID_SUBJECT: optional(z.string().startsWith('mailto:')),
-  UPSTASH_REDIS_REST_URL: optional(httpsUrl),
-  UPSTASH_REDIS_REST_TOKEN: optional(text),
-  TURNSTILE_SECRET_KEY: optional(text),
+  UPSTASH_REDIS_REST_URL: required(httpsUrl),
+  UPSTASH_REDIS_REST_TOKEN: required(text),
+  TURNSTILE_SECRET_KEY: required(text),
   SENTRY_AUTH_TOKEN: optional(text),
   ICAL_TOKEN_PEPPER: optional(strongSecret),
   SMTP_HOST: optional(text),

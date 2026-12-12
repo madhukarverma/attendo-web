@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import messages from '../../messages/en.json';
 import { errorBody, errorResponse, type SystemErrorCode } from './errors';
 
-const codes = Object.keys(messages.errors) as SystemErrorCode[];
+const codes = Object.keys(messages.errors).filter((code) =>
+  code.startsWith('SYS-'),
+) as SystemErrorCode[];
 
 describe('SEC-S-025 error bodies', () => {
   it('SEC-S-025 every SYS code has its catalogue message (spec 17)', () => {
@@ -10,6 +12,22 @@ describe('SEC-S-025 error bodies', () => {
     expect(errorBody('SYS-900')).toEqual({
       error: { code: 'SYS-900', message: 'Something unexpected happened.' },
     });
+  });
+
+  it('AUTH-F-008 every AUTH code of spec 17 has its message', () => {
+    const auth = Object.keys(messages.errors).filter((code) => code.startsWith('AUTH-'));
+    expect(auth).toEqual([
+      'AUTH-101',
+      'AUTH-102',
+      'AUTH-103',
+      'AUTH-104',
+      'AUTH-105',
+      'AUTH-106',
+      'AUTH-107',
+      'AUTH-108',
+      'AUTH-109',
+    ]);
+    expect(messages.errors['AUTH-109']).toContain('{date}');
   });
 
   it('SEC-S-025 a body holds only the code and the generic message', () => {

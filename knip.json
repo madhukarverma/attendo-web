@@ -17,7 +17,11 @@
     "packages/db": {},
     "packages/ui": {},
     "apps/web": {
-      "entry": ["src/lib/i18n/request.ts", "src/lib/supabase/{server,browser}.ts"]
+      "entry": [
+        "src/lib/i18n/request.ts",
+        "src/lib/supabase/{server,browser}.ts",
+        "src/features/*/index.ts"
+      ]
     }
   }
 }
