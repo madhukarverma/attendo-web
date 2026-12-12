@@ -1,10 +1,10 @@
 'use client';
 import { Button } from '@attendo/ui/components/button';
-import { TextField } from '@attendo/ui/components/text-field';
 import { useState, useSyncExternalStore, type SubmitEvent } from 'react';
 import { loadSchemas, useAuthSubmit } from '../hooks/use-auth-submit';
 import { resendVerificationAction } from '../server/actions';
 import { invalidInput } from '../server/result';
+import { EmailField } from './email-field';
 import type { FieldsCopy } from './copy';
 import { FormError } from './form-error';
 import { rememberedEmail } from './remembered-email';
@@ -55,18 +55,7 @@ export function ResendForm({ copy, submitLabel, sentMessage, waitMessage }: Rese
 
   return (
     <form className="flex flex-col gap-4" onSubmit={onSubmit}>
-      <TextField
-        label={copy.email}
-        name="email"
-        type="email"
-        autoComplete="email"
-        required
-        maxLength={254}
-        value={email}
-        onChange={(event) => {
-          setTyped(event.target.value);
-        }}
-      />
+      <EmailField copy={copy} value={email} onChange={setTyped} />
       <FormError copy={copy} failure={failure} />
       {sent && (
         <div role="status" className="flex flex-col gap-1 rounded-16 bg-surface-2 p-4 text-small">

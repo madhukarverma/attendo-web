@@ -31,7 +31,7 @@ function Field() {
       label="Password"
       value={value}
       onChange={setValue}
-      problem={null}
+      failure={null}
     />
   );
 }
@@ -64,6 +64,16 @@ describe('AUTH-F-001 the strength meter', () => {
     await userEvent.setup().type(screen.getByLabelText('Password'), 'abcdefghij');
     expect(screen.getByText('Password strength: weak')).toBeTruthy();
   });
+
+  it('A11Y-N-001 the strength line describes the input, after the rule', async () => {
+    render(<Field />);
+    const input = screen.getByLabelText('Password');
+    await userEvent.setup().type(input, 'abcdefghij');
+    const described = (input.getAttribute('aria-describedby') ?? '')
+      .split(' ')
+      .map((id) => document.getElementById(id)?.textContent);
+    expect(described).toEqual(['At least 10 characters.', 'Password strength: weak']);
+  });
 });
 
 describe('AUTH-F-002 Turnstile', () => {
@@ -91,6 +101,34 @@ describe('AUTH-F-002 Turnstile', () => {
     expect(api.reset).toHaveBeenCalledWith('widget-1');
     unmount();
     expect(api.remove).toHaveBeenCalledWith('widget-1');
+  });
+
+  it('SET-F-010 the widget follows a fixed theme, and a narrow form gets the compact size', async () => {
+    const api = fakeTurnstile();
+    document.documentElement.dataset.theme = 'dark';
+    const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(360);
+    try {
+      const first = render(
+        <Turnstile siteKey="site-key" label="Security check" onToken={vi.fn()} resetKey={0} />,
+      );
+      await waitFor(() => {
+        expect(api.render).toHaveBeenCalledTimes(1);
+      });
+      expect(api.render.mock.calls[0]?.[1]).toMatchObject({ theme: 'dark', size: 'flexible' });
+      first.unmount();
+      delete document.documentElement.dataset.theme;
+      width.mockReturnValue(288);
+      render(
+        <Turnstile siteKey="site-key" label="Security check" onToken={vi.fn()} resetKey={0} />,
+      );
+      await waitFor(() => {
+        expect(api.render).toHaveBeenCalledTimes(2);
+      });
+      expect(api.render.mock.calls[1]?.[1]).toMatchObject({ theme: 'auto', size: 'compact' });
+    } finally {
+      width.mockRestore();
+      delete document.documentElement.dataset.theme;
+    }
   });
 
   it('AUTH-F-002 a script that fails to load leaves no token, so the form shows AUTH-108', async () => {

@@ -2,13 +2,15 @@
 import { Button } from '@attendo/ui/components/button';
 import { TextField } from '@attendo/ui/components/text-field';
 import { useState, type SubmitEvent } from 'react';
-import { loadSchemas, useAuthSubmit } from '../hooks/use-auth-submit';
+import { isRedirectError, loadSchemas, useAuthSubmit } from '../hooks/use-auth-submit';
 import { signInAction } from '../server/actions';
-import { fail } from '../server/result';
+import { fail, type AuthResult } from '../server/result';
+import { EmailField } from './email-field';
 import type { FieldsCopy, ShownCode } from './copy';
 import { FormError } from './form-error';
 import { GoogleButton } from './google-button';
 import { OrDivider } from './or-divider';
+import { forgetEmail } from './remembered-email';
 
 // AUTH-F-001, AUTH-F-008, AUTH-F-009: email and password, or Google. The schema checks the form
 // in the browser first (4.6); the server answers AUTH-101 for a wrong email or password alike,
@@ -40,25 +42,23 @@ export function SignInForm({ copy, submitLabel, next, initialError }: SignInForm
       if (!signInSchema.safeParse(input).success) {
         return fail('AUTH-101', { fields: ['email', 'password'] });
       }
-      return signInAction(input);
+      let result: AuthResult;
+      try {
+        result = await signInAction(input);
+      } catch (error) {
+        // A redirect is the action's success.
+        if (isRedirectError(error)) forgetEmail();
+        throw error;
+      }
+      if (result.ok) forgetEmail();
+      return result;
     });
   }
 
   return (
     <div className="flex flex-col gap-6">
       <form className="flex flex-col gap-4" onSubmit={onSubmit}>
-        <TextField
-          label={copy.email}
-          name="email"
-          type="email"
-          autoComplete="email"
-          required
-          maxLength={254}
-          value={email}
-          onChange={(event) => {
-            setEmail(event.target.value);
-          }}
-        />
+        <EmailField copy={copy} value={email} onChange={setEmail} />
         <TextField
           label={copy.password}
           name="password"

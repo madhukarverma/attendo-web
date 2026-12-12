@@ -1,17 +1,18 @@
 'use client';
 import { Button } from '@attendo/ui/components/button';
-import { TextField } from '@attendo/ui/components/text-field';
 import { useRouter } from 'next/navigation';
 import { useState, type SubmitEvent } from 'react';
 import { loadSchemas, useAuthSubmit } from '../hooks/use-auth-submit';
 import { signUpAction } from '../server/actions';
 import { fail, invalidInput } from '../server/result';
+import { EmailField } from './email-field';
+import { NameField } from './name-field';
 import { ConsentFields } from './consent-fields';
 import type { ConsentCopy, FieldsCopy } from './copy';
 import { FormError } from './form-error';
 import { GoogleButton } from './google-button';
 import { OrDivider } from './or-divider';
-import { PasswordField } from './password-field';
+import { PasswordField, passwordProblem } from './password-field';
 import { rememberEmail } from './remembered-email';
 import { Turnstile } from './turnstile';
 
@@ -37,8 +38,7 @@ export function SignUpForm({ copy, consent, submitLabel, turnstileSiteKey }: Sig
   const [token, setToken] = useState<string | null>(null);
   const [resetKey, setResetKey] = useState(0);
   const [googleDown, setGoogleDown] = useState(false);
-  const passwordProblem =
-    failure?.code === 'AUTH-104' ? (failure.breached ? 'breached' : 'rules') : null;
+  const passwordShown = passwordProblem(failure) !== null;
 
   function onSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -78,37 +78,14 @@ export function SignUpForm({ copy, consent, submitLabel, turnstileSiteKey }: Sig
       />
       <OrDivider label={copy.or} />
       <form className="flex flex-col gap-4" onSubmit={onSubmit}>
-        <TextField
-          label={copy.displayName}
-          name="displayName"
-          autoComplete="name"
-          required
-          minLength={2}
-          maxLength={60}
-          value={displayName}
-          helper={copy.displayNameHelper}
-          onChange={(event) => {
-            setDisplayName(event.target.value);
-          }}
-        />
-        <TextField
-          label={copy.email}
-          name="email"
-          type="email"
-          autoComplete="email"
-          required
-          maxLength={254}
-          value={email}
-          onChange={(event) => {
-            setEmail(event.target.value);
-          }}
-        />
+        <NameField copy={copy} value={displayName} onChange={setDisplayName} />
+        <EmailField copy={copy} value={email} onChange={setEmail} />
         <PasswordField
           copy={copy}
           label={copy.password}
           value={password}
           onChange={setPassword}
-          problem={passwordProblem}
+          failure={failure}
         />
         <ConsentFields
           copy={consent}
@@ -125,11 +102,7 @@ export function SignUpForm({ copy, consent, submitLabel, turnstileSiteKey }: Sig
         />
         <FormError
           copy={copy}
-          failure={
-            passwordProblem === null
-              ? (failure ?? (googleDown ? { code: 'AUTH-107' } : null))
-              : null
-          }
+          failure={passwordShown ? null : (failure ?? (googleDown ? { code: 'AUTH-107' } : null))}
         />
         <Button type="submit" className="w-full" loading={pending}>
           {submitLabel}

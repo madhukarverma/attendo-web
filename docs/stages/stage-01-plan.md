@@ -401,7 +401,8 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
 **TG8 `feat/stage1-auth-screens`: the auth pages and `/welcome`**
 - Needs: TG7, TG9.
 - IDs: AUTH-F-001 (the meter), AUTH-F-002, AUTH-F-003 (`/verify-email`), AUTH-F-004, AUTH-F-008,
-  PRV-P-002, A11Y-N-001.
+  AUTH-F-009 (the Google button), PRV-P-002, SEC-S-007 (the schemas in the browser), PERF-N-015
+  (Turnstile only where it's used), A11Y-N-001.
 - Files: `/sign-in`, `/sign-up`, `/forgot-password`, `/reset-password`, `/verify-email` and
   `/welcome`; `features/auth/components/` (forms, the meter, a Turnstile widget loaded only on
   these pages, the Google button with `signInWithOAuth`); `auth.*` and `errors.AUTH-1xx` in
@@ -416,11 +417,20 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
     The schemas are written with `zod/mini` and load after the page (`loadSchemas`), because
     Zod's core is about 22 KB, more than the sign-in pages have left of the 150 KB public budget
     (PERF-N-003, ADR-0026). `apps/web/package.json` declares `"sideEffects": ["*.css"]`, so each
-    page ships only its own form. First loads: `/sign-up` 148.7 KB, the others 145 to 146 KB.
-  - The browser's own checks (`required`, `type="email"`, `minLength`) stop an incomplete form;
-    the schema catches what they can't (over 72 bytes, a name that normalises too short). A
-    failure shows "{message} ({CODE})" above the button with a link to its help page; AUTH-104
-    shows under the password, naming a breach when D1 found one.
+    page ships only its own form. First loads: `/sign-up` 149.6 KB, the others 145.7 to 146.8 KB.
+  - The browser's own checks stop an incomplete form: `required`, `minLength`, and, set from
+    en.json as the student types, the schema's email pattern (shared in `email-pattern.ts`, so
+    "name@gmail" stops with a hint) and the tidied name's length. The schema then only refuses
+    what the browser can't check (a password over 72 bytes) or a tampered request (SYS-900). A
+    failure shows "{message} ({CODE})" above the button with the "Report this problem" link
+    (9.6), which opens the code's help page until the feedback form (FDB-F-001, Stage 8). AUTH-104
+    shows under the password, naming a breach when D1 found one, and moves focus to the field so
+    a screen reader reads it; the strength line describes the input.
+  - A call that throws shows SYS-900 and is reported to Sentry with that code (0.6); Sentry's
+    module loads only then. The sign-up and privacy links open in a new tab (announced), so a
+    half-filled form isn't lost. A sign-in forgets the address kept for "Resend email".
+  - Turnstile follows a theme fixed in Settings (`data-theme`, SET-F-010), and below 300 px of
+    form width (a 320 px phone) uses its compact size.
   - Turnstile loads only on `/sign-up` and `/forgot-password`, added by the widget after the
     page's own code, so `'strict-dynamic'` lets it run; a token works once, so the widget resets
     after every answer. `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is now required (clarification h; Vercel
@@ -436,7 +446,9 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
     form with its error note in both themes) and the smoke set's axe pass over every auth screen
     with a stand-in Turnstile (`e2e/turnstile.ts`). This job has no Supabase, so the
     sign-up journey stops at the server's answer (AUTH-108, the stand-in token); the rest of
-    journey 1 (the mail through Mailpit, onboarding, Home) arrives with TG15.
+    journey 1 (the mail through Mailpit, onboarding, Home) arrives with TG15. `/welcome` needs a
+    signed-in Google account, so its axe run in a browser also waits for TG15; until then the
+    smoke set's pass covers its signed-out redirect and the unit tests cover the form.
 
 **TG9 `feat/stage1-ui-kit`: the components Stage 1 uses**
 - Needs: Stage 0 TG7, TG8.

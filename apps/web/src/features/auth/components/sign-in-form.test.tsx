@@ -14,6 +14,9 @@ vi.mock('../../../lib/supabase/browser', () => ({
   createSupabaseBrowserClient: () => ({ auth: { signInWithOAuth: supabase.signInWithOAuth } }),
 }));
 
+const sentry = vi.hoisted(() => ({ reportError: vi.fn() }));
+vi.mock('../../../lib/sentry/report', () => sentry);
+
 const { fields } = await authCopy();
 
 async function fill(email: string, password: string) {
@@ -26,6 +29,8 @@ async function fill(email: string, password: string) {
 beforeEach(() => {
   actions.signInAction.mockReset();
   supabase.signInWithOAuth.mockReset();
+  sentry.reportError.mockReset();
+  sessionStorage.clear();
 });
 afterEach(cleanup);
 
@@ -48,7 +53,7 @@ describe('AUTH-F-001 sign-in form', () => {
     await fill('a@b.co', 'wrong password');
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('Email or password is wrong. (AUTH-101)');
-    expect(screen.getByRole('link', { name: 'Get help' }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: 'Report this problem' }).getAttribute('href')).toBe(
       '/help/errors/AUTH-101',
     );
   });
@@ -85,21 +90,29 @@ describe('AUTH-F-001 sign-in form', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('SYS-900 a call that throws shows the generic message', async () => {
-    actions.signInAction.mockRejectedValue(new Error('network'));
+  it('SYS-900 a call that throws shows the generic message and is reported with its code', async () => {
+    const error = new Error('network');
+    actions.signInAction.mockRejectedValue(error);
     render(<SignInForm copy={fields} submitLabel="Sign in" />);
     await fill('a@b.co', 'a long password');
     expect((await screen.findByRole('alert')).textContent).toContain('(SYS-900)');
+    await vi.waitFor(() => {
+      expect(sentry.reportError).toHaveBeenCalledWith(error, 'SYS-900');
+    });
   });
 
   it('AUTH-F-009 a redirect from the action is left to Next.js: nothing is shown', async () => {
     actions.signInAction.mockRejectedValue(
       Object.assign(new Error('NEXT_REDIRECT'), { digest: 'NEXT_REDIRECT;replace;/app;307;' }),
     );
+    sessionStorage.setItem('attendo.verifyEmail', 'a@b.co');
     render(<SignInForm copy={fields} submitLabel="Sign in" />);
     await fill('a@b.co', 'a long password');
     expect(actions.signInAction).toHaveBeenCalled();
     expect(screen.queryByRole('alert')).toBeNull();
+    expect(sentry.reportError).not.toHaveBeenCalled();
+    // The address kept for "Resend email" is forgotten once the student is in.
+    expect(sessionStorage.getItem('attendo.verifyEmail')).toBeNull();
   });
 
   it('AUTH-F-009 Google sign-in starts in the browser and returns to /auth/callback', async () => {

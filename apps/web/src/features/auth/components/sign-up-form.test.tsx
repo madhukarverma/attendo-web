@@ -53,7 +53,10 @@ describe('AUTH-F-002 sign-up form', () => {
     expect(screen.getByLabelText("I'm 18 or older").hasAttribute('required')).toBe(true);
     const terms = screen.getByRole('checkbox', { name: /I accept the terms/u });
     expect(terms.hasAttribute('required')).toBe(true);
-    expect(screen.getByRole('link', { name: 'terms' }).getAttribute('href')).toBe('/terms');
+    const termsLink = screen.getByRole('link', { name: /^terms ?\(opens in a new tab\)$/u });
+    expect(termsLink.getAttribute('href')).toBe('/terms');
+    // A half-filled form isn't lost by reading the terms.
+    expect(termsLink.getAttribute('target')).toBe('_blank');
     expect(await screen.findByRole('group', { name: 'Security check' })).toBeTruthy();
     expect(turnstile.render).toHaveBeenCalledWith(
       expect.any(HTMLElement),
@@ -64,7 +67,9 @@ describe('AUTH-F-002 sign-up form', () => {
   it('PRV-P-002 shows what is kept and why, linking to the privacy policy', () => {
     fakeTurnstile();
     renderForm();
-    const notice = screen.getByRole('link', { name: 'What we collect and why' });
+    const notice = screen.getByRole('link', {
+      name: /^What we collect and why ?\(opens in a new tab\)$/u,
+    });
     expect(notice.getAttribute('href')).toBe('/privacy');
   });
 
@@ -102,9 +107,40 @@ describe('AUTH-F-002 sign-up form', () => {
     renderForm();
     const user = await fillAll('ü'.repeat(37));
     await user.click(screen.getByRole('button', { name: 'Create account' }));
-    expect(screen.getByLabelText('Password').getAttribute('aria-invalid')).toBe('true');
+    const field = screen.getByLabelText('Password');
+    expect(field.getAttribute('aria-invalid')).toBe('true');
     expect(screen.getByText("Password doesn't meet the rules. (AUTH-104)")).toBeTruthy();
+    // No ErrorNote announces it, so focus moves to the field, which reads out its error.
+    expect(document.activeElement).toBe(field);
     expect(actions.signUpAction).not.toHaveBeenCalled();
+  });
+
+  it('AUTH-F-002 an address the schema would refuse is stopped by the browser with a hint', async () => {
+    fakeTurnstile();
+    renderForm();
+    const user = await fillAll();
+    const email = screen.getByLabelText<HTMLInputElement>('Email');
+    await user.clear(email);
+    await user.type(email, 'asha@gmail');
+    expect(email.validationMessage).toBe('Enter your full email address, like name@example.com.');
+    await user.click(screen.getByRole('button', { name: 'Create account' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(actions.signUpAction).not.toHaveBeenCalled();
+  });
+
+  it('AUTH-F-002 a name that is one letter once its spaces are tidied is stopped the same way', async () => {
+    fakeTurnstile();
+    renderForm();
+    const user = await fillAll();
+    const name = screen.getByLabelText<HTMLInputElement>('Your name');
+    await user.clear(name);
+    await user.type(name, '  a  ');
+    expect(name.validationMessage).toBe(
+      'Enter 2 to 60 characters, not counting spaces at the ends.',
+    );
+    await user.type(name, 'b');
+    expect(name.validationMessage).toBe('');
+    expect(name.validity.valid).toBe(true);
   });
 
   it('AUTH-F-001 a breached password names the breach, and the spent token is renewed', async () => {

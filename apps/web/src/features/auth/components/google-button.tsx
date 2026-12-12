@@ -1,6 +1,7 @@
 'use client';
 import { Button } from '@attendo/ui/components/button';
-import { GoogleLogoIcon } from '@phosphor-icons/react';
+// The /ssr build, like the UI kit's icons: it has no context provider, so it adds less to the page.
+import { GoogleLogoIcon } from '@phosphor-icons/react/ssr';
 import { useState } from 'react';
 import { GOOGLE_FLOW } from '../server/callback';
 

@@ -6,7 +6,8 @@ import type { AuthFailure, AuthResult } from '../server/result';
 // keeps what the form shows: pending while it runs, then the failure (a section 17 code), or
 // nothing. A success with a destination doesn't come back as a result: the action redirects,
 // Next.js navigates, and the call rejects with its redirect error, which is left alone. Any
-// other throw (the network dropped, the server failed before answering) shows SYS-900.
+// other throw (the network dropped, the server failed before answering) shows SYS-900 and goes
+// to Sentry with that code (spec 0.6), through the scrubber like every event.
 
 /** Next.js marks its redirect errors with a digest that starts with NEXT_REDIRECT. */
 export function isRedirectError(error: unknown): boolean {
@@ -27,6 +28,15 @@ function preloadSchemas(): void {
   loadSchemas().catch(() => undefined);
 }
 
+/** Sentry's module loads only when there is something to report (PERF-N-003, ADR-0027). */
+function reportUnexpected(error: unknown): Promise<void> {
+  return import('../../../lib/sentry/report')
+    .then(({ reportError }) => {
+      reportError(error, 'SYS-900');
+    })
+    .catch(() => undefined);
+}
+
 export function useAuthSubmit() {
   const [pending, startTransition] = useTransition();
   const [failure, setFailure] = useState<AuthFailure | null>(null);
@@ -39,6 +49,7 @@ export function useAuthSubmit() {
         result = await task();
       } catch (error) {
         if (isRedirectError(error)) return;
+        void reportUnexpected(error);
         result = { ok: false, code: 'SYS-900' };
       }
       setFailure(result.ok ? null : result);

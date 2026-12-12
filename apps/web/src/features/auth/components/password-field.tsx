@@ -1,12 +1,15 @@
 'use client';
 import { passwordStrength, type PasswordStrength } from '@attendo/core';
 import { TextField } from '@attendo/ui/components/text-field';
+import { useEffect, useId, useRef } from 'react';
+import type { AuthFailure } from '../server/result';
 import type { FieldsCopy } from './copy';
 
 // AUTH-F-001: the new-password field on sign-up and reset, with the strength meter. The meter is
 // advisory (D7): only the length rules block, and the server checks them again with the breach
 // check (D1). Four bars fill with the score; the line under them names it in words, so colour
-// is never the only signal (A11Y-N-001).
+// is never the only signal (A11Y-N-001), and that line describes the input, so a screen reader
+// reads the strength with the field.
 
 const BAR_COLOUR: Record<PasswordStrength, string> = {
   0: 'bg-bad',
@@ -16,7 +19,14 @@ const BAR_COLOUR: Record<PasswordStrength, string> = {
   4: 'bg-ok',
 };
 
-export function PasswordMeter({ password, copy }: { password: string; copy: FieldsCopy }) {
+export interface PasswordMeterProps {
+  password: string;
+  copy: FieldsCopy;
+  /** The strength line's id, for the input's aria-describedby. */
+  id?: string;
+}
+
+export function PasswordMeter({ password, copy, id }: PasswordMeterProps) {
   const score = passwordStrength(password);
   return (
     <div className="flex flex-col gap-1" data-score={score}>
@@ -28,7 +38,9 @@ export function PasswordMeter({ password, copy }: { password: string; copy: Fiel
           />
         ))}
       </div>
-      <p className="text-caption text-ink-2">{copy.strength[score]}</p>
+      <p id={id} className="text-caption text-ink-2">
+        {copy.strength[score]}
+      </p>
     </div>
   );
 }
@@ -38,11 +50,27 @@ export interface PasswordFieldProps {
   label: string;
   value: string;
   onChange: (value: string) => void;
-  /** The server answered AUTH-104: the rules, or a password found in a breach. */
-  problem: 'rules' | 'breached' | null;
+  /** The form's last failure: AUTH-104 marks this field (the rules, or a known breach). */
+  failure: AuthFailure | null;
 }
 
-export function PasswordField({ copy, label, value, onChange, problem }: PasswordFieldProps) {
+export type PasswordProblem = 'rules' | 'breached' | null;
+
+/** What AUTH-104 says about the password; the form shows no ErrorNote of its own for it. */
+export function passwordProblem(failure: AuthFailure | null): PasswordProblem {
+  if (failure?.code !== 'AUTH-104') return null;
+  return failure.breached ? 'breached' : 'rules';
+}
+
+export function PasswordField({ copy, label, value, onChange, failure }: PasswordFieldProps) {
+  const input = useRef<HTMLInputElement>(null);
+  const meterId = useId();
+  const problem = passwordProblem(failure);
+  // AUTH-104 shows on the field instead of in an announced ErrorNote, so each such failure moves
+  // focus to the field: a screen reader then reads its label and the error (A11Y-N-001).
+  useEffect(() => {
+    if (failure?.code === 'AUTH-104') input.current?.focus();
+  }, [failure]);
   const error =
     problem === null
       ? null
@@ -53,6 +81,7 @@ export function PasswordField({ copy, label, value, onChange, problem }: Passwor
   return (
     <div className="flex flex-col gap-2">
       <TextField
+        ref={input}
         label={label}
         name="password"
         type="password"
@@ -66,8 +95,9 @@ export function PasswordField({ copy, label, value, onChange, problem }: Passwor
         }}
         helper={copy.passwordHelper}
         error={error}
+        aria-describedby={value === '' ? undefined : meterId}
       />
-      {value !== '' && <PasswordMeter password={value} copy={copy} />}
+      {value !== '' && <PasswordMeter password={value} copy={copy} id={meterId} />}
     </div>
   );
 }

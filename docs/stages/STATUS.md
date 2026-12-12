@@ -86,7 +86,7 @@ Stage 1 TG10: the app shell and placeholder tabs. Since TG8 the six auth screens
 the page) and calls its server action; Turnstile loads only on sign-up and "Forgot password";
 `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is required; component tests run in jsdom (ADR-0030);
 `apps/web/package.json` declares `"sideEffects": ["*.css"]` so each page ships only its own code;
-the auth pages count against the 150 KB public budget (`/sign-up` is at 148.7 KB). Since TG9
+the auth pages count against the 150 KB public budget (`/sign-up` is at 149.6 KB). Since TG9
 `packages/ui` has the 12 components (`@attendo/ui/components/<name>`, styles in
 `@attendo/ui/components.css`, already imported by the app), `resolveTheme`/`watchTheme`
 (SET-F-010) and `MotionRoot`; `pnpm --filter @attendo/ui test:stories` runs the story checks on a
@@ -163,8 +163,11 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
 
 ## Open issues
 
-- Stage 1 TG8: `/sign-up` is at 148.7 KB of the 150 KB public budget. Anything more on that page
-  needs trimming first (or the Owner's call on the budget, ADR-0026).
+- Stage 1 TG8: `/sign-up` is at 149.6 KB of the 150 KB public budget. Anything more on that page,
+  or on every page's shared code, needs trimming first (or the Owner's call on the budget,
+  ADR-0026). The biggest saving left: each Phosphor icon ships all six weights (about 4 KB
+  gzipped on `/sign-up` for two icons), so a single-weight icon helper in `packages/ui` would win
+  most of it back.
 - Stage 1 TG8: until the Google provider is on in Supabase Auth (TG7 Owner step), "Continue with
   Google" opens Supabase's own error page instead of Google.
 - Stage 1 (14.1 Visual): since TG9 the story checks run axe, measure sizes and keep screenshots,

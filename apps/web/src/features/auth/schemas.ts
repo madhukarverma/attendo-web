@@ -10,9 +10,13 @@ import {
   normaliseDisplayName,
 } from '@attendo/core';
 import { z } from 'zod/mini';
+import { EMAIL_PATTERN } from './email-pattern';
 
 /** RFC 5321 caps an address at 254 characters. Stored and compared in lower case. */
-const email = z.pipe(z.string().check(z.trim(), z.toLowerCase(), z.maxLength(254)), z.email());
+const email = z.pipe(
+  z.string().check(z.trim(), z.toLowerCase(), z.maxLength(254)),
+  z.email({ pattern: EMAIL_PATTERN }),
+);
 
 /** AUTH-104: at least 10 characters and at most 72 bytes (clarification g). */
 export const passwordSchema = z.string().check(

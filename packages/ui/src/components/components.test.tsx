@@ -153,6 +153,15 @@ describe('TextField (9.6, 9.12)', () => {
     expect(out).not.toContain('We send a link.');
     expect(out).toContain('class="ui-field__icon"');
   });
+
+  it('A11Y-N-001 keeps a line the caller ties to the input after its own note', () => {
+    const helped = html(
+      <TextField label="Password" helper="At least 10." id="pw" aria-describedby="meter" />,
+    );
+    expect(helped).toContain('aria-describedby="pw-note meter"');
+    const bare = html(<TextField label="Password" id="pw" aria-describedby="meter" />);
+    expect(bare).toContain('aria-describedby="meter"');
+  });
 });
 
 describe('Card and Chip (9.6)', () => {

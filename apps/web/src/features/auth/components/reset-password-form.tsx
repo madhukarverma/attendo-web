@@ -7,7 +7,7 @@ import { resetPasswordAction } from '../server/actions';
 import { invalidInput } from '../server/result';
 import { TEXT_LINK, type FieldsCopy } from './copy';
 import { FormError } from './form-error';
-import { PasswordField } from './password-field';
+import { PasswordField, passwordProblem } from './password-field';
 
 // AUTH-F-004: the new password, with the AUTH-F-001 rules, the meter and the breach check. The
 // recovery link signed the visitor in; without that session the server answers AUTH-103, and
@@ -22,8 +22,7 @@ export interface ResetPasswordFormProps {
 export function ResetPasswordForm({ copy, submitLabel, newLinkLabel }: ResetPasswordFormProps) {
   const { pending, failure, run } = useAuthSubmit();
   const [password, setPassword] = useState('');
-  const passwordProblem =
-    failure?.code === 'AUTH-104' ? (failure.breached ? 'breached' : 'rules') : null;
+  const passwordShown = passwordProblem(failure) !== null;
 
   function onSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -42,11 +41,11 @@ export function ResetPasswordForm({ copy, submitLabel, newLinkLabel }: ResetPass
         label={copy.newPassword}
         value={password}
         onChange={setPassword}
-        problem={passwordProblem}
+        failure={failure}
       />
       <FormError
         copy={copy}
-        failure={passwordProblem === null ? failure : null}
+        failure={passwordShown ? null : failure}
         action={
           failure?.code === 'AUTH-103' ? (
             <Link href="/forgot-password" className={TEXT_LINK}>
