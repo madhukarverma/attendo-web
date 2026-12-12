@@ -21,7 +21,8 @@ Audience: one batch, MCA Semester I, then Semester II from 4 Jan 2027 (spec 1.2)
 | `apps/web/` | The Next.js 16 app: routes in `src/app` (4.3), strings in `messages/en.json`, Playwright in `e2e/`; its own `CLAUDE.md` | Any page, route, string, env var or end-to-end test |
 | `packages/core/` | Pure domain logic: the `Clock` (14.3), row IDs (4.4.3), onboarding, password and name rules; its own `CLAUDE.md` | Reading the time, row IDs, any section 5 or 8 rule |
 | `packages/ui/` | Tokens (`tokens.css`), contrast maths, radius rule, motion registry, Storybook; its own `CLAUDE.md` | Any colour, type, spacing, radius, shadow or motion |
-| `packages/db/` | Database types generated from the migrations (`pnpm db:types`; CI fails on drift) | Typing a query or RPC call |
+| `packages/db/` | Database types generated from the migrations (`pnpm db:types`; CI fails on drift), and strict Zod schemas of the synced rows in `src/schemas/` | Typing a query or RPC call, a synced row's checks |
+| `packages/sync/` | The offline engine (4.4): Dexie, the outbox, push and pull, the sync chip, sign-out; its own `CLAUDE.md` | Anything that saves personal data, sync problems |
 | `packages/config/` | ESLint preset (4.5 boundaries, SEC-S-009), Prettier, `tsconfig.base.json`, test reporters; `test/` proves them | Lint or TypeScript settings, a boundary rule |
 | `supabase/` | CLI config, migrations, pgTAP tests, `seed/` (generated, never hand-edited); its own `CLAUDE.md` lists them and the commands | Any table, policy, RPC, migration or seed row |
 | `scripts/` | The `@attendo/scripts` workspace: CI checks and the keep-alive, each proved in `test/` (`check-claude-map.mjs`, `check-traceability.mjs`, `check-public-env-leak.mjs`, `check-bundle-budgets.mjs`, `check-osv.mjs`, `check-pr-meta.mjs`, `check-headers.mjs`, `keep-alive.mjs`), and `seed-from-csv.ts` (`pnpm seed:generate`); its own `CLAUDE.md` | A CI gate fails, adding a script, a seed CSV changes |
@@ -33,7 +34,7 @@ Audience: one batch, MCA Semester I, then Semester II from 4 Jan 2027 (spec 1.2)
 | `.claude/agents/reviewer.md` | The read-only reviewer: 15.6 checklist, 0.4 rules, Blocking and Non-blocking findings | Before a PR merges (15.1) |
 | `.claude/skills/` | `status/` (/status progress bars), `handoff/` (/handoff updates STATUS.md), `apple-design/` (motion, 9.8), `animation-performance/` | Where things stand, end of a task group, anything that moves |
 
-`packages/sync` comes in Stage 1, `apps/web/src/features/` with the first feature module.
+`apps/web/src/features/` comes with the first feature module.
 
 ## Finding things (keep context small)
 

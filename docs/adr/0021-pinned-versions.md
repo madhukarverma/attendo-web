@@ -148,6 +148,19 @@ Versions checked with `pnpm view` on 11 Dec 2026.
 | `@sentry/nextjs` | | 11.26.0 | apps/web; peer `next` ^16. Browser client loaded lazily (ADR-0027) |
 | `@lhci/cli` | | 0.17.0 | Root dev dependency; Lighthouse CI on previews and nightly on a local build (`lighthouserc.cjs`) |
 
+### Installed in Stage 1 TG6
+
+Versions checked with `pnpm view` on 12 Dec 2026.
+
+| Package | 3.3 major | Pin | Note |
+|---|---|---|---|
+| `dexie` | 4 | 4.4.7 | `packages/sync`: the device database (4.4) |
+| `fake-indexeddb` | | 6.2.9 | `packages/sync` dev dependency: IndexedDB in Vitest (4.4.10, 14.1) |
+
+`zod` 4.6.7 (above) is now also a dependency of `packages/db` (the synced-row schemas) and
+`packages/sync` (checking the RPCs' answers). `dexie-react-hooks` comes with the first screen that
+reads Dexie (TG10 or TG11).
+
 ### CI tools
 
 | Tool | Pin |

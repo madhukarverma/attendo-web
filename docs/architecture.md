@@ -44,7 +44,7 @@ What exists after Stage 0:
 | Route handlers | `/api/health` (queries the database), `/api/internal/{tick,daily,weekly}` (cron secret, placeholder jobs), `/api/ical/[file]` (404 until Stage 3) |
 | Postgres | The base migration: enums, `profiles` with its sign-up trigger, `platform_roles`, `audit_log`, `feature_flags`, `job_runs`, `health()`; RLS on every table, 133 pgTAP tests |
 | Auth | Configured (site URL, redirects); sign-in screens come in Stage 1 |
-| TanStack Query, Dexie, the sync RPCs | Stage 1 (`packages/sync`, clarification j) and Stage 2 (attendance) |
+| TanStack Query, Dexie, the sync RPCs | The RPCs and `packages/sync` built (Stage 1 TG5 and TG6, subjects and preferences); the app wires them in TG10; attendance in Stage 2 |
 | Service worker, manifest | Stage 2 |
 | pg_cron, pg_net, Web Push | Stage 5 (reminders) |
 | Storage | Stage 8 (avatars) |
@@ -86,7 +86,8 @@ attendo-web/
                       Sentry, Supabase clients), server (health, internal jobs), e2e/ (Playwright)
   packages/core/      Pure domain logic: the Clock (14.3), row IDs (4.4.3), onboarding, password
                       and display-name rules, short names (Stage 1)
-  packages/db/        Database types generated from the migrations
+  packages/db/        Database types generated from the migrations; Zod schemas of synced rows
+  packages/sync/      The offline engine: Dexie, outbox, push and pull, sync chip, sign-out
   packages/ui/        Tokens, contrast maths, the radius rule, the motion registry, Storybook
   packages/config/    ESLint (boundaries), Prettier, TypeScript base, test reporters
   supabase/           CLI config, migrations (forward-only), pgTAP tests, seed/ (generated SQL)
@@ -99,7 +100,7 @@ attendo-web/
 ```
 
 Still to come: `apps/web/src/features/` (one folder per module, from Stage 1), `apps/web/src/sw/`
-(Stage 2), `packages/sync` (Stage 1).
+(Stage 2).
 
 ## Request path
 

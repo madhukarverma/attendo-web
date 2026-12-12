@@ -1,0 +1,259 @@
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import {
+  browserEnvironment,
+  createSyncEngine,
+  PUSH_DELAY_MS,
+  SYNC_INTERVAL_MS,
+  type SyncSnapshot,
+} from './engine';
+import { FakeSyncServer } from './test-support/fake-server';
+import {
+  freshDatabase,
+  movableClock,
+  preferencesInput,
+  subjectInput,
+  USER,
+} from './test-support/rows';
+import type { SyncTransport } from './transport';
+
+type EventName = 'online' | 'focus' | 'visibilitychange';
+
+function fakeEnvironment() {
+  const listeners = new Map<EventName, Set<() => void>>();
+  const environment = {
+    online: true,
+    visible: true,
+    isOnline: () => environment.online,
+    isVisible: () => environment.visible,
+    on(event: EventName, listener: () => void) {
+      const set = listeners.get(event) ?? new Set();
+      set.add(listener);
+      listeners.set(event, set);
+      return () => {
+        set.delete(listener);
+      };
+    },
+    emit(event: EventName) {
+      for (const listener of listeners.get(event) ?? []) listener();
+    },
+    listenerCount: () => [...listeners.values()].reduce((sum, set) => sum + set.size, 0),
+  };
+  return environment;
+}
+
+function setup(transport?: SyncTransport) {
+  const clock = movableClock();
+  const db = freshDatabase();
+  const server = new FakeSyncServer(USER, clock);
+  const environment = fakeEnvironment();
+  const engine = createSyncEngine({ db, transport: transport ?? server, clock, environment });
+  return { clock, db, server, environment, engine };
+}
+
+beforeEach(() => {
+  // IndexedDB (fake-indexeddb) and Dexie run on setImmediate and microtasks, which stay real.
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('4.4.7 when sync runs', () => {
+  test('start() syncs at once: after sign-in, a full pull from 0', async () => {
+    const { server, engine, db, clock } = setup();
+    server.writeAsServer('subjects', subjectInput({}, clock));
+    engine.start();
+    await engine.idle();
+    expect(server.pullCalls).toEqual([{ sinceSeq: 0, limit: 500 }]);
+    expect(await db.subjects.count()).toBe(1);
+    engine.stop();
+  });
+
+  test('4.4.4 a local write is pushed 2 seconds later, once for a burst of writes', async () => {
+    const { server, engine, clock } = setup();
+    await engine.save('subjects', subjectInput({}, clock));
+    await vi.advanceTimersByTimeAsync(PUSH_DELAY_MS - 500);
+    await engine.save('subjects', subjectInput({}, clock));
+    await vi.advanceTimersByTimeAsync(PUSH_DELAY_MS - 1);
+    expect(server.pushCalls).toHaveLength(0);
+
+    await vi.advanceTimersByTimeAsync(1);
+    await engine.idle();
+    expect(server.pushCalls.map((ops) => ops.length)).toEqual([2]);
+    // A push after a write doesn't pull.
+    expect(server.pullCalls).toHaveLength(0);
+  });
+
+  test('the online event, window focus and the tab becoming visible each sync', async () => {
+    const { server, engine, environment } = setup();
+    engine.start();
+    await engine.idle();
+
+    environment.emit('online');
+    await engine.idle();
+    environment.emit('focus');
+    await engine.idle();
+    environment.visible = false;
+    environment.emit('visibilitychange');
+    await engine.idle();
+    environment.visible = true;
+    environment.emit('visibilitychange');
+    await engine.idle();
+
+    expect(server.pullCalls).toHaveLength(4);
+    engine.stop();
+  });
+
+  test('every 60 seconds while the tab is visible and the device is online', async () => {
+    const { server, engine, environment } = setup();
+    engine.start();
+    await engine.idle();
+
+    await vi.advanceTimersByTimeAsync(SYNC_INTERVAL_MS);
+    await engine.idle();
+    expect(server.pullCalls).toHaveLength(2);
+
+    environment.visible = false;
+    await vi.advanceTimersByTimeAsync(SYNC_INTERVAL_MS);
+    environment.visible = true;
+    environment.online = false;
+    await vi.advanceTimersByTimeAsync(SYNC_INTERVAL_MS);
+    environment.emit('focus');
+    await engine.idle();
+    expect(server.pullCalls).toHaveLength(2);
+    engine.stop();
+  });
+
+  test('stop() removes every trigger and cancels a waiting push', async () => {
+    const { server, engine, environment, clock } = setup();
+    engine.start();
+    await engine.idle();
+    await engine.save('subjects', subjectInput({}, clock));
+    engine.stop();
+    expect(environment.listenerCount()).toBe(0);
+
+    await vi.advanceTimersByTimeAsync(SYNC_INTERVAL_MS * 2);
+    // The first run found an empty outbox, so nothing was ever pushed, and nothing pulls again.
+    expect(server.pushCalls).toHaveLength(0);
+    expect(server.pullCalls).toHaveLength(1);
+  });
+
+  test('one run at a time: a request during a run makes one more run afterwards', async () => {
+    const { server, engine, clock } = setup();
+    await engine.save('subjects', subjectInput({}, clock));
+    const first = engine.sync();
+    void engine.sync();
+    void engine.sync();
+    await first;
+    await engine.idle();
+    expect(server.pushCalls).toHaveLength(1);
+    expect(server.pullCalls).toHaveLength(2);
+  });
+
+  test('remove() soft-deletes, schedules a push, and ignores a row the device lacks', async () => {
+    const { server, engine, clock } = setup();
+    const saved = await engine.save('subjects', subjectInput({}, clock));
+    expect(await engine.remove('subjects', saved.id)).toMatchObject({ id: saved.id });
+    expect(await engine.remove('subjects', subjectInput({}, clock).id)).toBeNull();
+    await vi.advanceTimersByTimeAsync(PUSH_DELAY_MS);
+    await engine.idle();
+    expect(server.pushCalls[0]?.map((op) => op.op)).toEqual(['upsert', 'delete']);
+    expect(server.row('subjects', saved.id)?.deleted_at).not.toBeNull();
+  });
+});
+
+describe('4.4.8 the sync chip and errors', () => {
+  test('Saved, then Saving after a write, then Saved once pushed', async () => {
+    const { engine, clock } = setup();
+    const seen: SyncSnapshot['chip']['state'][] = [];
+    const unsubscribe = engine.subscribe((snapshot) => seen.push(snapshot.chip.state));
+    expect((await engine.snapshot()).chip).toEqual({ state: 'saved' });
+
+    await engine.save('user_preferences', preferencesInput({ theme: 'dark' }));
+    expect((await engine.snapshot()).chip).toEqual({ state: 'saving' });
+    await vi.advanceTimersByTimeAsync(PUSH_DELAY_MS);
+    await engine.idle();
+
+    expect(await engine.snapshot()).toEqual({
+      chip: { state: 'saved' },
+      pending: 0,
+      dead: 0,
+      lastError: null,
+    });
+    expect(seen.at(-1)).toBe('saved');
+    expect(seen).toContain('saving');
+    unsubscribe();
+    await engine.save('subjects', subjectInput({}, clock));
+    expect(seen.at(-1)).toBe('saved');
+  });
+
+  test('offline with pending changes, the chip says they are saved on this device', async () => {
+    const { engine, environment, clock, server } = setup();
+    environment.online = false;
+    server.failWith = 'SYNC-201';
+    await engine.save('subjects', subjectInput({}, clock));
+    await engine.sync();
+
+    expect(await engine.snapshot()).toMatchObject({
+      chip: { state: 'offline' },
+      pending: 1,
+      lastError: 'SYNC-201',
+    });
+  });
+
+  test('SYNC-202 when the session has expired, cleared by the next good run', async () => {
+    const { engine, server } = setup();
+    server.failWith = 'SYNC-202';
+    await engine.sync();
+    expect((await engine.snapshot()).lastError).toBe('SYNC-202');
+
+    server.failWith = null;
+    await engine.sync();
+    expect((await engine.snapshot()).lastError).toBeNull();
+  });
+
+  test('a bug in the transport is not swallowed', async () => {
+    const broken: SyncTransport = {
+      push: () => Promise.reject(new Error('bug')),
+      pull: () => Promise.reject(new Error('bug')),
+    };
+    const { engine } = setup(broken);
+    await expect(engine.sync()).rejects.toThrow('bug');
+  });
+});
+
+describe('4.4.7 the browser environment', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  test('reads navigator.onLine and visibilityState, and wires window and document events', () => {
+    const windowTarget = new EventTarget();
+    const documentTarget = Object.assign(new EventTarget(), { visibilityState: 'hidden' });
+    vi.stubGlobal('window', windowTarget);
+    vi.stubGlobal('document', documentTarget);
+    vi.stubGlobal('navigator', { onLine: false });
+
+    const environment = browserEnvironment();
+    expect(environment.isOnline()).toBe(false);
+    expect(environment.isVisible()).toBe(false);
+
+    const seen: string[] = [];
+    const offFocus = environment.on('focus', () => seen.push('focus'));
+    const offOnline = environment.on('online', () => seen.push('online'));
+    const offVisible = environment.on('visibilitychange', () => seen.push('visibility'));
+    windowTarget.dispatchEvent(new Event('focus'));
+    windowTarget.dispatchEvent(new Event('online'));
+    documentTarget.dispatchEvent(new Event('visibilitychange'));
+    // visibilitychange fires on document, not window.
+    windowTarget.dispatchEvent(new Event('visibilitychange'));
+    offFocus();
+    offOnline();
+    offVisible();
+    windowTarget.dispatchEvent(new Event('focus'));
+    documentTarget.dispatchEvent(new Event('visibilitychange'));
+
+    expect(seen).toEqual(['focus', 'online', 'visibility']);
+  });
+});

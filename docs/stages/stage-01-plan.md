@@ -279,6 +279,19 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
   (`SYNC-204`), pulls that don't overwrite a newer pending local change, cursor paging, the
   debounce with fake timers, and the sign-out warning (`SYNC-205`) followed by a cleared Dexie.
 
+- Built (12 Dec 2026):
+  - the schemas are strict at every level, the 6.6 JSON included, and count lengths in code
+    points like `char_length`; `userPreferencesDefaults()` returns the column defaults;
+  - pulled rows are stored as the server sent them (it checked them), so a newer app version's
+    fields don't break an older one; a table this version doesn't know is skipped;
+  - each outbox entry is sent at most once per push, so a refused one waits for the next sync
+    rather than using up its 5 attempts at once; "Retry" on the SYNC-204 banner puts dead entries
+    back in their order;
+  - the engine runs one sync at a time and remembers a request made during a run; transport
+    failures become `lastError` (SYNC-201, or SYNC-202 for an expired session);
+  - sign-out deletes the user's whole database (one per user, `attendo-sync-<user id>`);
+  - the service worker's Background Sync (`attendo-sync`) comes with the worker in Stage 2.
+
 **TG7 `feat/stage1-auth-server`: sign-up, sign-in and recovery on the server**
 - Needs: Stage 0 TG10, TG11, TG12, TG14.
 - IDs: AUTH-F-001 to AUTH-F-009, SEC-S-004, SEC-S-007, SEC-S-010, SEC-S-014, SEC-S-015, SEC-S-018,

@@ -11,7 +11,7 @@ Last updated: 12 Dec 2026
 | Stage | Name | State |
 |---|---|---|
 | 0 | Foundations | Awaiting the Owner's UAT: TG1 to TG19 merged; the drill, the LSP step and UAT are yours |
-| 1 | Identity, onboarding, college pack, public landing | In progress: TG1 to TG5 merged (plan, core rules, seed data, college pack tables, sync tables and RPCs); TG6 next |
+| 1 | Identity, onboarding, college pack, public landing | In progress: TG1 to TG6 merged (plan, core rules, seed data, college pack tables, sync tables and RPCs, offline engine); TG7 next |
 | 2 | Attendance core | Not started |
 | 3 | Timetable and calendar | Not started |
 | 4 | Class groups, roles, moderation | Not started |
@@ -67,7 +67,7 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
   12 Dec 2026; landed after TG4 with the seed steps TG4 left out; the D5 cleanup is deferred)
 - [x] TG4 `feat/stage1-academics-db`: college pack tables, RLS and the profile links
 - [x] TG5 `feat/stage1-sync-db`: synced tables and the sync RPCs
-- [ ] TG6 `feat/stage1-sync-engine`: the offline engine for subjects and preferences
+- [x] TG6 `feat/stage1-sync-engine`: the offline engine for subjects and preferences
 - [ ] TG7 `feat/stage1-auth-server`: sign-up, sign-in and recovery on the server
 - [ ] TG8 `feat/stage1-auth-screens`: the auth pages and `/welcome`
 - [ ] TG9 `feat/stage1-ui-kit`: the components Stage 1 uses
@@ -81,10 +81,13 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 
 ## Next action
 
-Stage 1 TG6: `packages/sync`, the offline engine (Dexie, the outbox, push and pull) for subjects
-and preferences. Since TG5 the database has `subjects`, `user_preferences` and
-`sync_applied_ops`, and the RPCs `sync_push`, `sync_pull`, `complete_onboarding` and
-`purge_sync_applied_ops`; rows travel as JSON keyed by column name. Since TG3,
+Stage 1 TG7: sign-up, sign-in and recovery on the server (Turnstile, the Upstash limits, the
+Pwned Passwords check). Since TG6 `packages/sync` is the offline engine for subjects and
+preferences (Dexie, outbox, push, pull, chip, sign-out); the app wires it in TG10 with
+`createRpcTransport` on its Supabase client. Since TG5 the database has `subjects`,
+`user_preferences` and `sync_applied_ops`, and the RPCs `sync_push`, `sync_pull`,
+`complete_onboarding` and `purge_sync_applied_ops`; rows travel as JSON keyed by column name.
+Since TG3,
 `db reset` loads the NIT Trichy pack from `supabase/seed/`, CI applies it a second time, and
 `db-staging.yml` applies it after staging's migrations. Stage 0 still waits for you: the restore drill (after the age key,
 `attendo-backups` and staging's migrations), the language server, and UAT (the list at the end of

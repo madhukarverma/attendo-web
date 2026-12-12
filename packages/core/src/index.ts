@@ -62,3 +62,6 @@ export {
   normaliseDisplayName,
 } from './auth/display-name';
 export type { DisplayNameProblem } from './auth/display-name';
+
+// Lengths as Postgres counts them (char_length), for schemas that mirror a column's check.
+export { codePointLength } from './text';

@@ -1,0 +1,134 @@
+// A server for tests with the rules of sync_push and sync_pull (supabase/migrations/*_sync.sql):
+// op IDs deduplicated, the 5-minute clock clamp, the owner check, last writer wins, soft deletes,
+// partial rows merged into the stored one, and pages by sync_seq. Not exported from the package.
+import type { Clock } from '@attendo/core';
+import { isSyncTable } from '../tables';
+import {
+  TransportError,
+  type PullPage,
+  type PushOp,
+  type PushResult,
+  type SyncTransport,
+  type TransportCode,
+} from '../transport';
+
+type StoredRow = Record<string, unknown> & {
+  id: string;
+  user_id: string;
+  client_updated_at: string;
+  deleted_at: string | null;
+  sync_seq: number;
+};
+
+const FIVE_MINUTES = 5 * 60 * 1000;
+
+export class FakeSyncServer implements SyncTransport {
+  readonly tables = new Map<string, Map<string, StoredRow>>();
+  readonly appliedOps = new Map<string, string>();
+  readonly pushCalls: PushOp[][] = [];
+  readonly pullCalls: { sinceSeq: number; limit: number }[] = [];
+  /** While set, every call fails with this code, as an unreachable server or expired session. */
+  failWith: TransportCode | null = null;
+  /** Ops this returns true for are refused, as a check constraint would. */
+  refuse: (op: PushOp) => boolean = () => false;
+  private seq = 0;
+
+  constructor(
+    private readonly userId: string,
+    private readonly clock: Clock,
+  ) {}
+
+  private table(name: string): Map<string, StoredRow> {
+    let rows = this.tables.get(name);
+    if (!rows) {
+      rows = new Map();
+      this.tables.set(name, rows);
+    }
+    return rows;
+  }
+
+  row(table: string, id: string): StoredRow | undefined {
+    return this.tables.get(table)?.get(id);
+  }
+
+  /** A change written by another device of the same user (or, with `userId`, another user). */
+  writeAsServer(
+    table: string,
+    row: Record<string, unknown> & { id: string },
+    userId = this.userId,
+  ) {
+    const stored = {
+      deleted_at: null,
+      client_updated_at: this.clock.now().toISOString(),
+      ...row,
+      user_id: userId,
+      sync_seq: ++this.seq,
+    } as StoredRow;
+    this.table(table).set(row.id, stored);
+    return stored;
+  }
+
+  push(ops: PushOp[]): Promise<PushResult[]> {
+    this.pushCalls.push(structuredClone(ops));
+    if (this.failWith) return Promise.reject(new TransportError(this.failWith, 'fake failure'));
+    if (ops.length > 100) return Promise.reject(new TransportError('SYNC-201', 'too many ops'));
+    return Promise.resolve(ops.map((op) => this.apply(op)));
+  }
+
+  private apply(op: PushOp): PushResult {
+    const rejected: PushResult = { opId: op.opId, status: 'rejected', code: 'SYNC-203' };
+    const seenBy = this.appliedOps.get(op.opId);
+    if (seenBy !== undefined)
+      return seenBy === this.userId ? { opId: op.opId, status: 'applied' } : rejected;
+    if (!isSyncTable(op.table) || op.row.user_id !== this.userId || this.refuse(op))
+      return rejected;
+
+    const now = this.clock.now();
+    let at = op.row.client_updated_at;
+    if (Date.parse(at) > now.getTime() + FIVE_MINUTES) at = now.toISOString();
+
+    const rows = this.table(op.table);
+    const stored = rows.get(op.row.id);
+    if (stored && stored.user_id !== this.userId) return rejected;
+    if (stored && Date.parse(at) < Date.parse(stored.client_updated_at)) {
+      this.appliedOps.set(op.opId, this.userId);
+      return { opId: op.opId, status: 'stale' };
+    }
+
+    if (op.op === 'delete') {
+      if (stored) {
+        rows.set(stored.id, {
+          ...stored,
+          deleted_at: stored.deleted_at ?? now.toISOString(),
+          client_updated_at: at,
+          sync_seq: ++this.seq,
+        });
+      }
+    } else {
+      rows.set(op.row.id, {
+        ...stored,
+        ...structuredClone(op.row),
+        user_id: this.userId,
+        client_updated_at: at,
+        deleted_at: op.row.deleted_at === null ? null : (stored?.deleted_at ?? now.toISOString()),
+        updated_at: now.toISOString(),
+        sync_seq: ++this.seq,
+      });
+    }
+    this.appliedOps.set(op.opId, this.userId);
+    return { opId: op.opId, status: 'applied' };
+  }
+
+  pull(sinceSeq: number, limit: number): Promise<PullPage> {
+    this.pullCalls.push({ sinceSeq, limit });
+    if (this.failWith) return Promise.reject(new TransportError(this.failWith, 'fake failure'));
+    const rows = [...this.tables.entries()]
+      .flatMap(([table, byId]) => [...byId.values()].map((row) => ({ table, row })))
+      .filter(({ row }) => row.user_id === this.userId && row.sync_seq > sinceSeq)
+      .sort((a, b) => a.row.sync_seq - b.row.sync_seq)
+      .slice(0, limit)
+      .map(({ table, row }) => ({ table, row: structuredClone(row) }));
+    const last = rows[rows.length - 1];
+    return Promise.resolve({ rows, maxSeq: last ? last.row.sync_seq : sinceSeq });
+  }
+}
