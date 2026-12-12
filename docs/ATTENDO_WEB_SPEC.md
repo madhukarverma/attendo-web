@@ -1113,7 +1113,8 @@ Then), edge cases. "Stage" says when it is built.
   - Ask for the email (with Turnstile); always reply "If an account exists, we've sent a link" (no account enumeration). The link is single use and expires in 1 hour.
   - On the new-password screen, use the rules from AUTH-F-001. Afterwards, sign out all other sessions.
 - **AUTH-F-005: Sessions.**
-  - Supabase cookies via `@supabase/ssr`: `HttpOnly`, `Secure`, `SameSite=Lax`.
+  - Supabase cookies via `@supabase/ssr`: `Secure`, `SameSite=Lax`, readable by the browser
+    client, which the sync engine needs (not `HttpOnly`: the Owner's choice, ADR-0029).
   - Refresh tokens rotate. Idle sessions expire after 30 days.
 - **AUTH-F-006: Sign out, and sign out everywhere (Settings › Account).**
 - **AUTH-F-007: Linking.**
@@ -1770,7 +1771,7 @@ nucleotide, 600 ms, once.
 6. Follow-through: when a card commits, the next card scales from 0.92 to 1 with `settle`.
 7. Staging: one animated element per moment. Don't animate siblings in parallel; stagger list items by 30 ms, at most 6 items.
 8. Origin-aware: menus and popovers grow from their trigger (`transform-origin` at the trigger).
-9. Interruptible: every animation can be interrupted mid-way and continues from its current value (Motion values, no CSS keyframes for interactive elements).
+9. Interruptible: every animation can be interrupted mid-way and continues from its current value. Taps and toggles use CSS transitions timed from the registry; gestures use Motion values; no CSS keyframes for interactive elements (the Owner's choice, ADR-0028).
 10. Shared element transitions: the subject row → subject page header uses the View Transitions API where supported, with a plain cross-fade otherwise.
 11. No scroll-triggered fade-ins, no cursor-following effects, no parallax.
 

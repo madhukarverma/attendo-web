@@ -141,7 +141,8 @@ default)
   (`CourseRecord`, `ElectiveSlotRecord`, `TermRecord`) so both merge cleanly.
 - m. The 5.3 nickname has no Stage 1 screen (Home cards start in Stage 2), so it's built in
   Stage 2.
-- n. Open, for the Owner (asked 12 Dec 2026): AUTH-F-005 asks for `HttpOnly` session cookies,
+- n. Decided by the Owner on 12 Dec 2026 (decision card): keep the cookies readable (ADR-0029;
+  spec AUTH-F-005 updated). The question, as asked: AUTH-F-005 asked for `HttpOnly` session cookies,
   but `@supabase/ssr` leaves them readable by the browser client, which the sync engine (4.4: the
   browser calls the sync RPCs with the user's session, 4.6) needs. Until the Owner chooses, TG7
   keeps the library's behaviour, as Stage 0 already had it, and adds `Secure` (except on a local
@@ -150,7 +151,9 @@ default)
   pre-rendered public pages allow inline scripts (ADR-0023) but carry no user content. The
   choice, before TG10 wires sync: keep them readable (recorded in an ADR), or make them
   `HttpOnly` and send the browser's Supabase calls through a server route that adds the session.
-- o. Open, for the Owner (asked 12 Dec 2026, with TG9): MOT-U-009 says every animation can be
+- o. Decided by the Owner on 12 Dec 2026 (decision card): CSS transitions from the motion registry
+  for taps and toggles, Motion values for gestures (ADR-0028; spec 9.8 MOT-U-009 updated). The
+  question, as asked (with TG9): MOT-U-009 says every animation can be
   interrupted and continue from its current value, "(Motion values, no CSS keyframes for
   interactive elements)", and 9.8 gives the registry in Motion for React terms. TG9's taps and
   toggles (press, pill slide, toast) use CSS transitions timed from the registry instead
@@ -432,7 +435,7 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
     React plays (a CSS `linear()` of 30 points, the way Motion's own CSS output does). CSS
     transitions are interruptible and continue from the current value (MOT-U-009). Motion for
     React arrives with the first gesture (Stage 2), which keeps public pages within PERF-N-003.
-    This reading of MOT-U-009 is clarification o, open for the Owner.
+    This reading of MOT-U-009 was clarification o; the Owner chose it on 12 Dec 2026.
     Loop periods (spinner, shimmer) are named variables: the registry only turns loops on or off.
   - Error text stays `--ink` with the icon in `--bad`: `--bad` meets only 3:1 on paper, so it
     can't carry text (A11Y-N-002).

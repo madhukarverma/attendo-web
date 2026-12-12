@@ -7,7 +7,7 @@ import type { CookieOptions } from '@supabase/ssr';
 //   passes the options through withSessionLifetime.
 // - SameSite=Lax, and Secure everywhere except a local server on plain http.
 // - Not HttpOnly, as @supabase/ssr leaves them: the browser client reads the session for sync
-//   (4.4) and Google sign-in. Open question for the Owner (STATUS.md, Stage 1 clarification n).
+//   (4.4) and Google sign-in. The Owner's choice, ADR-0029.
 
 /** 30 days, in seconds. */
 export const AUTH_COOKIE_MAX_AGE = 30 * 24 * 60 * 60;

@@ -1,6 +1,6 @@
 # ADR-0028: Simple state changes are CSS transitions timed from the motion registry
 
-- Status: Accepted, pending the Owner's answer to Stage 1 clarification o (asked 12 Dec 2026)
+- Status: Accepted (the Owner chose it on 12 Dec 2026, Stage 1 clarification o)
 - Date: 2026-12-12
 
 ## Context
@@ -22,12 +22,11 @@ A CSS transition that is interrupted starts again from the element's current val
 never jumps (MOT-U-009). What it doesn't carry is velocity, which matters only after a drag or a
 flick.
 
-MOT-U-009 names its mechanism ("Motion values, no CSS keyframes for interactive elements"), so this
-reading changes how the spec is met, and the Owner has the last word: it is Stage 1 clarification o
-in `docs/stages/stage-01-plan.md`, asked in chat on 12 Dec 2026. On 11 Dec 2026 the Owner asked
-the Agent to keep building on the recommended option while a question is open, so this ADR is in
-force until they answer. If they choose Motion for React everywhere, a new ADR supersedes this one
-and the components switch before any screen ships.
+MOT-U-009 named its mechanism ("Motion values, no CSS keyframes for interactive elements"), so this
+reading changed how the spec is met: it was Stage 1 clarification o, asked on a decision card on
+12 Dec 2026. The Owner chose "CSS from the motion registry" the same day, and spec 9.8's MOT-U-009
+now says taps and toggles use CSS transitions timed from the registry and gestures use Motion
+values.
 
 ## Decision
 
