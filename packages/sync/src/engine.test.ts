@@ -4,6 +4,7 @@ import {
   createSyncEngine,
   PUSH_DELAY_MS,
   SYNC_INTERVAL_MS,
+  type SyncEngine,
   type SyncSnapshot,
 } from './engine';
 import { FakeSyncServer } from './test-support/fake-server';
@@ -139,6 +140,30 @@ describe('4.4.7 when sync runs', () => {
     expect(server.pullCalls).toHaveLength(1);
   });
 
+  test('after stop() runs are skipped and writes refused, until start()', async () => {
+    const { server, engine, clock } = setup();
+    engine.stop();
+    await engine.sync();
+    expect(server.pullCalls).toHaveLength(0);
+    await expect(engine.save('subjects', subjectInput({}, clock))).rejects.toThrow('stopped');
+    await expect(engine.remove('subjects', subjectInput({}, clock).id)).rejects.toThrow('stopped');
+
+    engine.start();
+    await engine.idle();
+    expect(server.pullCalls).toHaveLength(1);
+    engine.stop();
+  });
+
+  test('a run going when stop() is called finishes, and the run queued behind it is dropped', async () => {
+    const { server, engine } = setup();
+    const first = engine.sync();
+    void engine.sync();
+    engine.stop();
+    await first;
+    await engine.idle();
+    expect(server.pullCalls).toHaveLength(1);
+  });
+
   test('one run at a time: a request during a run makes one more run afterwards', async () => {
     const { server, engine, clock } = setup();
     await engine.save('subjects', subjectInput({}, clock));
@@ -186,6 +211,30 @@ describe('4.4.8 the sync chip and errors', () => {
     unsubscribe();
     await engine.save('subjects', subjectInput({}, clock));
     expect(seen.at(-1)).toBe('saved');
+  });
+
+  test('Saving only while a push is in flight: a pull with nothing waiting stays Saved', async () => {
+    const clock = movableClock();
+    const server = new FakeSyncServer(USER, clock);
+    const during: string[] = [];
+    const watching: { engine?: SyncEngine } = {};
+    const watched: SyncTransport = {
+      async push(ops) {
+        if (watching.engine) during.push(`push ${(await watching.engine.snapshot()).chip.state}`);
+        return server.push(ops);
+      },
+      async pull(sinceSeq, limit) {
+        if (watching.engine) during.push(`pull ${(await watching.engine.snapshot()).chip.state}`);
+        return server.pull(sinceSeq, limit);
+      },
+    };
+    const { engine } = setup(watched);
+    watching.engine = engine;
+
+    await engine.sync();
+    await engine.save('subjects', subjectInput({}, clock));
+    await engine.sync();
+    expect(during).toEqual(['pull saved', 'push saving', 'pull saved']);
   });
 
   test('offline with pending changes, the chip says they are saved on this device', async () => {

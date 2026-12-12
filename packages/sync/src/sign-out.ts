@@ -18,9 +18,10 @@ export async function prepareSignOut(engine: SyncEngine): Promise<SignOutCheck> 
   return { unsynced, warning: unsynced > 0 ? 'SYNC-205' : null };
 }
 
-/** Stops the engine and deletes the user's database from this device. */
+/** Stops the engine, waits for a run already going, and deletes the user's database. */
 export async function clearLocalData(engine: SyncEngine, db: SyncDatabase): Promise<void> {
   engine.stop();
+  await engine.idle();
   db.close();
   await db.delete();
 }

@@ -55,8 +55,9 @@ export interface RpcClient {
   ): PromiseLike<{ data: unknown; error: { code?: string; message: string } | null }>;
 }
 
-// PostgREST answers an expired or missing JWT with these, and sync_push with 42501.
-const SESSION_CODES = new Set(['PGRST301', 'PGRST302', '42501']);
+// PostgREST answers a bad or missing JWT with PGRST301 and PGRST302, an expired one (a failed
+// claims check) with PGRST303, and sync_push a caller without a user with 42501.
+const SESSION_CODES = new Set(['PGRST301', 'PGRST302', 'PGRST303', '42501']);
 
 const pushResultsSchema = z.array(
   z.object({

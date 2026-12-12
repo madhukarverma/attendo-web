@@ -64,6 +64,26 @@ describe('4.4.4 local write', () => {
     expect(entries.map((entry) => entry.op)).toEqual(['upsert', 'delete']);
   });
 
+  test('keeps the columns only the server sets when a screen leaves them out', async () => {
+    const input = subjectInput();
+    await db.subjects.put({
+      ...input,
+      client_updated_at: '2026-09-15T03:00:00Z',
+      sync_seq: 12,
+      updated_at: '2026-09-15T03:00:01Z',
+      created_at: '2026-09-14T03:00:00Z',
+    });
+    const saved = await saveRow(db, 'subjects', { ...input, name: 'Renamed' }, clock);
+
+    expect(saved).toMatchObject({
+      name: 'Renamed',
+      sync_seq: 12,
+      updated_at: '2026-09-15T03:00:01Z',
+      created_at: '2026-09-14T03:00:00Z',
+    });
+    expect((await db.outbox.toArray())[0]?.row).toMatchObject({ sync_seq: 12 });
+  });
+
   test('deleting a row the device does not have does nothing', async () => {
     expect(await deleteRow(db, 'subjects', subjectInput().id, clock)).toBeNull();
     expect(await db.outbox.count()).toBe(0);

@@ -282,14 +282,26 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
 - Built (12 Dec 2026):
   - the schemas are strict at every level, the 6.6 JSON included, and count lengths in code
     points like `char_length`; `userPreferencesDefaults()` returns the column defaults;
-  - pulled rows are stored as the server sent them (it checked them), so a newer app version's
-    fields don't break an older one; a table this version doesn't know is skipped;
+  - pulled rows aren't checked again (the server checked them), and keep only the columns this
+    version knows, so a column a later migration adds doesn't break an older app's next save (the
+    server keeps its value, since keys a pushed row leaves out keep their stored value); a table
+    this version doesn't know is skipped;
+  - after a stale answer, unless a later change of the row still waits, the cursor moves back to
+    just before the row's last known `sync_seq` (0 if the device never pulled it), so the next
+    pull fetches the version that won even when the device had already pulled past it; local
+    writes keep the server's `sync_seq`, `updated_at` and `created_at` for this;
+  - `client_updated_at` is compared to the microsecond, as Postgres does, without relying on
+    `Date.parse` reading 6 fractional digits;
+  - the chip shows "Saving" only while a push is in flight, never for a pull alone;
   - each outbox entry is sent at most once per push, so a refused one waits for the next sync
     rather than using up its 5 attempts at once; "Retry" on the SYNC-204 banner puts dead entries
     back in their order;
   - the engine runs one sync at a time and remembers a request made during a run; transport
     failures become `lastError` (SYNC-201, or SYNC-202 for an expired session);
-  - sign-out deletes the user's whole database (one per user, `attendo-sync-<user id>`);
+  - sign-out deletes the user's whole database (one per user, `attendo-sync-<user id>`), after
+    `stop()` and waiting for a run already going; a stopped engine skips runs and refuses writes;
+  - carried to TG10: with two tabs open each runs an engine on the same database, so both can
+    settle the same entries; TG10 wires the engine behind a Web Lock (one engine per user);
   - the service worker's Background Sync (`attendo-sync`) comes with the worker in Stage 2.
 
 **TG7 `feat/stage1-auth-server`: sign-up, sign-in and recovery on the server**
@@ -346,7 +358,8 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
   "Finish"), 9.12.
 - Files: the `/app` layout (bottom bar under 1024 px, sidebar from 1024 px), placeholder pages for
   Home, Classes, Tasks, Focus and Stats plus the sidebar's other items, each with its 9.12 empty
-  state; the sync provider (TanStack Query plus the engine); the status chip; the welcome card.
+  state; the sync provider (TanStack Query plus the engine, run by one tab at a time through a
+  Web Lock, carried from TG6's review); the status chip; the welcome card.
 - Proof: Playwright for keyboard navigation, the selected item, both breakpoints and axe; a unit
   test that the welcome card shows once.
 

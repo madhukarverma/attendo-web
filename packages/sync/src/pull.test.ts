@@ -113,6 +113,48 @@ describe('4.4.6 pull', () => {
     expect(await readCursor(db)).toBe(7);
   });
 
+  test('leaves out a column this version does not know, so the row can still be saved', async () => {
+    const { clock, db, server } = setup();
+    const input = subjectInput({}, clock);
+    server.writeAsServer('subjects', { ...input, added_by_a_later_migration: true });
+    await pullChanges(db, server);
+
+    const stored = await db.subjects.get(input.id);
+    expect(stored).not.toHaveProperty('added_by_a_later_migration');
+    expect(stored?.sync_seq).toBe(1);
+    if (!stored) throw new Error('the pulled row is missing');
+    await expect(
+      saveRow(db, 'subjects', { ...stored, name: 'Renamed' }, clock),
+    ).resolves.toMatchObject({
+      name: 'Renamed',
+    });
+  });
+
+  test('a server time that does not read keeps the pending local change', async () => {
+    const { clock, db, server } = setup();
+    const input = subjectInput({}, clock);
+    await saveRow(db, 'subjects', { ...input, name: 'Here' }, clock);
+    server.writeAsServer('subjects', { ...input, name: 'There', client_updated_at: 'not a time' });
+
+    expect(await pullChanges(db, server)).toEqual({ stored: 0, kept: 1 });
+    expect((await db.subjects.get(input.id))?.name).toBe('Here');
+  });
+
+  test('compares times to the microsecond, as the server writes them', async () => {
+    const { clock, db, server } = setup();
+    const input = subjectInput({}, clock);
+    // The device stamps 03:30:00.000Z; the server's version is 400 microseconds later.
+    await saveRow(db, 'subjects', { ...input, name: 'Here' }, clock);
+    server.writeAsServer('subjects', {
+      ...input,
+      name: 'There',
+      client_updated_at: '2026-09-15T03:30:00.000400+00:00',
+    });
+
+    expect(await pullChanges(db, server)).toEqual({ stored: 1, kept: 0 });
+    expect((await db.subjects.get(input.id))?.name).toBe('There');
+  });
+
   test('leaves the cursor where it was when the server cannot be reached', async () => {
     const { clock, db, server } = setup();
     server.writeAsServer('subjects', subjectInput({}, clock));

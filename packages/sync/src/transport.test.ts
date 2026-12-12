@@ -42,6 +42,7 @@ describe('4.4.5 and 4.4.6 the RPC transport', () => {
 
   test.each([
     ['PGRST301', 'SYNC-202'],
+    ['PGRST303', 'SYNC-202'],
     ['42501', 'SYNC-202'],
     ['22023', 'SYNC-201'],
     [undefined, 'SYNC-201'],

@@ -34,7 +34,10 @@ export interface SyncSnapshot {
 export interface SyncEngine {
   /** Syncs now (after sign-in this is the full pull from 0) and wires the 4.4.7 triggers. */
   start(): void;
-  /** Unwires the triggers and cancels a waiting push. */
+  /**
+   * Unwires the triggers and cancels a waiting push. Until the next start(), runs are skipped and
+   * save() and remove() refuse, so sign-out can wait for idle() and then delete the database.
+   */
   stop(): void;
   /** Push, then pull. Calls during a run make one more run afterwards. */
   sync(): Promise<void>;
@@ -81,6 +84,7 @@ export function createSyncEngine({
   let pushTimer: ReturnType<typeof setTimeout> | undefined;
   let interval: ReturnType<typeof setInterval> | undefined;
   let pushing = false;
+  let stopped = false;
   let lastError: TransportCode | null = null;
   let running: Promise<void> | null = null;
   let again: { pull: boolean } | null = null;
@@ -102,25 +106,36 @@ export function createSyncEngine({
   }
 
   async function runOnce(withPull: boolean): Promise<void> {
-    pushing = true;
-    await notify();
     try {
-      await pushOutbox(db, transport, clock);
+      // 4.4.8: "Saving" while a push is in flight, never for a pull with nothing waiting.
+      if ((await outboxCounts(db)).pending > 0) {
+        pushing = true;
+        await notify();
+      }
+      try {
+        await pushOutbox(db, transport, clock);
+      } finally {
+        pushing = false;
+      }
       if (withPull) await pullChanges(db, transport);
       lastError = null;
     } catch (error) {
       // Only transport failures are expected here; anything else is a bug and is rethrown.
       if (!(error instanceof TransportError)) throw error;
       lastError = error.code;
-    } finally {
-      pushing = false;
     }
     await notify();
   }
 
   // One run at a time (4.4.5's lock keeps the server's order; this keeps the device's). A request
   // during a run is remembered and served by one more run.
+  // Read through a call: stop() can change it while a run awaits, which narrowing can't see.
+  function isStopped(): boolean {
+    return stopped;
+  }
+
   function run(withPull: boolean): Promise<void> {
+    if (isStopped()) return running ?? Promise.resolve();
     if (running) {
       again = { pull: (again?.pull ?? false) || withPull };
       return running;
@@ -128,13 +143,14 @@ export function createSyncEngine({
     running = (async () => {
       try {
         await runOnce(withPull);
-        while (again) {
+        while (again && !isStopped()) {
           const next = again;
           again = null;
           await runOnce(next.pull);
         }
       } finally {
         running = null;
+        again = null;
       }
     })();
     return running;
@@ -148,12 +164,17 @@ export function createSyncEngine({
     }, PUSH_DELAY_MS);
   }
 
+  function refuseIfStopped(): void {
+    if (stopped) throw new Error('The sync engine has stopped: start it again before writing.');
+  }
+
   function syncIfOnline(): void {
     if (environment.isOnline()) void run(true);
   }
 
   return {
     start() {
+      stopped = false;
       unsubscribers.push(
         environment.on('online', syncIfOnline),
         environment.on('focus', syncIfOnline),
@@ -167,6 +188,7 @@ export function createSyncEngine({
       void run(true);
     },
     stop() {
+      stopped = true;
       for (const unsubscribe of unsubscribers.splice(0)) unsubscribe();
       if (interval !== undefined) clearInterval(interval);
       if (pushTimer !== undefined) clearTimeout(pushTimer);
@@ -177,12 +199,14 @@ export function createSyncEngine({
     push: () => run(false),
     idle: () => running ?? Promise.resolve(),
     async save(table, row) {
+      refuseIfStopped();
       const saved = await saveRow(db, table, row, clock);
       schedulePush();
       await notify();
       return saved;
     },
     async remove(table, id) {
+      refuseIfStopped();
       const removed = await deleteRow(db, table, id, clock);
       if (removed) {
         schedulePush();

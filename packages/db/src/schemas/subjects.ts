@@ -18,7 +18,8 @@ export const subjectRowSchema = z.strictObject({
   ...syncColumns,
   term_id: idSchema.nullable(),
   course_id: idSchema.nullable(),
-  // The database also refuses a name of spaces only (btrim).
+  // The database refuses a name of spaces only (btrim). trim() also strips other Unicode
+  // whitespace, so the device is a little stricter than the database, which is harmless.
   name: textSchema(1, 80).refine((value) => value.trim() !== '', { error: 'must not be blank' }),
   code: textSchema(1, 12).nullable(),
   type: z.enum(SUBJECT_TYPES),

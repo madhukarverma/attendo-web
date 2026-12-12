@@ -2,20 +2,34 @@
 // server's answer. Each entry is sent at most once per call, so a refused one waits for the next
 // sync instead of using up its 5 attempts at once.
 import type { Clock } from '@attendo/core';
-import type { SyncDatabase } from './db';
-import { nextBatch } from './outbox';
+import type { OutboxEntry, SyncDatabase } from './db';
+import { nextBatch, pendingEntries } from './outbox';
+import { readCursor } from './pull';
 import type { SyncTransport } from './transport';
 
 export const PUSH_BATCH_SIZE = 100;
 export const MAX_ATTEMPTS = 5;
 
 export interface PushSummary {
-  /** Applied or stale: removed from the outbox. */
+  /** Applied or stale: removed from the outbox. A stale one also has the winner pulled again. */
   settled: number;
   /** Refused, kept for another try. */
   rejected: number;
   /** Refused for the fifth time: moved to outbox_dead (SYNC-204). */
   dead: number;
+}
+
+/**
+ * After a stale answer the server kept a newer version, which this device may already have
+ * pulled past while showing its own edit. Unless a later change of the row is still waiting
+ * (its push settles the row instead), returns a cursor just before the row's last known
+ * `sync_seq` (0 for a row the device never pulled), so the next pull fetches the winner again.
+ */
+async function cursorToRefetch(db: SyncDatabase, entry: OutboxEntry): Promise<number | null> {
+  if ((await pendingEntries(db, entry.table, entry.rowId)).length > 0) return null;
+  const local = (await db.table(entry.table).get(entry.rowId)) as { sync_seq?: number } | undefined;
+  const seq = local?.sync_seq;
+  return seq === undefined ? 0 : Math.max(seq - 1, 0);
 }
 
 export async function pushOutbox(
@@ -36,7 +50,9 @@ export async function pushOutbox(
     );
     const byOpId = new Map(results.map((result) => [result.opId, result]));
 
-    await db.transaction('rw', db.outbox, db.outbox_dead, async () => {
+    const tables = [db.outbox, db.outbox_dead, db.meta, db.subjects, db.user_preferences];
+    await db.transaction('rw', tables, async () => {
+      let refetchFrom: number | null = null;
       for (const entry of batch) {
         const result = byOpId.get(entry.opId);
         // No answer for this entry: it stays as it is and goes again next time.
@@ -44,6 +60,10 @@ export async function pushOutbox(
         if (result.status !== 'rejected') {
           await db.outbox.delete(entry.seq);
           summary.settled += 1;
+          if (result.status === 'stale') {
+            const cursor = await cursorToRefetch(db, entry);
+            if (cursor !== null) refetchFrom = Math.min(refetchFrom ?? cursor, cursor);
+          }
           continue;
         }
         const attempts = entry.attempts + 1;
@@ -61,6 +81,10 @@ export async function pushOutbox(
           await db.outbox.update(entry.seq, { attempts, code });
           summary.rejected += 1;
         }
+      }
+      // The cursor moves back only here, and never past where it already is.
+      if (refetchFrom !== null && refetchFrom < (await readCursor(db))) {
+        await db.meta.put({ key: 'cursor', value: refetchFrom });
       }
     });
 

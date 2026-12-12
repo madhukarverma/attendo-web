@@ -3,6 +3,7 @@
 // partial rows merged into the stored one, and pages by sync_seq. Not exported from the package.
 import type { Clock } from '@attendo/core';
 import { isSyncTable } from '../tables';
+import { timestampMicros } from '../timestamps';
 import {
   TransportError,
   type PullPage,
@@ -21,6 +22,11 @@ type StoredRow = Record<string, unknown> & {
 };
 
 const FIVE_MINUTES = 5 * 60 * 1000;
+
+// Postgres compares timestamptz to the microsecond; a time that doesn't read sorts first.
+function micros(value: string): number {
+  return timestampMicros(value) ?? Number.NEGATIVE_INFINITY;
+}
 
 export class FakeSyncServer implements SyncTransport {
   readonly tables = new Map<string, Map<string, StoredRow>>();
@@ -90,7 +96,7 @@ export class FakeSyncServer implements SyncTransport {
     const rows = this.table(op.table);
     const stored = rows.get(op.row.id);
     if (stored && stored.user_id !== this.userId) return rejected;
-    if (stored && Date.parse(at) < Date.parse(stored.client_updated_at)) {
+    if (stored && micros(at) < micros(stored.client_updated_at)) {
       this.appliedOps.set(op.opId, this.userId);
       return { opId: op.opId, status: 'stale' };
     }

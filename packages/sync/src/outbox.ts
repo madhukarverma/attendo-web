@@ -1,6 +1,7 @@
 // The outbox (spec 4.4.4 and 4.4.5): local changes in the order they were made, until the server
 // has them.
 import type { DeadEntry, OutboxEntry, SyncDatabase } from './db';
+import { timestampMicros } from './timestamps';
 
 /** Up to `limit` entries, oldest first, after the entry `afterSeq` (4.4.5 step 1). */
 export async function nextBatch(
@@ -22,17 +23,26 @@ export async function outboxCounts(db: SyncDatabase): Promise<OutboxCounts> {
   return { pending, dead };
 }
 
-/** The newest pending `client_updated_at` for a row, in epoch milliseconds, or null. */
+/** The pending entries of one row, oldest first. */
+export function pendingEntries(
+  db: SyncDatabase,
+  table: OutboxEntry['table'],
+  rowId: string,
+): Promise<OutboxEntry[]> {
+  return db.outbox.where('[table+rowId]').equals([table, rowId]).sortBy('seq');
+}
+
+/** The newest pending `client_updated_at` for a row, in epoch microseconds, or null. */
 export async function newestPendingChange(
   db: SyncDatabase,
   table: OutboxEntry['table'],
   rowId: string,
 ): Promise<number | null> {
-  const entries = await db.outbox.where('[table+rowId]').equals([table, rowId]).toArray();
   let newest: number | null = null;
-  for (const entry of entries) {
-    const at = Date.parse(entry.row.client_updated_at);
-    if (newest === null || at > newest) newest = at;
+  for (const entry of await pendingEntries(db, table, rowId)) {
+    // A local write's stamp passed the schema, so it always reads.
+    const at = timestampMicros(entry.row.client_updated_at);
+    if (at !== null && (newest === null || at > newest)) newest = at;
   }
   return newest;
 }

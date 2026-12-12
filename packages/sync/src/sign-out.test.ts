@@ -47,6 +47,17 @@ describe('4.4.9 sign-out', () => {
     engine.stop();
   });
 
+  test('clearing waits for a sync already going, then removes the database', async () => {
+    const { engine, db, server, clock } = setup();
+    await engine.save('subjects', subjectInput({}, clock));
+    const going = engine.sync();
+    await clearLocalData(engine, db);
+    await going;
+
+    expect(server.pushCalls).toHaveLength(1);
+    expect(await Dexie.exists(db.name)).toBe(false);
+  });
+
   test('clearing removes the user database from the device', async () => {
     const { engine, db, clock } = setup();
     await engine.save('subjects', subjectInput({}, clock));

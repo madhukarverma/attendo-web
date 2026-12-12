@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { saveRow } from './local-write';
+import { pullChanges, readCursor } from './pull';
 import { MAX_ATTEMPTS, pushOutbox } from './push';
 import { FakeSyncServer } from './test-support/fake-server';
 import { freshDatabase, movableClock, subjectInput, USER } from './test-support/rows';
@@ -54,6 +55,55 @@ describe('4.4.5 push', () => {
     expect(await pushOutbox(db, server, clock)).toEqual({ settled: 1, rejected: 0, dead: 0 });
     expect(await db.outbox.count()).toBe(0);
     expect(server.row('subjects', input.id)?.name).toBe('From another device');
+  });
+
+  test('4.4.6 after a stale answer the winner is pulled again, though the cursor was past it', async () => {
+    const { clock, db, server } = setup();
+    const input = subjectInput({}, clock);
+    // Another device's edit, stamped an hour after this device's clock, arrives first.
+    server.writeAsServer('subjects', {
+      ...input,
+      name: 'Laptop',
+      client_updated_at: '2026-09-15T04:30:00Z',
+    });
+    await pullChanges(db, server);
+    expect(await readCursor(db)).toBe(1);
+    const pulled = await db.subjects.get(input.id);
+    if (!pulled) throw new Error('the pulled row is missing');
+
+    // This device edits the row it pulled, but its clock is behind: the server keeps the laptop's.
+    await saveRow(db, 'subjects', { ...pulled, name: 'Phone' }, clock);
+    expect(await pushOutbox(db, server, clock)).toEqual({ settled: 1, rejected: 0, dead: 0 });
+    expect(await readCursor(db)).toBe(0);
+
+    expect(await pullChanges(db, server)).toEqual({ stored: 1, kept: 0 });
+    expect((await db.subjects.get(input.id))?.name).toBe('Laptop');
+    expect(await readCursor(db)).toBe(1);
+  });
+
+  test('a stale answer for a row this device never pulled sends the next pull back to 0', async () => {
+    const { clock, db, server } = setup();
+    const input = subjectInput({}, clock);
+    await db.meta.put({ key: 'cursor', value: 7 });
+    await saveRow(db, 'subjects', input, clock);
+    server.writeAsServer('subjects', { ...input, client_updated_at: '2026-09-15T04:30:00Z' });
+
+    await pushOutbox(db, server, clock);
+    expect(await readCursor(db)).toBe(0);
+  });
+
+  test('a stale answer leaves the cursor while a later change of the row still waits', async () => {
+    const { clock, db, server } = setup();
+    const input = subjectInput({}, clock);
+    await db.meta.put({ key: 'cursor', value: 7 });
+    await saveRow(db, 'subjects', { ...input, name: 'First' }, clock);
+    server.writeAsServer('subjects', { ...input, client_updated_at: '2026-09-15T03:31:00Z' });
+    clock.advance(120_000);
+    await saveRow(db, 'subjects', { ...input, name: 'Second' }, clock);
+
+    expect(await pushOutbox(db, server, clock)).toEqual({ settled: 2, rejected: 0, dead: 0 });
+    expect(server.row('subjects', input.id)?.name).toBe('Second');
+    expect(await readCursor(db)).toBe(7);
   });
 
   test('keeps a rejected entry with its attempt counted and its code, and sends it once per push', async () => {
