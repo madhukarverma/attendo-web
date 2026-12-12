@@ -170,6 +170,18 @@ Versions checked with `pnpm view` on 12 Dec 2026.
 | `@upstash/ratelimit` | 2 | 2.2.4 | `apps/web`: the SEC-S-018 sliding windows (`src/server/services.ts`) |
 | `@upstash/redis` | | 1.41.1 | `apps/web`: the REST client `@upstash/ratelimit` stores its counters with |
 
+### Installed in Stage 1 TG9
+
+Versions checked with `pnpm view` on 12 Dec 2026.
+
+| Package | 3.3 major | Pin | Note |
+|---|---|---|---|
+| `@phosphor-icons/react` | 2 | 2.1.10 | `packages/ui`: the only icon set (9.6). Server components import from `@phosphor-icons/react/ssr` |
+| `sonner` | 2 | 2.0.8 | `packages/ui`: the Toast (9.6), unstyled and themed by `components.css` |
+
+`@playwright/test` 1.66.0, `@axe-core/playwright` 4.14.1 and `@types/node` 26.6.11 (above) are
+now also dev dependencies of `packages/ui`, for the story checks (`packages/ui/e2e/`).
+
 ### CI tools
 
 | Tool | Pin |
@@ -189,7 +201,7 @@ Versions checked with `pnpm view` on 12 Dec 2026.
 
 | Package | 3.3 major | Planned | Note |
 |---|---|---|---|
-| `motion` | 12 | 14.x | No 12.x release since 13.0. Added with the first animated component, after checking `LazyMotion`, `domAnimation` and `m.*` still exist. TG8 didn't need it: the registry is plain data in Motion's transition shape, and knip would flag an unused dependency |
+| `motion` | 12 | 14.x | No 12.x release since 13.0. Added with the first gesture (Stage 2), after checking `LazyMotion`, `domAnimation` and `m.*` still exist. TG8 didn't need it: the registry is plain data in Motion's transition shape, and knip would flag an unused dependency. Stage 1 TG9's components use CSS transitions timed from the registry instead (ADR-0013) |
 | `web-push` 3, `nodemailer` 7 | | decided when first used | Both majors look unmaintained |
 
 ## Consequences

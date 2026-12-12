@@ -1,6 +1,8 @@
 @import 'tailwindcss';
 @import '@attendo/ui/tokens.css';
 @import '@attendo/config/tailwind/theme.css';
+/* The UI kit's styles (9.6), in the components layer so utilities still win over them. */
+@import '@attendo/ui/components.css' layer(components);
 
 /* Page defaults from the tokens (spec 9.2, 9.3). */
 @layer base {

@@ -20,7 +20,7 @@ Audience: one batch, MCA Semester I, then Semester II from 4 Jan 2027 (spec 1.2)
 | `seed/` | NIT Trichy data, copied unchanged (spec 6.9); `supabase/seed/` holds the SQL made from it | Seeding, anything about courses or dates |
 | `apps/web/` | The Next.js 16 app: routes in `src/app` (4.3), strings in `messages/en.json`, Playwright in `e2e/`; its own `CLAUDE.md` | Any page, route, string, env var or end-to-end test |
 | `packages/core/` | Pure domain logic: the `Clock` (14.3), row IDs (4.4.3), onboarding, password and name rules; its own `CLAUDE.md` | Reading the time, row IDs, any section 5 or 8 rule |
-| `packages/ui/` | Tokens (`tokens.css`), contrast maths, radius rule, motion registry, Storybook; its own `CLAUDE.md` | Any colour, type, spacing, radius, shadow or motion |
+| `packages/ui/` | Tokens (`tokens.css`), contrast maths, radius rule, motion registry, the 9.6 components (`src/components/`, `components.css`) with their stories and story checks, Storybook; its own `CLAUDE.md` | Any colour, type, spacing, radius, shadow or motion; any button, field, card, toast or navigation |
 | `packages/db/` | Database types generated from the migrations (`pnpm db:types`; CI fails on drift), and strict Zod schemas of the synced rows in `src/schemas/` | Typing a query or RPC call, a synced row's checks |
 | `packages/sync/` | The offline engine (4.4): Dexie, the outbox, push and pull, the sync chip, sign-out; its own `CLAUDE.md` | Anything that saves personal data, sync problems |
 | `packages/config/` | ESLint preset (4.5 boundaries, SEC-S-009), Prettier, `tsconfig.base.json`, test reporters; `test/` proves them | Lint or TypeScript settings, a boundary rule |

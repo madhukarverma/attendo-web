@@ -1,6 +1,6 @@
 # ADR-0013: Motion modes "Apple" and "None", in a registry open to more modes
 
-- Status: Accepted
+- Status: Accepted; for taps and simple state changes, refined by [ADR-0028](0028-css-transitions-from-registry.md)
 - Date: 2026-12-10
 
 ## Context

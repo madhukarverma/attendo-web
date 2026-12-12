@@ -1,0 +1,92 @@
+import type { Icon } from '@phosphor-icons/react';
+import type { ComponentType, ReactNode } from 'react';
+import { cx, isCurrentPath } from './helpers';
+
+// Navigation (spec 9.6): on phones a bottom bar with the 5 primary destinations, 64 px plus the
+// safe area; from 1024 px a 248 px sidebar with the same 5, then the secondary ones. The selected
+// item sits on a --brand capsule with the filled icon; the others use the bold icon. The app
+// passes its links (next/link) and labels.
+
+export interface NavItem {
+  href: string;
+  label: string;
+  icon: Icon;
+  /** Selected only on this exact path (Home), not on its children. */
+  exact?: boolean;
+}
+
+export interface NavLinkProps {
+  href: string;
+  className: string;
+  'aria-current'?: 'page';
+  children: ReactNode;
+}
+
+export interface NavigationProps {
+  label: string;
+  primary: readonly NavItem[];
+  secondary?: readonly NavItem[];
+  pathname: string;
+  /** The app's link component; a plain <a> by default. */
+  link?: ComponentType<NavLinkProps>;
+  className?: string;
+}
+
+function PlainLink({ children, ...rest }: NavLinkProps) {
+  return <a {...rest}>{children}</a>;
+}
+
+function Items({
+  items,
+  pathname,
+  Link,
+  className,
+}: {
+  items: readonly NavItem[];
+  pathname: string;
+  Link: ComponentType<NavLinkProps>;
+  className: string;
+}) {
+  return (
+    <ul className={className}>
+      {items.map(({ href, label, icon: ItemIcon, exact }) => {
+        const current = isCurrentPath(href, pathname, exact);
+        return (
+          <li key={href}>
+            <Link
+              href={href}
+              className={cx('ui-nav__item', current && 'ui-nav__item--current')}
+              aria-current={current ? 'page' : undefined}
+            >
+              <ItemIcon size={24} weight={current ? 'fill' : 'bold'} aria-hidden />
+              <span className="ui-nav__label">{label}</span>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+export function Navigation({
+  label,
+  primary,
+  secondary = [],
+  pathname,
+  link = PlainLink,
+  className,
+}: NavigationProps) {
+  return (
+    <nav aria-label={label} className={cx('ui-nav', className)}>
+      <Items items={primary} pathname={pathname} Link={link} className="ui-nav__list" />
+      {secondary.length > 0 && (
+        <Items
+          items={secondary}
+          pathname={pathname}
+          Link={link}
+          className="ui-nav__list ui-nav__list--more"
+        />
+      )}
+    </nav>
+  );
+}

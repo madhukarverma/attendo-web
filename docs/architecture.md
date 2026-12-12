@@ -88,7 +88,7 @@ attendo-web/
                       and display-name rules, short names (Stage 1)
   packages/db/        Database types generated from the migrations; Zod schemas of synced rows
   packages/sync/      The offline engine: Dexie, outbox, push and pull, sync chip, sign-out
-  packages/ui/        Tokens, contrast maths, the radius rule, the motion registry, Storybook
+  packages/ui/        Tokens, contrast maths, radius rule, motion registry, 9.6 components, Storybook
   packages/config/    ESLint (boundaries), Prettier, TypeScript base, test reporters
   supabase/           CLI config, migrations (forward-only), pgTAP tests, seed/ (generated SQL)
   scripts/            @attendo/scripts: CI checks and the keep-alive, each with node:test tests,

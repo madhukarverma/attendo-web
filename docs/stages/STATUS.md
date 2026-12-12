@@ -70,7 +70,7 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 - [x] TG6 `feat/stage1-sync-engine`: the offline engine for subjects and preferences
 - [x] TG7 `feat/stage1-auth-server`: sign-up, sign-in and recovery on the server
 - [ ] TG8 `feat/stage1-auth-screens`: the auth pages and `/welcome`
-- [ ] TG9 `feat/stage1-ui-kit`: the components Stage 1 uses
+- [x] TG9 `feat/stage1-ui-kit`: the components Stage 1 uses (built before TG8, which needs them)
 - [ ] TG10 `feat/stage1-app-shell`: the app shell and placeholder tabs
 - [ ] TG11 `feat/stage1-onboarding`: the four onboarding steps
 - [ ] TG12 `feat/stage1-settings`: appearance, academics and account
@@ -81,8 +81,11 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 
 ## Next action
 
-Stage 1 TG8: the auth pages and `/welcome` (needs TG9's components; the plan builds TG9 first if
-TG8 can't do without them). Since TG7 `apps/web/src/features/auth` has the eight auth server
+Stage 1 TG8: the auth pages and `/welcome`, built from TG9's components. Since TG9
+`packages/ui` has the 12 components (`@attendo/ui/components/<name>`, styles in
+`@attendo/ui/components.css`, already imported by the app), `resolveTheme`/`watchTheme`
+(SET-F-010) and `MotionRoot`; `pnpm --filter @attendo/ui test:stories` runs the story checks on a
+built Storybook. Since TG7 `apps/web/src/features/auth` has the eight auth server
 actions (sign up, sign in, forgot and reset password, resend verification, record consent, sign
 out, sign out everywhere) and `/auth/callback`; Turnstile, the Upstash limits and the Pwned
 Passwords check run on the server, and `UPSTASH_*` and `TURNSTILE_SECRET_KEY` are required. Since TG6 `packages/sync` is the offline engine for subjects and

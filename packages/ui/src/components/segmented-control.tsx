@@ -1,0 +1,73 @@
+'use client';
+import { useId, type CSSProperties } from 'react';
+import { cx } from './helpers';
+
+// SegmentedControl (spec 9.6): a radio group drawn as a 44 px track with equal segments. The
+// selected one sits on an --ink pill that slides on the snappy spring (MOT-U-009: a new choice
+// mid-slide continues from where the pill is). Native radios give arrow keys and form values.
+
+export interface Segment<T extends string> {
+  value: T;
+  label: string;
+}
+
+export interface SegmentedControlProps<T extends string> {
+  /** Names the group for screen readers. */
+  label: string;
+  segments: readonly Segment<T>[];
+  value: T;
+  onChange: (value: T) => void;
+  name?: string;
+  className?: string;
+}
+
+export function SegmentedControl<T extends string>({
+  label,
+  segments,
+  value,
+  onChange,
+  name,
+  className,
+}: SegmentedControlProps<T>) {
+  const generated = useId();
+  const groupName = name ?? generated;
+  const index = Math.max(
+    segments.findIndex((segment) => segment.value === value),
+    0,
+  );
+  const style = {
+    '--ui-segments': String(segments.length),
+    '--ui-segment-index': String(index),
+  } as CSSProperties;
+  return (
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className={cx('ui-segmented', className)}
+      style={style}
+    >
+      <span className="ui-segmented__pill" aria-hidden="true" />
+      {segments.map((segment) => (
+        <label
+          key={segment.value}
+          className={cx(
+            'ui-segmented__segment',
+            segment.value === value && 'ui-segmented__segment--on',
+          )}
+        >
+          <input
+            type="radio"
+            className="ui-visually-hidden"
+            name={groupName}
+            value={segment.value}
+            checked={segment.value === value}
+            onChange={() => {
+              onChange(segment.value);
+            }}
+          />
+          {segment.label}
+        </label>
+      ))}
+    </div>
+  );
+}

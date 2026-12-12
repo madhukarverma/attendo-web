@@ -7,7 +7,8 @@ const session = {
   access_token: 'header.payload.signature',
   token_type: 'bearer',
   expires_in: 3600,
-  expires_at: 1_797_070_000,
+  // An hour from now, so the session never looks expired whenever the test runs.
+  expires_at: Math.floor(Date.now() / 1000) + 3600,
   refresh_token: 'refresh-token',
   user: { id: '00000000-0000-4000-8000-000000000001', aud: 'authenticated', role: 'authenticated' },
 };

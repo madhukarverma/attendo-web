@@ -406,6 +406,32 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
   indicator, each with stories for every state; `packages/ui/src/theme/resolve-theme.ts`
   (SET-F-010: `system` follows `prefers-color-scheme` live).
 - Proof: unit tests (80%), Storybook build, Playwright screenshot tests of each story state.
+- Built (PR for TG9):
+  - `packages/ui/src/components/`, one file per component, imported one at a time
+    (`@attendo/ui/components/button`) so a server page never pulls in a client one (only
+    SegmentedControl and Toast are client components); `MotionRoot` sets the motion variables for
+    everything inside it. No user-facing strings in the package: every label is a prop.
+  - Styles are plain CSS on the tokens in `packages/ui/components.css` (the app imports it into
+    Tailwind's `components` layer, so utilities still win), not Tailwind classes: the app needs
+    no scan of this package and Storybook needs no Tailwind.
+  - Motion: simple state changes (press, pill slide, toast entry) are CSS transitions timed from
+    the registry by `src/motion/css.ts`, which turns each spring into the same curve Motion for
+    React plays (a CSS `linear()` of 30 points, the way Motion's own CSS output does). CSS
+    transitions are interruptible and continue from the current value (MOT-U-009). Motion for
+    React arrives with the first gesture (Stage 2), which keeps public pages within PERF-N-003.
+    Loop periods (spinner, shimmer) are named variables: the registry only turns loops on or off.
+  - Error text stays `--ink` with the icon in `--bad`: `--bad` meets only 3:1 on paper, so it
+    can't carry text (A11Y-N-002).
+  - Proof: unit tests at 100% of `src/**/*.ts`; Storybook builds; `packages/ui/e2e/stories.spec.ts`
+    (Playwright on the built Storybook, run in the `ci` job when Storybook builds) opens all 52
+    stories in Light and Dark with axe (WCAG 2.2 AA tags, any violation fails), keeps a screenshot
+    of each as the `story-screenshots` artifact, measures the 9.6 sizes (48 and 40 px buttons
+    with a 44 px hit area, 44 px icon buttons, 48 px fields, 44 px segmented control, 32 px chips,
+    a 64 px bottom bar, a 248 px sidebar, toasts above the bar) and checks MOT-U-005, MOT-U-009
+    and None mode in the browser. Pixel baselines aren't compared, because fonts render
+    differently between machines; the sizes are measured instead.
+  - Carried: MOT-U-002 (the 120 ms tab cross-fade) to TG10's shell; MOT-U-007 (list stagger) and
+    MOT-U-008 (menus from their trigger) to the first lists and menus (Stage 2 on).
 
 **TG10 `feat/stage1-app-shell`: the app shell and placeholder tabs**
 - Needs: TG6, TG9.

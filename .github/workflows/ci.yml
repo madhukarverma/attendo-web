@@ -4,7 +4,7 @@
 # web job: production build of apps/web and the Playwright smoke set. TG13 adds the security job
 # (gitleaks, Semgrep, OSV-Scanner), the public-env leak check and bundle budgets in the web job,
 # coverage gates, Turbo's cache and --affected, and pr.yml (PR title, requirement IDs, changeset).
-# TG14 adds Lighthouse CI on the Vercel preview.
+# TG14 adds Lighthouse CI on the Vercel preview. Stage 1 TG9 adds the story checks in the ci job.
 name: CI
 
 on:
@@ -32,7 +32,7 @@ jobs:
   ci:
     name: ci
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -90,6 +90,25 @@ jobs:
       # compares with the PR's base branch).
       - name: Storybook builds (packages/ui, spec 9.6)
         run: pnpm turbo run build-storybook $TURBO_FLAGS --output-logs=errors-only
+
+      # Runs when the step above built Storybook: every story in Light and Dark through axe, the
+      # 9.6 sizes and the 9.8 motion rules (packages/ui/e2e/stories.spec.ts, Stage 1 TG9).
+      - name: Install Chromium for the story checks
+        if: hashFiles('packages/ui/storybook-static/index.json') != ''
+        run: pnpm --filter @attendo/ui exec playwright install --with-deps chromium
+
+      - name: Story checks (axe in both themes, 9.6 sizes, 9.8 motion; A11Y-N-001)
+        if: hashFiles('packages/ui/storybook-static/index.json') != ''
+        run: pnpm --filter @attendo/ui test:stories
+
+      - name: Keep the story screenshots
+        if: always() && hashFiles('packages/ui/storybook-static/index.json') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: story-screenshots
+          path: packages/ui/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
 
       - name: Unused files, exports and dependencies (knip, PERF-N-014)
         run: pnpm knip
