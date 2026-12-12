@@ -70,6 +70,10 @@ default)
    files are idempotent upserts with stable IDs, so applying them again changes only what the CSVs
    changed. The CSVs stay the source of truth until the Stage 9 console edits packs. Stage 9 must
    settle this before a maintainer edits a seeded row, because the next apply would overwrite it.
+   Upserts never delete: a row removed from a CSV, or one whose natural key changes (an event's
+   title is part of its ID; outcomes are keyed by their position), stays beside its replacement.
+   TG4 adds the cleanup: before the upserts, each file deletes that institution's pack rows whose
+   IDs the CSVs no longer produce.
 2. Copy the pack into a migration. Every CSV fix then needs a new migration.
 
 **D6. IDs of seeded rows**
@@ -204,6 +208,7 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
     `age_confirmed_at` and `terms_version` only while they're null;
   - seeding switched back on in `supabase/config.jsonc`; `db-staging.yml` applies the seed after
     migrations (D5).
+  - the stale-row cleanup of D5 in the generated seed files.
 - Proof: pgTAP:
   - published rows of one's own institution allowed; drafts denied to students and allowed to
     maintainers; anonymous denied;
@@ -380,14 +385,14 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
 
 ## Risks
 
-- **Stage 0 interfaces.** Stage 1 is written against the names in the Stage 0 plan:
+- **Stage 0 interfaces.** Stage 1 was written against the names in the Stage 0 plan:
   `has_platform_role`, `set_updated_at`, `set_sync_seq`, `sync_seq_global`, the ID helpers and
   `TEST_NOW` in `packages/core`, `resolveMotionMode`, `src/lib/env.ts`, `src/lib/supabase/*` and
-  the proxy's redirects. If a Stage 0 PR lands with other names, the Stage 1 PR adapts at merge.
-- **Parallel stages touch the same files.** `packages/core` is created by Stage 0 TG6, this
-  stage's TG2 and the Stage 3 rules; `scripts/` gets Stage 0 TG3 and TG13 checks. Type names
-  already match the Stage 3 PR (clarification l). Those `.mjs` checks can join the
-  `@attendo/scripts` test command at merge.
+  the proxy's redirects. Stage 0 has merged; each task group checks the merged names before it
+  starts and adapts.
+- **Parallel stages touch the same files.** The Stage 2 to 8 pull requests also add files to
+  `packages/core`; type names already match the Stage 3 PR (clarification l). The Stage 0 `.mjs`
+  checks stay in the root `test:tooling` command; `@attendo/scripts` tests only its TypeScript.
 - **Gmail sending limits** (about 500 a day) are far above one batch's sign-ups. Supabase's email
   rate limit must be raised once custom SMTP is on (TG7 Owner step), or verification mails stall.
 - **Lighthouse 95 on `/`** with the display font and the mascot art. Fonts are subset and

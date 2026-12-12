@@ -14,7 +14,7 @@ describe('selectableInstitutions', () => {
     expect(selectableInstitutions([hidden, nitt])).toEqual([nitt]);
   });
 
-  test('ACAD-F-001 a hidden institution never appears, and no college is named in code', () => {
+  test('ACAD-F-001 a hidden institution never appears, and a second active college is listed too', () => {
     const second: InstitutionRecord = { id: 'inst-b', name: 'Beta Institute', status: 'active' };
     expect(selectableInstitutions([nitt, hidden, second]).map((i) => i.id)).toEqual([
       'inst-b',

@@ -184,3 +184,6 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
   Harmless without credentials, but the rule says no route. Before Stage 1 goes live:
   `scripts/check-headers.mjs` fails on it (so the preview check catches it), then an override in
   `next.config.ts` or `vercel.json`, proved on a preview.
+- Seed data (6.9): in `seed/nitt_mca_curriculum.csv` line 79 (CA707, unit II) one topic reads
+  "- Familiarizing to different accents and tones", so its syllabus chip starts with a hyphen. The
+  CSVs are your data, copied unchanged; say whether to fix the CSV (then `pnpm seed:generate`).
