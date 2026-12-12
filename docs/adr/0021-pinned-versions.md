@@ -197,6 +197,18 @@ Supporting package: `@testing-library/dom` 10.4.2, the required peer of `@testin
 Google button's icon; `zod` 4.6.7 (above) is used through `zod/mini` by the auth forms' schemas,
 the same package.
 
+### Installed in Stage 1 TG10
+
+Versions checked with `pnpm view` on 12 Dec 2026.
+
+| Package | 3.3 major | Pin | Note |
+|---|---|---|---|
+| `@tanstack/react-query` | 5 | 5.108.7 | `apps/web`: the query client under `/app` (4.6, PERF-N-008); released 8 Dec 2026, past the 3-day cooldown |
+
+`@attendo/sync` (the workspace package) is now a dependency of `apps/web`; its engine loads in a
+chunk of its own after the shell. `@tanstack/react-query-persist-client` (3.3) arrives with the
+first shared-data query (onboarding's college pack, TG11).
+
 ### CI tools
 
 | Tool | Pin |

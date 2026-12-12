@@ -1,4 +1,4 @@
-import { placeholderMetadata, placeholderPage } from '../../_components/placeholder';
+import { soonMetadata, soonPage } from '../_components/soon-page';
 
-export const generateMetadata = placeholderMetadata('groups.title');
-export default placeholderPage('groups.title');
+export const generateMetadata = soonMetadata('groups');
+export default soonPage('groups');

@@ -68,9 +68,16 @@ export function timedCurve(token: TimedToken): CssCurve {
 }
 
 /**
+ * MOT-U-002: the more often an action is used, the less it animates, so switching tabs doesn't
+ * slide: the new page fades in over 120 ms, on the `enter` curve.
+ */
+const TAB_FADE_MS = 120;
+
+/**
  * The custom properties components read: `--motion-<name>-duration` and `-easing` for snappy,
- * settle, enter and exit, and `--motion-idle` (`running` or `paused`) for idle loops and
- * shimmer. Without them (no MotionRoot above), components fall back to instant.
+ * settle, enter and exit, `--motion-tab-duration` for the tab fade (MOT-U-002), and
+ * `--motion-idle` (`running` or `paused`) for idle loops and shimmer. Without them (no
+ * MotionRoot above), components fall back to instant.
  */
 export function motionVariables(tokens: MotionTokens): Record<`--motion-${string}`, string> {
   const curves: Record<string, CssCurve> = {
@@ -81,6 +88,7 @@ export function motionVariables(tokens: MotionTokens): Record<`--motion-${string
   };
   const variables: Record<`--motion-${string}`, string> = {
     '--motion-idle': tokens.enabled && tokens.idle ? 'running' : 'paused',
+    '--motion-tab-duration': `${String(tokens.enabled ? TAB_FADE_MS : 0)}ms`,
   };
   for (const [name, curve] of Object.entries(curves)) {
     variables[`--motion-${name}-duration`] = `${String(tokens.enabled ? curve.durationMs : 0)}ms`;

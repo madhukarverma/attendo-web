@@ -10,14 +10,15 @@ are real since Stage 1 TG8; every other route in spec 4.3 is still a placeholder
 | `src/app/globals.css` | Tailwind 4 entry, design tokens, theme and UI kit styles (`@attendo/ui/components.css`, which layers itself), the skip link | Global styles |
 | `src/app/(public)/` | `/`, `/about`, `/privacy`, `/terms`, `/help`, `/help/errors/[code]`, `/changelog`, `/offline` | Public pages (PUB) |
 | `src/app/(auth)/` | Sign-in screens, `/welcome`, `/onboarding` and the `/auth/callback` route handler | Auth or onboarding (Stage 1) |
-| `src/app/app/` | The app shell (`layout.tsx`) and every `/app/*` page | Student features (Stages 2 to 9) |
+| `src/app/app/` | The app shell (`layout.tsx`) and every `/app/*` page; `_components/` holds the shell (`_components/app-shell.tsx`: navigation, header, sync chip, the 120 ms tab fade), its copy (`_components/shell-copy-server.ts`), the 9.12 placeholder for each tab (`_components/soon-page.tsx`) and Home's one-time welcome card | Student features (Stages 2 to 9), the shell |
 | `src/app/console/` | The staff console, never indexed | Console (Stages 4 and 9) |
 | `src/app/not-found.tsx` | The 404 page for every unknown path | 404 copy or layout |
 | `src/app/_components/` | `placeholder.tsx`, the shared placeholder page (replace a route's two lines when its feature arrives); `sentry-loader.tsx`, which starts browser error reporting once the page is idle (ADR-0027) | Replacing a placeholder, browser Sentry |
 | `src/lib/i18n/` | next-intl request config (one locale, `en-IN`, time zone Asia/Kolkata) and typed message keys | Adding a locale setting or message typing |
 | `messages/en.json` | Every user-facing string, keyed by feature (spec 4.7). No em dashes | Any copy change |
 | `src/proxy.ts` | The proxy (4.3): session refresh, the content security policy, redirects to sign-in, welcome and onboarding, the console block | Who may open a page, headers per request |
-| `src/lib/routing/access.ts` | Which rule each path follows and the redirect matrix, as pure functions | Adding a private route or changing a redirect |
+| `src/lib/routing/access.ts`, `src/lib/routing/welcome.ts` | Which rule each path follows and the redirect matrix, as pure functions; the welcome card's parameter, shared with onboarding | Adding a private route or changing a redirect |
+| `src/lib/sync/` | `sync-provider.tsx` (TanStack Query client, the sync chip's context), `coordinate.ts` (one tab runs the engine under a Web Lock; the others follow its chip over a BroadcastChannel), `engine-runner.ts` (starts `@attendo/sync` with the browser client; its own chunk) | Anything about when or where sync runs in the browser |
 | `src/lib/security/` | `csp.ts` (nonce and static policies, ADR-0023), `headers.ts` (the other SEC-S-028 headers), `safe-next.ts` (no open redirects) | Allowing a new outside host, any header |
 | `src/lib/env-schema.ts`, `src/lib/env.ts`, `src/lib/public-env.ts`, `src/lib/browser-env.ts` | Zod schemas for every 20.1 name and Vercel's own variables; `serverEnv` (`server-only`) and `publicEnv` read them; `browserEnv` reads the Sentry client's three public values without Zod | Reading or adding an env var |
 | `src/instrumentation.ts` | Checks the environment once when a server starts (SEC-S-002), then starts Sentry; `onRequestError` sends every uncaught request error to it | Start-up checks, server Sentry |

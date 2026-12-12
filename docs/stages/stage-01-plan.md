@@ -506,6 +506,34 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
   Web Lock, carried from TG6's review); the status chip; the welcome card.
 - Proof: Playwright for keyboard navigation, the selected item, both breakpoints and axe; a unit
   test that the welcome card shows once.
+- Built (PR for TG10):
+  - `/app/layout.tsx` reads the user's id from the session (`getClaims`) and renders `AppShell`
+    (`apps/web/src/app/app/_components/`): the UI kit's Navigation (the 5 primary destinations as
+    a bottom bar under 1024 px; from 1024 px the 248 px sidebar with the other six), a header with
+    the sync chip and, on phones, links to Notifications and Settings (9.9), and the page. Copy
+    comes from `messages/en.json` (`shell.*`) on the server, as in the auth screens.
+  - Every tab has a placeholder page: its h1 and a 9.12 empty state that says what will show
+    there (`shell.soon.*`). Stats uses the 9.12 title. Mascots and actions arrive with the
+    features, since an action that goes nowhere would mislead.
+  - `SyncProvider` (`apps/web/src/lib/sync/`) gives pages a TanStack Query client (staleTime
+    60 s, PERF-N-008) and starts sync: each tab asks for the Web Lock `attendo-sync:<user id>`;
+    the holder loads the engine (its own chunk, with Dexie and the Supabase client) and runs it;
+    the others follow its chip over a BroadcastChannel of the same name and take over when it
+    closes. Only the chip's state crosses tabs. A browser without Web Locks runs the engine in
+    each tab, which the server tolerates (each op is applied once).
+  - MOT-U-002: the registry adds `--motion-tab-duration` (120 ms, 0 in None mode); the shell
+    keys each page's wrapper by its path, and `@starting-style` fades it in. Motion follows the
+    device's reduced-motion setting until Settings saves a choice (TG12).
+  - The welcome card (8.2) shows on `/app?welcome=1` and takes the parameter out of the address
+    at once, so a reload never shows it again; TG11's finish opens that address.
+  - Proof: unit tests for the shell (destinations, the current item, the header links, every
+    chip state, the motion mode), the tab coordination (first tab leads, a second follows and
+    takes over, a closed waiter never runs, no Web Locks), the engine start and stop order, the
+    provider and the welcome card. The shell's own Playwright checks (keyboard, both
+    breakpoints, axe) need a signed-in, onboarded user, so they run with TG15's journeys; until
+    then the smoke set checks that every `/app` page sends a signed-out visitor to sign in, and a
+    local run of the shell in Chromium (390 and 1280 px, light and dark) found no axe issues.
+    First load: 162.7 KB of the 220 KB app shell budget.
 
 **TG11 `feat/stage1-onboarding`: the four onboarding steps**
 - Needs: TG2, TG4, TG5, TG6, TG9.

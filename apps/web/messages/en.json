@@ -89,7 +89,83 @@
     }
   },
   "onboarding": { "title": "Set up Attendo" },
-  "home": { "title": "Home" },
+  "home": {
+    "title": "Home",
+    "welcome": {
+      "title": "You're all set",
+      "text": "Your college, semester and subjects are saved. Marking attendance comes in the next update, and each part of Attendo shows up here as it arrives.",
+      "dismiss": "Got it"
+    }
+  },
+  "shell": {
+    "nav": {
+      "label": "Main",
+      "home": "Home",
+      "classes": "Classes",
+      "tasks": "Tasks",
+      "focus": "Focus",
+      "stats": "Stats",
+      "groups": "Groups",
+      "calendar": "Calendar",
+      "timetable": "Timetable",
+      "friends": "Friends",
+      "notifications": "Notifications",
+      "settings": "Settings"
+    },
+    "sync": {
+      "label": "Sync status",
+      "saved": "Saved",
+      "saving": "Saving…",
+      "offline": "Offline, changes saved on this device",
+      "problem": "Sync problem ({code})"
+    },
+    "soon": {
+      "home": {
+        "title": "Your day shows up here",
+        "text": "Your attendance, your next class and today's tasks appear here as each part of Attendo arrives."
+      },
+      "classes": {
+        "title": "Marking comes next",
+        "text": "Your subjects are saved. Marking attendance for each class arrives in the next update."
+      },
+      "tasks": {
+        "title": "Tasks are on the way",
+        "text": "A daily checklist, a board and reminders arrive in a later update."
+      },
+      "focus": {
+        "title": "Focus is on the way",
+        "text": "A focus timer and syllabus tracking arrive in a later update."
+      },
+      "stats": {
+        "title": "No statistics yet",
+        "text": "Once you can mark classes, each subject's numbers show up here."
+      },
+      "groups": {
+        "title": "Class groups are on the way",
+        "text": "Joining your class's group with a code from your class rep arrives in a later update."
+      },
+      "calendar": {
+        "title": "The calendar is on the way",
+        "text": "Holidays, exams and your own events arrive in a later update."
+      },
+      "timetable": {
+        "title": "The timetable is on the way",
+        "text": "Your weekly classes arrive in a later update."
+      },
+      "friends": {
+        "title": "Friends are on the way",
+        "text": "Finding classmates by name or friend code arrives in a later update."
+      },
+      "notifications": {
+        "title": "Nothing new",
+        "text": "Reminders and class updates show up here once they arrive."
+      },
+      "settings": {
+        "title": "Settings are on the way",
+        "text": "Appearance, your academics and your account arrive in the next few updates."
+      }
+    }
+  },
   "attendance": {
     "classes": { "title": "Classes" },
     "subject": { "title": "Subject" }

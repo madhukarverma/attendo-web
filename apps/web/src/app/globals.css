@@ -47,3 +47,17 @@
 .skip-link:focus-visible {
   transform: none;
 }
+
+/* MOT-U-002: switching tabs doesn't slide; the new page fades in over --motion-tab-duration
+   (120 ms, 0 in None mode or outside the app shell's MotionRoot). The shell keys each page's
+   wrapper by its path, so every tab change inserts a new one, which starts transparent. Only
+   opacity animates (13.4); a browser without @starting-style shows the page at once. */
+.app-page {
+  transition: opacity var(--motion-tab-duration, 0ms) var(--motion-enter-easing, linear);
+}
+
+@starting-style {
+  .app-page {
+    opacity: 0;
+  }
+}

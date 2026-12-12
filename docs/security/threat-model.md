@@ -178,3 +178,4 @@ flowchart LR
 | 12 Dec 2026 | 1 | TG9 (added after its merge): the UI kit adds no data path; sonner's injected stylesheet is the only third-party style |
 | 12 Dec 2026 | 1 | The Owner kept the session cookies readable (ADR-0029): no third-party script on signed-in pages, and a new script source needs a review here |
 | 12 Dec 2026 | 1 | TG8: the auth screens. One new script source, Turnstile on two pages (already in the CSP); the sign-up email kept in sessionStorage for one tab; the Supabase browser client loads only for Google sign-in; jsdom joins as a test-only package (ADR-0030) |
+| 12 Dec 2026 | 1 | TG10: the app shell. The sync engine runs in the browser with the user's session (RLS decides, 4.6); its Web Lock and BroadcastChannel are same-origin and carry only the chip's state, never rows; each user has their own device database. No new script source or secret |

@@ -1,0 +1,44 @@
+'use client';
+import { Button } from '@attendo/ui/components/button';
+import { Card } from '@attendo/ui/components/card';
+import { useEffect, useId, useState } from 'react';
+import { WELCOME_PARAM } from '../../../lib/routing/welcome';
+
+// Onboarding's finish (spec 8.2): a one-time welcome card on Home. Onboarding opens
+// `/app?welcome=1` (WELCOME_PARAM); the card takes the parameter out of the address straight
+// away, so a reload, a bookmark or Back never shows it again. "Got it" puts it away.
+
+export interface WelcomeCardProps {
+  title: string;
+  text: string;
+  dismissLabel: string;
+}
+
+export function WelcomeCard({ title, text, dismissLabel }: WelcomeCardProps) {
+  const [open, setOpen] = useState(true);
+  const titleId = useId();
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has(WELCOME_PARAM)) return;
+    url.searchParams.delete(WELCOME_PARAM);
+    // Next.js keeps its router in step with history.replaceState.
+    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+  }, []);
+  if (!open) return null;
+  return (
+    <Card as="section" className="mt-6 flex flex-col items-start gap-3" aria-labelledby={titleId}>
+      <h2 id={titleId} className="text-h3">
+        {title}
+      </h2>
+      <p className="text-ink-2">{text}</p>
+      <Button
+        variant="secondary"
+        onClick={() => {
+          setOpen(false);
+        }}
+      >
+        {dismissLabel}
+      </Button>
+    </Card>
+  );
+}
