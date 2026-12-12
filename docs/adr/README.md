@@ -35,7 +35,8 @@ them. To change one, write a new ADR that supersedes it.
 | 0025 | [Vercel builds apps/web from the repository root](0025-vercel-root-build.md) | Accepted | 2026-12-11 |
 | 0026 | [Public pages may load 150 KB of JavaScript](0026-public-page-js-budget.md) | Accepted | 2026-12-11 |
 | 0027 | [Sentry in the browser loads after the page, as a bare client](0027-sentry-browser-lazy.md) | Accepted | 2026-12-11 |
-| 0028 | [Simple state changes are CSS transitions timed from the motion registry](0028-css-transitions-from-registry.md) | Accepted, pending the Owner (Stage 1 clarification o) | 2026-12-12 |
+| 0028 | [Simple state changes are CSS transitions timed from the motion registry](0028-css-transitions-from-registry.md) | Accepted | 2026-12-12 |
+| 0029 | [The Supabase session cookies stay readable by the browser client](0029-readable-session-cookies.md) | Accepted | 2026-12-12 |
 
 Living records: ADR-0021 gains a line in every pull request that adds or upgrades a package, and
 ADR-0014 lists every token lightness change made to pass the contrast test (A11Y-N-002). Both
