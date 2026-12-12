@@ -11,7 +11,7 @@ Last updated: 12 Dec 2026
 | Stage | Name | State |
 |---|---|---|
 | 0 | Foundations | Awaiting the Owner's UAT: TG1 to TG19 merged; the drill, the LSP step and UAT are yours |
-| 1 | Identity, onboarding, college pack, public landing | In progress: TG1 to TG9 merged (plan, core rules, seed data, college pack tables, sync tables and RPCs, offline engine, auth server actions, auth screens, UI kit); TG10 next |
+| 1 | Identity, onboarding, college pack, public landing | In progress: TG1 to TG10 merged (plan, core rules, seed data, college pack tables, sync tables and RPCs, offline engine, auth server actions, auth screens, UI kit, app shell); TG11 next |
 | 2 | Attendance core | Not started |
 | 3 | Timetable and calendar | Not started |
 | 4 | Class groups, roles, moderation | Not started |
@@ -71,7 +71,7 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 - [x] TG7 `feat/stage1-auth-server`: sign-up, sign-in and recovery on the server
 - [x] TG8 `feat/stage1-auth-screens`: the auth pages and `/welcome`
 - [x] TG9 `feat/stage1-ui-kit`: the components Stage 1 uses (built before TG8, which needs them)
-- [ ] TG10 `feat/stage1-app-shell`: the app shell and placeholder tabs
+- [x] TG10 `feat/stage1-app-shell`: the app shell and placeholder tabs
 - [ ] TG11 `feat/stage1-onboarding`: the four onboarding steps
 - [ ] TG12 `feat/stage1-settings`: appearance, academics and account
 - [ ] TG13 `feat/stage1-public-site`: landing, public pages and the SEO set
@@ -81,7 +81,13 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 
 ## Next action
 
-Stage 1 TG10: the app shell and placeholder tabs. Since TG8 the six auth screens are real
+Stage 1 TG11: the four onboarding steps. Its finish opens `/app?welcome=1` (`WELCOME_PARAM` in
+`apps/web/src/lib/routing/welcome.ts`), which shows Home's one-time welcome card. Since TG10 every
+page under `/app` sits in the shell (`apps/web/src/app/app/_components/`): the 9.6 navigation,
+the header with the sync chip, a 9.12 placeholder per tab, and a 120 ms fade between tabs
+(MOT-U-002). `SyncProvider` (`apps/web/src/lib/sync/`) gives pages a TanStack Query client and
+runs the sync engine in one tab at a time under a Web Lock; the other tabs follow its chip over a
+BroadcastChannel. The shell's first load is 162.7 KB of its 220 KB. Since TG8 the six auth screens are real
 (`apps/web/src/features/auth/components/`): each form checks its schema (`zod/mini`, loaded after
 the page) and calls its server action; Turnstile loads only on sign-up and "Forgot password";
 `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is required; component tests run in jsdom (ADR-0030);

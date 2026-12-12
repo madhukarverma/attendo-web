@@ -506,6 +506,41 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
   Web Lock, carried from TG6's review); the status chip; the welcome card.
 - Proof: Playwright for keyboard navigation, the selected item, both breakpoints and axe; a unit
   test that the welcome card shows once.
+- Built (PR for TG10):
+  - `/app/layout.tsx` reads the user's id from the session (`getClaims`) and renders `AppShell`
+    (`apps/web/src/app/app/_components/`): the UI kit's Navigation (the 5 primary destinations as
+    a bottom bar under 1024 px; from 1024 px the 248 px sidebar with the other six), a header with
+    the sync chip and, on phones, links to Notifications and Settings (9.9), and the page. Copy
+    comes from `messages/en.json` (`shell.*`) on the server, as in the auth screens.
+  - Every tab has a placeholder page: its h1 and a 9.12 empty state that says what will show
+    there (`shell.soon.*`). Stats uses the 9.12 title. Mascots and actions arrive with the
+    features, since an action that goes nowhere would mislead.
+  - `SyncProvider` (`apps/web/src/lib/sync/`) gives pages a TanStack Query client (staleTime
+    60 s, PERF-N-008) and starts sync: each tab asks for the Web Lock `attendo-sync:<user id>`;
+    the holder loads the engine (its own chunk, with Dexie and the Supabase client) and runs it;
+    the others follow its chip over a BroadcastChannel of the same name, ask it to sync on their
+    own focus, return to view, `online` and every minute, and take over when it closes. Only the
+    chip's state and those requests cross tabs; an engine that fails to start is reported (UUIDs
+    in any Sentry text become `[id]`) and frees the lock. A browser without Web Locks runs the engine in
+    each tab, which the server tolerates (each op is applied once).
+  - MOT-U-002: the registry gains a `tab` token (120 ms on the enter curve, instant in None
+    mode), as `--motion-tab-duration` and `-easing`; the shell keys each page's wrapper by its
+    path, and `@starting-style` fades it in. Motion follows the device's reduced-motion setting
+    until Settings saves a choice (TG12); a CSS guard keeps the first paint still too.
+  - The welcome card (8.2) shows on `/app?welcome=1` and takes the parameter out of the address
+    at once, so a reload never shows it again; TG11's finish opens that address.
+  - Proof: unit tests for the shell (destinations, the current item, the header links and their
+    place before the navigation, every chip state, the motion mode), the tab coordination (first
+    tab leads, a second follows, asks it to sync on its own triggers and takes over, a closed
+    waiter never runs, a cleanup while the engine loads, a failed engine is reported and frees
+    the lock, no Web Locks), the engine start and stop order, the provider and the welcome card.
+    The smoke set's `e2e/shell.spec.ts` covers the keyboard order with the focus ring, the
+    current item, both breakpoints and axe in both themes. The real `/app` pages need a
+    signed-in, onboarded user, and that job has no Supabase, so it runs on `/e2e/shell`: the
+    same `AppFrame` around a placeholder tab, a 404 unless Playwright's server sets
+    `ATTENDO_E2E=on` and always on Vercel, like `/api/e2e/error`. The budget check measures it as
+    an app page. TG15's journeys then cover the real pages with a seeded user.
+    First load: 162.7 KB of the 220 KB app shell budget.
 
 **TG11 `feat/stage1-onboarding`: the four onboarding steps**
 - Needs: TG2, TG4, TG5, TG6, TG9.

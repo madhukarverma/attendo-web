@@ -1,5 +1,5 @@
 import 'server-only';
-import { serverEnv } from '../../../../lib/env';
+import { inE2eRun } from '../../../../lib/e2e';
 import { NO_STORE } from '../../../../lib/errors';
 
 // SEC-S-025's end-to-end check: a route that throws, so Playwright can prove an uncaught server
@@ -10,7 +10,7 @@ import { NO_STORE } from '../../../../lib/errors';
 export const dynamic = 'force-dynamic';
 
 export function GET(): Response {
-  if (serverEnv.ATTENDO_E2E !== 'on' || serverEnv.VERCEL_ENV !== undefined) {
+  if (!inE2eRun()) {
     return new Response(null, { status: 404, headers: NO_STORE });
   }
   throw new Error('Forced failure for the SEC-S-025 end-to-end check');

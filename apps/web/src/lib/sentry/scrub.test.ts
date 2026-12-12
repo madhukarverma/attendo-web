@@ -2,6 +2,7 @@ import type { ErrorEvent } from '@sentry/nextjs';
 import { describe, expect, it } from 'vitest';
 import {
   redactEmails,
+  redactText,
   scrubBreadcrumb,
   scrubEvent,
   scrubSpan,
@@ -44,6 +45,22 @@ describe('SEC-S-024 Sentry scrubber', () => {
     expect(redactEmails(`mail ${email} or a@b.co, not @handle or name@host`)).toBe(
       'mail [email] or [email], not @handle or name@host',
     );
+  });
+
+  it('SEC-S-024 replaces UUIDs, such as a device database named for the user, with [id]', () => {
+    const userId = '0194F3A2-7c1e-7d3b-9a4f-2b6c8d0e1f23';
+    expect(redactText(`OpenFailedError: attendo-sync-${userId} for ${email}`)).toBe(
+      'OpenFailedError: attendo-sync-[id] for [email]',
+    );
+    const out = scrubEvent({
+      type: undefined,
+      exception: { values: [{ type: 'Error', value: `No database attendo-sync-${userId}` }] },
+      transaction: `/app/friends/${userId}`,
+    });
+    expect(out.exception.values[0]?.value).toBe('No database attendo-sync-[id]');
+    expect(out.transaction).toBe('/app/friends/[id]');
+    // The hashed ID on the event's user is not a UUID and stays.
+    expect(redactText('a1b2c3d4e5f60718')).toBe('a1b2c3d4e5f60718');
   });
 
   it('SEC-S-024 cuts query strings and fragments from URLs', () => {

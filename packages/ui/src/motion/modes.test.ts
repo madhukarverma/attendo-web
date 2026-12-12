@@ -27,6 +27,8 @@ describe('9.8 motion registry', () => {
     expect(apple.spring.release).toEqual({ type: 'spring', visualDuration: 0.3, bounce: 0.15 });
     expect(apple.enter).toEqual({ duration: 0.2, ease: [0.2, 0.8, 0.2, 1] });
     expect(apple.exit).toEqual({ duration: 0.15, ease: [0.4, 0, 1, 1] });
+    // MOT-U-002: switching tabs is the shortest fade, on the enter curve.
+    expect(apple.tab).toEqual({ duration: 0.12, ease: [0.2, 0.8, 0.2, 1] });
   });
 
   it('9.8 Apple tokens all settle within 300 ms (the ceiling MOT-U-001 relies on)', () => {
@@ -46,6 +48,7 @@ describe('9.8 motion registry', () => {
     }
     expect(none.enter.duration).toBe(0);
     expect(none.exit.duration).toBe(0);
+    expect(none.tab.duration).toBe(0);
   });
 });
 

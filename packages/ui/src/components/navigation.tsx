@@ -2,6 +2,9 @@ import type { Icon } from '@phosphor-icons/react';
 import type { ComponentType, ReactNode } from 'react';
 import { cx, isCurrentPath } from './helpers';
 
+/** The rule that marks the current item, for links outside the navigation (the app header). */
+export { isCurrentPath };
+
 // Navigation (spec 9.6): on phones a bottom bar with the 5 primary destinations, 64 px plus the
 // safe area; from 1024 px a 248 px sidebar with the same 5, then the secondary ones. The selected
 // item sits on a --brand capsule with the filled icon; the others use the bold icon. The app

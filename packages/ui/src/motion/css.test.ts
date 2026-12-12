@@ -79,9 +79,17 @@ describe('MOT-U-009 the registry as interruptible CSS transitions', () => {
       '--motion-settle-easing',
       '--motion-snappy-duration',
       '--motion-snappy-easing',
+      '--motion-tab-duration',
+      '--motion-tab-easing',
     ]);
     expect(apple['--motion-idle']).toBe('running');
     expect(apple['--motion-snappy-duration']).toBe('355ms');
     expect(apple['--motion-snappy-easing']).toMatch(/^linear\(0, /);
+  });
+
+  it('MOT-U-002 switching tabs is a 120 ms fade, instant in None mode', () => {
+    expect(motionStyle('apple')['--motion-tab-duration']).toBe('120ms');
+    expect(motionStyle('apple')['--motion-tab-easing']).toBe('cubic-bezier(0.2, 0.8, 0.2, 1)');
+    expect(motionStyle('none')['--motion-tab-duration']).toBe('0ms');
   });
 });
