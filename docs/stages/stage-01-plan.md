@@ -246,6 +246,22 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
 - Proof: pgTAP for idempotency, last writer wins, stale ops, the future-clock clamp, cross-user
   rejection (`SYNC-203`), soft deletes, the 101-op refusal, cursor paging, the advisory lock,
   no write grants on personal tables, and `complete_onboarding` with and without subjects.
+- Built (12 Dec 2026), with these readings of 4.4.5 and 4.4.6:
+  - rows travel as JSON objects keyed by column name, the shape `sync_pull` returns; keys a row
+    leaves out keep their stored value, so the engine may send only what changed;
+  - a refused op comes back `rejected` with `SYNC-203` (another user's row, row ID or op ID, an
+    unknown table or op, a bad value or check) and is not recorded, so the device can retry it;
+    a replayed op ID of the caller's own reports `applied`;
+  - a link to a term or course is checked when it is new or changes, so a student who changes
+    programme can still edit older subjects; the term must be published;
+  - a delete of a row the server never had is `applied` and creates nothing;
+  - `subjects.term_id` and `course_id` restrict deletes, like the pack's own keys: a cascade would
+    change rows outside `sync_push` and its lock, so a device's cursor could skip them;
+  - `sync_pull(p_since_seq, p_limit)` refuses a limit outside 1 to 500 and returns
+    `{ rows: [{ table, row }], max_seq }`;
+  - `complete_onboarding()` returns the time it set, and the same time on a second call;
+  - `purge_sync_applied_ops()` runs only with the service role. The daily job calls it once the
+    internal jobs have that role (STATUS open issues).
 
 **TG6 `feat/stage1-sync-engine`: the offline engine for subjects and preferences**
 - Needs: Stage 0 TG6 (IDs, Clock). Starts against TG5's contract before TG5 merges.

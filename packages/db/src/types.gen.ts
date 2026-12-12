@@ -631,6 +631,119 @@ export type Database = {
           },
         ];
       };
+      subjects: {
+        Row: {
+          archived_at: string | null;
+          client_updated_at: string;
+          code: string | null;
+          color_index: number;
+          course_id: string | null;
+          created_at: string;
+          credits: number | null;
+          deleted_at: string | null;
+          id: string;
+          lecture_hours: number | null;
+          name: string;
+          sync_seq: number;
+          target_percent: number;
+          term_id: string | null;
+          type: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          client_updated_at: string;
+          code?: string | null;
+          color_index: number;
+          course_id?: string | null;
+          created_at?: string;
+          credits?: number | null;
+          deleted_at?: string | null;
+          id: string;
+          lecture_hours?: number | null;
+          name: string;
+          sync_seq: number;
+          target_percent: number;
+          term_id?: string | null;
+          type?: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          client_updated_at?: string;
+          code?: string | null;
+          color_index?: number;
+          course_id?: string | null;
+          created_at?: string;
+          credits?: number | null;
+          deleted_at?: string | null;
+          id?: string;
+          lecture_hours?: number | null;
+          name?: string;
+          sync_seq?: number;
+          target_percent?: number;
+          term_id?: string | null;
+          type?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'subjects_course_id_fkey';
+            columns: ['course_id'];
+            isOneToOne: false;
+            referencedRelation: 'courses';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'subjects_term_id_fkey';
+            columns: ['term_id'];
+            isOneToOne: false;
+            referencedRelation: 'terms';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'subjects_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      sync_applied_ops: {
+        Row: {
+          applied_at: string;
+          created_at: string;
+          op_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          applied_at?: string;
+          created_at?: string;
+          op_id: string;
+          user_id: string;
+        };
+        Update: {
+          applied_at?: string;
+          created_at?: string;
+          op_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'sync_applied_ops_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       terms: {
         Row: {
           created_at: string;
@@ -676,6 +789,63 @@ export type Database = {
           },
         ];
       };
+      user_preferences: {
+        Row: {
+          client_updated_at: string;
+          created_at: string;
+          deleted_at: string | null;
+          focus_settings: NonNullable<Json>;
+          font: string;
+          home_layout: NonNullable<Json>;
+          id: string;
+          motion_mode: string;
+          notification_prefs: NonNullable<Json>;
+          sync_seq: number;
+          theme: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          client_updated_at: string;
+          created_at?: string;
+          deleted_at?: string | null;
+          focus_settings?: NonNullable<Json>;
+          font?: string;
+          home_layout?: NonNullable<Json>;
+          id: string;
+          motion_mode?: string;
+          notification_prefs?: NonNullable<Json>;
+          sync_seq: number;
+          theme?: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          client_updated_at?: string;
+          created_at?: string;
+          deleted_at?: string | null;
+          focus_settings?: NonNullable<Json>;
+          font?: string;
+          home_layout?: NonNullable<Json>;
+          id?: string;
+          motion_mode?: string;
+          notification_prefs?: NonNullable<Json>;
+          sync_seq?: number;
+          theme?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'user_preferences_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
     };
     Views: {
       audit_log_actions: {
@@ -699,6 +869,7 @@ export type Database = {
       };
     };
     Functions: {
+      complete_onboarding: { Args: Record<PropertyKey, never>; Returns: string };
       current_institution_id: { Args: Record<PropertyKey, never>; Returns: string };
       has_platform_role: {
         Args: { wanted: Database['public']['Enums']['platform_role'][] };
@@ -707,6 +878,7 @@ export type Database = {
       health: { Args: Record<PropertyKey, never>; Returns: string };
       is_pack_editor: { Args: Record<PropertyKey, never>; Returns: boolean };
       new_friend_code: { Args: Record<PropertyKey, never>; Returns: string };
+      purge_sync_applied_ops: { Args: Record<PropertyKey, never>; Returns: number };
       record_consent: {
         Args: { p_display_name: string; p_terms_version: string };
         Returns: undefined;
@@ -715,6 +887,17 @@ export type Database = {
         Args: { p_institution_id: string; p_programme_id?: string; p_term_id?: string };
         Returns: undefined;
       };
+      sync_apply_op: { Args: { caller: string; op: Json }; Returns: Json };
+      sync_apply_subject: {
+        Args: { caller: string; changed_at: string; item: Json; kind: string };
+        Returns: string;
+      };
+      sync_apply_user_preferences: {
+        Args: { caller: string; changed_at: string; item: Json; kind: string };
+        Returns: string;
+      };
+      sync_pull: { Args: { p_limit?: number; p_since_seq?: number }; Returns: Json };
+      sync_push: { Args: { ops: Json }; Returns: Json };
     };
     Enums: {
       calendar_kind: 'classes_start' | 'classes_end' | 'holiday' | 'exam' | 'deadline' | 'event';

@@ -135,7 +135,7 @@ flowchart LR
 |---|---|---|
 | Auth (1) | Credential stuffing, account enumeration, reset-link abuse, bots | Rate limits (SEC-S-018), Turnstile, single-use 1-hour links with no enumeration (SEC-S-014), Pwned Passwords range check, session rotation (SEC-S-015) |
 | Onboarding, college pack (1) | Tampered pack data, consent skipped | Packs writable only by maintainers and above in an `aal2` session (`is_pack_editor()`, Stage 9 console) or by the seed files the CSVs generate; consent recorded once with the terms version (AUTH-F-002, `record_consent`) |
-| Sync and personal data (1, 2) | IDOR through row IDs, replayed or forged outbox ops, future-dated marks | RLS on owner, `sync_push` checks every row (SEC-S-023), op IDs deduplicated, server-side validation (SEC-S-007) |
+| Sync and personal data (1, 2) | IDOR through row IDs, replayed or forged outbox ops, future-dated marks | Select-only RLS on the owner's rows and no write grant, so `sync_push` is the only writer; it checks every row's owner and refuses another user's row ID or op ID (SEC-S-023), checks new pack links against the caller's programme, deduplicates op IDs, clamps clocks more than 5 minutes ahead, caps a push at 100 ops and a pull at 500 rows (SEC-S-018), and table checks validate values (SEC-S-007) |
 | Attendance (2) | Auto-marking, tampered history | Marks only from the student's own action (rule 0.4.8); undo within limits |
 | Timetable, calendar feed (3) | Guessable or leaked feed tokens | HMAC-hashed tokens with a pepper, revocable, rate-limited, `GET` without credentials (SEC-S-017) |
 | Class groups (4) | Join-code brute force, rep abuse, harassment in announcements | Rate limits, rep limits, moderation and reports, links rendered as text (SEC-S-009) |
@@ -173,3 +173,4 @@ flowchart LR
 |---|---|---|
 | 12 Dec 2026 | 0 | v1: Stage 0 surface in detail, one row per planned module (TG18 review: placeholders, settings, service worker, preview header caveat) |
 | 12 Dec 2026 | 1 | TG4 and TG3: pack tables writable only by `is_pack_editor()` (staff role plus `aal2`); the seed generator's two statement lines carry an Owner-approved Semgrep exception for SEC-S-008, with values quoted and identifiers allowlisted (`scripts/seed/sql.test.ts`) |
+| 12 Dec 2026 | 1 | TG5: sync tables and RPCs, `sync_push` the only writer of personal tables (`080_sync.test.sql`), `purge_sync_applied_ops` for the service role only |

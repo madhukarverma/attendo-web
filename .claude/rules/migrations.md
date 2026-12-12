@@ -27,7 +27,12 @@ paths:
 - Role checks in policies go inside `(select public.has_platform_role(...))`, so Postgres runs them
   once per query.
 - RPCs (4.6): `security definer`, `set search_path = public`, the permission check first, no
-  `execute` of strings built from input (SEC-S-008), indexes per 6.8 for every lookup.
+  `execute` of strings built from input (SEC-S-008), indexes per 6.8 for every lookup. A read-only
+  RPC that needs no extra rights runs as the caller (`security invoker`, like `sync_pull`), so RLS
+  applies as well.
+- Synced tables change only through `sync_push`, which holds the user's advisory lock. Their
+  foreign keys restrict deletes, never cascade or set null, so no other writer hands out a
+  `sync_seq` behind a device's cursor (4.4.5).
 - pgTAP in `supabase/tests/` for every policy: owner allowed, another user denied, anonymous
   denied, each relevant role (6.7). RPCs and triggers get allow and deny cases too.
 - Check locally with `supabase db reset` then `supabase test db`. Never run `supabase link`,

@@ -48,7 +48,8 @@ select is_empty(
 select is_empty(
   $$ select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'public'
-       and p.proname in ('handle_new_user', 'new_friend_code', 'set_updated_at', 'set_sync_seq', 'audit_log_is_insert_only')
+       and p.proname in ('handle_new_user', 'new_friend_code', 'set_updated_at', 'set_sync_seq', 'audit_log_is_insert_only',
+                         'sync_apply_op', 'sync_apply_subject', 'sync_apply_user_preferences')
        and has_function_privilege('authenticated', p.oid, 'execute') $$,
   '4.6 trigger and helper functions are not executable by authenticated'
 );
