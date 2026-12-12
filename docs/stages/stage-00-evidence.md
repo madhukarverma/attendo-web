@@ -409,3 +409,52 @@ Run on 11 Dec 2026 (Linux cloud session, Node 26.15.0, Next.js 16.5.1, `@sentry/
   Until this merged, each PR's check was run by hand with the branch address.
 - `preview (headers and Lighthouse)` became a required check on `main` on 12 Dec 2026 (the
   Owner's browser, after GitHub's sudo confirmation), so `main` now has six.
+
+## TG19: exit gates, evidence and close
+
+Collected on 12 Dec 2026 (IST), on `main` at 2e0ff6b (PR #39), in a Linux cloud session and the
+Owner's Chrome.
+
+### Exit gates
+
+| Gate (spec 18, Stage 0) | Result | Proof |
+|---|---|---|
+| All CI checks green on an empty app | Pass | [CI on `main`, 2e0ff6b](https://github.com/madhukarverma/attendo-web/actions/runs/48901982603): `ci`, `security`, `db`, `web (build and smoke)` all green; [Nightly](https://github.com/madhukarverma/attendo-web/actions/runs/48868914270) (four browsers, Lighthouse, audits) green on `main`; [Keep-alive](https://github.com/madhukarverma/attendo-web/actions/runs/48902272105) green on `main` |
+| A preview renders the placeholder home with security headers grade A | Pass | [Preview check](https://github.com/madhukarverma/attendo-web/actions/runs/48901647324) on PR #38's preview: "/: every SEC-S-028 header and CSP rule holds", the same for `/sign-in`, and Lighthouse's assertions on both (3 runs each) pass; screenshot below |
+| `supabase test db` passes | Pass | The `db` job on `main`: 6 files, 133 tests, "All tests successful", "Result: PASS" (RLS coverage, profiles, platform roles, audit log, flags/jobs/health, role matrix) |
+| The contrast test passes | Pass | `packages/ui` `src/color/contrast.test.ts` and `oklch.test.ts`: 89 tests pass, every listed pair in light and dark (text 4.5:1; status, focus ring and input border 3:1) |
+| STATUS.md shows Stage 0 done | After your UAT | STATUS shows "Awaiting the Owner's UAT" until you say "accepted" |
+
+Required checks on `main` since 12 Dec 2026: `ci`, `security`, `db`, `web (build and smoke)`,
+`pr (title, IDs, changeset)` and `preview (headers and Lighthouse)`.
+
+### The preview
+
+![The placeholder home on the PR #39 preview, dark theme (Chrome set to dark)](evidence/stage-00-preview-home-dark.jpg)
+
+The branch preview `attendo-web-git-claude-project-t-086a4c-madhukarvermas-projects.vercel.app`,
+opened in the Owner's Chrome (Vercel sign-in passes its protection). The light theme is part of
+your UAT.
+
+### Build-log review (SEC-S-027)
+
+Done in the Owner's Chrome on 12 Dec 2026, on the preview build of 8922b27 (Vercel ›
+attendo-web › deployment 4FnMsWCN4 › Deploy Logs, 106 lines). Every line was read and also
+searched for secret shapes: Supabase secret and publishable keys, JWTs, Turnstile keys, Upstash
+hosts and tokens, Sentry ingest hosts, Postgres connection strings, long base64 runs, any
+`SECRET`, `TOKEN`, `PASSWORD` or `_KEY` followed by `=` or `:`, `supabase.co` and the bypass
+header. No match. The log holds only the clone, the install, Next.js 16.5.1's build summary and
+route table, and the upload. Builds run in `iad1` (Vercel's default build region); functions run in
+`bom1` (`vercel.json`), and builds handle no personal data.
+
+### Still to do (your steps)
+
+- The restore drill and its timings: wait on your age key, the private `attendo-backups`
+  repository and staging's first migrations (`docs/runbooks/restore.md`, TG9 and TG16 steps in
+  STATUS). The first weekly backup and its private artifact come with them.
+- The TypeScript language server: `npm install -g typescript-language-server typescript` in a
+  Start-menu PowerShell; then Claude checks that the LSP plugin answers.
+- UAT: open the preview and see the placeholder home in light and dark; see `main` green in
+  Actions; see branch protection in Settings › Branches (six required checks); see the backup
+  artifact and its privacy (after the drill); run `/status`. Then say "accepted".
+

@@ -10,7 +10,7 @@ Last updated: 12 Dec 2026
 
 | Stage | Name | State |
 |---|---|---|
-| 0 | Foundations | In progress: plan approved 27 Nov 2026 |
+| 0 | Foundations | Awaiting the Owner's UAT: TG1 to TG19 merged; the drill, the LSP step and UAT are yours |
 | 1 | Identity, onboarding, college pack, public landing | Not started |
 | 2 | Attendance core | Not started |
 | 3 | Timetable and calendar | Not started |
@@ -50,12 +50,16 @@ The plan is in [stage-00-plan.md](stage-00-plan.md). There's one PR per task gro
   (`pnpm check:traceability` in CI; CLAUDE.md held under 100 lines by `pnpm check:map`)
 - [x] TG18 `docs/stage0-security`: threat model v1 and runbooks (`docs/security/threat-model.md`;
   `docs/runbooks/{incident,data-breach,rotate-secrets,free-tier,supabase-paused}.md`)
-- [ ] TG19 `docs/stage0-close`: evidence, LSP, UAT
+- [x] TG19 `docs/stage0-close`: evidence (exit gates, CI links, pgTAP and contrast output, the
+  header check, a preview screenshot, the build-log review). Still yours: the drill timings, the
+  LSP step and UAT
 
 ## Next action
 
-Start TG19 (the evidence and the Stage 0 close). It merges once CI is green; Stage 0 is done
-only after your UAT. At the end of every later stage, add that stage's modules to
+Stage 0 waits for you: the restore drill (after the age key, `attendo-backups` and staging's
+migrations), the language server, and UAT (the list at the end of `stage-00-evidence.md`). On
+"accepted", mark Stage 0 done here. Meanwhile, under your instruction to keep building, Stage 1
+starts from its plan (`docs/stages/stage-01-plan.md`, PR #17). At the end of every later stage, add that stage's modules to
 `docs/security/threat-model.md` and a line to its review log (SEC-S-030). Since TG17 each new requirement ID gets a row in
 `docs/traceability.md` (CI fails on an ID a test names without a row). Since TG13 the required checks are `ci`, `security`, `db`,
 `web (build and smoke)` and `pr (title, IDs, changeset)`, plus the preview check below. Since TG16 `preview.yml` reports
