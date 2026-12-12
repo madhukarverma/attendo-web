@@ -4,10 +4,12 @@ import { parsePublicEnv, parseServerEnv } from './env-schema';
 const publicOk = {
   NEXT_PUBLIC_SUPABASE_URL: 'https://abcdefghijklmnop.supabase.co',
   NEXT_PUBLIC_SUPABASE_ANON_KEY: 'x'.repeat(24),
+  // Cloudflare's documented test site key, not a secret.
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
 };
 
 describe('SEC-S-002 public environment', () => {
-  it('SEC-S-002 the two Supabase values are enough', () => {
+  it('SEC-S-002 the Supabase values and the Turnstile site key are enough', () => {
     expect(parsePublicEnv(publicOk)).toMatchObject(publicOk);
   });
 
@@ -19,7 +21,9 @@ describe('SEC-S-002 public environment', () => {
   it('SEC-S-002 names a missing variable', () => {
     expect(() =>
       parsePublicEnv({ NEXT_PUBLIC_SUPABASE_URL: publicOk.NEXT_PUBLIC_SUPABASE_URL }),
-    ).toThrow('NEXT_PUBLIC_SUPABASE_ANON_KEY is missing');
+    ).toThrow(
+      /NEXT_PUBLIC_SUPABASE_ANON_KEY is missing.*NEXT_PUBLIC_TURNSTILE_SITE_KEY is missing/u,
+    );
   });
 
   it('SEC-S-002 treats an empty value as missing', () => {

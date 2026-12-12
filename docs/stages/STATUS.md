@@ -11,7 +11,7 @@ Last updated: 12 Dec 2026
 | Stage | Name | State |
 |---|---|---|
 | 0 | Foundations | Awaiting the Owner's UAT: TG1 to TG19 merged; the drill, the LSP step and UAT are yours |
-| 1 | Identity, onboarding, college pack, public landing | In progress: TG1 to TG7 merged (plan, core rules, seed data, college pack tables, sync tables and RPCs, offline engine, auth server actions); TG8 next |
+| 1 | Identity, onboarding, college pack, public landing | In progress: TG1 to TG9 merged (plan, core rules, seed data, college pack tables, sync tables and RPCs, offline engine, auth server actions, auth screens, UI kit); TG10 next |
 | 2 | Attendance core | Not started |
 | 3 | Timetable and calendar | Not started |
 | 4 | Class groups, roles, moderation | Not started |
@@ -69,7 +69,7 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 - [x] TG5 `feat/stage1-sync-db`: synced tables and the sync RPCs
 - [x] TG6 `feat/stage1-sync-engine`: the offline engine for subjects and preferences
 - [x] TG7 `feat/stage1-auth-server`: sign-up, sign-in and recovery on the server
-- [ ] TG8 `feat/stage1-auth-screens`: the auth pages and `/welcome`
+- [x] TG8 `feat/stage1-auth-screens`: the auth pages and `/welcome`
 - [x] TG9 `feat/stage1-ui-kit`: the components Stage 1 uses (built before TG8, which needs them)
 - [ ] TG10 `feat/stage1-app-shell`: the app shell and placeholder tabs
 - [ ] TG11 `feat/stage1-onboarding`: the four onboarding steps
@@ -81,7 +81,12 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 
 ## Next action
 
-Stage 1 TG8: the auth pages and `/welcome`, built from TG9's components. Since TG9
+Stage 1 TG10: the app shell and placeholder tabs. Since TG8 the six auth screens are real
+(`apps/web/src/features/auth/components/`): each form checks its schema (`zod/mini`, loaded after
+the page) and calls its server action; Turnstile loads only on sign-up and "Forgot password";
+`NEXT_PUBLIC_TURNSTILE_SITE_KEY` is required; component tests run in jsdom (ADR-0030);
+`apps/web/package.json` declares `"sideEffects": ["*.css"]` so each page ships only its own code;
+the auth pages count against the 150 KB public budget (`/sign-up` is at 148.7 KB). Since TG9
 `packages/ui` has the 12 components (`@attendo/ui/components/<name>`, styles in
 `@attendo/ui/components.css`, already imported by the app), `resolveTheme`/`watchTheme`
 (SET-F-010) and `MotionRoot`; `pnpm --filter @attendo/ui test:stories` runs the story checks on a
@@ -158,6 +163,10 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
 
 ## Open issues
 
+- Stage 1 TG8: `/sign-up` is at 148.7 KB of the 150 KB public budget. Anything more on that page
+  needs trimming first (or the Owner's call on the budget, ADR-0026).
+- Stage 1 TG8: until the Google provider is on in Supabase Auth (TG7 Owner step), "Continue with
+  Google" opens Supabase's own error page instead of Google.
 - Stage 1 (14.1 Visual): since TG9 the story checks run axe, measure sizes and keep screenshots,
   but don't compare them with baselines yet; TG15 adds baselines made in the Playwright container
   image in CI, so diffs are reviewed from then on.

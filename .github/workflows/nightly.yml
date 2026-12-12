@@ -33,6 +33,8 @@ concurrency:
 env:
   NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
   NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key-not-a-secret
+  # Cloudflare's documented test site key: public, not a secret.
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
   UPSTASH_REDIS_REST_URL: https://ci-placeholder.upstash.invalid
   UPSTASH_REDIS_REST_TOKEN: ci-placeholder-upstash-token-not-a-secret
   TURNSTILE_SECRET_KEY: ci-placeholder-turnstile-secret-not-a-secret

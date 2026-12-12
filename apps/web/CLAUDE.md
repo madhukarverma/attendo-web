@@ -1,7 +1,8 @@
 # apps/web
 
-The Next.js 16 app (App Router, Turbopack, React 19 with the React Compiler). Stage 0 has only
-placeholder pages: every route in spec 4.3 renders one h1 and a "coming soon" line.
+The Next.js 16 app (App Router, Turbopack, React 19 with the React Compiler). The auth screens
+are real since Stage 1 TG8; every other route in spec 4.3 is still a placeholder: one h1 and a
+"coming soon" line.
 
 | File or folder | What's inside | Open it when |
 |---|---|---|
@@ -25,11 +26,11 @@ placeholder pages: every route in spec 4.3 renders one h1 and a "coming soon" li
 | `src/lib/logger.ts` | JSON log lines (OPS-N-002): route, code, duration, hashed user ID, counts; no free text | Logging anything on the server |
 | `src/app/api/` | Route handlers: `health` (OPS-N-003), `internal/{tick,daily,weekly}` (guarded jobs, POST only), `ical/[file]` (404 until Stage 3), `e2e/error` (throws for the SEC-S-025 end-to-end check; a 404 unless Playwright's server sets `ATTENDO_E2E=on`) | Adding or changing an API route |
 | `src/server/` | Server-only code: `health.ts` and `health-db.ts` (the health answer and its database ping), `internal/guard.ts` (the cron secret, SEC-S-005) and `internal/job.ts` (`internalJob`, the wrapper every internal route uses); `rate-limit.ts` (the SEC-S-018 windows, hashed keys, fail open), `turnstile.ts` (fails closed), `pwned-passwords.ts` (the D1 range check), `request-info.ts` (IP address, site origin) and `services.ts` (the only file that builds them from `serverEnv`) | Health, an internal job, a rate limit or bot check |
-| `src/features/` | Feature modules (4.5, and the features rule in the root's .claude/rules): `auth/schemas.ts`, `auth/server/` (one pure function per action taking `AuthDeps` from `auth/server/deps.ts`; `auth/server/actions.ts` the server actions; `auth/server/callback.ts` for the /auth/callback route) and `auth/index.ts`, the module's only entry | Any feature's logic, a server action |
+| `src/features/` | Feature modules (4.5, and the features rule in the root's .claude/rules): `auth/schemas.ts` (Zod mini schemas, shared by the forms and the actions), `auth/server/` (one pure function per action taking `AuthDeps` from `auth/server/deps.ts`; `auth/server/actions.ts` the server actions; `auth/server/callback.ts` for the /auth/callback route), `auth/components/` (a server screen per page, such as `auth/components/sign-in-screen.tsx`, that resolves its copy with `auth/components/copy-server.tsx` and hands it to a client form; `auth/components/turnstile.tsx`, `auth/components/google-button.tsx`, `auth/components/password-field.tsx` with the meter), `auth/hooks/use-auth-submit.ts` (runs a form's submit, loads the schemas after the page) and `auth/index.ts`, the module's only entry | Any feature's logic, a server action, an auth screen |
 | `src/lib/supabase/` | Supabase clients: `server.ts` (Server Components and actions), `browser.ts`, `proxy.ts`; `cookies.ts`, the session cookie options all three use (30 days, Lax, Secure off localhost; not HttpOnly, the Owner's choice, ADR-0029) | Talking to Supabase, session cookies |
 | `src/lib/legal.ts` | `TERMS_VERSION`, recorded with each consent (PRV-P-002) | Changing the terms or privacy policy |
-| `e2e/` | Playwright: `smoke.spec.ts` (`@smoke`: home, 404, axe in both themes, console errors), `security.spec.ts` (headers, nonces, redirects, CORS, source maps), `api.spec.ts` (health, internal job guards, iCal 404; `cron-secret.ts` is its test-only secret), `routes.ts` (one URL per 4.3 page, open or signed-in). `playwright.config.ts` defines four projects: `chromium`, `webkit`, `pixel-7`, `iphone-14` | Adding a page (add it to `routes.ts`), an end-to-end test |
-| `vitest.config.ts`, `src/test/` | Unit tests (`src/**/*.test.ts`) with coverage: `src/features/**` must keep 70% (14.1), the rest is reported only; the config sets placeholders for the required server variables; `src/test/server-only.ts` stands in for the `server-only` marker; `src/test/auth-fakes.ts` has the fake Supabase, limiter, Turnstile and breach check | Adding a unit test, a coverage gate fails |
+| `e2e/` | Playwright: `smoke.spec.ts` (`@smoke`: home, 404, axe in both themes, console errors), `auth.spec.ts` (the auth forms against the real server actions), `turnstile.ts` (a stand-in Turnstile script served in place of Cloudflare's), `security.spec.ts` (headers, nonces, redirects, CORS, source maps, where Turnstile loads), `api.spec.ts` (health, internal job guards, iCal 404; `cron-secret.ts` is its test-only secret), `routes.ts` (one URL per 4.3 page, open or signed-in). `playwright.config.ts` defines four projects: `chromium`, `webkit`, `pixel-7`, `iphone-14` | Adding a page (add it to `routes.ts`), an end-to-end test |
+| `vitest.config.ts`, `src/test/` | Unit tests (`src/**/*.test.{ts,tsx}`) with coverage: `src/features/**` must keep 70% (14.1), the rest is reported only; the config sets placeholders for the required variables; component tests start with `// @vitest-environment jsdom` and use Testing Library (ADR-0030); `src/test/server-only.ts` stands in for the `server-only` marker; `src/test/auth-fakes.ts` has the fake Supabase, limiter, Turnstile and breach check; `src/test/intl.ts` and `src/test/link.tsx` stand in for next-intl's server translations and the Next.js Link; `src/test/auth-ui.ts` gives the auth copy and a fake Turnstile | Adding a unit test, a coverage gate fails |
 | `.env.example` | Every 20.1 variable name, empty, with what it is and where it's set | Adding or reading an env var |
 | `next.config.ts` | React Compiler, typed routes, no `x-powered-by`, security headers, no browser source maps, the build-time env check | Build settings |
 
@@ -52,6 +53,12 @@ ADR-0025 (`docs/adr/0025-vercel-root-build.md`).
 - Themes: tokens follow the device; `<html data-theme="dark">` forces Dark (SET-F-010, Stage 1).
 - Typed routes are on: `Link href` and `redirect` only accept real paths.
 - No `useMemo`, `useCallback` or `memo` by hand: the React Compiler does it (PERF-N-010).
+- `package.json` declares `"sideEffects": ["*.css"]`: the bundler drops what a page doesn't use,
+  including other screens re-exported by a feature's `index.ts`. A module that must run just
+  for being imported has to be added to that list.
+- Auth pages count against the 150 KB public budget (PERF-N-003). Client components get their
+  strings as props from a server component, not through next-intl's client runtime, and load
+  heavy code (Zod's core, the Supabase client) after the page.
 - Read the environment only through `serverEnv` (`src/lib/env.ts`) and `publicEnv`, never
   `process.env` elsewhere. When code first reads a variable, make it required in
   `env-schema.ts` (clarification h) and set it in Vercel before merging. Exceptions stay

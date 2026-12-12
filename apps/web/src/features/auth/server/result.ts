@@ -1,6 +1,5 @@
 // What every auth action answers (AUTH-F-008, SEC-S-025): ok, or a section 17 code, the fields
 // to mark, and nothing else. Never a thrown message, a stack trace or an echo of the input.
-import type { z } from 'zod';
 
 export type AuthErrorCode =
   | 'AUTH-101'
@@ -51,7 +50,12 @@ const FIELDS: readonly string[] = [
  * A refused form: AUTH-104 when the password broke its rules, else SYS-900 (the browser runs the
  * same schema first, so only a tampered request gets here). Lists the fields, never the values.
  */
-export function invalidInput(error: z.ZodError): AuthResult {
+/** What a refused Zod parse carries that this needs: the path and message of each issue. */
+interface ParseError {
+  issues: readonly { path: readonly PropertyKey[]; message: string }[];
+}
+
+export function invalidInput(error: ParseError): AuthResult {
   const fields = [
     ...new Set(
       error.issues

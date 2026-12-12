@@ -1,0 +1,26 @@
+import { ErrorNote } from '@attendo/ui/components/error-note';
+import type { ReactNode } from 'react';
+import { failureMessage, helpHref, type FieldsCopy, type ShownCode } from './copy';
+
+// AUTH-F-008: a failed form shows "{message} ({CODE})" above its button, announced when it
+// appears, with a link to the code's help page (spec 17).
+
+export interface FormErrorProps {
+  copy: FieldsCopy;
+  failure: { code: ShownCode; until?: string } | null;
+  /** Shown before the help link, such as "Ask for a new link" for AUTH-103. */
+  action?: ReactNode;
+}
+
+export function FormError({ copy, failure, action }: FormErrorProps) {
+  if (failure === null) return null;
+  return (
+    <ErrorNote
+      announce
+      message={failureMessage(copy.errors, failure)}
+      code={failure.code}
+      action={action}
+      report={{ href: helpHref(failure.code), label: copy.getHelp }}
+    />
+  );
+}

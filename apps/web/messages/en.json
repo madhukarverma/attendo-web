@@ -25,12 +25,65 @@
     "offline": { "title": "You're offline" }
   },
   "auth": {
-    "signIn": { "title": "Sign in" },
-    "signUp": { "title": "Create your account" },
-    "forgotPassword": { "title": "Forgot your password?" },
-    "resetPassword": { "title": "Choose a new password" },
-    "verifyEmail": { "title": "Check your email" },
-    "welcome": { "title": "Before you start" }
+    "common": {
+      "email": "Email",
+      "password": "Password",
+      "newPassword": "New password",
+      "passwordHelper": "At least 10 characters.",
+      "passwordBreached": "This password has appeared in a data breach. Choose another one.",
+      "displayName": "Your name",
+      "displayNameHelper": "2 to 60 characters. Classmates see this name.",
+      "ageConfirmed": "I'm 18 or older",
+      "terms": "I accept the <terms>terms</terms> and the <privacy>privacy policy</privacy>",
+      "notice": "Attendo keeps your name, your email and what you record in the app, only to run it for you. <privacy>What we collect and why</privacy>",
+      "or": "or",
+      "google": "Continue with Google",
+      "getHelp": "Get help",
+      "securityCheck": "Security check",
+      "strength": {
+        "label": "Password strength: {level}",
+        "level": "{score, select, 0 {too short} 1 {weak} 2 {fair} 3 {good} other {strong}}"
+      }
+    },
+    "signIn": {
+      "title": "Sign in",
+      "lead": "Welcome back. Sign in to see your classes and attendance.",
+      "submit": "Sign in",
+      "forgot": "Forgot your password?",
+      "noAccount": "New to Attendo? <link>Create an account</link>"
+    },
+    "signUp": {
+      "title": "Create your account",
+      "lead": "Attendance, timetable and grades in one place. Free for NIT Trichy MCA students.",
+      "submit": "Create account",
+      "haveAccount": "Already have an account? <link>Sign in</link>"
+    },
+    "forgotPassword": {
+      "title": "Forgot your password?",
+      "lead": "Enter your email and we'll send you a link to choose a new password.",
+      "submit": "Send link",
+      "sent": "If an account exists, we've sent a link. It works once, within 1 hour.",
+      "back": "<link>Back to sign in</link>"
+    },
+    "resetPassword": {
+      "title": "Choose a new password",
+      "lead": "Pick one you don't use anywhere else. You'll stay signed in here, and every other device is signed out.",
+      "submit": "Save password",
+      "newLink": "Ask for a new link"
+    },
+    "verifyEmail": {
+      "title": "Check your email",
+      "lead": "Check your inbox to finish signing up. Already have an account? <link>Sign in instead.</link>",
+      "resendLead": "No email after a few minutes? Look in your spam folder, or send it again.",
+      "resend": "Resend email",
+      "resent": "If this address is waiting to be verified, we've sent a new link.",
+      "wait": "You can send another one in a minute."
+    },
+    "welcome": {
+      "title": "Before you start",
+      "lead": "Check your name and confirm two things. Then you can set up Attendo.",
+      "submit": "Continue"
+    }
   },
   "onboarding": { "title": "Set up Attendo" },
   "home": { "title": "Home" },

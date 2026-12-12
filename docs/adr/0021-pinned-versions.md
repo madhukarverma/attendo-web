@@ -182,6 +182,21 @@ Versions checked with `pnpm view` on 12 Dec 2026.
 `@playwright/test` 1.66.0, `@axe-core/playwright` 4.14.1 and `@types/node` 26.6.11 (above) are
 now also dev dependencies of `packages/ui`, for the story checks (`packages/ui/e2e/`).
 
+### Installed in Stage 1 TG8
+
+Versions checked with `pnpm view` on 12 Dec 2026.
+
+| Package | 3.3 major | Pin | Note |
+|---|---|---|---|
+| `@testing-library/react` | | 16.3.3 | `apps/web` dev: the forms' tests (14.1) |
+| `@testing-library/user-event` | | 14.6.15 | `apps/web` dev: typing and clicking in those tests |
+| `jsdom` | | 31.2.0 | `apps/web` dev: the DOM those tests render into, outside 3.3, approved by the Owner (ADR-0030) |
+
+Supporting package: `@testing-library/dom` 10.4.2, the required peer of `@testing-library/react`
+(ADR-0030). `@phosphor-icons/react` 2.1.10 (above) is now also a dependency of `apps/web`, for the
+Google button's icon; `zod` 4.6.7 (above) is used through `zod/mini` by the auth forms' schemas,
+the same package.
+
 ### CI tools
 
 | Tool | Pin |
