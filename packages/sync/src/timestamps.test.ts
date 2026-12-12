@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { timestampMicros } from './timestamps';
 
-describe('client_updated_at to the microsecond', () => {
+describe('4.4.5 and 4.4.6 client_updated_at to the microsecond', () => {
   test('reads the device form and the server form of the same instant alike', () => {
     expect(timestampMicros('2026-12-12T05:00:00.123Z')).toBe(
       timestampMicros('2026-12-12T05:00:00.123000+00:00'),

@@ -21,7 +21,9 @@ export async function prepareSignOut(engine: SyncEngine): Promise<SignOutCheck> 
 /** Stops the engine, waits for a run already going, and deletes the user's database. */
 export async function clearLocalData(engine: SyncEngine, db: SyncDatabase): Promise<void> {
   engine.stop();
-  await engine.idle();
+  // A run that failed must not keep the user's data on the device; its error reached the code
+  // that started it.
+  await engine.idle().catch(() => undefined);
   db.close();
   await db.delete();
 }

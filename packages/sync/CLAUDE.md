@@ -35,6 +35,8 @@ before changing anything here. Apps import it by name; `exports` points at `src/
   the cursor to 0 in its upgrade.
 - Compare change times with `timestampMicros`, never `Date.parse` (the server writes 6 digits).
 - `stop()` the engine and `await idle()` before closing or deleting its database.
+- A replayed op is answered "applied" whatever its first answer was, so push.ts marks entries
+  `sent` before the call and refetches after an "applied" on a marked one.
 - Error codes, not words: the chip and banners take their text from `apps/web/messages/en.json`.
 - Tests that use timers fake only `setTimeout` and `setInterval`: IndexedDB runs on
   `setImmediate`, which must stay real.

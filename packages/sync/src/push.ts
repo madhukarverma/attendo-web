@@ -2,7 +2,7 @@
 // server's answer. Each entry is sent at most once per call, so a refused one waits for the next
 // sync instead of using up its 5 attempts at once.
 import type { Clock } from '@attendo/core';
-import type { OutboxEntry, SyncDatabase } from './db';
+import { syncedTables, type OutboxEntry, type SyncDatabase } from './db';
 import { nextBatch, pendingEntries } from './outbox';
 import { readCursor } from './pull';
 import type { SyncTransport } from './transport';
@@ -25,8 +25,12 @@ export interface PushSummary {
  * (its push settles the row instead), returns a cursor just before the row's last known
  * `sync_seq` (0 for a row the device never pulled), so the next pull fetches the winner again.
  */
-async function cursorToRefetch(db: SyncDatabase, entry: OutboxEntry): Promise<number | null> {
-  if ((await pendingEntries(db, entry.table, entry.rowId)).length > 0) return null;
+async function cursorToRefetch(
+  db: SyncDatabase,
+  entry: OutboxEntry & { seq: number },
+): Promise<number | null> {
+  const waiting = await pendingEntries(db, entry.table, entry.rowId);
+  if (waiting.some((later) => (later.seq ?? 0) > entry.seq)) return null;
   const local = (await db.table(entry.table).get(entry.rowId)) as { sync_seq?: number } | undefined;
   const seq = local?.sync_seq;
   return seq === undefined ? 0 : Math.max(seq - 1, 0);
@@ -44,13 +48,17 @@ export async function pushOutbox(
     if (batch.length === 0) break;
     afterSeq = batch[batch.length - 1]?.seq ?? afterSeq;
 
+    // Marked before the call, so an answer lost on the way (or a tab closed mid-push) is known.
+    const seqs = batch.map((entry) => entry.seq);
+    await db.outbox.where('seq').anyOf(seqs).modify({ sent: true });
+
     // Throws a TransportError when the server can't be reached: the outbox stays as it was.
     const results = await transport.push(
       batch.map(({ opId, table, op, row }) => ({ opId, table, op, row })),
     );
     const byOpId = new Map(results.map((result) => [result.opId, result]));
 
-    const tables = [db.outbox, db.outbox_dead, db.meta, db.subjects, db.user_preferences];
+    const tables = [db.outbox, db.outbox_dead, db.meta, ...syncedTables(db)];
     await db.transaction('rw', tables, async () => {
       let refetchFrom: number | null = null;
       for (const entry of batch) {
@@ -60,7 +68,9 @@ export async function pushOutbox(
         if (result.status !== 'rejected') {
           await db.outbox.delete(entry.seq);
           summary.settled += 1;
-          if (result.status === 'stale') {
+          // An "applied" for an entry sent before may be the replay of a stale op, so it is
+          // treated the same; a needless pull again costs little.
+          if (result.status === 'stale' || entry.sent === true) {
             const cursor = await cursorToRefetch(db, entry);
             if (cursor !== null) refetchFrom = Math.min(refetchFrom ?? cursor, cursor);
           }
@@ -78,7 +88,8 @@ export async function pushOutbox(
           });
           summary.dead += 1;
         } else {
-          await db.outbox.update(entry.seq, { attempts, code });
+          // A refusal is a definite answer, and sync_push doesn't record refused ops.
+          await db.outbox.update(entry.seq, { attempts, code, sent: false });
           summary.rejected += 1;
         }
       }

@@ -1,6 +1,6 @@
 // Pull (spec 4.4.6): fetch the caller's rows changed since the cursor, 500 at a time, and store
 // them, unless a pending local change of the same row is newer.
-import type { SyncDatabase } from './db';
+import { syncedTables, type SyncDatabase } from './db';
 import { newestPendingChange } from './outbox';
 import { isSyncTable, ROW_SCHEMAS, type SyncRow, type SyncTable } from './tables';
 import { timestampMicros } from './timestamps';
@@ -52,7 +52,7 @@ export async function pullChanges(
     // Throws a TransportError when the server can't be reached: the cursor stays where it was.
     const page = await transport.pull(cursor, PULL_PAGE_SIZE);
 
-    await db.transaction('rw', [db.subjects, db.user_preferences, db.outbox, db.meta], async () => {
+    await db.transaction('rw', [...syncedTables(db), db.outbox, db.meta], async () => {
       for (const { table, row } of page.rows) {
         // A table a newer version of the app syncs: skipped here (db.ts resets the cursor
         // when this version learns the table).

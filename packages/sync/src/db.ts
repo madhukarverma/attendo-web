@@ -2,7 +2,7 @@
 // the synced tables, the outbox, the dead letters and the pull cursor.
 import { Dexie, type EntityTable } from 'dexie';
 import type { SubjectRow, UserPreferencesRow } from '@attendo/db';
-import type { SyncRow, SyncTable } from './tables';
+import { SYNC_TABLES, type SyncRow, type SyncTable } from './tables';
 
 export type OutboxOp = 'upsert' | 'delete';
 
@@ -18,6 +18,12 @@ export interface OutboxEntry {
   attempts: number;
   /** The code of the last refusal, such as SYNC-203. */
   code?: string;
+  /**
+   * Sent without a definite answer yet (the answer was lost, or never came). sync_push answers a
+   * replayed op "applied" even when it was stale the first time, so push.ts treats "applied" on
+   * such an entry as a possible stale one.
+   */
+  sent?: boolean;
 }
 
 /** An entry refused 5 times (4.4.5), kept for the "Retry" action of the SYNC-204 banner. */
@@ -57,6 +63,11 @@ export class SyncDatabase extends Dexie {
       meta: 'key',
     });
   }
+}
+
+/** The Dexie tables of every synced table, for a transaction's scope. */
+export function syncedTables(db: SyncDatabase) {
+  return SYNC_TABLES.map((table) => db.table(table));
 }
 
 export function openSyncDatabase(userId: string): SyncDatabase {

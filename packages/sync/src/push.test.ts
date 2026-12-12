@@ -81,6 +81,61 @@ describe('4.4.5 push', () => {
     expect(await readCursor(db)).toBe(1);
   });
 
+  test('an "applied" answer to an entry whose first answer was lost is pulled again too', async () => {
+    const { clock, db, server } = setup();
+    const input = subjectInput({}, clock);
+    server.writeAsServer('subjects', {
+      ...input,
+      name: 'Laptop',
+      client_updated_at: '2026-09-15T04:30:00Z',
+    });
+    await pullChanges(db, server);
+    const pulled = await db.subjects.get(input.id);
+    if (!pulled) throw new Error('the pulled row is missing');
+    await saveRow(db, 'subjects', { ...pulled, name: 'Phone' }, clock);
+
+    // The server answers "stale" and records the op, but the answer never arrives.
+    const lossy = {
+      push: async (ops: Parameters<typeof server.push>[0]) => {
+        await server.push(ops);
+        throw new TransportError('SYNC-201', 'the answer was lost');
+      },
+      pull: server.pull.bind(server),
+    };
+    await expect(pushOutbox(db, lossy, clock)).rejects.toBeInstanceOf(TransportError);
+    expect(await db.outbox.toArray()).toEqual([expect.objectContaining({ sent: true })]);
+
+    // The retry is answered "applied", as sync_push answers every replayed op.
+    expect(await pushOutbox(db, server, clock)).toEqual({ settled: 1, rejected: 0, dead: 0 });
+    expect(await readCursor(db)).toBe(0);
+    await pullChanges(db, server);
+    expect((await db.subjects.get(input.id))?.name).toBe('Laptop');
+  });
+
+  test('a refusal is a definite answer: the entry is no longer marked as sent', async () => {
+    const { clock, db, server } = setup();
+    await saveRow(db, 'subjects', subjectInput({}, clock), clock);
+    server.refuse = () => true;
+    await pushOutbox(db, server, clock);
+    expect(await db.outbox.toArray()).toEqual([
+      expect.objectContaining({ attempts: 1, sent: false }),
+    ]);
+  });
+
+  test('a stale answer pulls the row again when only an earlier, refused change of it waits', async () => {
+    const { clock, db, server } = setup();
+    const input = subjectInput({}, clock);
+    await db.meta.put({ key: 'cursor', value: 7 });
+    await saveRow(db, 'subjects', { ...input, name: 'Refused' }, clock);
+    clock.advance(1);
+    await saveRow(db, 'subjects', { ...input, name: 'Stale' }, clock);
+    server.writeAsServer('subjects', { ...input, client_updated_at: '2026-09-15T04:30:00Z' });
+    server.refuse = (op) => 'name' in op.row && op.row.name === 'Refused';
+
+    expect(await pushOutbox(db, server, clock)).toEqual({ settled: 1, rejected: 1, dead: 0 });
+    expect(await readCursor(db)).toBe(0);
+  });
+
   test('a stale answer for a row this device never pulled sends the next pull back to 0', async () => {
     const { clock, db, server } = setup();
     const input = subjectInput({}, clock);

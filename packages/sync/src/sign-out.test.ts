@@ -58,6 +58,23 @@ describe('4.4.9 sign-out', () => {
     expect(await Dexie.exists(db.name)).toBe(false);
   });
 
+  test('clearing removes the database even when the run going fails', async () => {
+    const clock = movableClock();
+    const db = freshDatabase();
+    const broken = {
+      push: () => Promise.reject(new Error('bug')),
+      pull: () => Promise.reject(new Error('bug')),
+    };
+    const environment = { isOnline: () => true, isVisible: () => true, on: () => () => undefined };
+    const engine = createSyncEngine({ db, transport: broken, clock, environment });
+    await engine.save('subjects', subjectInput({}, clock));
+    const going = engine.sync();
+
+    await clearLocalData(engine, db);
+    await expect(going).rejects.toThrow('bug');
+    expect(await Dexie.exists(db.name)).toBe(false);
+  });
+
   test('clearing removes the user database from the device', async () => {
     const { engine, db, clock } = setup();
     await engine.save('subjects', subjectInput({}, clock));

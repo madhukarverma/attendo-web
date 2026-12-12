@@ -154,14 +154,16 @@ describe('4.4.7 when sync runs', () => {
     engine.stop();
   });
 
-  test('a run going when stop() is called finishes, and the run queued behind it is dropped', async () => {
-    const { server, engine } = setup();
+  test('a run going when stop() is called pushes but skips its pull, and nothing runs after it', async () => {
+    const { server, engine, clock } = setup();
+    await engine.save('subjects', subjectInput({}, clock));
     const first = engine.sync();
     void engine.sync();
     engine.stop();
     await first;
     await engine.idle();
-    expect(server.pullCalls).toHaveLength(1);
+    expect(server.pushCalls).toHaveLength(1);
+    expect(server.pullCalls).toHaveLength(0);
   });
 
   test('one run at a time: a request during a run makes one more run afterwards', async () => {
@@ -235,6 +237,25 @@ describe('4.4.8 the sync chip and errors', () => {
     await engine.save('subjects', subjectInput({}, clock));
     await engine.sync();
     expect(during).toEqual(['pull saved', 'push saving', 'pull saved']);
+  });
+
+  test('subscribers see Saved as soon as the push ends, before the pull', async () => {
+    const clock = movableClock();
+    const server = new FakeSyncServer(USER, clock);
+    const seen: string[] = [];
+    const watched: SyncTransport = {
+      push: (ops) => server.push(ops),
+      pull(sinceSeq, limit) {
+        seen.push('pull');
+        return server.pull(sinceSeq, limit);
+      },
+    };
+    const { engine } = setup(watched);
+    engine.subscribe((snapshot) => seen.push(snapshot.chip.state));
+
+    await engine.save('subjects', subjectInput({}, clock));
+    await engine.sync();
+    expect(seen).toEqual(['saving', 'saving', 'saved', 'pull', 'saved']);
   });
 
   test('offline with pending changes, the chip says they are saved on this device', async () => {

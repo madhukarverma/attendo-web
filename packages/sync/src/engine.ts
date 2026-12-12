@@ -105,10 +105,16 @@ export function createSyncEngine({
     for (const listener of listeners) listener(current);
   }
 
+  // Read through a call: stop() can change it while a run awaits, which narrowing can't see.
+  function isStopped(): boolean {
+    return stopped;
+  }
+
   async function runOnce(withPull: boolean): Promise<void> {
     try {
       // 4.4.8: "Saving" while a push is in flight, never for a pull with nothing waiting.
-      if ((await outboxCounts(db)).pending > 0) {
+      const willPush = (await outboxCounts(db)).pending > 0;
+      if (willPush) {
         pushing = true;
         await notify();
       }
@@ -117,7 +123,10 @@ export function createSyncEngine({
       } finally {
         pushing = false;
       }
-      if (withPull) await pullChanges(db, transport);
+      // The chip leaves "Saving" as soon as the push ends, not after the pull.
+      if (willPush) await notify();
+      // After stop() (sign-out) a run still going skips its pull.
+      if (withPull && !isStopped()) await pullChanges(db, transport);
       lastError = null;
     } catch (error) {
       // Only transport failures are expected here; anything else is a bug and is rethrown.
@@ -129,11 +138,6 @@ export function createSyncEngine({
 
   // One run at a time (4.4.5's lock keeps the server's order; this keeps the device's). A request
   // during a run is remembered and served by one more run.
-  // Read through a call: stop() can change it while a run awaits, which narrowing can't see.
-  function isStopped(): boolean {
-    return stopped;
-  }
-
   function run(withPull: boolean): Promise<void> {
     if (isStopped()) return running ?? Promise.resolve();
     if (running) {

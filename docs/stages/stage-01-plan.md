@@ -289,7 +289,9 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
   - after a stale answer, unless a later change of the row still waits, the cursor moves back to
     just before the row's last known `sync_seq` (0 if the device never pulled it), so the next
     pull fetches the version that won even when the device had already pulled past it; local
-    writes keep the server's `sync_seq`, `updated_at` and `created_at` for this;
+    writes keep the server's `sync_seq`, `updated_at` and `created_at` for this. sync_push
+    answers a replayed op "applied" even when it was stale the first time, so entries are marked
+    `sent` before the call and an "applied" on a marked entry is treated as possibly stale;
   - `client_updated_at` is compared to the microsecond, as Postgres does, without relying on
     `Date.parse` reading 6 fractional digits;
   - the chip shows "Saving" only while a push is in flight, never for a pull alone;
