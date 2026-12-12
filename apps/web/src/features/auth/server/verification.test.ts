@@ -45,7 +45,10 @@ describe('AUTH-F-003 resend the verification email', () => {
     expect(await resendVerification(request, deps)).toEqual({ ok: true });
     expect(warnings).toEqual(['/verify-email resend_failed']);
     supabase.auth.resend.mockResolvedValue(authError('over_email_send_rate_limit'));
-    expect(await resendVerification({ email: 'other@example.com' }, deps)).toEqual({
+    expect(await resendVerification({ email: 'other@example.com' }, deps)).toEqual({ ok: true });
+    expect(warnings).toEqual(['/verify-email resend_failed', '/verify-email email_rate_limited']);
+    supabase.auth.resend.mockResolvedValue(authError('over_request_rate_limit'));
+    expect(await resendVerification({ email: 'third@example.com' }, deps)).toEqual({
       ok: false,
       code: 'SYS-429',
     });

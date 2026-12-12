@@ -1,7 +1,7 @@
 import 'server-only';
 import { resendVerificationSchema } from '../schemas';
 import type { AuthDeps } from './deps';
-import { fail, invalidInput, isRateLimited, type AuthResult } from './result';
+import { fail, invalidInput, isEmailRateLimited, isRateLimited, type AuthResult } from './result';
 
 // AUTH-F-003: "Resend email" on /verify-email, at most 1 a minute, 5 a day and 3 an hour per
 // email (SEC-S-018). The answer is the same whether or not the address has an account.
@@ -25,9 +25,14 @@ export async function sendVerification(email: string, deps: AuthDeps): Promise<A
     options: { emailRedirectTo: verifyRedirect(deps.origin) },
   });
   if (error) {
-    if (isRateLimited(error.code)) return fail('SYS-429');
-    // Anything else (an address with no account among them) gets the same answer.
-    deps.warn(ROUTE, 'resend_failed');
+    if (isEmailRateLimited(error.code)) {
+      deps.warn(ROUTE, 'email_rate_limited');
+    } else if (isRateLimited(error.code)) {
+      return fail('SYS-429');
+    } else {
+      // Anything else (an address with no account among them) gets the same answer.
+      deps.warn(ROUTE, 'resend_failed');
+    }
   }
   return { ok: true };
 }

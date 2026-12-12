@@ -2,7 +2,7 @@ import type { Database } from '@attendo/db';
 import { createServerClient } from '@supabase/ssr';
 import type { NextRequest, NextResponse } from 'next/server';
 import { publicEnv } from '../public-env';
-import { authCookieOptions, isLocalHost } from './cookies';
+import { authCookieOptions, isLocalHost, withSessionLifetime } from './cookies';
 
 type CookieToSet = {
   name: string;
@@ -30,7 +30,7 @@ export function createProxySupabase(request: NextRequest) {
         setAll(cookies, headers) {
           for (const cookie of cookies) {
             request.cookies.set(cookie.name, cookie.value);
-            cookiesToSet.push(cookie);
+            cookiesToSet.push({ ...cookie, options: withSessionLifetime(cookie.options) });
           }
           Object.assign(headersToSet, headers);
         },

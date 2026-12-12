@@ -141,11 +141,15 @@ default)
   (`CourseRecord`, `ElectiveSlotRecord`, `TermRecord`) so both merge cleanly.
 - m. The 5.3 nickname has no Stage 1 screen (Home cards start in Stage 2), so it's built in
   Stage 2.
-- n. AUTH-F-005 asks for `HttpOnly` session cookies, but `@supabase/ssr` leaves them readable by
-  the browser client (its default), which the sync engine (4.4) and Google sign-in (PKCE) need.
-  So the cookies are `Secure` (except on a local http server), `SameSite=Lax` and last 30 days,
-  renewed on every refresh (D2), and the nonce content security policy (SEC-S-028) is the
-  defence against a script that could read them. Recorded in the threat model (TG7).
+- n. Open, for the Owner (asked 12 Dec 2026): AUTH-F-005 asks for `HttpOnly` session cookies,
+  but `@supabase/ssr` leaves them readable by the browser client, which the sync engine (4.4: the
+  browser calls the sync RPCs with the user's session, 4.6) needs. Until the Owner chooses, TG7
+  keeps the library's behaviour, as Stage 0 already had it, and adds `Secure` (except on a local
+  http server), `SameSite=Lax` and the 30-day lifetime (D2). The risk: a script running on one
+  of the site's pages could read the session. Signed-in pages have the nonce CSP (SEC-S-028);
+  pre-rendered public pages allow inline scripts (ADR-0023) but carry no user content. The
+  choice, before TG10 wires sync: keep them readable (recorded in an ADR), or make them
+  `HttpOnly` and send the browser's Supabase calls through a server route that adds the session.
 
 ---
 
@@ -337,6 +341,9 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
     applies once custom SMTP is on;
   - Google Cloud: add each project's `https://<ref>.supabase.co/auth/v1/callback` as an
     authorised redirect URI.
+  - Supabase Auth, both projects: raise the "sign-ups and sign-ins" and token-refresh rate limits
+    (per IP; every server action comes from Vercel's addresses), and turn on "Secure password
+    change" so a password change needs a recent sign-in;
   - Supabase Auth, both projects: add `https://attendo-web-lovat.vercel.app/**` to the redirect
     URLs (today only `http://localhost:3000/**` is there). Recommended: switch the confirm-signup
     and reset-password templates to
@@ -359,8 +366,22 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
     templates) and a `token_hash` with its `type`; Google's redirect carries `flow=google` so
     its failures get `AUTH-106` or `AUTH-107`;
   - `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` and `TURNSTILE_SECRET_KEY` are now
-    required (clarification h; Vercel has them for every environment); Vitest, Playwright and
-    the leak check set placeholders;
+    required (clarification h; Vercel has them for every environment); Vitest, Playwright,
+    the leak check and `nightly.yml` set placeholders;
+  - the rate-limit keys are an HMAC with `TURNSTILE_SECRET_KEY` as the key (Upstash never sees
+    it), because a plain hash of an IPv4 address or a roll-number email can be reversed;
+  - Supabase's own mail limit (`over_email_send_rate_limit`) counts only mails it sends, which
+    depends on whether the address has an account, so sign-up, reset and resend answer it as if
+    the mail went (with an `email_rate_limited` warning); `SYS-429` comes only from the Upstash
+    windows and Supabase's per-IP limit;
+  - @supabase/ssr 0.12.7 writes its own 400-day `maxAge` whatever `cookieOptions` say, so each
+    client's `setAll` sets the 30 days itself (the browser client gets its own `document.cookie`
+    methods for this); `proxy.test.ts` checks the cookie actually written;
+  - a profile that can't be read during sign-in signs the visitor out again with `SYS-500`, so
+    the suspension check fails closed;
+  - server actions call Supabase from Vercel's addresses, which every student shares, so
+    Supabase's per-IP auth limits must be raised (Owner step); the Upstash windows keep the
+    per-visitor limit;
   - each feature's `index.ts` is a knip entry, like the packages' entry files: its exports are
     the module's API, used by the screens in TG8;
   - AUTH-F-007 (linking) needs no code: Supabase links a Google sign-in to a verified email

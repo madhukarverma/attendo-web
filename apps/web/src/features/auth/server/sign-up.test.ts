@@ -105,11 +105,18 @@ describe('AUTH-F-001 and AUTH-F-002 sign-up', () => {
     expect(await signUp(valid, deps)).toEqual({ ok: true });
   });
 
+  it('AUTH-F-008 the Supabase mail limit answers like a sent mail, so it reveals no account', async () => {
+    const { deps, supabase, warnings } = fakeDeps();
+    supabase.auth.signUp.mockResolvedValue(authError('over_email_send_rate_limit'));
+    expect(await signUp(valid, deps)).toEqual({ ok: true });
+    expect(warnings).toEqual(['/sign-up email_rate_limited']);
+  });
+
   it('SEC-S-025 Supabase errors map to codes, and an unknown one is reported as SYS-500', async () => {
     const { deps, supabase, reports } = fakeDeps();
     supabase.auth.signUp.mockResolvedValue(authError('weak_password'));
     expect(await signUp(valid, deps)).toMatchObject({ code: 'AUTH-104' });
-    supabase.auth.signUp.mockResolvedValue(authError('over_email_send_rate_limit'));
+    supabase.auth.signUp.mockResolvedValue(authError('over_request_rate_limit'));
     expect(await signUp(valid, deps)).toEqual({ ok: false, code: 'SYS-429' });
     supabase.auth.signUp.mockResolvedValue(authError('unexpected_failure'));
     const result = await signUp(valid, deps);

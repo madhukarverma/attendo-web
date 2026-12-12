@@ -23,7 +23,7 @@ export function memoryLimiter(clock: Clock): RateLimiter & { calls: string[] } {
     allow(name, ...parts) {
       calls.push(name);
       const { tokens, window } = RATE_LIMITS[name];
-      const key = `${name}:${limitKey(parts)}`;
+      const key = `${name}:${limitKey(parts, 'test-key-secret')}`;
       const now = clock.now().getTime();
       const recent = (hits.get(key) ?? []).filter((at) => at > now - windowMs(window));
       const allowed = recent.length < tokens;
@@ -51,12 +51,9 @@ export function fakeSupabase() {
     exchangeCodeForSession: vi.fn(() => ok({ session: {} })),
   };
   const rpc = vi.fn(() => ok(null));
-  const from = vi.fn(() => ({
-    select: () => ({
-      eq: () => ({ maybeSingle: () => ok({ ...profile }) }),
-    }),
-  }));
-  return { auth, rpc, from, profile };
+  const maybeSingle = vi.fn(() => ok({ ...profile }));
+  const from = vi.fn(() => ({ select: () => ({ eq: () => ({ maybeSingle }) }) }));
+  return { auth, rpc, from, profile, maybeSingle };
 }
 
 export type FakeSupabase = ReturnType<typeof fakeSupabase>;

@@ -33,11 +33,17 @@ export async function signIn(input: unknown, deps: AuthDeps): Promise<AuthResult
     return fail('SYS-500');
   }
 
-  const { data: profile } = await deps.supabase
+  const { data: profile, error: profileError } = await deps.supabase
     .from('profiles')
     .select('suspended_until')
     .eq('id', data.user.id)
     .maybeSingle();
+  if (profileError) {
+    // Without the profile the suspension can't be checked, so the sign-in doesn't stand.
+    await deps.supabase.auth.signOut({ scope: 'local' });
+    deps.report(profileError, 'SYS-500');
+    return fail('SYS-500');
+  }
   const until = profile?.suspended_until;
   if (until && Date.parse(until) > deps.clock.now().getTime()) {
     await deps.supabase.auth.signOut({ scope: 'local' });

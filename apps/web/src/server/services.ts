@@ -40,8 +40,17 @@ export function rateLimiter(): RateLimiter {
       return window;
     },
     (name) => {
-      logger.warn({ route: 'rate-limit', code: 'rate_limit_unavailable', counts: { [name]: 1 } });
+      // Log counts are snake_case words (OPS-N-002): signIn is counted as sign_in.
+      const counted = name.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+      logger.warn({
+        route: 'rate-limit',
+        code: 'rate_limit_unavailable',
+        counts: { [counted]: 1 },
+      });
     },
+    // The HMAC secret for the stored keys. Turnstile's secret is server-only and Upstash never
+    // sees it; rotating it only starts every window afresh.
+    serverEnv.TURNSTILE_SECRET_KEY,
   );
   return limiter;
 }

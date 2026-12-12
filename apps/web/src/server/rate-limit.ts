@@ -1,5 +1,5 @@
 import 'server-only';
-import { createHash } from 'node:crypto';
+import { createHmac } from 'node:crypto';
 import type { Duration } from '@upstash/ratelimit';
 
 // SEC-S-018: the limits on requests that pass through Next.js, as Upstash sliding windows.
@@ -28,11 +28,16 @@ export interface RateLimiter {
 }
 
 /**
- * The key Upstash stores: a SHA-256 of the parts (an IP address, an email), never the parts
- * themselves, so no personal data leaves for Upstash (PRV-P-006, SEC-S-024).
+ * The key Upstash stores: an HMAC-SHA-256 of the parts (an IP address, an email) with a server
+ * secret, never the parts themselves, so no personal data leaves for Upstash (PRV-P-006,
+ * SEC-S-024). A plain hash of an IPv4 address or a roll-number email could be reversed by trying
+ * every value; without the secret it can't.
  */
-export function limitKey(parts: readonly string[]): string {
-  return createHash('sha256').update(parts.join('\n'), 'utf8').digest('hex').slice(0, 32);
+export function limitKey(parts: readonly string[], secret: string): string {
+  return createHmac('sha256', secret)
+    .update(['rate-limit', ...parts].join('\n'), 'utf8')
+    .digest('hex')
+    .slice(0, 32);
 }
 
 /** The part of an Upstash `Ratelimit` used here. */
@@ -48,11 +53,12 @@ export interface WindowLimiter {
 export function createRateLimiter(
   windowFor: (name: RateLimitName) => WindowLimiter,
   onUnavailable: (name: RateLimitName) => void,
+  keySecret: string,
 ): RateLimiter {
   return {
     async allow(name, ...parts) {
       try {
-        const { success, reason } = await windowFor(name).limit(limitKey(parts));
+        const { success, reason } = await windowFor(name).limit(limitKey(parts, keySecret));
         if (reason === 'timeout') onUnavailable(name);
         return success;
       } catch {

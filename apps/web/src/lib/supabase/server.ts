@@ -3,7 +3,7 @@ import type { Database } from '@attendo/db';
 import { createServerClient } from '@supabase/ssr';
 import { cookies, headers } from 'next/headers';
 import { publicEnv } from '../public-env';
-import { authCookieOptions, isLocalHost } from './cookies';
+import { authCookieOptions, isLocalHost, withSessionLifetime } from './cookies';
 
 /**
  * A Supabase client for Server Components, Server Actions and Route Handlers, acting as the
@@ -21,7 +21,7 @@ export async function createSupabaseServerClient() {
         setAll(cookiesToSet) {
           try {
             for (const { name, value, options } of cookiesToSet) {
-              cookieStore.set(name, value, options);
+              cookieStore.set(name, value, withSessionLifetime(options));
             }
           } catch {
             // Server Components can't set cookies. The proxy refreshes the session instead.

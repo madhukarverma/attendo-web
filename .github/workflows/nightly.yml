@@ -27,11 +27,15 @@ concurrency:
   group: nightly-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# SEC-S-002: the build checks the public variables. Placeholders, not secrets: nothing here signs
-# in, so nothing calls Supabase (local address, never reached).
+# SEC-S-002: the build and the server check the variables 20.1 requires. Placeholders, not
+# secrets: nothing here signs in, so nothing calls Supabase, Upstash or Turnstile (local or
+# .invalid addresses, never reached).
 env:
   NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
   NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key-not-a-secret
+  UPSTASH_REDIS_REST_URL: https://ci-placeholder.upstash.invalid
+  UPSTASH_REDIS_REST_TOKEN: ci-placeholder-upstash-token-not-a-secret
+  TURNSTILE_SECRET_KEY: ci-placeholder-turnstile-secret-not-a-secret
   NEXT_TELEMETRY_DISABLED: 1
   TURBO_TELEMETRY_DISABLED: 1
   DO_NOT_TRACK: 1

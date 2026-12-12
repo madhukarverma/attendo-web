@@ -67,5 +67,16 @@ export function invalidInput(error: z.ZodError): AuthResult {
 
 /** Supabase Auth's codes for its own rate limits. */
 export function isRateLimited(code: string | undefined): boolean {
-  return code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit';
+  return isEmailRateLimited(code) || code === 'over_request_rate_limit';
+}
+
+/**
+ * Supabase's limit on the mails it sends. It counts only mails actually sent, and Supabase sends
+ * none for some addresses (an account that exists, or none), so a SYS-429 from it would tell
+ * whether an account exists (AUTH-F-008). Callers that must not reveal that answer as if the
+ * mail went, and log `email_rate_limited`; SYS-429 comes only from the Upstash windows, which
+ * count every request alike.
+ */
+export function isEmailRateLimited(code: string | undefined): boolean {
+  return code === 'over_email_send_rate_limit';
 }

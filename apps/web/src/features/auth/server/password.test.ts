@@ -33,11 +33,18 @@ describe('AUTH-F-004 forgot password', () => {
       expect(await forgotPassword(request, deps)).toEqual({ ok: true });
     }
     expect(await forgotPassword(request, deps)).toEqual({ ok: false, code: 'SYS-429' });
-    supabase.auth.resetPasswordForEmail.mockResolvedValue(authError('over_email_send_rate_limit'));
+    supabase.auth.resetPasswordForEmail.mockResolvedValue(authError('over_request_rate_limit'));
     expect(await forgotPassword({ ...request, email: 'other@example.com' }, deps)).toEqual({
       ok: false,
       code: 'SYS-429',
     });
+  });
+
+  it('AUTH-F-008 SEC-S-014 the Supabase mail limit, which only an existing account reaches, answers like a sent link', async () => {
+    const { deps, supabase, warnings } = fakeDeps();
+    supabase.auth.resetPasswordForEmail.mockResolvedValue(authError('over_email_send_rate_limit'));
+    expect(await forgotPassword(request, deps)).toEqual({ ok: true });
+    expect(warnings).toEqual(['/forgot-password email_rate_limited']);
   });
 
   it('SEC-S-007 a malformed email is refused before anything is sent', async () => {

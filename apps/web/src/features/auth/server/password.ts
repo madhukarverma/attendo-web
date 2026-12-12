@@ -1,7 +1,14 @@
 import 'server-only';
 import { forgotPasswordSchema, resetPasswordSchema } from '../schemas';
 import type { AuthDeps } from './deps';
-import { fail, invalidInput, isRateLimited, type AuthFailure, type AuthResult } from './result';
+import {
+  fail,
+  invalidInput,
+  isEmailRateLimited,
+  isRateLimited,
+  type AuthFailure,
+  type AuthResult,
+} from './result';
 
 // AUTH-F-004 and SEC-S-014: "Forgot password" asks for the email (with Turnstile, 3 an hour per
 // email) and always gives the same answer. The link (single use, 1 hour, set in Supabase Auth)
@@ -36,9 +43,15 @@ export async function forgotPassword(input: unknown, deps: AuthDeps): Promise<Au
     redirectTo: `${deps.origin}/auth/callback?next=/reset-password`,
   });
   if (error) {
-    if (isRateLimited(error.code)) return fail('SYS-429');
-    // "If an account exists, we've sent a link", whatever happened (no account enumeration).
-    deps.warn('/forgot-password', 'reset_failed');
+    // "If an account exists, we've sent a link", whatever happened (no account enumeration):
+    // Supabase's mail limit counts only addresses with an account, so it gets the same answer.
+    if (isEmailRateLimited(error.code)) {
+      deps.warn('/forgot-password', 'email_rate_limited');
+    } else if (isRateLimited(error.code)) {
+      return fail('SYS-429');
+    } else {
+      deps.warn('/forgot-password', 'reset_failed');
+    }
   }
   return { ok: true };
 }

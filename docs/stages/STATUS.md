@@ -116,6 +116,10 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
   - custom SMTP with the Gmail app password (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`,
     `SMTP_FROM`), then raise the email rate limit that applies once custom SMTP is on;
   - confirm email on; email OTP and link expiry 3600 seconds; refresh-token rotation on;
+    "Secure password change" on;
+  - Rate Limits: raise "sign-ups and sign-ins" and "token refreshes" (they count per IP, and
+    every server action reaches Supabase from Vercel's addresses; Upstash keeps the per-student
+    limits);
   - redirect URLs: add `https://attendo-web-lovat.vercel.app/**` next to
     `http://localhost:3000/**`;
   - recommended: the confirm-signup and reset-password email templates link to
@@ -160,7 +164,9 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
   until MFA enrolment exists (Stage 4). knip treats `src/lib/supabase/{server,browser}.ts` as
   entries until Stage 1 imports them.
 - Stage 1 (AUTH-F-005): since TG7 every Supabase client sets the cookie options (30 days, Lax,
-  `Secure` off localhost); they stay readable by the browser client (Stage 1 clarification n).
+  `Secure` off localhost). `HttpOnly` waits for your choice (Stage 1 clarification n, asked in
+  chat 12 Dec 2026): keep them readable by the browser client, or route its Supabase calls
+  through the server. Needed before TG10 wires sync.
   Still to do: turn on asymmetric JWT keys so `getClaims` verifies locally instead of calling
   Supabase on every private page.
 - Since TG13 the `security` job runs OSV-Scanner online in CI. The cloud sessions can't reach
