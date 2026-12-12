@@ -74,7 +74,7 @@ describe('AUTH-F-009 email sign-in', () => {
     expect(await signIn(valid, deps)).toEqual({ ok: true, redirectTo: '/app' });
   });
 
-  it('AUTH-109 when the profile cannot be read, the sign-in does not stand (fails closed)', async () => {
+  it('SEC-S-004 when the profile cannot be read, the sign-in does not stand (fails closed)', async () => {
     const { deps, supabase, reports } = fakeDeps();
     supabase.maybeSingle.mockResolvedValueOnce({ data: null, error: { message: 'fake down' } });
     const result = await signIn(valid, deps);

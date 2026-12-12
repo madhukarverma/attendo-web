@@ -112,15 +112,16 @@ describe('AUTH-F-001 and AUTH-F-002 sign-up', () => {
     expect(warnings).toEqual(['/sign-up email_rate_limited']);
   });
 
-  it('SEC-S-025 Supabase errors map to codes, and an unknown one is reported as SYS-500', async () => {
+  it('SEC-S-025 AUTH-F-008 Supabase errors map to codes; an unknown one is reported but answers like a sent mail', async () => {
     const { deps, supabase, reports } = fakeDeps();
     supabase.auth.signUp.mockResolvedValue(authError('weak_password'));
     expect(await signUp(valid, deps)).toMatchObject({ code: 'AUTH-104' });
     supabase.auth.signUp.mockResolvedValue(authError('over_request_rate_limit'));
     expect(await signUp(valid, deps)).toEqual({ ok: false, code: 'SYS-429' });
     supabase.auth.signUp.mockResolvedValue(authError('unexpected_failure'));
+    // A failure such as an unsent mail can only happen for a new address (AUTH-F-008).
     const result = await signUp(valid, deps);
-    expect(result).toEqual({ ok: false, code: 'SYS-500' });
+    expect(result).toEqual({ ok: true });
     expect(JSON.stringify(result)).not.toContain('fake');
     expect(reports).toEqual(['SYS-500']);
   });

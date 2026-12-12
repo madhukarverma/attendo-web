@@ -88,6 +88,9 @@ describe('AUTH-F-004 reset password', () => {
     expect(await resetPassword(password, deps)).toMatchObject({ code: 'AUTH-104' });
     supabase.auth.updateUser.mockResolvedValue(authError('session_expired'));
     expect(await resetPassword(password, deps)).toEqual({ ok: false, code: 'AUTH-103' });
+    // "Secure password change": a session older than a day signs in again first.
+    supabase.auth.updateUser.mockResolvedValue(authError('reauthentication_needed'));
+    expect(await resetPassword(password, deps)).toEqual({ ok: false, code: 'AUTH-103' });
     supabase.auth.updateUser.mockResolvedValue(authError('unexpected_failure'));
     expect(await resetPassword(password, deps)).toEqual({ ok: false, code: 'SYS-500' });
     expect(reports).toEqual(['SYS-500']);

@@ -73,7 +73,12 @@ export async function resetPassword(input: unknown, deps: AuthDeps): Promise<Aut
     if (error.code === 'same_password' || error.code === 'weak_password') {
       return fail('AUTH-104', { fields: ['password'] });
     }
-    if (error.code === 'session_not_found' || error.code === 'session_expired') {
+    // With "Secure password change" on, a session older than a day must sign in again first.
+    if (
+      error.code === 'session_not_found' ||
+      error.code === 'session_expired' ||
+      error.code === 'reauthentication_needed'
+    ) {
       return fail('AUTH-103');
     }
     deps.report(error, 'SYS-500');

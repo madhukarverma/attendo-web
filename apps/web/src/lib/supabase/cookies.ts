@@ -39,8 +39,7 @@ export function withSessionLifetime(options: CookieOptions): CookieOptions {
   return options.maxAge === 0 ? options : { ...options, maxAge: AUTH_COOKIE_MAX_AGE };
 }
 
-function decodeValue(raw: string): string {
-  const value = raw.length > 1 && raw.startsWith('"') && raw.endsWith('"') ? raw.slice(1, -1) : raw;
+function decodeValue(value: string): string {
   if (!value.includes('%')) return value;
   try {
     return decodeURIComponent(value);

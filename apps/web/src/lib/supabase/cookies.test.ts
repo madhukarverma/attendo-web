@@ -79,7 +79,7 @@ describe('AUTH-F-005 the 30-day lifetime survives @supabase/ssr', () => {
       ),
     ).toEqual([
       { name: 'sb-ref-auth-token', value: 'base64-abc' },
-      { name: 'theme', value: 'dark' },
+      { name: 'theme', value: '"dark"' },
       { name: 'bad', value: '%E0%A4' },
       { name: 'name', value: 'a b' },
     ]);

@@ -30,7 +30,8 @@ export function rateLimiter(): RateLimiter {
         window = new Ratelimit({
           redis,
           limiter: Ratelimit.slidingWindow(tokens, duration),
-          prefix: `attendo:${name}`,
+          // Staging and production share one Upstash database with their own key prefixes.
+          prefix: `attendo:${serverEnv.VERCEL_ENV ?? 'development'}:${name}`,
           // After a second without an answer the request goes ahead (fail open, rate-limit.ts).
           timeout: 1_000,
           analytics: false,

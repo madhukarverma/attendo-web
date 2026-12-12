@@ -357,8 +357,6 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
     then Supabase. Upstash fails open after 1 second with a `rate_limit_unavailable` warning
     (Supabase's own limits still apply); Turnstile fails closed after 5 seconds; Pwned
     Passwords allows the password after 2 seconds with a `pwned_unavailable` warning;
-  - rate-limit keys are a SHA-256 of the IP address and email (32 hex characters), so no email
-    reaches Upstash;
   - signing in with an unverified email sends a new verification mail (within the resend
     limits) and answers `AUTH-102`; a suspended account is signed out again with `AUTH-109`
     and the date;
@@ -369,7 +367,8 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
     required (clarification h; Vercel has them for every environment); Vitest, Playwright,
     the leak check and `nightly.yml` set placeholders;
   - the rate-limit keys are an HMAC with `TURNSTILE_SECRET_KEY` as the key (Upstash never sees
-    it), because a plain hash of an IPv4 address or a roll-number email can be reversed;
+    it), because a plain hash of an IPv4 address or a roll-number email can be reversed; their
+    prefix names the environment (`attendo:production:signIn`), as the shared database needs;
   - Supabase's own mail limit (`over_email_send_rate_limit`) counts only mails it sends, which
     depends on whether the address has an account, so sign-up, reset and resend answer it as if
     the mail went (with an `email_rate_limited` warning); `SYS-429` comes only from the Upstash

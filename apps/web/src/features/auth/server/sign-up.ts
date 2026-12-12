@@ -44,8 +44,9 @@ export async function signUp(input: unknown, deps: AuthDeps): Promise<AuthResult
       return { ok: true };
     }
     if (isRateLimited(error.code)) return fail('SYS-429');
+    // Anything else (a mail that couldn't be sent, say) can only happen for a new address, so
+    // it gets the same answer too; the report tells the Owner.
     deps.report(error, 'SYS-500');
-    return fail('SYS-500');
   }
   return { ok: true };
 }
