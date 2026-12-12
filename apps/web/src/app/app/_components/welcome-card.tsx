@@ -6,7 +6,8 @@ import { WELCOME_PARAM } from '../../../lib/routing/welcome';
 
 // Onboarding's finish (spec 8.2): a one-time welcome card on Home. Onboarding opens
 // `/app?welcome=1` (WELCOME_PARAM); the card takes the parameter out of the address straight
-// away, so a reload, a bookmark or Back never shows it again. "Got it" puts it away.
+// away, so a reload, a bookmark or Back never shows it again. "Got it" puts it away and hands
+// focus to the page's heading, so a keyboard or screen reader user isn't left on nothing.
 
 export interface WelcomeCardProps {
   title: string;
@@ -33,7 +34,9 @@ export function WelcomeCard({ title, text, dismissLabel }: WelcomeCardProps) {
       <p className="text-ink-2">{text}</p>
       <Button
         variant="secondary"
-        onClick={() => {
+        onClick={(event) => {
+          const main = event.currentTarget.closest('main');
+          main?.querySelector<HTMLElement>('h1[tabindex="-1"]')?.focus();
           setOpen(false);
         }}
       >

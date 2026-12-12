@@ -34,6 +34,7 @@ function describe(tokens: MotionTokens): [string, string][] {
     ['release', spring('release')],
     ['enter', timed(tokens.enter)],
     ['exit', timed(tokens.exit)],
+    ['tab', timed(tokens.tab)],
     ['idle', String(tokens.idle)],
   ];
 }

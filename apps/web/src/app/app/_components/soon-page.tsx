@@ -26,7 +26,10 @@ export async function SoonMain({ page, children }: { page: Destination; children
   const t = await getTranslations();
   return (
     <main id="main" className="mx-auto max-w-[1200px] px-4 pt-6 pb-16">
-      <h1 className="font-display text-h1">{t(TITLES[page])}</h1>
+      {/* Focusable from script only: where focus goes when the welcome card closes. */}
+      <h1 tabIndex={-1} className="font-display text-h1 focus:outline-none">
+        {t(TITLES[page])}
+      </h1>
       {children}
       <EmptyState
         className="mt-12"

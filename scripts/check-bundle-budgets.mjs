@@ -11,8 +11,12 @@ import { gzipSync } from 'node:zlib';
 const KB = 1024;
 export const BUDGETS = { public: 150 * KB, appShell: 220 * KB, extraRoute: 60 * KB };
 
-/** @param {string} route */
-export const isAppRoute = (route) => /^\/(app|console)(\/|$)/.test(route);
+/**
+ * /app and /console pages, and the /e2e harnesses: they render the app shell for Playwright and
+ * are a 404 everywhere else, so they are measured as app pages, never as public ones.
+ * @param {string} route
+ */
+export const isAppRoute = (route) => /^\/(app|console|e2e)(\/|$)/.test(route);
 
 /**
  * Public routes: their whole first load against the public budget. The app shell is /app's first

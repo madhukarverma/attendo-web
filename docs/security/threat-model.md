@@ -85,6 +85,7 @@ flowchart LR
 | I | `/api/health` leaks versions, hosts or secrets | Answers only `{ status, version, db, time }`; the database check calls `health()`, which reads nothing (OPS-N-003) | `health.test.ts`, `api.spec.ts` |
 | D | Flooding `/api/health` or the internal routes | Vercel's platform limits; the internal routes refuse before any work; rate limits with Upstash arrive with the first form in Stage 1 (SEC-S-018) | Accepted for Stage 0 |
 | I | `/api/e2e/error` used to probe errors | A 404 unless the Playwright server sets `ATTENDO_E2E=on`, and always a 404 on Vercel (`VERCEL_ENV` set), so a misplaced flag can't spend the Sentry quota; even in tests the answer carries no stack trace (SEC-S-025) | `route.test.ts`, `api.spec.ts` |
+| E | `/e2e/shell` shows the app shell without a session | The same gate (`src/lib/e2e.ts`): a 404 unless the Playwright server sets `ATTENDO_E2E=on`, always on Vercel. Even there it holds no data: navigation, a placeholder tab, and a sync engine for a made-up user that RLS gives nothing | `e2e/shell/page.test.tsx`, `shell.spec.ts` |
 | I | The placeholders `/api/ical/[file]` and `/auth/callback` leak something before their stage | The feed answers a bodyless 404 with `no-store` until Stage 3; the callback only redirects to `/sign-in` until Stage 1 | `api.spec.ts` (feed) |
 
 ### Configuration and secrets
@@ -178,4 +179,4 @@ flowchart LR
 | 12 Dec 2026 | 1 | TG9 (added after its merge): the UI kit adds no data path; sonner's injected stylesheet is the only third-party style |
 | 12 Dec 2026 | 1 | The Owner kept the session cookies readable (ADR-0029): no third-party script on signed-in pages, and a new script source needs a review here |
 | 12 Dec 2026 | 1 | TG8: the auth screens. One new script source, Turnstile on two pages (already in the CSP); the sign-up email kept in sessionStorage for one tab; the Supabase browser client loads only for Google sign-in; jsdom joins as a test-only package (ADR-0030) |
-| 12 Dec 2026 | 1 | TG10: the app shell. The sync engine runs in the browser with the user's session (RLS decides, 4.6); its Web Lock and BroadcastChannel are same-origin and carry only the chip's state, never rows; each user has their own device database. No new script source or secret |
+| 12 Dec 2026 | 1 | TG10: the app shell. The sync engine runs in the browser with the user's session (RLS decides, 4.6); its Web Lock and BroadcastChannel are same-origin and carry only the chip's state and sync requests, never rows; each user has their own device database. `/e2e/shell` (Playwright only) is gated like `/api/e2e/error`. No new script source or secret |

@@ -12,10 +12,12 @@ describe('PERF-N-003 bundle budgets', () => {
     assert.deepEqual(BUDGETS, { public: 150 * KB, appShell: 220 * KB, extraRoute: 60 * KB });
   });
 
-  test('PERF-N-003 /app and /console pages are app routes; the rest are public', () => {
+  test('PERF-N-003 /app, /console and the /e2e harness pages are app routes; the rest are public', () => {
     assert.ok(isAppRoute('/app'));
     assert.ok(isAppRoute('/app/classes/[subjectId]'));
     assert.ok(isAppRoute('/console'));
+    assert.ok(isAppRoute('/e2e/shell'));
+    assert.ok(!isAppRoute('/e2e-notes'));
     assert.ok(!isAppRoute('/'));
     assert.ok(!isAppRoute('/apps'));
     assert.ok(!isAppRoute('/sign-in'));

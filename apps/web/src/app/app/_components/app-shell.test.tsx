@@ -100,6 +100,23 @@ describe('9.6 the app shell', () => {
     expect(within(header).getByRole('link', { name: 'Settings' }).getAttribute('href')).toBe(
       '/app/settings',
     );
+    // It comes before the navigation, so the keyboard reaches it first, as the eye does.
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(header.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      within(header).getByRole('link', { name: 'Settings' }).hasAttribute('aria-current'),
+    ).toBe(false);
+  });
+
+  it('A11Y-N-001 the header marks Settings while a settings page is open', () => {
+    renderShell('/app/settings/profile');
+    const header = screen.getByRole('banner');
+    expect(
+      within(header).getByRole('link', { name: 'Settings' }).getAttribute('aria-current'),
+    ).toBe('page');
+    expect(
+      within(header).getByRole('link', { name: 'Notifications' }).hasAttribute('aria-current'),
+    ).toBe(false);
   });
 
   it('4.4.8 the header chip follows sync, and says nothing before the first report', () => {

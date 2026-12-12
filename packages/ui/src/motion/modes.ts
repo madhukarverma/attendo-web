@@ -32,6 +32,8 @@ export interface MotionTokens {
   readonly enter: TimedToken;
   /** Things leaving. */
   readonly exit: TimedToken;
+  /** Switching tabs (MOT-U-002): the new page fades in, briefly, and never slides. */
+  readonly tab: TimedToken;
   /** Idle loops and shimmer. */
   readonly idle: boolean;
 }
@@ -55,6 +57,7 @@ export const MOTION_MODES: Readonly<Record<MotionMode, MotionTokens>> = {
     },
     enter: { duration: 0.2, ease: [0.2, 0.8, 0.2, 1] },
     exit: { duration: 0.15, ease: [0.4, 0, 1, 1] },
+    tab: { duration: 0.12, ease: [0.2, 0.8, 0.2, 1] },
     idle: true,
   },
   none: {
@@ -62,6 +65,7 @@ export const MOTION_MODES: Readonly<Record<MotionMode, MotionTokens>> = {
     spring: { snappy: INSTANT_SPRING, settle: INSTANT_SPRING, release: INSTANT_SPRING },
     enter: INSTANT,
     exit: INSTANT,
+    tab: INSTANT,
     idle: false,
   },
 };

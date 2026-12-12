@@ -16,6 +16,10 @@ const engine = {
     return Promise.resolve();
   }),
   snapshot: vi.fn(() => Promise.resolve(snapshot)),
+  sync: vi.fn(() => {
+    calls.push('sync');
+    return Promise.resolve();
+  }),
 };
 const sync = vi.hoisted(() => ({
   openSyncDatabase: vi.fn(),
@@ -33,7 +37,7 @@ describe('4.4.7 the engine in the leading tab', () => {
     sync.openSyncDatabase.mockReturnValue(db);
     sync.createSyncEngine.mockReturnValue(engine);
     const onSnapshot = vi.fn();
-    const stop = await runEngine('user-1', onSnapshot);
+    const running = await runEngine('user-1', onSnapshot);
     expect(sync.openSyncDatabase).toHaveBeenCalledWith('user-1');
     expect(sync.createRpcTransport).toHaveBeenCalledWith('client');
     expect(sync.createSyncEngine).toHaveBeenCalledWith(
@@ -41,7 +45,20 @@ describe('4.4.7 the engine in the leading tab', () => {
     );
     expect(engine.subscribe).toHaveBeenCalledWith(onSnapshot);
     expect(onSnapshot).toHaveBeenCalledWith(snapshot);
-    await stop();
+    await running.sync();
+    await running.stop();
+    expect(calls).toEqual(['start', 'sync', 'unsubscribe', 'stop', 'idle', 'close']);
+  });
+
+  it('stops the engine and closes the database when the first report throws', async () => {
+    calls.length = 0;
+    sync.openSyncDatabase.mockReturnValue(db);
+    sync.createSyncEngine.mockReturnValue(engine);
+    const failure = new Error('report failed');
+    const onSnapshot = vi.fn(() => {
+      throw failure;
+    });
+    await expect(runEngine('user-1', onSnapshot)).rejects.toBe(failure);
     expect(calls).toEqual(['start', 'unsubscribe', 'stop', 'idle', 'close']);
   });
 });

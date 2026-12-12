@@ -13,7 +13,12 @@ afterEach(() => {
 });
 
 function renderCard() {
-  return render(<WelcomeCard title="You're all set" text="Saved." dismissLabel="Got it" />);
+  return render(
+    <main>
+      <h1 tabIndex={-1}>Home</h1>
+      <WelcomeCard title="You're all set" text="Saved." dismissLabel="Got it" />
+    </main>,
+  );
 }
 
 describe('8.2 the one-time welcome card', () => {
@@ -36,10 +41,11 @@ describe('8.2 the one-time welcome card', () => {
     );
   });
 
-  it('8.2 "Got it" puts it away', async () => {
+  it('8.2 "Got it" puts it away and moves focus to the page heading', async () => {
     window.history.replaceState(null, '', '/app');
     renderCard();
     await userEvent.setup().click(screen.getByRole('button', { name: 'Got it' }));
     expect(screen.queryByRole('region')).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
   });
 });

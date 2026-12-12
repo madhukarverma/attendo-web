@@ -521,18 +521,23 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
     the others follow its chip over a BroadcastChannel of the same name and take over when it
     closes. Only the chip's state crosses tabs. A browser without Web Locks runs the engine in
     each tab, which the server tolerates (each op is applied once).
-  - MOT-U-002: the registry adds `--motion-tab-duration` (120 ms, 0 in None mode); the shell
-    keys each page's wrapper by its path, and `@starting-style` fades it in. Motion follows the
-    device's reduced-motion setting until Settings saves a choice (TG12).
+  - MOT-U-002: the registry gains a `tab` token (120 ms on the enter curve, instant in None
+    mode), as `--motion-tab-duration` and `-easing`; the shell keys each page's wrapper by its
+    path, and `@starting-style` fades it in. Motion follows the device's reduced-motion setting
+    until Settings saves a choice (TG12); a CSS guard keeps the first paint still too.
   - The welcome card (8.2) shows on `/app?welcome=1` and takes the parameter out of the address
     at once, so a reload never shows it again; TG11's finish opens that address.
-  - Proof: unit tests for the shell (destinations, the current item, the header links, every
-    chip state, the motion mode), the tab coordination (first tab leads, a second follows and
-    takes over, a closed waiter never runs, no Web Locks), the engine start and stop order, the
-    provider and the welcome card. The shell's own Playwright checks (keyboard, both
-    breakpoints, axe) need a signed-in, onboarded user, so they run with TG15's journeys; until
-    then the smoke set checks that every `/app` page sends a signed-out visitor to sign in, and a
-    local run of the shell in Chromium (390 and 1280 px, light and dark) found no axe issues.
+  - Proof: unit tests for the shell (destinations, the current item, the header links and their
+    place before the navigation, every chip state, the motion mode), the tab coordination (first
+    tab leads, a second follows, asks it to sync on its own triggers and takes over, a closed
+    waiter never runs, a cleanup while the engine loads, a failed engine is reported and frees
+    the lock, no Web Locks), the engine start and stop order, the provider and the welcome card.
+    The smoke set's `e2e/shell.spec.ts` covers the keyboard order with the focus ring, the
+    current item, both breakpoints and axe in both themes. The real `/app` pages need a
+    signed-in, onboarded user, and that job has no Supabase, so it runs on `/e2e/shell`: the
+    same `AppFrame` around a placeholder tab, a 404 unless Playwright's server sets
+    `ATTENDO_E2E=on` and always on Vercel, like `/api/e2e/error`. The budget check measures it as
+    an app page. TG15's journeys then cover the real pages with a seeded user.
     First load: 162.7 KB of the 220 KB app shell budget.
 
 **TG11 `feat/stage1-onboarding`: the four onboarding steps**
