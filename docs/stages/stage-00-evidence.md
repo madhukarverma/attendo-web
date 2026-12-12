@@ -412,40 +412,48 @@ Run on 11 Dec 2026 (Linux cloud session, Node 26.15.0, Next.js 16.5.1, `@sentry/
 
 ## TG19: exit gates, evidence and close
 
-Collected on 12 Dec 2026 (IST), on `main` at 2e0ff6b (PR #39), in a Linux cloud session and the
-Owner's Chrome.
+Collected on 12 Dec 2026 (IST) in a Linux cloud session and the Owner's Chrome. `main` was at
+2e0ff6b (PR #39); its tree is identical to 8922b27, PR #39's head, so a check on either proves the
+same code. Each row names the commit it ran on.
 
 ### Exit gates
 
 | Gate (spec 18, Stage 0) | Result | Proof |
 |---|---|---|
-| All CI checks green on an empty app | Pass | [CI on `main`, 2e0ff6b](https://github.com/madhukarverma/attendo-web/actions/runs/48901982603): `ci`, `security`, `db`, `web (build and smoke)` all green; [Nightly](https://github.com/madhukarverma/attendo-web/actions/runs/48868914270) (four browsers, Lighthouse, audits) green on `main`; [Keep-alive](https://github.com/madhukarverma/attendo-web/actions/runs/48902272105) green on `main` |
-| A preview renders the placeholder home with security headers grade A | Pass | [Preview check](https://github.com/madhukarverma/attendo-web/actions/runs/48901647324) on PR #38's preview: "/: every SEC-S-028 header and CSP rule holds", the same for `/sign-in`, and Lighthouse's assertions on both (3 runs each) pass; screenshot below |
-| `supabase test db` passes | Pass | The `db` job on `main`: 6 files, 133 tests, "All tests successful", "Result: PASS" (RLS coverage, profiles, platform roles, audit log, flags/jobs/health, role matrix) |
-| The contrast test passes | Pass | `packages/ui` `src/color/contrast.test.ts` and `oklch.test.ts`: 89 tests pass, every listed pair in light and dark (text 4.5:1; status, focus ring and input border 3:1) |
+| All CI checks green on an empty app | Pass | [CI on `main` at 2e0ff6b](https://github.com/madhukarverma/attendo-web/actions/runs/48901982603): `ci`, `security`, `db`, `web (build and smoke)`, each on a fresh checkout with `pnpm install --frozen-lockfile` (this is the plan's end-of-stage run: lint, typecheck, tests, `supabase start`, `db reset`, `test db`, build, Playwright smoke). `pr (title, IDs, changeset)` and the preview check: green on [PR #39](https://github.com/madhukarverma/attendo-web/pull/39) at 8922b27. [Nightly](https://github.com/madhukarverma/attendo-web/actions/runs/48868914270) (four browsers, Lighthouse, audits) green on `main` at 9e6703b. [Keep-alive](https://github.com/madhukarverma/attendo-web/actions/runs/48902272105) green on `main` at 2e0ff6b: both databases queried; production's `/api/health` answered 503 "db down", which is expected until production has migrations and isn't required yet (plan clarification d) |
+| A preview renders the placeholder home with security headers grade A | Pass | [Preview check](https://github.com/madhukarverma/attendo-web/actions/runs/48901647324) on PR #39's preview (Vercel deployment 4FnMsWCN4, commit 8922b27, through the branch address): "/: every SEC-S-028 header and CSP rule holds", the same for `/sign-in`, and Lighthouse's assertions on both (3 runs each) pass. That is D6 option 1, the automated grade. The manual securityheaders.com scan (D6) was also run on production (`attendo-web-lovat.vercel.app`, the same code) on 12 Dec 2026, 5:36 AM IST: `/` grade A (capped by `'unsafe-inline'` in the static pages' `script-src`, ADR-0023), `/sign-in` grade A+. Repeat it on the first Stage 1 production deploy |
+| `supabase test db` passes | Pass | The `db` job on `main` at 2e0ff6b: 6 files, 133 tests, "All tests successful", "Result: PASS" (RLS coverage, profiles, platform roles, audit log, flags/jobs/health, role matrix) |
+| The contrast test passes | Pass | At 2e0ff6b, `packages/ui` `src/color/contrast.test.ts` and `oklch.test.ts`: 89 tests pass, every listed pair in light and dark (text 4.5:1; status, focus ring and input border 3:1) |
 | STATUS.md shows Stage 0 done | After your UAT | STATUS shows "Awaiting the Owner's UAT" until you say "accepted" |
 
 Required checks on `main` since 12 Dec 2026: `ci`, `security`, `db`, `web (build and smoke)`,
 `pr (title, IDs, changeset)` and `preview (headers and Lighthouse)`.
 
+Found by the manual scan: production's `/` carries `access-control-allow-origin: *`, which Vercel's
+CDN adds to pre-rendered pages; `/sign-in` (rendered per request) doesn't. SEC-S-017 forbids it on
+any route, and the end-to-end test can't see it because it runs on `next start`. Harmless on a
+public page without credentials, but against the rule: STATUS open issues tracks the fix (the
+header check learns to look for it, then a config override) before Stage 1 goes live.
+
 ### The preview
 
-![The placeholder home on the PR #39 preview, dark theme (Chrome set to dark)](evidence/stage-00-preview-home-dark.jpg)
+![The placeholder home on PR #39's preview, dark theme (Chrome set to dark)](evidence/stage-00-preview-home-dark.jpg)
 
-The branch preview `attendo-web-git-claude-project-t-086a4c-madhukarvermas-projects.vercel.app`,
-opened in the Owner's Chrome (Vercel sign-in passes its protection). The light theme is part of
-your UAT.
+Taken in the Owner's Chrome at 5:28 AM IST, when the branch address served deployment 4FnMsWCN4
+(8922b27); Vercel's sign-in passes its protection. The light theme is part of your UAT.
 
 ### Build-log review (SEC-S-027)
 
 Done in the Owner's Chrome on 12 Dec 2026, on the preview build of 8922b27 (Vercel ›
-attendo-web › deployment 4FnMsWCN4 › Deploy Logs, 106 lines). Every line was read and also
-searched for secret shapes: Supabase secret and publishable keys, JWTs, Turnstile keys, Upstash
-hosts and tokens, Sentry ingest hosts, Postgres connection strings, long base64 runs, any
-`SECRET`, `TOKEN`, `PASSWORD` or `_KEY` followed by `=` or `:`, `supabase.co` and the bypass
-header. No match. The log holds only the clone, the install, Next.js 16.5.1's build summary and
-route table, and the upload. Builds run in `iad1` (Vercel's default build region); functions run in
-`bom1` (`vercel.json`), and builds handle no personal data.
+attendo-web › deployment 4FnMsWCN4 › Deploy Logs, 106 lines). The 95 non-blank lines were
+extracted; a script searched each one for secret shapes (Supabase secret and publishable keys,
+JWTs, Turnstile keys, Upstash hosts and tokens, Sentry ingest hosts, Postgres connection strings,
+long base64 runs, any `SECRET`, `TOKEN`, `PASSWORD` or `_KEY` followed by `=` or `:`,
+`supabase.co`, the bypass header) and found none, and the lines outside the route table were read:
+the clone, the install, Next.js 16.5.1's build summary and the upload. Builds run in `iad1`
+(Vercel's default build region); functions run in `bom1` (`vercel.json`), and builds handle no
+personal data. Repeat the review with the Owner on the first Stage 1 build, which has more
+environment values.
 
 ### Still to do (your steps)
 
@@ -457,4 +465,3 @@ route table, and the upload. Builds run in `iad1` (Vercel's default build region
 - UAT: open the preview and see the placeholder home in light and dark; see `main` green in
   Actions; see branch protection in Settings › Branches (six required checks); see the backup
   artifact and its privacy (after the drill); run `/status`. Then say "accepted".
-
