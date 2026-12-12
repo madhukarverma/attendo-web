@@ -189,3 +189,8 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
 - Seed data (6.9): in `seed/nitt_mca_curriculum.csv` line 79 (CA707, unit II) one topic reads
   "- Familiarizing to different accents and tones", so its syllabus chip (TG3) starts with a hyphen. The
   CSVs are your data, copied unchanged; say whether to fix the CSV (then `pnpm seed:generate`).
+- Since Stage 1 TG4, `profiles.display_name` written straight through the API (the column grant
+  of Stage 0) skips the control-character rule that `record_consent` and the core rule apply. Add
+  the check in a later migration once `handle_new_user` cleans metadata names the same way, so a
+  sign-up never loses its profile. Pack topic items and grading entries have no per-item length
+  limit yet (TG3 or Stage 9).

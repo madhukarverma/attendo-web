@@ -72,7 +72,7 @@ default)
    settle this before a maintainer edits a seeded row, because the next apply would overwrite it.
    Upserts never delete: a row removed from a CSV, or one whose natural key changes (an event's
    title is part of its ID; outcomes are keyed by their position), stays beside its replacement.
-   TG4 adds the cleanup: before the upserts, each file deletes that institution's pack rows whose
+   TG3 adds the cleanup: before the upserts, each file deletes that institution's pack rows whose
    IDs the CSVs no longer produce.
 2. Copy the pack into a migration. Every CSV fix then needs a new migration.
 
@@ -208,9 +208,10 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
     published and belongs to the programme;
   - the RPC `record_consent(display_name, terms_version)` for `/welcome`, which sets
     `age_confirmed_at` and `terms_version` only while they're null;
-  - seeding switched back on in `supabase/config.jsonc`; `db-staging.yml` applies the seed after
-    migrations (D5).
-  - the stale-row cleanup of D5 in the generated seed files.
+  - (moved to TG3, which merges after TG4 because its Semgrep exceptions waited for the Owner:
+    the seed files under `supabase/config.jsonc`'s seed paths, `db-staging.yml` applying the seed
+    after migrations (D5), and the stale-row cleanup of D5.)
+  - pack edits need an aal2 session as well as the staff role (`is_pack_editor()`, SEC-S-006).
 - Proof: pgTAP:
   - published rows of one's own institution allowed; drafts denied to students and allowed to
     maintainers; anonymous denied;
@@ -218,7 +219,7 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
     (ACAD-F-001);
   - writes denied to students and allowed to maintainers;
   - each RPC refuses a foreign programme, a draft term, a hidden institution and a second consent;
-  - the seed applied twice keeps the same counts.
+  - the seed applied twice keeps the same counts (with TG3).
 
 **TG5 `feat/stage1-sync-db`: synced tables and the sync RPCs**
 - Needs: TG4.

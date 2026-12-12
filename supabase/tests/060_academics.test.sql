@@ -1,9 +1,10 @@
 -- Stage 1 TG4: the college pack tables (6.2), their RLS (6.7 with Stage 1 clarification d) for
 -- every platform role, ACAD-F-001 (two institutions never see each other's pack), the table
--- checks, and the onboarding RPCs set_academic_context and record_consent (4.6).
+-- checks, and the onboarding RPCs set_academic_context and record_consent (4.6). Pack edits need
+-- a staff role and an aal2 (MFA) session (SEC-S-006), so the editing claims below carry aal2.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(80);
+select plan(89);
 
 -- Two colleges: A is active, B is hidden. Each has one of every pack row, plus a draft term and
 -- a draft calendar event.
@@ -158,6 +159,12 @@ select results_eq($$ select id from public.courses $$,
 select results_eq($$ select id from public.course_units $$,
   $$ values ('70000000-0000-4000-8000-00000000000b'::uuid) $$,
   'ACAD-F-001 a hidden college''s student never sees another college''s units');
+select results_eq($$ select id from public.course_outcomes $$,
+  $$ values ('80000000-0000-4000-8000-00000000000b'::uuid) $$,
+  'ACAD-F-001 a hidden college''s student never sees another college''s outcomes');
+select results_eq($$ select id from public.elective_slots $$,
+  $$ values ('60000000-0000-4000-8000-00000000000b'::uuid) $$,
+  'ACAD-F-001 a hidden college''s student never sees another college''s elective slots');
 select results_eq($$ select id from public.calendar_events $$,
   $$ values ('90000000-0000-4000-8000-00000000000b'::uuid) $$,
   'ACAD-F-001 a hidden college''s student never sees another college''s calendar');
@@ -224,42 +231,53 @@ select throws_ok($$ select public.record_consent(repeat('n', 61), 'v1') $$, '220
   'AUTH-F-002 record_consent refuses a name over 60 characters');
 select throws_ok($$ select public.record_consent(E'Asha\u0007Rao', 'v1') $$, '22023', null,
   'AUTH-F-002 record_consent refuses control characters in a name');
+select throws_ok($$ select public.record_consent(E'Asha\u0085Rao', 'v1') $$, '22023', null,
+  'AUTH-F-002 record_consent refuses C1 control characters too, like the core rule');
+select throws_ok($$ select public.record_consent(E'\u00a0A\u00a0', 'v1') $$, '22023', null,
+  'AUTH-F-002 record_consent trims Unicode spaces before it counts characters');
 select throws_ok($$ select public.record_consent('Asha Rao', '  ') $$, '22023', null,
   'AUTH-F-002 record_consent needs a terms version');
 select is((select age_confirmed_at from public.profiles), null,
   'AUTH-F-002 a refused consent records nothing');
-select lives_ok($$ select public.record_consent(E'  Asha \t  Rao ', 'v1') $$,
+select lives_ok($$ select public.record_consent(E'\u00a0 Asha \t\u202f Rao \ufeff', 'v1') $$,
   'AUTH-F-002 /welcome records the age confirmation and the terms');
 select results_eq($$ select display_name, terms_version, age_confirmed_at is not null from public.profiles $$,
   $$ values ('Asha Rao', 'v1', true) $$,
-  'AUTH-F-002 the name is trimmed with inner spaces collapsed, and consent is stored');
+  'AUTH-F-002 the name is trimmed with inner spaces (Unicode ones too) collapsed, and consent is stored');
 select throws_ok($$ select public.record_consent('Someone Else', 'v2') $$, '55000', null,
   'AUTH-F-002 consent is recorded once; a second call is refused');
 
 -- ---------------------------------------------------------------------------------------------
 -- Staff roles (section 7): only maintainer, admin and super admin see drafts and edit packs
 -- ---------------------------------------------------------------------------------------------
-select set_config('request.jwt.claims', '{"sub": "00000000-0000-4000-8000-0000000000e2", "role": "authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-4000-8000-0000000000e2", "role": "authenticated", "aal": "aal2"}', true);
 select is((select count(*)::int from public.terms), 0,
   '7 a moderator with no college sees no terms');
 select is((select count(*)::int from public.institutions), 1,
   '7 a moderator sees only the active college');
 select throws_ok($$ insert into public.programmes (institution_id, code, name, duration_semesters)
   values ('10000000-0000-4000-8000-00000000000a', 'M1', 'M', 2) $$, '42501', null,
-  '7 a moderator cannot edit a college pack');
+  '7 a moderator cannot edit a college pack, even with MFA');
 
-select set_config('request.jwt.claims', '{"sub": "00000000-0000-4000-8000-0000000000e4", "role": "authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-4000-8000-0000000000e4", "role": "authenticated", "aal": "aal2"}', true);
 select is((select count(*)::int from public.calendar_events), 0,
   '7 a developer with no college sees no calendar events');
 select throws_ok($$ insert into public.programmes (institution_id, code, name, duration_semesters)
   values ('10000000-0000-4000-8000-00000000000a', 'D1', 'D', 2) $$, '42501', null,
-  '7 a developer cannot edit a college pack');
+  '7 a developer cannot edit a college pack, even with MFA');
 select is((select count(*)::int from public.pack_versions), 0,
   '6.7 a developer cannot read pack versions');
 
-select set_config('request.jwt.claims', '{"sub": "00000000-0000-4000-8000-0000000000e3", "role": "authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-4000-8000-0000000000e3", "role": "authenticated", "aal": "aal1"}', true);
 select is((select count(*)::int from public.institutions), 2,
   '7 a maintainer sees hidden colleges too');
+select throws_ok($$ insert into public.programmes (institution_id, code, name, duration_semesters)
+  values ('10000000-0000-4000-8000-00000000000a', 'P1', 'P', 2) $$, '42501', null,
+  'SEC-S-006 a maintainer without MFA (aal1) cannot edit a college pack');
+update public.terms set name = 'Edited at aal1' where id = '40000000-0000-4000-8000-00000000000a';
+select is((select count(*)::int from public.terms where name = 'Edited at aal1'), 0,
+  'SEC-S-006 a maintainer''s update without MFA changes nothing');
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-4000-8000-0000000000e3", "role": "authenticated", "aal": "aal2"}', true);
 select is((select count(*)::int from public.terms), 3,
   '7 a maintainer sees draft terms');
 select is((select count(*)::int from public.calendar_events), 3,
@@ -283,7 +301,7 @@ select throws_ok($$ insert into public.pack_versions (institution_id, version) v
 select throws_ok($$ delete from public.programmes where id = '30000000-0000-4000-8000-00000000000b' $$, '23503', null,
   '6.2 a programme with terms and courses cannot be deleted by mistake');
 
-select set_config('request.jwt.claims', '{"sub": "00000000-0000-4000-8000-0000000000e5", "role": "authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-4000-8000-0000000000e5", "role": "authenticated", "aal": "aal2"}', true);
 select is((select count(*)::int from public.institutions), 2,
   '7 an admin sees hidden colleges too');
 select lives_ok($$ update public.calendar_events set title = 'Edited by admin' where id = '90000000-0000-4000-8000-0000000000ad' $$,
@@ -291,7 +309,7 @@ select lives_ok($$ update public.calendar_events set title = 'Edited by admin' w
 select is((select title from public.calendar_events where id = '90000000-0000-4000-8000-0000000000ad'), 'Edited by admin',
   '7 an admin''s calendar edit is saved');
 
-select set_config('request.jwt.claims', '{"sub": "00000000-0000-4000-8000-0000000000e6", "role": "authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-4000-8000-0000000000e6", "role": "authenticated", "aal": "aal2"}', true);
 select is((select count(*)::int from public.course_units), 2,
   '7 a super admin sees every college''s units');
 select lives_ok($$ insert into public.course_outcomes (course_id, position, text)
@@ -314,6 +332,22 @@ select throws_ok($$ select public.set_academic_context('10000000-0000-4000-8000-
   '4.6 an anonymous visitor cannot call set_academic_context');
 select throws_ok($$ select public.record_consent('Asha Rao', 'v1') $$, '42501', null,
   '4.6 an anonymous visitor cannot call record_consent');
+
+-- Grants: anon has none on any pack table; the service role only reads the pack.
+reset role;
+select is_empty(
+  $$ select t from unnest(array['institutions', 'grading_schemes', 'programmes', 'terms', 'courses',
+       'elective_slots', 'course_units', 'course_outcomes', 'calendar_events', 'pack_versions']) t
+     where has_table_privilege('anon', 'public.' || t, 'select, insert, update, delete') $$,
+  '6.7 anon has no privilege on any pack table');
+select is_empty(
+  $$ select t from unnest(array['institutions', 'grading_schemes', 'programmes', 'terms', 'courses',
+       'elective_slots', 'course_units', 'course_outcomes', 'calendar_events', 'pack_versions']) t
+     where has_table_privilege('service_role', 'public.' || t, 'insert, update, delete')
+        or not has_table_privilege('service_role', 'public.' || t, 'select') $$,
+  'SEC-S-011 the service role reads the pack and writes none of it');
+select ok(not has_table_privilege('authenticated', 'public.pack_versions', 'insert, update, delete'),
+  '6.7 pack versions are written only through the publish RPC (Stage 9)');
 
 -- ---------------------------------------------------------------------------------------------
 -- Checks the student edits above had no effect

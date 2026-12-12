@@ -705,6 +705,7 @@ export type Database = {
         Returns: boolean;
       };
       health: { Args: Record<PropertyKey, never>; Returns: string };
+      is_pack_editor: { Args: Record<PropertyKey, never>; Returns: boolean };
       new_friend_code: { Args: Record<PropertyKey, never>; Returns: string };
       record_consent: {
         Args: { p_display_name: string; p_terms_version: string };

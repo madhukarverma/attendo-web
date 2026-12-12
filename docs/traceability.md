@@ -67,5 +67,6 @@ Rows appear as each task group lands; "(part)" names what exists so far
 | ONB-F-002 | "Your programme and semester": the term a student joins | `packages/core/src/onboarding/institutions.test.ts`, `packages/core/src/onboarding/terms.test.ts`, `supabase/tests/060_academics.test.sql` | 1 (part: the core rules, TG2; `set_academic_context`, TG4) |
 | ONB-F-003 | "Your subjects": checklist, electives, custom subjects | `packages/core/src/onboarding/subjects.test.ts` | 1 (part: the core rules, TG2) |
 | ONB-F-005 | Onboarding resumes at the same step | `packages/core/src/onboarding/steps.test.ts`, `supabase/tests/060_academics.test.sql` | 1 (part: the core rules, TG2; the saved step, TG4) |
+| SEC-S-006 | MFA (TOTP) for all staff; staff sessions expire after 12 hours idle | `supabase/tests/060_academics.test.sql` | 1 (part: pack edits need aal2, TG4; enrolment and the console in 4 and 9) |
 | SEC-S-023 | IDOR: every ID received is checked against ownership or membership by RLS or the RPC | `supabase/tests/060_academics.test.sql` | 1 (part: `set_academic_context`, TG4; each later RPC adds its tests) |
 

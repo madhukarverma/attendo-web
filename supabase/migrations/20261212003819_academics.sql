@@ -210,6 +210,18 @@ as $$
   select institution_id from public.profiles where id = (select auth.uid());
 $$;
 
+-- Pack edits need a maintainer, admin or super admin whose session passed MFA (aal2): staff must
+-- use TOTP (SEC-S-006), so a staff password alone can't change a pack through the API.
+create function public.is_pack_editor()
+returns boolean
+language sql
+stable
+set search_path = public
+as $$
+  select (select public.has_platform_role('maintainer', 'admin', 'super_admin'))
+    and coalesce((select auth.jwt() ->> 'aal'), '') = 'aal2';
+$$;
+
 -- ---------------------------------------------------------------------------------------------
 -- 6.7 Row Level Security for the pack: students read published rows of their own institution;
 -- any signed-in user reads active institutions (clarification d: onboarding step 1 runs before
@@ -299,87 +311,87 @@ using (
   and institution_id = (select public.current_institution_id())
 );
 
--- Maintainer and above: read everything, drafts and hidden colleges included, and write it.
+-- Maintainer and above read everything, drafts and hidden colleges included; edits need aal2.
 create policy institutions_select_maintainer on public.institutions
 for select to authenticated using ((select public.has_platform_role('maintainer', 'admin', 'super_admin')));
 create policy institutions_insert_maintainer on public.institutions
-for insert to authenticated with check ((select public.has_platform_role('maintainer', 'admin', 'super_admin')));
+for insert to authenticated with check ((select public.is_pack_editor()));
 create policy institutions_update_maintainer on public.institutions
-for update to authenticated using ((select public.has_platform_role('maintainer', 'admin', 'super_admin'))) with check ((select public.has_platform_role('maintainer', 'admin', 'super_admin')));
+for update to authenticated using ((select public.is_pack_editor())) with check ((select public.is_pack_editor()));
 create policy institutions_delete_maintainer on public.institutions
-for delete to authenticated using ((select public.has_platform_role('maintainer', 'admin', 'super_admin')));
+for delete to authenticated using ((select public.is_pack_editor()));
 
 create policy grading_schemes_select_maintainer on public.grading_schemes
 for select to authenticated using ((select public.has_platform_role('maintainer', 'admin', 'super_admin')));
 create policy grading_schemes_insert_maintainer on public.grading_schemes
-for insert to authenticated with check ((select public.has_platform_role('maintainer', 'admin', 'super_admin')));
+for insert to authenticated with check ((select public.is_pack_editor()));
 create policy grading_schemes_update_maintainer on public.grading_schemes
-for update to authenticated using ((select public.has_platform_role('maintainer', 'admin', 'super_admin'))) with check ((select public.has_platform_role('maintainer', 'admin', 'super_admin')));
+for update to authenticated using ((select public.is_pack_editor())) with check ((select public.is_pack_editor()));
 create policy grading_schemes_delete_maintainer on public.grading_schemes
-for delete to authenticated using ((select public.has_platform_role('maintainer', 'admin', 'super_admin')));
+for delete to authenticated using ((select public.is_pack_editor()));
 
 create policy programmes_select_maintainer on public.programmes
 for select to authenticated using ((select public.has_platform_role('maintainer', 'admin', 'super_admin')));
 create policy programmes_insert_maintainer on public.programmes
-for insert to authenticated with check ((select public.has_platform_role('maintainer', 'admin', 'super_admin')));
+for insert to authenticated with check ((select public.is_pack_editor()));
 create policy programmes_update_maintainer on public.programmes
-for update to authenticated using ((select public.has_platform_role('maintainer', 'admin', 'super_admin'))) with check ((select public.has_platform_role('maintainer', 'admin', 'super_admin')));
+for update to authenticated using ((select public.is_pack_editor())) with check ((select public.is_pack_editor()));
 create policy programmes_delete_maintainer on public.programmes
-for delete to authenticated using ((select public.has_platform_role('maintainer', 'admin', 'super_admin')));
+for delete to authenticated using ((select public.is_pack_editor()));
 
 create policy terms_select_maintainer on public.terms
 for select to authenticated using ((select public.has_platform_role('maintainer', 'admin', 'super_admin')));
 create policy terms_insert_maintainer on public.terms
-for insert to authenticated with check ((select public.has_platform_role('maintainer', 'admin', 'super_admin')));
+for insert to authenticated with check ((select public.is_pack_editor()));
 create policy terms_update_maintainer on public.terms
-for update to authenticated using ((select public.has_platform_role('maintainer', 'admin', 'super_admin'))) with check ((select public.has_platform_role('maintainer', 'admin', 'super_admin')));
+for update to authenticated using ((select public.is_pack_editor())) with check ((select public.is_pack_editor()));
 create policy terms_delete_maintainer on public.terms
-for delete to authenticated using ((select public.has_platform_role('maintainer', 'admin', 'super_admin')));
+for delete to authenticated using ((select public.is_pack_editor()));
 
 create policy courses_select_maintainer on public.courses
 for select to authenticated using ((select public.has_platform_role('maintainer', 'admin', 'super_admin')));
 create policy courses_insert_maintainer on public.courses
-for insert to authenticated with check ((select public.has_platform_role('maintainer', 'admin', 'super_admin')));
+for insert to authenticated with check ((select public.is_pack_editor()));
 create policy courses_update_maintainer on public.courses
-for update to authenticated using ((select public.has_platform_role('maintainer', 'admin', 'super_admin'))) with check ((select public.has_platform_role('maintainer', 'admin', 'super_admin')));
+for update to authenticated using ((select public.is_pack_editor())) with check ((select public.is_pack_editor()));
 create policy courses_delete_maintainer on public.courses
-for delete to authenticated using ((select public.has_platform_role('maintainer', 'admin', 'super_admin')));
+for delete to authenticated using ((select public.is_pack_editor()));
 
 create policy elective_slots_select_maintainer on public.elective_slots
 for select to authenticated using ((select public.has_platform_role('maintainer', 'admin', 'super_admin')));
 create policy elective_slots_insert_maintainer on public.elective_slots
-for insert to authenticated with check ((select public.has_platform_role('maintainer', 'admin', 'super_admin')));
+for insert to authenticated with check ((select public.is_pack_editor()));
 create policy elective_slots_update_maintainer on public.elective_slots
-for update to authenticated using ((select public.has_platform_role('maintainer', 'admin', 'super_admin'))) with check ((select public.has_platform_role('maintainer', 'admin', 'super_admin')));
+for update to authenticated using ((select public.is_pack_editor())) with check ((select public.is_pack_editor()));
 create policy elective_slots_delete_maintainer on public.elective_slots
-for delete to authenticated using ((select public.has_platform_role('maintainer', 'admin', 'super_admin')));
+for delete to authenticated using ((select public.is_pack_editor()));
 
 create policy course_units_select_maintainer on public.course_units
 for select to authenticated using ((select public.has_platform_role('maintainer', 'admin', 'super_admin')));
 create policy course_units_insert_maintainer on public.course_units
-for insert to authenticated with check ((select public.has_platform_role('maintainer', 'admin', 'super_admin')));
+for insert to authenticated with check ((select public.is_pack_editor()));
 create policy course_units_update_maintainer on public.course_units
-for update to authenticated using ((select public.has_platform_role('maintainer', 'admin', 'super_admin'))) with check ((select public.has_platform_role('maintainer', 'admin', 'super_admin')));
+for update to authenticated using ((select public.is_pack_editor())) with check ((select public.is_pack_editor()));
 create policy course_units_delete_maintainer on public.course_units
-for delete to authenticated using ((select public.has_platform_role('maintainer', 'admin', 'super_admin')));
+for delete to authenticated using ((select public.is_pack_editor()));
 
 create policy course_outcomes_select_maintainer on public.course_outcomes
 for select to authenticated using ((select public.has_platform_role('maintainer', 'admin', 'super_admin')));
 create policy course_outcomes_insert_maintainer on public.course_outcomes
-for insert to authenticated with check ((select public.has_platform_role('maintainer', 'admin', 'super_admin')));
+for insert to authenticated with check ((select public.is_pack_editor()));
 create policy course_outcomes_update_maintainer on public.course_outcomes
-for update to authenticated using ((select public.has_platform_role('maintainer', 'admin', 'super_admin'))) with check ((select public.has_platform_role('maintainer', 'admin', 'super_admin')));
+for update to authenticated using ((select public.is_pack_editor())) with check ((select public.is_pack_editor()));
 create policy course_outcomes_delete_maintainer on public.course_outcomes
-for delete to authenticated using ((select public.has_platform_role('maintainer', 'admin', 'super_admin')));
+for delete to authenticated using ((select public.is_pack_editor()));
 
 create policy calendar_events_select_maintainer on public.calendar_events
 for select to authenticated using ((select public.has_platform_role('maintainer', 'admin', 'super_admin')));
 create policy calendar_events_insert_maintainer on public.calendar_events
-for insert to authenticated with check ((select public.has_platform_role('maintainer', 'admin', 'super_admin')));
+for insert to authenticated with check ((select public.is_pack_editor()));
 create policy calendar_events_update_maintainer on public.calendar_events
-for update to authenticated using ((select public.has_platform_role('maintainer', 'admin', 'super_admin'))) with check ((select public.has_platform_role('maintainer', 'admin', 'super_admin')));
+for update to authenticated using ((select public.is_pack_editor())) with check ((select public.is_pack_editor()));
 create policy calendar_events_delete_maintainer on public.calendar_events
-for delete to authenticated using ((select public.has_platform_role('maintainer', 'admin', 'super_admin')));
+for delete to authenticated using ((select public.is_pack_editor()));
 
 create policy pack_versions_select_maintainer on public.pack_versions
 for select to authenticated
@@ -447,8 +459,8 @@ $$;
 -- ---------------------------------------------------------------------------------------------
 -- RPC record_consent: /welcome, for sign-ups that arrive without consent (Google, AUTH-F-002).
 -- Sets the display name, age_confirmed_at and terms_version, only while consent is still
--- missing. The name gets the core rule (clarification h): trimmed, inner whitespace runs become
--- one space, 2 to 60 characters, no control characters.
+-- missing. The name gets the core rule (clarification h, packages/core/src/auth/display-name.ts):
+-- trimmed, inner whitespace runs become one space, 2 to 60 characters, no control characters.
 -- Errors: 42501 not signed in; 22023 a bad name or terms version; 55000 consent already given.
 -- ---------------------------------------------------------------------------------------------
 create function public.record_consent(p_display_name text, p_terms_version text)
@@ -460,16 +472,20 @@ set search_path = public
 as $$
 declare
   caller uuid := (select auth.uid());
+  -- Exactly JavaScript's \s (what core's trim() and \s+ use). Not [[:space:]], which in some
+  -- locales also takes U+0085, a control character that the name rule must refuse.
+  ws constant text := '[\t\n\u000b\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]';
   name text := regexp_replace(
-    regexp_replace(coalesce(p_display_name, ''), '^[[:space:]]+|[[:space:]]+$', '', 'g'),
-    '[[:space:]]+', ' ', 'g');
+    regexp_replace(coalesce(p_display_name, ''), '^' || ws || '+|' || ws || '+$', '', 'g'),
+    ws || '+', ' ', 'g');
   terms text := btrim(coalesce(p_terms_version, ''));
 begin
   if caller is null then
     raise exception 'not signed in' using errcode = '42501';
   end if;
 
-  if char_length(name) not between 2 and 60 or name ~ '[[:cntrl:]]' then
+  -- \p{Cc}: the C0 controls, DEL and the C1 controls.
+  if char_length(name) not between 2 and 60 or name ~ '[\u0001-\u001f\u007f-\u009f]' then
     raise exception 'display name does not meet the rules' using errcode = '22023';
   end if;
 
@@ -502,13 +518,16 @@ grant select, insert, update, delete on public.institutions, public.grading_sche
 grant select on public.pack_versions to authenticated;
 
 -- The service role (server/internal only, SEC-S-011) bypasses RLS but still needs grants.
-grant select, insert, update, delete on public.institutions, public.grading_schemes,
-  public.programmes, public.terms, public.courses, public.elective_slots, public.course_units,
-  public.course_outcomes, public.calendar_events, public.pack_versions to service_role;
+-- Read only for now: the seed is applied with psql, and no internal job writes the pack.
+grant select on public.institutions, public.grading_schemes, public.programmes, public.terms,
+  public.courses, public.elective_slots, public.course_units, public.course_outcomes,
+  public.calendar_events, public.pack_versions to service_role;
 
 revoke execute on function public.current_institution_id() from public, anon;
+revoke execute on function public.is_pack_editor() from public, anon;
 revoke execute on function public.set_academic_context(uuid, uuid, uuid) from public, anon;
 revoke execute on function public.record_consent(text, text) from public, anon;
 grant execute on function public.current_institution_id() to authenticated, service_role;
+grant execute on function public.is_pack_editor() to authenticated;
 grant execute on function public.set_academic_context(uuid, uuid, uuid) to authenticated;
 grant execute on function public.record_consent(text, text) to authenticated;
