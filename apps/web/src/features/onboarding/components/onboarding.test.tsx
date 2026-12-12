@@ -6,7 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadOnboarding, type OnboardingData } from '../queries';
 import { fakeSupabase, MCA, NITT, pack, SEM1_TERM, USER } from '../test/fixtures';
 import { onboardingCopy } from './copy-server';
+import { CollegeStep } from './college-step';
 import { OnboardingFlow } from './onboarding-flow';
+import { StepHostContext } from './use-step';
 
 // Spec 8.2: each step's content, empty, loading and error states; Back; focus on the new
 // step's heading; the subjects' rules and the ticks kept over a reload (D4).
@@ -86,6 +88,29 @@ describe('ONB-F-001 step 1, your college', () => {
     expect(router.refresh).not.toHaveBeenCalled();
   });
 
+  it('8.2 the step stays busy while the page reloads for the next step', () => {
+    const refresh = vi.fn();
+    render(
+      <StepHostContext value={{ refreshing: true, refresh }}>
+        <CollegeStep
+          copy={copy}
+          institutions={[{ id: NITT, name: 'NIT Tiruchirappalli' }]}
+          initial={NITT}
+          onSaved={vi.fn()}
+        />
+      </StepHostContext>,
+    );
+    expect(screen.getByRole('button', { name: 'Continue' }).getAttribute('aria-busy')).toBe('true');
+  });
+
+  it('SYS-900 a choice the pack no longer has reloads the lists', async () => {
+    actions.chooseCollegeAction.mockResolvedValue({ ok: false, code: 'SYS-900' });
+    render(<OnboardingFlow data={await data(empty)} copy={copy} />);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Continue' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('(SYS-900)');
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+  });
+
   it('SYS-900 a throw that is not a redirect shows SYS-900', async () => {
     actions.chooseCollegeAction.mockRejectedValue(new Error('network'));
     render(<OnboardingFlow data={await data(empty)} copy={copy} />);
@@ -101,7 +126,7 @@ describe('ONB-F-002 step 2, your programme and semester', () => {
     actions.chooseSemesterAction.mockResolvedValue({ ok: true });
     render(<OnboardingFlow data={await data(afterCollege)} copy={copy} />);
     expect(heading().textContent).toBe('Your programme and semester');
-    expect(screen.getByText('Master of Computer Applications')).toBeTruthy();
+    expect(screen.getByText('Programme: Master of Computer Applications')).toBeTruthy();
     const continueButton = screen.getByRole<HTMLButtonElement>('button', { name: 'Continue' });
     expect(continueButton.disabled).toBe(true);
     const user = userEvent.setup();
@@ -179,12 +204,38 @@ describe('ONB-F-003 step 3, your subjects', () => {
     expect(window.sessionStorage.length).toBe(0);
   });
 
+  it('8.2 focus stays in the form when an added subject comes and goes', async () => {
+    render(<OnboardingFlow data={await data(chosen)} copy={copy} />);
+    const user = userEvent.setup();
+    for (const name of ['Soft Skills', 'Yoga']) {
+      await user.click(screen.getByRole('button', { name: 'Add another subject' }));
+      await user.type(screen.getByLabelText('Subject name'), name);
+      await user.click(screen.getByRole('button', { name: 'Add subject' }));
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: 'Add another subject' }),
+      );
+    }
+    await user.click(screen.getByRole('button', { name: 'Remove Soft Skills' }));
+    expect(document.activeElement).toBe(
+      screen.getByRole('heading', { name: 'Subjects you added' }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Remove Yoga' }));
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Add another subject' }),
+    );
+  });
+
   it('8.2 an added subject needs a name, and at least one subject is needed', async () => {
     render(<OnboardingFlow data={await data(chosen)} copy={copy} />);
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Add another subject' }));
+    const name = screen.getByRole<HTMLInputElement>('textbox', { name: 'Subject name' });
+    expect(document.activeElement).toBe(name);
     await user.click(screen.getByRole('button', { name: 'Add subject' }));
-    expect(screen.getByText('Give the subject a name.')).toBeTruthy();
+    const problem = screen.getByText('Give the subject a name.');
+    // The problem is read with the field, and focus goes back to it.
+    expect(name.getAttribute('aria-describedby')).toBe(problem.closest('ul')?.id);
+    expect(document.activeElement).toBe(name);
     for (const box of screen.getAllByRole<HTMLInputElement>('checkbox')) {
       if (box.checked) await user.click(box);
     }
@@ -207,6 +258,32 @@ describe('ONB-F-003 step 3, your subjects', () => {
     first.unmount();
     render(<OnboardingFlow data={await data(chosen)} copy={copy} />);
     expect(screen.getByRole<HTMLInputElement>('checkbox', { name: /CA705/u }).checked).toBe(false);
+  });
+
+  it('ONB-F-005 a course withdrawn since the reload is dropped, so the step still saves', async () => {
+    const withdrawn = '0194f3a2-7c1e-7d3b-9a4f-0000000000ff';
+    const shown = await data(chosen);
+    const termId = shown.subjects?.termId ?? '';
+    window.sessionStorage.setItem(
+      `attendo-onboarding-subjects:${termId}`,
+      JSON.stringify({
+        courseIds: [withdrawn, 7],
+        electives: { [withdrawn]: withdrawn, [`${withdrawn}-slot`]: null },
+        custom: [{ key: 'k', name: 'Yoga', code: '', type: 'sport' }],
+      }),
+    );
+    store.saveSubjects.mockResolvedValue({ ok: true });
+    render(<OnboardingFlow data={shown} copy={copy} />);
+    const ticked = screen.getAllByRole<HTMLInputElement>('checkbox').filter((box) => box.checked);
+    expect(ticked).toHaveLength(0);
+    expect(screen.queryByText('Yoga')).toBeNull();
+    await userEvent.setup().click(screen.getByRole('checkbox', { name: /CA701/u }));
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Continue' }));
+    await vi.waitFor(() => {
+      expect(store.saveSubjects).toHaveBeenCalledTimes(1);
+    });
+    const drafts = store.saveSubjects.mock.calls[0]?.[2] as { courseId: string | null }[];
+    expect(drafts.map((draft) => draft.courseId)).not.toContain(withdrawn);
   });
 });
 

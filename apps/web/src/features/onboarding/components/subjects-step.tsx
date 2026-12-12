@@ -11,7 +11,15 @@ import {
 import { Button } from '@attendo/ui/components/button';
 import { SegmentedControl } from '@attendo/ui/components/segmented-control';
 import { TextField } from '@attendo/ui/components/text-field';
-import { useEffect, useMemo, useState, useSyncExternalStore, type SubmitEvent } from 'react';
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type SubmitEvent,
+} from 'react';
 import type { SubjectsData } from '../queries';
 import { ChoiceList } from './choice-list';
 import { fill, type OnboardingCopy } from './copy';
@@ -55,13 +63,60 @@ function storageKey(termId: string): string {
   return `attendo-onboarding-subjects:${termId}`;
 }
 
-function restore(termId: string): Selection | null {
+function restore(termId: string): unknown {
   try {
     const saved = window.sessionStorage.getItem(storageKey(termId));
-    return saved === null ? null : (JSON.parse(saved) as Selection);
+    return saved === null ? null : JSON.parse(saved);
   } catch {
     return null;
   }
+}
+
+const TYPES: readonly string[] = ['theory', 'lab', 'other'];
+
+function isCustom(value: unknown): value is CustomSubject {
+  if (typeof value !== 'object' || value === null) return false;
+  const { key, name, code, type } = value as Record<string, unknown>;
+  return (
+    typeof key === 'string' &&
+    typeof name === 'string' &&
+    typeof code === 'string' &&
+    typeof type === 'string' &&
+    TYPES.includes(type)
+  );
+}
+
+/**
+ * The ticks saved before a reload, kept only where they still fit the pack: a course or an
+ * elective option withdrawn since then is dropped, so the student isn't stuck on a choice that
+ * can never save.
+ */
+function fit(saved: unknown, choices: SubjectChoices): Selection | null {
+  if (typeof saved !== 'object' || saved === null) return null;
+  const { courseIds, electives, custom } = saved as Record<string, unknown>;
+  const known = new Set(choices.courses.map((course) => course.courseId));
+  const options = new Map(
+    choices.electiveSlots.map((slot) => [
+      slot.slotId,
+      new Set(slot.options.map((option) => option.courseId)),
+    ]),
+  );
+  const pickedElectives = typeof electives === 'object' && electives !== null ? electives : {};
+  return {
+    courseIds: Array.isArray(courseIds)
+      ? courseIds.filter((id): id is string => typeof id === 'string' && known.has(id))
+      : [],
+    electives: Object.fromEntries(
+      Object.entries(pickedElectives as Record<string, unknown>).filter(
+        (entry): entry is [string, string | null] => {
+          const [slotId, id] = entry;
+          const slot = options.get(slotId);
+          return slot !== undefined && (id === null || (typeof id === 'string' && slot.has(id)));
+        },
+      ),
+    ),
+    custom: Array.isArray(custom) ? custom.filter(isCustom) : [],
+  };
 }
 
 function remember(termId: string, selection: Selection | null): void {
@@ -100,7 +155,7 @@ export function SubjectsStep(props: SubjectsStepProps) {
       key={hydrated ? 'device' : 'server'}
       {...props}
       choices={choices}
-      initial={hydrated ? (restore(termId) ?? fresh) : fresh}
+      initial={hydrated ? (fit(restore(termId), choices) ?? fresh) : fresh}
       persist={hydrated}
     />
   );
@@ -137,6 +192,18 @@ function SubjectsForm({
     if (persist) remember(termId, selection);
   }, [persist, termId, selection]);
 
+  // Focus never falls to the page when the control that had it goes away: opening the form
+  // focuses the name, adding returns to "Add another subject", removing goes to the list's
+  // heading (or the add control once the list is empty).
+  const form = useRef<HTMLFormElement>(null);
+  const focusNext = useRef<'name' | 'add-open' | 'added' | null>(null);
+  useEffect(() => {
+    if (focusNext.current === null) return;
+    form.current?.querySelector<HTMLElement>(`[data-focus="${focusNext.current}"]`)?.focus();
+    focusNext.current = null;
+  });
+  const problemsId = useId();
+
   function toggleCourse(courseId: string, checked: boolean) {
     setSelection((current) => ({
       ...current,
@@ -149,13 +216,26 @@ function SubjectsForm({
   function addCustom() {
     if (draft.name.trim() === '') {
       setErrors([{ path: 'draft.name', problem: 'required' }]);
+      focusNext.current = 'name';
       return;
     }
     setSelection((current) => ({ ...current, custom: [...current.custom, draft] }));
     setDraft(emptyDraft());
     setErrors([]);
     setAdding(false);
+    focusNext.current = 'add-open';
   }
+
+  function removeCustom(index: number) {
+    setSelection((current) => ({
+      ...current,
+      custom: current.custom.filter((_, at) => at !== index),
+    }));
+    if (selection.custom.length > 1) focusNext.current = 'added';
+    else focusNext.current = adding ? 'name' : 'add-open';
+  }
+
+  const nameProblem = errors.some((error) => error.path === 'draft.name');
 
   function onSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -185,7 +265,7 @@ function SubjectsForm({
   const problems = [...new Set(errors.map((error) => copy.subjects.problems[error.problem]))];
 
   return (
-    <form className="flex flex-col gap-6" onSubmit={onSubmit} noValidate>
+    <form ref={form} className="flex flex-col gap-6" onSubmit={onSubmit} noValidate>
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-small font-semibold">{copy.subjects.courses}</legend>
         {choices.courses.length === 0 && <p className="text-ink-2">{copy.subjects.noCourses}</p>}
@@ -237,7 +317,13 @@ function SubjectsForm({
 
       {selection.custom.length > 0 && (
         <section className="flex flex-col gap-2" aria-label={copy.subjects.added}>
-          <h2 className="text-small font-semibold">{copy.subjects.added}</h2>
+          <h2
+            data-focus="added"
+            tabIndex={-1}
+            className="text-small font-semibold focus:outline-none"
+          >
+            {copy.subjects.added}
+          </h2>
           <ul className="flex flex-col gap-2">
             {selection.custom.map((subject, index) => (
               <li
@@ -256,10 +342,7 @@ function SubjectsForm({
                   variant="ghost"
                   size="sm"
                   onClick={() => {
-                    setSelection((current) => ({
-                      ...current,
-                      custom: current.custom.filter((_, at) => at !== index),
-                    }));
+                    removeCustom(index);
                   }}
                   aria-label={fill(copy.subjects.removeNamed, { name: subject.name })}
                 >
@@ -276,6 +359,8 @@ function SubjectsForm({
           <legend className="mb-2 text-small font-semibold">{copy.subjects.addTitle}</legend>
           <TextField
             label={copy.subjects.name}
+            data-focus="name"
+            aria-describedby={nameProblem ? problemsId : undefined}
             value={draft.name}
             maxLength={SUBJECT_NAME_MAX_LENGTH}
             onChange={(event) => {
@@ -310,8 +395,10 @@ function SubjectsForm({
         <Button
           type="button"
           variant="secondary"
+          data-focus="add-open"
           onClick={() => {
             setAdding(true);
+            focusNext.current = 'name';
           }}
         >
           {copy.subjects.addOpen}
@@ -319,7 +406,7 @@ function SubjectsForm({
       )}
 
       {problems.length > 0 && (
-        <ul role="alert" className="flex flex-col gap-1 text-small text-bad">
+        <ul id={problemsId} role="alert" className="flex flex-col gap-1 text-small text-bad">
           {problems.map((message) => (
             <li key={message}>{message}</li>
           ))}

@@ -21,7 +21,7 @@ const empty = { institution_id: null, programme_id: null, current_term_id: null 
 const chosen = { institution_id: NITT, programme_id: MCA, current_term_id: SEM1_TERM };
 
 describe('8.2 what each onboarding step shows', () => {
-  it('ONB-F-001 a new student starts at step 1 with active colleges, the only one picked', async () => {
+  it('ONB-F-001 ACAD-F-001 a new student starts at step 1 with active colleges from the data, the only one picked', async () => {
     const data = await loadOnboarding(fakeSupabase(pack(empty)), USER, clock);
     expect(data.step).toBe(1);
     expect(data.institutions).toEqual([{ id: NITT, name: 'NIT Tiruchirappalli' }]);

@@ -3,7 +3,7 @@ import type { SubjectProblem } from '@attendo/core';
 // The onboarding screens' words, resolved on the server from messages/en.json (spec 4.7) and
 // handed to the client steps, as in the auth screens.
 
-export type ShownCode = 'SYS-500' | 'SYS-900' | 'SYNC-201' | 'SYNC-202' | 'SYNC-203';
+export type ShownCode = 'SYS-500' | 'SYS-900' | 'SYNC-201' | 'SYNC-202' | 'SYNC-203' | 'SYNC-204';
 
 export interface OnboardingCopy {
   title: string;
@@ -19,6 +19,8 @@ export interface OnboardingCopy {
     title: string;
     lead: string;
     programme: string;
+    /** "Programme: {name}", when the college has one programme. */
+    programmeNamed: string;
     semester: string;
     /** "Semester I" to "Semester XII". */
     names: string[];

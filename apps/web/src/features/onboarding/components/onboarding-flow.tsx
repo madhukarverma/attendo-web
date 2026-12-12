@@ -2,7 +2,7 @@
 import { ONBOARDING_STEP_COUNT, type OnboardingStep } from '@attendo/core';
 import { ProgressDots } from '@attendo/ui/components/progress-dots';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, useTransition } from 'react';
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import type { OnboardingData } from '../queries';
 import { CollegeStep } from './college-step';
 import type { OnboardingCopy } from './copy';
@@ -10,6 +10,7 @@ import { GroupStep } from './group-step';
 import { SemesterStep } from './semester-step';
 import { StepError } from './step-error';
 import { SubjectsStep } from './subjects-step';
+import { StepHostContext, type StepHost } from './use-step';
 
 // The four onboarding steps (spec 8.2), one screen each under the 4-dot indicator. The step
 // comes from what is saved (D4); after each save the page reloads its data from the server and
@@ -42,6 +43,17 @@ export function OnboardingFlow({ data, copy }: OnboardingFlowProps) {
       router.refresh();
     });
   }
+  const host = useMemo<StepHost>(
+    () => ({
+      refreshing,
+      refresh: () => {
+        startRefresh(() => {
+          router.refresh();
+        });
+      },
+    }),
+    [refreshing, router],
+  );
   function goBack(to: OnboardingStep) {
     setBack({ from: data.step, to });
   }
@@ -63,45 +75,47 @@ export function OnboardingFlow({ data, copy }: OnboardingFlowProps) {
         </h1>
         <p className="text-ink-2">{lead}</p>
       </header>
-      <div aria-busy={refreshing} className="contents">
-        {step === 1 && (
-          <CollegeStep
-            copy={copy}
-            institutions={data.institutions}
-            initial={data.institutionId}
-            onSaved={saved}
-          />
-        )}
-        {step === 2 && data.institutionId !== null && (
-          <SemesterStep
-            copy={copy}
-            institutionId={data.institutionId}
-            programmes={data.programmes}
-            semesters={data.semesters}
-            initialProgramme={data.programmeId}
-            initialSemester={data.semester}
-            onBack={() => {
-              goBack(1);
-            }}
-            onSaved={saved}
-          />
-        )}
-        {step === 3 &&
-          (data.subjects === null ? (
-            <StepError copy={copy} code="SYS-500" />
-          ) : (
-            <SubjectsStep
+      <StepHostContext value={host}>
+        <div aria-busy={refreshing} className="flex flex-col gap-6">
+          {step === 1 && (
+            <CollegeStep
               copy={copy}
-              userId={data.userId}
-              data={data.subjects}
+              institutions={data.institutions}
+              initial={data.institutionId}
+              onSaved={saved}
+            />
+          )}
+          {step === 2 && data.institutionId !== null && (
+            <SemesterStep
+              copy={copy}
+              institutionId={data.institutionId}
+              programmes={data.programmes}
+              semesters={data.semesters}
+              initialProgramme={data.programmeId}
+              initialSemester={data.semester}
               onBack={() => {
-                goBack(2);
+                goBack(1);
               }}
               onSaved={saved}
             />
-          ))}
-        {step === 4 && <GroupStep copy={copy} />}
-      </div>
+          )}
+          {step === 3 &&
+            (data.subjects === null ? (
+              <StepError copy={copy} code="SYS-500" />
+            ) : (
+              <SubjectsStep
+                copy={copy}
+                userId={data.userId}
+                data={data.subjects}
+                onBack={() => {
+                  goBack(2);
+                }}
+                onSaved={saved}
+              />
+            ))}
+          {step === 4 && <GroupStep copy={copy} />}
+        </div>
+      </StepHostContext>
     </main>
   );
 }

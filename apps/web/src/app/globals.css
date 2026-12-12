@@ -69,3 +69,27 @@
     transition: none;
   }
 }
+
+/* Spec 9.12, without JavaScript: a loading skeleton appears only after 150 ms (no flash for a
+   fast load) and the note "Still loading. Check your connection." after 10 seconds. Nothing
+   moves, so the motion mode leaves these alone; hidden, they are also out of the accessibility
+   tree until they appear. */
+.reveal-after-150ms,
+.reveal-after-10s {
+  visibility: hidden;
+  animation: reveal 0s linear forwards;
+}
+
+.reveal-after-150ms {
+  animation-delay: 150ms;
+}
+
+.reveal-after-10s {
+  animation-delay: 10s;
+}
+
+@keyframes reveal {
+  to {
+    visibility: visible;
+  }
+}

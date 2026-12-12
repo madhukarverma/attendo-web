@@ -7,7 +7,7 @@ import { chooseCollegeAction } from '../server/actions';
 import { ChoiceList } from './choice-list';
 import type { OnboardingCopy } from './copy';
 import { StepError } from './step-error';
-import { useStep } from './use-step';
+import { loadSchemas, useStep } from './use-step';
 
 // ONB-F-001 "Your college": active colleges only; the only one there is (NIT Trichy) starts
 // picked.
@@ -32,7 +32,12 @@ export function CollegeStep({ copy, institutions, initial, onSaved }: CollegeSte
   function onSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (institutionId === null) return;
-    run(() => chooseCollegeAction({ institutionId }));
+    run(async () => {
+      const input = { institutionId };
+      const { collegeSchema } = await loadSchemas();
+      if (!collegeSchema.safeParse(input).success) return { ok: false, code: 'SYS-900' };
+      return chooseCollegeAction(input);
+    });
   }
 
   return (

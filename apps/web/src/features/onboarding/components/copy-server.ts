@@ -3,7 +3,14 @@ import type { SubjectProblem } from '@attendo/core';
 import { getTranslations } from 'next-intl/server';
 import type { OnboardingCopy, ShownCode } from './copy';
 
-const CODES: readonly ShownCode[] = ['SYS-500', 'SYS-900', 'SYNC-201', 'SYNC-202', 'SYNC-203'];
+const CODES: readonly ShownCode[] = [
+  'SYS-500',
+  'SYS-900',
+  'SYNC-201',
+  'SYNC-202',
+  'SYNC-203',
+  'SYNC-204',
+];
 const PROBLEMS: readonly SubjectProblem[] = [
   'required',
   'too_long',
@@ -43,6 +50,7 @@ export async function onboardingCopy(): Promise<OnboardingCopy> {
       title: t('semester.title'),
       lead: t('semester.lead'),
       programme: t('semester.programme'),
+      programmeNamed: t('semester.programmeNamed', { name: '{name}' }),
       semester: t('semester.semester'),
       names: ROMAN.map((roman) => t('semester.name', { roman })),
       emptyTitle: t('semester.emptyTitle'),

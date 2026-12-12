@@ -2,6 +2,7 @@ import 'server-only';
 import type { Database } from '@attendo/db';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { welcomePath } from '../../../lib/routing/welcome';
+import { collegeSchema, semesterSchema } from '../schemas';
 
 // The onboarding steps' server side (spec 8.2, D4). Steps 1 and 2 save to the profile through
 // set_academic_context, which checks each choice against the pack (SEC-S-004); the finish calls
@@ -20,22 +21,10 @@ export interface OnboardingDeps {
   report(error: unknown, code: string): void;
 }
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** The named fields of a form, each a UUID, or null for anything else. */
-function readIds<K extends string>(input: unknown, keys: readonly K[]): Record<K, string> | null {
-  if (typeof input !== 'object' || input === null) return null;
-  const record = input as Record<string, unknown>;
-  const out = {} as Record<K, string>;
-  for (const key of keys) {
-    const value = record[key];
-    if (typeof value !== 'string' || !UUID.test(value)) return null;
-    out[key] = value;
-  }
-  return out;
-}
-
-/** 42501: the session ended. 22023: a choice that no longer fits (the step reloads its lists). */
+/**
+ * 42501: the session ended. 22023: a choice that no longer fits the pack (a programme or term
+ * withdrawn since the page loaded); SYS-900 says to reload, which shows the lists as they are.
+ */
 function answer(
   error: { code?: string } | null,
   deps: OnboardingDeps,
@@ -53,10 +42,10 @@ export async function chooseCollege(
   input: unknown,
   deps: OnboardingDeps,
 ): Promise<OnboardingResult> {
-  const ids = readIds(input, ['institutionId']);
-  if (ids === null) return { ok: false, code: 'SYS-900' };
+  const parsed = collegeSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, code: 'SYS-900' };
   const { error } = await deps.supabase.rpc('set_academic_context', {
-    p_institution_id: ids.institutionId,
+    p_institution_id: parsed.data.institutionId,
   });
   return answer(error, deps, { ok: true });
 }
@@ -66,12 +55,12 @@ export async function chooseSemester(
   input: unknown,
   deps: OnboardingDeps,
 ): Promise<OnboardingResult> {
-  const ids = readIds(input, ['institutionId', 'programmeId', 'termId']);
-  if (ids === null) return { ok: false, code: 'SYS-900' };
+  const parsed = semesterSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, code: 'SYS-900' };
   const { error } = await deps.supabase.rpc('set_academic_context', {
-    p_institution_id: ids.institutionId,
-    p_programme_id: ids.programmeId,
-    p_term_id: ids.termId,
+    p_institution_id: parsed.data.institutionId,
+    p_programme_id: parsed.data.programmeId,
+    p_term_id: parsed.data.termId,
   });
   return answer(error, deps, { ok: true });
 }

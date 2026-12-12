@@ -5,9 +5,9 @@ import { useState, type SubmitEvent } from 'react';
 import type { Choice, SemesterChoice } from '../queries';
 import { chooseSemesterAction } from '../server/actions';
 import { ChoiceList } from './choice-list';
-import type { OnboardingCopy } from './copy';
+import { fill, type OnboardingCopy } from './copy';
 import { StepError } from './step-error';
-import { useStep } from './use-step';
+import { loadSchemas, useStep } from './use-step';
 
 // ONB-F-002 "Your programme and semester": the college's programmes (the only one, MCA, starts
 // picked), then the semesters with a published term. The student picks their semester; the
@@ -35,7 +35,12 @@ export function SemesterStep(props: SemesterStepProps) {
   function onSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (programmeId === null || chosen === null) return;
-    run(() => chooseSemesterAction({ institutionId, programmeId, termId: chosen.termId }));
+    run(async () => {
+      const input = { institutionId, programmeId, termId: chosen.termId };
+      const { semesterSchema } = await loadSchemas();
+      if (!semesterSchema.safeParse(input).success) return { ok: false, code: 'SYS-900' };
+      return chooseSemesterAction(input);
+    });
   }
 
   const back = (
@@ -60,10 +65,7 @@ export function SemesterStep(props: SemesterStepProps) {
         />
       )}
       {programmes.length === 1 && programmes[0] !== undefined && (
-        <p>
-          <span className="text-small text-ink-2">{copy.semester.programme}: </span>
-          {programmes[0].name}
-        </p>
+        <p>{fill(copy.semester.programmeNamed, { name: programmes[0].name })}</p>
       )}
       {nothing ? (
         <EmptyState

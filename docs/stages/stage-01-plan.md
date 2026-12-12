@@ -557,22 +557,29 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
     what is saved (D4, `onboardingStep`); a semester's term is the one whose dates contain today
     in the college's time zone, else the next (`termForSemester`). `server/steps.ts` and
     `server/actions.ts`: steps 1 and 2 call `set_academic_context`, the finish
-    `complete_onboarding` and opens `/app?welcome=1`; a refused choice is SYS-900, a lost session
-    goes to sign-in, anything else is reported as SYS-500.
+    `complete_onboarding` and opens `/app?welcome=1`; a refused choice is SYS-900 and the page
+    reloads its lists, a lost session goes to sign-in, anything else is reported as SYS-500.
+    `schemas.ts` (zod/mini, strict, SEC-S-007) checks steps 1 and 2 in the browser, loaded after
+    the page, and again in the actions.
   - The screens (`components/`): one at a time under the 4-dot indicator, focus on each new
     step's heading, Back to the step before (nothing changes until the student continues there).
     Step 3 ticks every course but project work, has a picker with "Not decided yet" per elective
     slot and "Add another subject"; core's `buildSubjectDrafts` checks the choices. Ticks not
-    saved yet stay in `sessionStorage` for the tab. `subject-store.ts` (its own chunk) saves the
-    subjects through the sync engine and waits for the push, so `complete_onboarding` finds them;
-    a try after a failure only pushes what the device already has. A failed push shows SYNC-201,
-    SYNC-202 or SYNC-203.
+    saved yet stay in `sessionStorage` for the tab, dropped where the pack no longer has them.
+    `subject-store.ts` (its own chunk) saves the subjects through the sync engine and waits for
+    the push, so `complete_onboarding` finds them; a try after a failure adds only new choices and
+    removes unticked ones, and gives changes refused five times five more tries. A failed push
+    shows SYNC-201, SYNC-202, SYNC-203 or SYNC-204. While the page loads, `loading.tsx` shows the
+    skeleton after 150 ms and "Still loading" after 10 s (9.12), with CSS delays
+    (`.reveal-after-150ms`, `.reveal-after-10s` in `globals.css`) and no JavaScript; a step stays
+    busy while the page reloads for the next one.
   - ONB-F-004: class groups arrive in Stage 4, so step 4 says so and "Finish" completes
     onboarding. Stage 4 adds the join code and "Create a group for my class" there.
   - Proof: unit tests for the queries (every step, TEST_NOW picks the July 2026 term, a term no
     longer published goes back to step 2), the server steps, the subject store, and component
-    tests for each step's content, empty, pending and error states, Back and focus, the subjects'
-    rules and ticks kept over a reload. The browser journey (sign up, onboard, Home, and a reload
+    tests for each step's content, loading, empty, pending and error states, Back and focus
+    (also when an added subject comes and goes), the subjects' rules and ticks kept over a
+    reload. The browser journey (sign up, onboard, Home, and a reload
     that resumes the same step) needs Supabase in the job, so it runs with TG15's journeys
     (listed there).
   - PERF-N-003: the onboarding page's server actions made Turbopack split a shared chunk, which

@@ -4,11 +4,29 @@ import type { SVGProps } from 'react';
 // weight (six paths each), and those that sit in a form, such as ErrorNote and TextField's warning,
 // land in the page's first-load JavaScript, which has little room under the 150 KB public budget
 // (PERF-N-003). The app shell keeps using Phosphor directly.
-//
-// Path data from Phosphor Icons 2.1 (https://phosphoricons.com), MIT License,
-// Copyright (c) 2020 Phosphor Icons.
 
-export interface IconProps extends Omit<SVGProps<SVGSVGElement>, 'children'> {
+/*
+ * Path data from Phosphor Icons 2.1 (https://phosphoricons.com), under its MIT License:
+ *
+ * Copyright (c) 2020 Phosphor Icons
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of this software
+ * and associated documentation files (the "Software"), to deal in the Software without
+ * restriction, including without limitation the rights to use, copy, modify, merge, publish,
+ * distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the
+ * Software is furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all copies or
+ * substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING
+ * BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+ * NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+ * DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+
+export interface IconProps extends Omit<SVGProps<SVGSVGElement>, 'children' | 'color'> {
   /** Width and height; Phosphor's default is 1em. */
   size?: number | string;
 }

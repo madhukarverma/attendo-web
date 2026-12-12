@@ -38,6 +38,11 @@ describe('8.2 the onboarding server steps', () => {
       ok: false,
       code: 'SYS-900',
     });
+    // Strict: an unknown key is refused too.
+    expect(await chooseCollege({ institutionId: NITT, role: 'admin' }, d)).toEqual({
+      ok: false,
+      code: 'SYS-900',
+    });
     expect(rpc).not.toHaveBeenCalled();
   });
 

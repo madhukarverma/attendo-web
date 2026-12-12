@@ -4,7 +4,9 @@
     "titleTemplate": "%s | Attendo",
     "description": "Attendance, timetable and grades for NIT Trichy MCA students.",
     "skipToContent": "Skip to content",
-    "comingSoon": "This page is coming soon."
+    "comingSoon": "This page is coming soon.",
+    "loading": "Loading",
+    "stillLoading": "Still loading. Check your connection."
   },
   "notFound": {
     "title": "Page not found",
@@ -106,6 +108,7 @@
       "title": "Your programme and semester",
       "lead": "Pick your programme and the semester you're in now.",
       "programme": "Programme",
+      "programmeNamed": "Programme: {name}",
       "semester": "Semester",
       "name": "Semester {roman}",
       "emptyTitle": "Nothing to pick yet",
@@ -279,6 +282,7 @@
     "SYS-900": "Something unexpected happened.",
     "SYNC-201": "Couldn't save to the server. Your changes are kept on this device and will sync when you're back online.",
     "SYNC-202": "Your session expired. Sign in again to sync.",
-    "SYNC-203": "A change was refused by the server."
+    "SYNC-203": "A change was refused by the server.",
+    "SYNC-204": "Some changes couldn't sync after several tries."
   }
 }
