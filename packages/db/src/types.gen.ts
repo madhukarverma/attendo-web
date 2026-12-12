@@ -34,6 +34,229 @@ export type Database = {
         };
         Relationships: [];
       };
+      calendar_events: {
+        Row: {
+          created_at: string;
+          ends_on: string;
+          id: string;
+          institution_id: string;
+          kind: Database['public']['Enums']['calendar_kind'];
+          note: string | null;
+          programme_id: string | null;
+          semesters: number[] | null;
+          session: string | null;
+          starts_on: string;
+          status: string;
+          title: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          ends_on: string;
+          id?: string;
+          institution_id: string;
+          kind: Database['public']['Enums']['calendar_kind'];
+          note?: string | null;
+          programme_id?: string | null;
+          semesters?: number[] | null;
+          session?: string | null;
+          starts_on: string;
+          status?: string;
+          title: string;
+        };
+        Update: {
+          created_at?: string;
+          ends_on?: string;
+          id?: string;
+          institution_id?: string;
+          kind?: Database['public']['Enums']['calendar_kind'];
+          note?: string | null;
+          programme_id?: string | null;
+          semesters?: number[] | null;
+          session?: string | null;
+          starts_on?: string;
+          status?: string;
+          title?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'calendar_events_institution_id_fkey';
+            columns: ['institution_id'];
+            isOneToOne: false;
+            referencedRelation: 'institutions';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'calendar_events_programme_id_institution_id_fkey';
+            columns: ['programme_id', 'institution_id'];
+            isOneToOne: false;
+            referencedRelation: 'programmes';
+            referencedColumns: ['id', 'institution_id'];
+          },
+        ];
+      };
+      course_outcomes: {
+        Row: {
+          course_id: string;
+          created_at: string;
+          id: string;
+          position: number;
+          text: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          course_id: string;
+          created_at?: string;
+          id?: string;
+          position: number;
+          text: string;
+        };
+        Update: {
+          course_id?: string;
+          created_at?: string;
+          id?: string;
+          position?: number;
+          text?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'course_outcomes_course_id_fkey';
+            columns: ['course_id'];
+            isOneToOne: false;
+            referencedRelation: 'courses';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      course_units: {
+        Row: {
+          course_id: string;
+          created_at: string;
+          id: string;
+          position: number;
+          title: string;
+          topics: string[];
+          unit_number: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          course_id: string;
+          created_at?: string;
+          id?: string;
+          position: number;
+          title: string;
+          topics?: string[];
+          unit_number: string;
+        };
+        Update: {
+          course_id?: string;
+          created_at?: string;
+          id?: string;
+          position?: number;
+          title?: string;
+          topics?: string[];
+          unit_number?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'course_units_course_id_fkey';
+            columns: ['course_id'];
+            isOneToOne: false;
+            referencedRelation: 'courses';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      courses: {
+        Row: {
+          code: string;
+          created_at: string;
+          credits: number | null;
+          elective_group: string | null;
+          id: string;
+          lecture_hours: number | null;
+          name: string;
+          programme_id: string;
+          semester_number: number | null;
+          short_name: string;
+          type: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          code: string;
+          created_at?: string;
+          credits?: number | null;
+          elective_group?: string | null;
+          id?: string;
+          lecture_hours?: number | null;
+          name: string;
+          programme_id: string;
+          semester_number?: number | null;
+          short_name: string;
+          type: string;
+        };
+        Update: {
+          code?: string;
+          created_at?: string;
+          credits?: number | null;
+          elective_group?: string | null;
+          id?: string;
+          lecture_hours?: number | null;
+          name?: string;
+          programme_id?: string;
+          semester_number?: number | null;
+          short_name?: string;
+          type?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'courses_programme_id_fkey';
+            columns: ['programme_id'];
+            isOneToOne: false;
+            referencedRelation: 'programmes';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      elective_slots: {
+        Row: {
+          created_at: string;
+          credits: number | null;
+          elective_group: string;
+          id: string;
+          name: string;
+          programme_id: string;
+          semester_number: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          credits?: number | null;
+          elective_group: string;
+          id?: string;
+          name: string;
+          programme_id: string;
+          semester_number: number;
+        };
+        Update: {
+          created_at?: string;
+          credits?: number | null;
+          elective_group?: string;
+          id?: string;
+          name?: string;
+          programme_id?: string;
+          semester_number?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'elective_slots_programme_id_fkey';
+            columns: ['programme_id'];
+            isOneToOne: false;
+            referencedRelation: 'programmes';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       feature_flags: {
         Row: {
           created_at: string;
@@ -70,6 +293,99 @@ export type Database = {
           },
         ];
       };
+      grading_schemes: {
+        Row: {
+          created_at: string;
+          entries: NonNullable<Json>;
+          id: string;
+          institution_id: string;
+          mode: string;
+          name: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          entries: NonNullable<Json>;
+          id?: string;
+          institution_id: string;
+          mode: string;
+          name: string;
+        };
+        Update: {
+          created_at?: string;
+          entries?: NonNullable<Json>;
+          id?: string;
+          institution_id?: string;
+          mode?: string;
+          name?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'grading_schemes_institution_id_fkey';
+            columns: ['institution_id'];
+            isOneToOne: false;
+            referencedRelation: 'institutions';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      institutions: {
+        Row: {
+          city: string | null;
+          country: string;
+          created_at: string;
+          grading_scheme_id: string | null;
+          id: string;
+          min_attendance_percent: number;
+          name: string;
+          short_name: string;
+          slug: string;
+          state: string | null;
+          status: string;
+          timezone: string;
+          weekend_days: number[];
+        };
+        ComputedFields: never;
+        Insert: {
+          city?: string | null;
+          country: string;
+          created_at?: string;
+          grading_scheme_id?: string | null;
+          id?: string;
+          min_attendance_percent?: number;
+          name: string;
+          short_name: string;
+          slug: string;
+          state?: string | null;
+          status?: string;
+          timezone: string;
+          weekend_days?: number[];
+        };
+        Update: {
+          city?: string | null;
+          country?: string;
+          created_at?: string;
+          grading_scheme_id?: string | null;
+          id?: string;
+          min_attendance_percent?: number;
+          name?: string;
+          short_name?: string;
+          slug?: string;
+          state?: string | null;
+          status?: string;
+          timezone?: string;
+          weekend_days?: number[];
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'institutions_grading_scheme_fk';
+            columns: ['grading_scheme_id', 'id'];
+            isOneToOne: false;
+            referencedRelation: 'grading_schemes';
+            referencedColumns: ['id', 'institution_id'];
+          },
+        ];
+      };
       job_runs: {
         Row: {
           counts: Json | null;
@@ -103,6 +419,52 @@ export type Database = {
           started_at?: string;
         };
         Relationships: [];
+      };
+      pack_versions: {
+        Row: {
+          created_at: string;
+          id: string;
+          institution_id: string;
+          notes: string | null;
+          published_at: string;
+          published_by: string | null;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          institution_id: string;
+          notes?: string | null;
+          published_at?: string;
+          published_by?: string | null;
+          version: number;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          institution_id?: string;
+          notes?: string | null;
+          published_at?: string;
+          published_by?: string | null;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'pack_versions_institution_id_fkey';
+            columns: ['institution_id'];
+            isOneToOne: false;
+            referencedRelation: 'institutions';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'pack_versions_published_by_fkey';
+            columns: ['published_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       platform_roles: {
         Row: {
@@ -206,7 +568,113 @@ export type Database = {
           terms_version?: string | null;
           updated_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: 'profiles_current_term_id_fkey';
+            columns: ['current_term_id'];
+            isOneToOne: false;
+            referencedRelation: 'terms';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'profiles_institution_id_fkey';
+            columns: ['institution_id'];
+            isOneToOne: false;
+            referencedRelation: 'institutions';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'profiles_programme_id_fkey';
+            columns: ['programme_id'];
+            isOneToOne: false;
+            referencedRelation: 'programmes';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      programmes: {
+        Row: {
+          batch_label: string | null;
+          code: string;
+          created_at: string;
+          duration_semesters: number;
+          id: string;
+          institution_id: string;
+          name: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          batch_label?: string | null;
+          code: string;
+          created_at?: string;
+          duration_semesters: number;
+          id?: string;
+          institution_id: string;
+          name: string;
+        };
+        Update: {
+          batch_label?: string | null;
+          code?: string;
+          created_at?: string;
+          duration_semesters?: number;
+          id?: string;
+          institution_id?: string;
+          name?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'programmes_institution_id_fkey';
+            columns: ['institution_id'];
+            isOneToOne: false;
+            referencedRelation: 'institutions';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      terms: {
+        Row: {
+          created_at: string;
+          ends_on: string;
+          id: string;
+          name: string;
+          programme_id: string;
+          semester_number: number;
+          session: string;
+          starts_on: string;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          ends_on: string;
+          id?: string;
+          name: string;
+          programme_id: string;
+          semester_number: number;
+          session: string;
+          starts_on: string;
+          status?: string;
+        };
+        Update: {
+          created_at?: string;
+          ends_on?: string;
+          id?: string;
+          name?: string;
+          programme_id?: string;
+          semester_number?: number;
+          session?: string;
+          starts_on?: string;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'terms_programme_id_fkey';
+            columns: ['programme_id'];
+            isOneToOne: false;
+            referencedRelation: 'programmes';
+            referencedColumns: ['id'];
+          },
+        ];
       };
     };
     Views: {
@@ -231,12 +699,22 @@ export type Database = {
       };
     };
     Functions: {
+      current_institution_id: { Args: Record<PropertyKey, never>; Returns: string };
       has_platform_role: {
         Args: { wanted: Database['public']['Enums']['platform_role'][] };
         Returns: boolean;
       };
       health: { Args: Record<PropertyKey, never>; Returns: string };
+      is_pack_editor: { Args: Record<PropertyKey, never>; Returns: boolean };
       new_friend_code: { Args: Record<PropertyKey, never>; Returns: string };
+      record_consent: {
+        Args: { p_display_name: string; p_terms_version: string };
+        Returns: undefined;
+      };
+      set_academic_context: {
+        Args: { p_institution_id: string; p_programme_id?: string; p_term_id?: string };
+        Returns: undefined;
+      };
     };
     Enums: {
       calendar_kind: 'classes_start' | 'classes_end' | 'holiday' | 'exam' | 'deadline' | 'event';
