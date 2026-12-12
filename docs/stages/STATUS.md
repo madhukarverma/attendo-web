@@ -11,7 +11,7 @@ Last updated: 12 Dec 2026
 | Stage | Name | State |
 |---|---|---|
 | 0 | Foundations | Awaiting the Owner's UAT: TG1 to TG19 merged; the drill, the LSP step and UAT are yours |
-| 1 | Identity, onboarding, college pack, public landing | Not started |
+| 1 | Identity, onboarding, college pack, public landing | In progress: TG1 to TG3 merged (plan, core rules, seed SQL); TG4 next |
 | 2 | Attendance core | Not started |
 | 3 | Timetable and calendar | Not started |
 | 4 | Class groups, roles, moderation | Not started |
@@ -55,11 +55,36 @@ The plan is in [stage-00-plan.md](stage-00-plan.md). There's one PR per task gro
   screenshot, the build-log review; still open: the drill timings, the LSP step and UAT, all
   yours)
 
+## Stage 1 task groups
+
+The plan is in [stage-01-plan.md](stage-01-plan.md). It was written on 10 Dec 2026 while Stage 0
+was open; on 12 Dec 2026 you asked to keep building, so Stage 1 started before your Stage 0
+acceptance. TG1 to TG3 arrive together in one PR; each later task group gets its own.
+
+- [x] TG1 `docs/stage1-plan`: save the plan and status
+- [x] TG2 `feat/stage1-core-rules`: onboarding, short-name, password and display-name rules
+- [x] TG3 `feat/stage1-seed`: seed SQL from the CSVs (seeding stays off in
+  `supabase/config.jsonc` until TG4 creates the tables)
+- [ ] TG4 `feat/stage1-academics-db`: college pack tables, RLS and the profile links
+- [ ] TG5 `feat/stage1-sync-db`: synced tables and the sync RPCs
+- [ ] TG6 `feat/stage1-sync-engine`: the offline engine for subjects and preferences
+- [ ] TG7 `feat/stage1-auth-server`: sign-up, sign-in and recovery on the server
+- [ ] TG8 `feat/stage1-auth-screens`: the auth pages and `/welcome`
+- [ ] TG9 `feat/stage1-ui-kit`: the components Stage 1 uses
+- [ ] TG10 `feat/stage1-app-shell`: the app shell and placeholder tabs
+- [ ] TG11 `feat/stage1-onboarding`: the four onboarding steps
+- [ ] TG12 `feat/stage1-settings`: appearance, academics and account
+- [ ] TG13 `feat/stage1-public-site`: landing, public pages and the SEO set
+- [ ] TG14 `docs/stage1-legal`: privacy policy and terms templates
+- [ ] TG15 `ci/stage1-release`: journeys, Lighthouse and the Release workflow
+- [ ] TG16 `docs/stage1-close`: evidence, traceability, threat model, release
+
 ## Next action
 
-Stage 0 waits for you: the restore drill (after the age key, `attendo-backups` and staging's
-migrations), the language server, and UAT (the list at the end of `stage-00-evidence.md`). On
-"accepted", tick TG19 and mark Stage 0 done here. Stage 1's plan waits in PR #17. At the end of every later stage, add that stage's modules to
+Stage 1 TG4: the college pack tables, RLS, the profile links and the two RPCs (plan TG4); it
+switches seeding back on. Stage 0 still waits for you: the restore drill (after the age key,
+`attendo-backups` and staging's migrations), the language server, and UAT (the list at the end of
+`stage-00-evidence.md`). On "accepted", tick TG19 and mark Stage 0 done here. At the end of every later stage, add that stage's modules to
 `docs/security/threat-model.md` and a line to its review log (SEC-S-030). Since TG17 each new requirement ID gets a row in
 `docs/traceability.md` (CI fails on an ID a test names without a row). Since TG13 the required checks are `ci`, `security`, `db`,
 `web (build and smoke)` and `pr (title, IDs, changeset)`, plus the preview check below. Since TG16 `preview.yml` reports

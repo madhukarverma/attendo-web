@@ -77,7 +77,8 @@
 
     "seed": {
       // If enabled, seeds the database after migrations during a db reset.
-      "enabled": true,
+      // Off until Stage 1 TG4's migration creates the college pack tables that seed/*.sql fills.
+      "enabled": false,
       // Specifies an ordered list of seed files to load during db reset.
       // Supports glob patterns relative to supabase directory: "./seeds/*.sql"
       "sql_paths": ["./seed/*.sql"],
