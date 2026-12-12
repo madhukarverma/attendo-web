@@ -1,4 +1,4 @@
-import type { SyncChip, SyncSnapshot } from '@attendo/sync';
+import { SYNC_INTERVAL_MS, type SyncChip, type SyncSnapshot } from '@attendo/sync';
 import { describe, expect, it, vi } from 'vitest';
 import {
   FOLLOWER_INTERVAL_MS,
@@ -192,6 +192,10 @@ function tab(
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe('4.4.7 one tab runs the sync engine', () => {
+  it('a waiting tab asks as often as the engine syncs by itself', () => {
+    expect(FOLLOWER_INTERVAL_MS).toBe(SYNC_INTERVAL_MS);
+  });
+
   it('names the lock and the channel for the user', () => {
     expect(lockName('0194f3a2-7c1e-7d3b-9a4f-2b6c8d0e1f23')).toBe(
       'attendo-sync:0194f3a2-7c1e-7d3b-9a4f-2b6c8d0e1f23',
@@ -274,6 +278,12 @@ describe('4.4.7 one tab runs the sync engine', () => {
     await flush();
     expect(first.sync).toHaveBeenCalledTimes(4);
     expect(second.sync).not.toHaveBeenCalled();
+    // A sync that fails outside the engine's own handling is reported, not thrown.
+    const failure = new Error('sync failed');
+    first.sync.mockReturnValueOnce(Promise.reject(failure));
+    follower.events.fire('focus');
+    await flush();
+    expect(leader.report).toHaveBeenCalledWith(failure);
 
     closeSecond();
     closeFirst();

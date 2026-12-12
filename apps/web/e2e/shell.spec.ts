@@ -17,11 +17,19 @@ async function open(page: Page, tab?: string) {
   await expect(page.locator('h1')).toHaveCount(1);
 }
 
+/**
+ * The key that moves focus to the next link. WebKit's Tab skips links unless the system's
+ * "keyboard navigation" setting is on; Option-Tab (Alt+Tab) always includes them.
+ */
+function nextKey(page: Page): string {
+  return page.context().browser()?.browserType().name() === 'webkit' ? 'Alt+Tab' : 'Tab';
+}
+
 /** Presses Tab `count` times and names each element that takes focus. */
 async function tabOrder(page: Page, count: number): Promise<string[]> {
   const names: string[] = [];
   for (let step = 0; step < count; step += 1) {
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(nextKey(page));
     names.push(
       await page.evaluate(() => {
         const focused = document.activeElement;
@@ -118,7 +126,7 @@ test.describe('9.6 the app shell', { tag: '@smoke' }, () => {
   test('A11Y-N-001 the skip link jumps over the navigation to the page', async ({ page }) => {
     await page.setViewportSize(WIDE);
     await open(page);
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(nextKey(page));
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/#main$/u);
   });

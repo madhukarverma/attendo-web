@@ -127,7 +127,11 @@ export function startSync(
   channel?.addEventListener('message', ({ data }) => {
     if (data.type === 'chip' && engine === null) onChip(data.chip);
     if (data.type === 'hello' && latest !== null) post({ type: 'chip', chip: latest });
-    if (data.type === 'sync') void engine?.sync();
+    if (data.type === 'sync') {
+      engine?.sync().catch((error: unknown) => {
+        host.report(error);
+      });
+    }
   });
 
   /** A following tab asks the leader to sync on 4.4.7's triggers. */

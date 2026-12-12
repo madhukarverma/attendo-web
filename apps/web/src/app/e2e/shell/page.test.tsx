@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 // The shell harness exists only for Playwright: a 404 unless its server set ATTENDO_E2E, and
-// always a 404 on Vercel (SEC-S-025, as /api/e2e/error).
+// always a 404 on Vercel: no debug route in production (SEC-S-026), as /api/e2e/error.
 
 const NOT_FOUND = new Error('NEXT_NOT_FOUND');
 vi.mock('next/navigation', () => ({
@@ -29,19 +29,19 @@ function props(tab?: string | string[]) {
   return { params: Promise.resolve({}), searchParams: Promise.resolve({ tab }) };
 }
 
-describe('SEC-S-025 the app shell harness', () => {
+describe('SEC-S-026 the app shell harness', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
   });
 
-  it('SEC-S-025 is a 404 unless the Playwright server turned it on', async () => {
+  it('SEC-S-026 is a 404 unless the Playwright server turned it on', async () => {
     for (const flag of [undefined, '', 'true', '1']) {
       const ShellHarness = await load(flag);
       await expect(ShellHarness(props())).rejects.toBe(NOT_FOUND);
     }
   });
 
-  it('SEC-S-025 stays a 404 on Vercel even with the flag on', async () => {
+  it('SEC-S-026 stays a 404 on Vercel even with the flag on', async () => {
     for (const vercelEnv of ['production', 'preview', 'development']) {
       const ShellHarness = await load('on', vercelEnv);
       await expect(ShellHarness(props())).rejects.toBe(NOT_FOUND);

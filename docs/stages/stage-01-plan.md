@@ -518,8 +518,10 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
   - `SyncProvider` (`apps/web/src/lib/sync/`) gives pages a TanStack Query client (staleTime
     60 s, PERF-N-008) and starts sync: each tab asks for the Web Lock `attendo-sync:<user id>`;
     the holder loads the engine (its own chunk, with Dexie and the Supabase client) and runs it;
-    the others follow its chip over a BroadcastChannel of the same name and take over when it
-    closes. Only the chip's state crosses tabs. A browser without Web Locks runs the engine in
+    the others follow its chip over a BroadcastChannel of the same name, ask it to sync on their
+    own focus, return to view, `online` and every minute, and take over when it closes. Only the
+    chip's state and those requests cross tabs; an engine that fails to start is reported (UUIDs
+    in any Sentry text become `[id]`) and frees the lock. A browser without Web Locks runs the engine in
     each tab, which the server tolerates (each op is applied once).
   - MOT-U-002: the registry gains a `tab` token (120 ms on the enter curve, instant in None
     mode), as `--motion-tab-duration` and `-easing`; the shell keys each page's wrapper by its

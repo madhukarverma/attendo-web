@@ -46,8 +46,8 @@ which part exists.
 | SEC-S-017 | CORS: no wildcard origin | `apps/web/e2e/security.spec.ts` | 0 |
 | SEC-S-019 | Previews behind Vercel's protection, staging data only | Manual check: Vercel Standard Protection on previews and the bypass secret only in `preview.yml` (TG14 evidence) | 0 |
 | SEC-S-024 | No personal data in logs or Sentry | `apps/web/src/lib/sentry/scrub.test.ts`, `apps/web/src/lib/sentry/options.test.ts` | 0 |
-| SEC-S-025 | Error responses carry a code and a generic message only | `apps/web/src/lib/errors.test.ts`, `apps/web/src/app/api/e2e/error/route.test.ts`, `apps/web/src/app/e2e/shell/page.test.tsx`, `apps/web/src/server/internal/job.test.ts`, `apps/web/e2e/api.spec.ts` | 0 |
-| SEC-S-026 | No browser source maps or debug routes in production | `apps/web/e2e/security.spec.ts`, `apps/web/src/lib/security/csp.test.ts` | 0 |
+| SEC-S-025 | Error responses carry a code and a generic message only | `apps/web/src/lib/errors.test.ts`, `apps/web/src/app/api/e2e/error/route.test.ts`, `apps/web/src/server/internal/job.test.ts`, `apps/web/e2e/api.spec.ts` | 0 |
+| SEC-S-026 | No browser source maps or debug routes in production | `apps/web/e2e/security.spec.ts`, `apps/web/src/lib/security/csp.test.ts`, `apps/web/src/app/e2e/shell/page.test.tsx` | 0 |
 | SEC-S-027 | CI never echoes secrets; build logs reviewed | Manual check: secrets reach steps only through masked env; the first preview's build log is reviewed with the Owner (TG19) | 0 |
 | SEC-S-028 | Security headers on every response, CSP with a nonce | `apps/web/e2e/security.spec.ts`, `apps/web/src/lib/security/csp.test.ts`, `apps/web/src/lib/routing/access.test.ts`, `scripts/test/check-headers.test.mjs` | 0 |
 | SEC-S-029 | Dependency advisories fail CI; Dependabot weekly | `scripts/test/check-osv.test.mjs`, `.github/workflows/ci.yml` | 0 |
