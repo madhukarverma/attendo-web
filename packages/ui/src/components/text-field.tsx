@@ -1,6 +1,6 @@
 import { useId, type InputHTMLAttributes, type Ref } from 'react';
-import { WarningCircleIcon } from '@phosphor-icons/react/ssr';
 import { cx, messageWithCode } from './helpers';
+import { WarningCircleIcon } from './icons';
 
 // TextField (spec 9.6): 48 px high, radius 10, label above, helper or error below. The error ends
 // with its code and is tied to the input with aria-describedby and aria-invalid. A caller's own
@@ -48,9 +48,7 @@ export function TextField({
       />
       {note && (
         <p id={noteId} className={cx('ui-field__note', error && 'ui-field__note--error')}>
-          {error && (
-            <WarningCircleIcon className="ui-field__icon" size={20} weight="bold" aria-hidden />
-          )}
+          {error && <WarningCircleIcon className="ui-field__icon" size={20} aria-hidden />}
           {note}
         </p>
       )}

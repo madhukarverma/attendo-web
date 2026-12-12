@@ -88,7 +88,69 @@
       "submit": "Continue"
     }
   },
-  "onboarding": { "title": "Set up Attendo" },
+  "onboarding": {
+    "title": "Set up Attendo",
+    "retry": "Try again",
+    "progress": "Step {step} of {count}",
+    "continue": "Continue",
+    "back": "Back",
+    "reportProblem": "Report this problem",
+    "college": {
+      "title": "Your college",
+      "lead": "Pick where you study. Your dates and courses come from it.",
+      "legend": "College",
+      "emptyTitle": "No colleges yet",
+      "emptyText": "Attendo isn't open for any college yet. Check back soon."
+    },
+    "semester": {
+      "title": "Your programme and semester",
+      "lead": "Pick your programme and the semester you're in now.",
+      "programme": "Programme",
+      "semester": "Semester",
+      "name": "Semester {roman}",
+      "emptyTitle": "Nothing to pick yet",
+      "emptyText": "Your college hasn't published a semester for this programme yet. Check back soon."
+    },
+    "subjects": {
+      "title": "Your subjects",
+      "lead": "Untick any you don't take. You can change all of this later in Settings.",
+      "courses": "Courses this semester",
+      "noCourses": "Your college hasn't listed courses for this semester yet. Add your subjects below.",
+      "electiveLegend": "{slot}: choose one",
+      "notDecided": "Not decided yet",
+      "added": "Subjects you added",
+      "addTitle": "Add another subject",
+      "addOpen": "Add another subject",
+      "name": "Subject name",
+      "code": "Code (optional)",
+      "type": "Type",
+      "types": {
+        "theory": "Theory",
+        "lab": "Lab",
+        "other": "Other"
+      },
+      "add": "Add subject",
+      "remove": "Remove",
+      "removeNamed": "Remove {name}",
+      "problems": {
+        "required": "Give the subject a name.",
+        "too_long": "That's too long.",
+        "invalid_type": "Pick theory, lab or other.",
+        "unknown_course": "That course isn't in your semester any more. Reload the page.",
+        "unknown_slot": "That elective isn't in your semester any more. Reload the page.",
+        "invalid_elective": "That elective isn't in this group. Reload the page.",
+        "duplicate_elective": "You picked the same elective twice. Pick a different one.",
+        "duplicate_code": "Two subjects have the same code. Change one.",
+        "no_subjects": "Pick at least one subject."
+      }
+    },
+    "group": {
+      "title": "Your class group",
+      "lead": "Optional, and coming soon.",
+      "text": "Class groups arrive in a later update. Your class rep will share a join code, or you can create the group for your class, from Groups.",
+      "finish": "Finish"
+    }
+  },
   "home": {
     "title": "Home",
     "welcome": {
@@ -214,6 +276,9 @@
     "SYS-429": "Too many requests. Slow down and try again shortly.",
     "SYS-500": "Something went wrong on our side. We've been notified.",
     "SYS-503": "Attendo is under maintenance. Try again soon.",
-    "SYS-900": "Something unexpected happened."
+    "SYS-900": "Something unexpected happened.",
+    "SYNC-201": "Couldn't save to the server. Your changes are kept on this device and will sync when you're back online.",
+    "SYNC-202": "Your session expired. Sign in again to sync.",
+    "SYNC-203": "A change was refused by the server."
   }
 }

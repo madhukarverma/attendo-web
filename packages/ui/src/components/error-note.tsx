@@ -1,6 +1,6 @@
-import { WarningCircleIcon } from '@phosphor-icons/react/ssr';
 import type { ReactNode } from 'react';
 import { cx, messageWithCode } from './helpers';
+import { WarningCircleIcon } from './icons';
 
 // ErrorNote (spec 9.6, 9.12): in place of what failed, never a blank screen. --bad at 12% behind
 // --ink text, radius 16, a warning icon, the message ending with its code, a "Report this
@@ -28,7 +28,7 @@ export function ErrorNote({
 }: ErrorNoteProps) {
   return (
     <div className={cx('ui-error-note', className)} role={announce ? 'alert' : undefined}>
-      <WarningCircleIcon className="ui-error-note__icon" size={24} weight="bold" aria-hidden />
+      <WarningCircleIcon className="ui-error-note__icon" size={24} aria-hidden />
       <div className="ui-error-note__body">
         <p className="ui-error-note__message">{messageWithCode(message, code)}</p>
         {(report !== undefined || action !== undefined) && (

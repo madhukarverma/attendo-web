@@ -11,7 +11,7 @@ Last updated: 12 Dec 2026
 | Stage | Name | State |
 |---|---|---|
 | 0 | Foundations | Awaiting the Owner's UAT: TG1 to TG19 merged; the drill, the LSP step and UAT are yours |
-| 1 | Identity, onboarding, college pack, public landing | In progress: TG1 to TG10 merged (plan, core rules, seed data, college pack tables, sync tables and RPCs, offline engine, auth server actions, auth screens, UI kit, app shell); TG11 next |
+| 1 | Identity, onboarding, college pack, public landing | In progress: TG1 to TG11 merged (plan, core rules, seed data, college pack tables, sync tables and RPCs, offline engine, auth server actions, auth screens, UI kit, app shell, onboarding); TG12 next |
 | 2 | Attendance core | Not started |
 | 3 | Timetable and calendar | Not started |
 | 4 | Class groups, roles, moderation | Not started |
@@ -72,7 +72,7 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 - [x] TG8 `feat/stage1-auth-screens`: the auth pages and `/welcome`
 - [x] TG9 `feat/stage1-ui-kit`: the components Stage 1 uses (built before TG8, which needs them)
 - [x] TG10 `feat/stage1-app-shell`: the app shell and placeholder tabs
-- [ ] TG11 `feat/stage1-onboarding`: the four onboarding steps
+- [x] TG11 `feat/stage1-onboarding`: the four onboarding steps
 - [ ] TG12 `feat/stage1-settings`: appearance, academics and account
 - [ ] TG13 `feat/stage1-public-site`: landing, public pages and the SEO set
 - [ ] TG14 `docs/stage1-legal`: privacy policy and terms templates
@@ -81,8 +81,13 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 
 ## Next action
 
-Stage 1 TG11: the four onboarding steps. Its finish opens `/app?welcome=1` (`WELCOME_PARAM` in
-`apps/web/src/lib/routing/welcome.ts`), which shows Home's one-time welcome card. Since TG10 every
+Stage 1 TG12: appearance, academics and account settings. Since TG11 `/onboarding` is real
+(`apps/web/src/features/onboarding/`): the step comes from what is saved (D4), steps 1 and 2 call
+`set_academic_context`, step 3 saves subjects through the sync engine (`subject-store.ts`) and
+waits for the push, and the finish calls `complete_onboarding` and opens `/app?welcome=1`
+(`welcomePath()`), Home's one-time welcome card. Step 4 says class groups come later (Stage 4).
+Settings › Academics (ONB-F-006) can reuse the steps' lists (`queries.ts`). The reduced-motion
+guard in `globals.css` must let a saved Apple choice win (9.8). Since TG10 every
 page under `/app` sits in the shell (`apps/web/src/app/app/_components/`): the 9.6 navigation,
 the header with the sync chip, a 9.12 placeholder per tab, and a 120 ms fade between tabs
 (MOT-U-002). `SyncProvider` (`apps/web/src/lib/sync/`) gives pages a TanStack Query client and

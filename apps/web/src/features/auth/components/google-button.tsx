@@ -1,7 +1,7 @@
 'use client';
 import { Button } from '@attendo/ui/components/button';
-// The /ssr build, like the UI kit's icons: it has no context provider, so it adds less to the page.
-import { GoogleLogoIcon } from '@phosphor-icons/react/ssr';
+// The bold weight alone (the UI kit's icons): Phosphor's own icon ships all six to the page.
+import { GoogleLogoIcon } from '@attendo/ui/components/icons';
 import { useState } from 'react';
 import { GOOGLE_FLOW } from '../server/callback';
 
@@ -49,7 +49,7 @@ export function GoogleButton({ label, next, onUnavailable }: GoogleButtonProps) 
     <Button
       variant="secondary"
       className="w-full"
-      icon={<GoogleLogoIcon size={20} weight="bold" />}
+      icon={<GoogleLogoIcon size={20} />}
       loading={pending}
       onClick={() => {
         void start();

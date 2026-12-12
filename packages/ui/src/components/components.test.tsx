@@ -31,6 +31,7 @@ const { Card } = await import('./card');
 const { Chip, StaticChip } = await import('./chip');
 const { EmptyState } = await import('./empty-state');
 const { ErrorNote } = await import('./error-note');
+const { GoogleLogoIcon, WarningCircleIcon } = await import('./icons');
 const { MotionRoot } = await import('./motion-root');
 const { Navigation } = await import('./navigation');
 const { ProgressDots } = await import('./progress-dots');
@@ -300,6 +301,21 @@ describe('EmptyState and ErrorNote (9.6, 9.12)', () => {
       '<a class="ui-error-note__report" href="/help/errors/SYS-500">Report this problem</a>',
     );
     expect(full).toContain('<button type="button">Try again</button>');
+  });
+});
+
+describe('Icons (PERF-N-003)', () => {
+  it('draws one bold path at Phosphor sizes, so a page ships one weight', () => {
+    const warning = html(<WarningCircleIcon size={24} aria-hidden className="x" />);
+    expect(warning).toMatch(
+      /^<svg xmlns="http:\/\/www.w3.org\/2000\/svg" width="24" height="24" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true" class="x"><path d="M128,20A108[^"]+"><\/path><\/svg>$/u,
+    );
+    expect(html(<ErrorNote message="Down." code="SYS-500" />)).toContain(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"',
+    );
+    const google = html(<GoogleLogoIcon />);
+    expect(google).toContain('width="1em" height="1em"');
+    expect(google.match(/<path /gu)).toHaveLength(1);
   });
 });
 

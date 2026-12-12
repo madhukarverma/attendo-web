@@ -551,6 +551,34 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
 - Proof: component tests for each step's loading, empty, error and content states; Playwright for
   journey 1 (onboard, then reach Home) and a reload that resumes the same step; with the clock at
   `TEST_NOW` (15 Sep 2026), Semester I picks the July 2026 term.
+- Built (PR for TG11):
+  - `apps/web/src/features/onboarding/`: `queries.ts` reads the profile, active colleges and the
+    chosen college's pack through supabase-js as the student (RLS) and works out the step from
+    what is saved (D4, `onboardingStep`); a semester's term is the one whose dates contain today
+    in the college's time zone, else the next (`termForSemester`). `server/steps.ts` and
+    `server/actions.ts`: steps 1 and 2 call `set_academic_context`, the finish
+    `complete_onboarding` and opens `/app?welcome=1`; a refused choice is SYS-900, a lost session
+    goes to sign-in, anything else is reported as SYS-500.
+  - The screens (`components/`): one at a time under the 4-dot indicator, focus on each new
+    step's heading, Back to the step before (nothing changes until the student continues there).
+    Step 3 ticks every course but project work, has a picker with "Not decided yet" per elective
+    slot and "Add another subject"; core's `buildSubjectDrafts` checks the choices. Ticks not
+    saved yet stay in `sessionStorage` for the tab. `subject-store.ts` (its own chunk) saves the
+    subjects through the sync engine and waits for the push, so `complete_onboarding` finds them;
+    a try after a failure only pushes what the device already has. A failed push shows SYNC-201,
+    SYNC-202 or SYNC-203.
+  - ONB-F-004: class groups arrive in Stage 4, so step 4 says so and "Finish" completes
+    onboarding. Stage 4 adds the join code and "Create a group for my class" there.
+  - Proof: unit tests for the queries (every step, TEST_NOW picks the July 2026 term, a term no
+    longer published goes back to step 2), the server steps, the subject store, and component
+    tests for each step's content, empty, pending and error states, Back and focus, the subjects'
+    rules and ticks kept over a reload. The browser journey (sign up, onboard, Home, and a reload
+    that resumes the same step) needs Supabase in the job, so it runs with TG15's journeys
+    (listed there).
+  - PERF-N-003: the onboarding page's server actions made Turbopack split a shared chunk, which
+    put `/sign-up` at 150.0 of 150 KB. The warning and Google icons on public pages now come from
+    `packages/ui/src/components/icons.tsx`, bold weight only (Phosphor's components ship all six):
+    `/sign-up` 149.1 KB, `/onboarding` 148.1 KB.
 
 **TG12 `feat/stage1-settings`: appearance, academics and account**
 - Needs: TG6, TG7, TG10, TG11.
@@ -590,7 +618,10 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
 - Files:
   - `scripts/seed-test-users.ts`: the 14.3 users with confirmed emails through the admin API. It
     refuses to run unless the target is local or staging (SEC-S-020);
-  - journey 1 reads the verification mail from Mailpit; journey 15;
+  - journey 1 reads the verification mail from Mailpit, then onboards (with a reload on step 3
+    that resumes there, carried from TG11) and reaches Home with the welcome card; journey 15;
+  - the app shell's checks on the real `/app` pages with a seeded user (TG10 runs them on
+    `/e2e/shell`);
   - Lighthouse CI adds `/app` with a seeded user on the preview;
   - `.github/workflows/release.yml` with the 15.7 steps, which applies the seed after the
     production migrations (D5), and a dry-run input that stops before any production change;
