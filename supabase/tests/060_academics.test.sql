@@ -6,6 +6,20 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(89);
 
+-- Start from an empty pack (the seeded NIT Trichy rows come back at rollback), so the counts below
+-- see only the two test colleges.
+delete from public.course_outcomes;
+delete from public.course_units;
+delete from public.calendar_events;
+delete from public.elective_slots;
+delete from public.courses;
+delete from public.terms;
+delete from public.pack_versions;
+update public.institutions set grading_scheme_id = null;
+delete from public.grading_schemes;
+delete from public.programmes;
+delete from public.institutions;
+
 -- Two colleges: A is active, B is hidden. Each has one of every pack row, plus a draft term and
 -- a draft calendar event.
 insert into public.institutions (id, slug, name, short_name, country, timezone, weekend_days, status) values

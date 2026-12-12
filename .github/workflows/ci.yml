@@ -75,6 +75,11 @@ jobs:
           pnpm turbo run test $TURBO_FLAGS --output-logs=errors-only
           pnpm test:tooling
 
+      # Never cached or skipped: a PR that edits only a seed CSV or a generated file still fails
+      # here when they disagree (6.9, Stage 1 clarification k).
+      - name: Seed SQL matches the CSVs (6.9)
+        run: pnpm --filter @attendo/scripts seed:check
+
       - name: CLAUDE.md maps point at real paths (rule 0.4.12)
         run: pnpm check:map
 
@@ -172,8 +177,20 @@ jobs:
       - name: Start Supabase (database and Auth only, clarification l)
         run: pnpm exec supabase start -x realtime,storage-api,imgproxy,kong,mailpit,postgrest,studio,edge-runtime,logflare,vector,supavisor
 
-      - name: Apply every migration from scratch
+      - name: Apply every migration from scratch (the reset also loads supabase/seed)
         run: pnpm exec supabase db reset
+
+      # 6.9 and Stage 1 D5: the seed files are idempotent upserts. A second apply must leave the
+      # same rows, which supabase/tests/070_seed.test.sql then counts.
+      - name: Apply the seed a second time
+        env:
+          # The local stack's documented default, not a secret.
+          PGPASSWORD: postgres
+        run: |
+          for file in supabase/seed/*.sql; do
+            psql "postgresql://postgres@127.0.0.1:54322/postgres" --no-psqlrc --quiet \
+              -v ON_ERROR_STOP=1 --single-transaction -f "$file"
+          done
 
       - name: pgTAP and RLS coverage (SEC-S-003)
         run: pnpm exec supabase test db

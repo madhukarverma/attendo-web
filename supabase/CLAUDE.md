@@ -5,7 +5,8 @@ The database: Supabase CLI 3.x config, migrations and pgTAP tests (spec 6, ADR-0
 
 | File | What's inside | Open it when |
 |---|---|---|
-| `config.jsonc` | Local stack settings. Realtime, edge runtime and analytics are off (clarification l); seed files are `seed/*.sql` | The local stack won't start, or a service is needed |
+| `config.jsonc` | Local stack settings. Realtime, edge runtime and analytics are off (clarification l); seed files are `seed/*.sql`, loaded by `db reset` | The local stack won't start, or a service is needed |
+| `seed/00_institution_nitt.sql` to `seed/07_nitt_academic_calendar_2027_jan.sql` | The NIT Trichy college pack as idempotent upserts, generated from the CSVs in the root seed folder by `pnpm seed:generate` (spec 6.9); never edit by hand. The db-staging workflow applies them after migrations | A seed row looks wrong: fix the CSV and regenerate |
 | `migrations/20261211000000_base.sql` | Stage 0 base: extensions, 6.0 enums, `sync_seq_global`, `set_updated_at` and `set_sync_seq`, `profiles` with the sign-up trigger and friend codes, `platform_roles` and `has_platform_role()`, insert-only `audit_log` and the `audit_log_actions` view, `feature_flags`, `job_runs`, `health()`, RLS and explicit grants | Any question about the base schema; never edit it, add a new migration |
 | `migrations/20261212003819_academics.sql` | Stage 1 TG4: the 6.2 college pack tables with their checks, the calendar index, the `profiles` links to the pack, `current_institution_id()`, `is_pack_editor()`, RLS (students read published rows of their own college, anyone signed in reads active colleges, maintainer and above read everything and edit from an aal2 session), and the RPCs `set_academic_context` and `record_consent` | The pack's tables, who can read them, onboarding's saved college, programme and term |
 | `tests/000_rls_coverage.test.sql` | SEC-S-003 and 4.6 checks over every object in `public`: RLS on, a policy per table, no `true` policy outside the reviewed list, definer functions set `search_path`, anon executes only `health()` | A new table, view or function fails CI |
@@ -15,12 +16,13 @@ The database: Supabase CLI 3.x config, migrations and pgTAP tests (spec 6, ADR-0
 | `tests/040_flags_jobs_health.test.sql` | Feature flags, job runs and `health()` | Flags, jobs, the /api/health route |
 | `tests/050_role_matrix.test.sql` | Every platform role against every Stage 0 table and view: reads, flag writes, no edits to other profiles (the pack's matrix is in `060`) | A new staff role or a policy that names roles |
 | `tests/060_academics.test.sql` | The pack for every role, ACAD-F-001 with a second hidden college, the table checks, and both RPCs' allow and deny cases | College packs, onboarding, the welcome page |
+| `tests/070_seed.test.sql` | The seeded pack's counts (spec 6.9), run after CI applies the seed twice | A seed CSV or the generator changes |
 
 ## Commands (run from the repository root)
 
 - `pnpm exec supabase start -x realtime,storage-api,imgproxy,kong,mailpit,postgrest,studio,edge-runtime,logflare,vector,supavisor`
   starts the database and Auth only (Docker). Drop `-x ...` to get Studio and the API too.
-- `pnpm exec supabase db reset` applies every migration from scratch; `pnpm exec supabase test db`
+- `pnpm exec supabase db reset` applies every migration from scratch, then the seed; `pnpm exec supabase test db`
   runs pgTAP; `pnpm db:types` regenerates `packages/db/src/types.gen.ts` (CI fails on drift).
 - New migration: `pnpm exec supabase migration new <name>`. Never `link`, `db push`, `--linked`
   or `--remote` from a session: staging gets migrations from `.github/workflows/db-staging.yml`.

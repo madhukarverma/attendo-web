@@ -72,8 +72,11 @@ default)
    settle this before a maintainer edits a seeded row, because the next apply would overwrite it.
    Upserts never delete: a row removed from a CSV, or one whose natural key changes (an event's
    title is part of its ID; outcomes are keyed by their position), stays beside its replacement.
-   TG3 adds the cleanup: before the upserts, each file deletes that institution's pack rows whose
-   IDs the CSVs no longer produce.
+   The cleanup (deleting that institution's pack rows whose IDs the CSVs no longer produce) is
+   deferred: generating its `delete` statements would need a third Semgrep exception, which the
+   Owner hasn't approved. Until a later task group adds it (another approved exception, or a
+   migration-defined function the files call), a removed or renamed CSV row needs a hand-written
+   migration (STATUS open issues).
 2. Copy the pack into a migration. Every CSV fix then needs a new migration.
 
 **D6. IDs of seeded rows**
@@ -99,8 +102,9 @@ default)
 1. **Merge each pull request in order once its checks are green. Recommended.** The Owner
    approved this on 11 Dec 2026 for the whole build. TG1 to TG3 were built together while Stage 0
    was open. TG1 and TG2 arrive in one PR; TG3 gets its own, because CI's Semgrep rule SEC-S-008
-   flags the generator and an exception needs the Owner's answer. Later task groups get one PR
-   each, as usual.
+   flags the generator and an exception needs the Owner's answer. The Owner allowed two marked
+   exceptions on 12 Dec 2026 (the two statement lines in `scripts/seed`, with table and column
+   names allowlisted), so TG3 lands after TG4. Later task groups get one PR each, as usual.
 
 ### Spec clarifications (taken along with the decisions)
 
@@ -190,9 +194,12 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
   counts (59 courses, 26 electives, 5 slots, 57 syllabus courses, 2 terms, 31 and 42 events,
   7 grades), and the drift check. Applied twice to a scratch Postgres 16 with the 6.2 tables:
   the same counts both times (249 units, 201 outcomes, 73 events).
-- Merge note: Stage 0 TG9's `supabase/config.jsonc` already lists `./seed/*.sql`. Seeding is
-  switched off there until TG4's migration creates the tables (and `programmes.batch_label`),
-  because `supabase start` and `db reset` would otherwise run the seed against missing tables.
+- Merge note: TG3 lands after TG4, so `supabase/config.jsonc` keeps seeding on (`./seed/*.sql`)
+  and `db reset` loads the pack. It also takes TG4's seed steps: CI applies the seed a second
+  time after the reset (uncached `seed:check` first), `db-staging.yml` applies it after the
+  migrations, and `supabase/tests/070_seed.test.sql` checks the counts. The generator's two
+  statement lines carry the Owner-approved Semgrep exception (12 Dec 2026), and `upsert` refuses
+  any table or column name that isn't a plain identifier. The D5 cleanup is deferred (see D5).
 
 **TG4 `feat/stage1-academics-db`: college pack tables, RLS and the profile links**
 - Needs: Stage 0 TG9.
@@ -209,8 +216,8 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
   - the RPC `record_consent(display_name, terms_version)` for `/welcome`, which sets
     `age_confirmed_at` and `terms_version` only while they're null;
   - (moved to TG3, which merges after TG4 because its Semgrep exceptions waited for the Owner:
-    the seed files under `supabase/config.jsonc`'s seed paths, `db-staging.yml` applying the seed
-    after migrations (D5), and the stale-row cleanup of D5.)
+    the seed files under `supabase/config.jsonc`'s seed paths and `db-staging.yml` applying the
+    seed after migrations (D5). The stale-row cleanup of D5 is deferred.)
   - pack edits need an aal2 session as well as the staff role (`is_pack_editor()`, SEC-S-006).
 - Proof: pgTAP:
   - published rows of one's own institution allowed; drafts denied to students and allowed to
