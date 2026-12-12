@@ -21,7 +21,7 @@ and their Storybook stories.
 | `components.css` | The components' styles: plain CSS on the tokens, `ui-` classes, motion through the `--motion-*` variables | A component looks wrong; a size or state changes |
 | `src/motion/css.ts` | The registry as CSS: each spring as the `linear()` curve Motion plays, `motionVariables` and `motionStyle` (what `MotionRoot` sets) | A CSS transition's timing; MOT-U-009 |
 | `src/theme/resolve-theme.ts` | SET-F-010: Light, Dark or Match device to the `data-theme` attribute, and `watchTheme` for live device changes | Theme switching |
-| `e2e/`, `playwright.config.js` | Story checks on the built Storybook: every story in Light and Dark through axe, a screenshot each, the 9.6 sizes and the 9.8 motion rules (`stories.spec.ts`); `serve-storybook.mjs` serves `storybook-static/` | A story check fails; adding a component's size check |
+| `e2e/`, `playwright.config.js` | Story checks on the built Storybook: every story in Light and Dark through axe, a screenshot each, the 9.6 sizes and the 9.8 motion rules (`stories.spec.ts`); `serve-storybook.mjs` serves the built Storybook | A story check fails; adding a component's size check |
 
 ## Rules
 
