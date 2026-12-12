@@ -10,3 +10,27 @@ export type {
   TablesUpdate,
 } from './types.gen';
 export { Constants } from './types.gen';
+
+// Stage 1 TG5 and TG6: the synced rows as they travel to and from sync_push and sync_pull
+// (spec 4.4, SEC-S-007). Strict Zod schemas that mirror the column checks.
+export { idSchema, timestampSchema } from './schemas/common';
+export { SUBJECT_TYPES, subjectRowSchema } from './schemas/subjects';
+export type { SubjectRow } from './schemas/subjects';
+export {
+  FONTS,
+  HOME_CARDS,
+  MOTION_MODES,
+  THEMES,
+  focusSettingsSchema,
+  homeLayoutSchema,
+  notificationPrefsSchema,
+  userPreferencesDefaults,
+  userPreferencesRowSchema,
+} from './schemas/user-preferences';
+export type {
+  FocusSettings,
+  HomeLayout,
+  NotificationPrefs,
+  PreferenceValues,
+  UserPreferencesRow,
+} from './schemas/user-preferences';

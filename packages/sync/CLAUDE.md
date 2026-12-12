@@ -1,0 +1,42 @@
+# packages/sync (`@attendo/sync`)
+
+The offline engine for personal data (spec 4.4): Dexie on the device, the outbox, push and pull
+against `sync_push` and `sync_pull`, the sync chip and sign-out. Read `.claude/rules/sync.md`
+before changing anything here. Apps import it by name; `exports` points at `src/index.ts`.
+
+## Files
+
+| File | What's inside | Open it when |
+|---|---|---|
+| `src/index.ts` | The public entry | Adding or renaming an export |
+| `src/tables.ts` | The synced tables this version knows and their Zod schemas (from `@attendo/db`) | Adding a synced table |
+| `src/db.ts` | `SyncDatabase` (Dexie): the tables, `outbox`, `outbox_dead`, `meta` (the pull cursor); one database per user | The device schema, a new Dexie version |
+| `src/local-write.ts` | `saveRow`, `deleteRow` (4.4.4): validate, stamp `client_updated_at`, write and queue in one transaction | A screen saves or deletes a row |
+| `src/outbox.ts` | Batches, counts, the newest pending change of a row, "Retry" for dead entries | Outbox questions, the SYNC-204 banner |
+| `src/push.ts` | `pushOutbox` (4.4.5): 100 at a time, oldest first; applied and stale removed (a stale one moves the cursor back so the winner is pulled again); rejected kept, dead after 5 | Push behaviour |
+| `src/pull.ts` | `pullChanges` (4.4.6): 500 a page by cursor; a newer pending local change wins; unknown columns left out | Pull behaviour |
+| `src/timestamps.ts` | `timestampMicros`: `client_updated_at` to the microsecond, as Postgres compares it | Comparing change times |
+| `src/status.ts` | `syncChip` (4.4.8): saved, saving, offline, problem (SYNC-204) | The header chip |
+| `src/engine.ts` | `createSyncEngine` (4.4.7): start, focus, `online`, 60 seconds while visible, 2 seconds after a write; one run at a time; `browserEnvironment()` | When sync runs, SYNC-201 and SYNC-202 |
+| `src/sign-out.ts` | `prepareSignOut` (final push, SYNC-205), `clearLocalData` (deletes the user's database) | Sign-out |
+| `src/transport.ts` | `SyncTransport`, `createRpcTransport` (Supabase `rpc()`), `TransportError` | Talking to the server |
+| `src/test-support/` | `FakeSyncServer` with the SQL rules, test rows and databases (not exported, not in coverage) | Writing a test |
+| `src/*.test.ts` | Vitest with `fake-indexeddb` (set up in `vitest.config.js`), 90% coverage gate (14.1) | Changing any of the above |
+
+## Rules
+
+- Rows travel as JSON keyed by column name, the shape `sync_pull` returns. Keys left out keep
+  their stored value on the server.
+- A local write always goes through `saveRow` or `deleteRow` (through the engine's `save` and
+  `remove`, which also schedule the push). Never write a synced Dexie table directly.
+- Pulled rows aren't parsed again, but keep only the columns this version's schema knows; only
+  local writes are parsed with the strict schemas. A table this version doesn't know is skipped,
+  so a new synced table, or a new column the app starts to use, bumps the Dexie version and resets
+  the cursor to 0 in its upgrade.
+- Compare change times with `timestampMicros`, never `Date.parse` (the server writes 6 digits).
+- `stop()` the engine and `await idle()` before closing or deleting its database.
+- A replayed op is answered "applied" whatever its first answer was, so push.ts marks entries
+  `sent` before the call and refetches after an "applied" on a marked one.
+- Error codes, not words: the chip and banners take their text from `apps/web/messages/en.json`.
+- Tests that use timers fake only `setTimeout` and `setInterval`: IndexedDB runs on
+  `setImmediate`, which must stay real.

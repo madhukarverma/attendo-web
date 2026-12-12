@@ -1,0 +1,113 @@
+// The engine's view of the server: sync_push and sync_pull (spec 4.4.5, 4.4.6). The app passes a
+// transport built on its Supabase client; tests pass a fake server with the same rules.
+import { z } from 'zod';
+import type { OutboxOp } from './db';
+import type { SyncRow } from './tables';
+
+export interface PushOp {
+  opId: string;
+  table: string;
+  op: OutboxOp;
+  row: SyncRow;
+}
+
+export type PushStatus = 'applied' | 'stale' | 'rejected';
+
+export interface PushResult {
+  opId: string;
+  status: PushStatus;
+  code?: string;
+}
+
+export interface PulledRow {
+  table: string;
+  row: Record<string, unknown>;
+}
+
+export interface PullPage {
+  rows: PulledRow[];
+  maxSeq: number;
+}
+
+export interface SyncTransport {
+  push(ops: PushOp[]): Promise<PushResult[]>;
+  pull(sinceSeq: number, limit: number): Promise<PullPage>;
+}
+
+/** SYNC-201: the server couldn't be reached or failed. SYNC-202: the session has expired. */
+export type TransportCode = 'SYNC-201' | 'SYNC-202';
+
+export class TransportError extends Error {
+  readonly code: TransportCode;
+
+  constructor(code: TransportCode, message: string) {
+    super(message);
+    this.name = 'TransportError';
+    this.code = code;
+  }
+}
+
+/** The part of a Supabase client the transport needs: `rpc()` and its `{ data, error }` answer. */
+export interface RpcClient {
+  rpc(
+    fn: 'sync_push' | 'sync_pull',
+    args: Record<string, unknown>,
+  ): PromiseLike<{ data: unknown; error: { code?: string; message: string } | null }>;
+}
+
+// PostgREST answers a bad or missing JWT with PGRST301 and PGRST302, an expired one (a failed
+// claims check) with PGRST303, and sync_push a caller without a user with 42501.
+const SESSION_CODES = new Set(['PGRST301', 'PGRST302', 'PGRST303', '42501']);
+
+const pushResultsSchema = z.array(
+  z.object({
+    // A malformed op is echoed with whatever ID it carried; only string IDs match an entry.
+    opId: z.unknown().transform((value) => (typeof value === 'string' ? value : '')),
+    status: z.enum(['applied', 'stale', 'rejected']),
+    code: z.string().optional(),
+  }),
+);
+
+const pullPageSchema = z.object({
+  rows: z.array(z.object({ table: z.string(), row: z.record(z.string(), z.unknown()) })),
+  max_seq: z.int().nonnegative(),
+});
+
+async function call(
+  client: RpcClient,
+  fn: 'sync_push' | 'sync_pull',
+  args: Record<string, unknown>,
+) {
+  let answer: Awaited<ReturnType<RpcClient['rpc']>>;
+  try {
+    answer = await client.rpc(fn, args);
+  } catch {
+    // fetch() rejects when the network is down.
+    throw new TransportError('SYNC-201', `${fn} could not reach the server`);
+  }
+  if (answer.error) {
+    const code = SESSION_CODES.has(answer.error.code ?? '') ? 'SYNC-202' : 'SYNC-201';
+    // The message is the server's, never a row's content, so it is safe to keep.
+    throw new TransportError(code, `${fn} failed: ${answer.error.code ?? 'no code'}`);
+  }
+  return answer.data;
+}
+
+export function createRpcTransport(client: RpcClient): SyncTransport {
+  return {
+    async push(ops) {
+      const parsed = pushResultsSchema.safeParse(await call(client, 'sync_push', { ops }));
+      if (!parsed.success)
+        throw new TransportError('SYNC-201', 'sync_push sent an unexpected answer');
+      return parsed.data;
+    },
+    async pull(sinceSeq, limit) {
+      const parsed = pullPageSchema.safeParse(
+        await call(client, 'sync_pull', { p_since_seq: sinceSeq, p_limit: limit }),
+      );
+      if (!parsed.success)
+        throw new TransportError('SYNC-201', 'sync_pull sent an unexpected answer');
+      return { rows: parsed.data.rows, maxSeq: parsed.data.max_seq };
+    },
+  };
+}

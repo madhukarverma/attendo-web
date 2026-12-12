@@ -1,0 +1,30 @@
+{
+  "name": "@attendo/sync",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint . --max-warnings=0",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@attendo/core": "workspace:*",
+    "@attendo/db": "workspace:*",
+    "dexie": "4.4.7",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@attendo/config": "workspace:*",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "10.15.0",
+    "fake-indexeddb": "6.2.9",
+    "typescript": "6.0.3",
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
+  }
+}

@@ -166,6 +166,7 @@ test('4.2 the public entry exports the Clock, the ID helpers and the Stage 1 rul
     'buildSubjectDrafts',
     'checkDisplayName',
     'checkPassword',
+    'codePointLength',
     'fixedClock',
     'habitCheckinId',
     'isLab',

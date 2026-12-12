@@ -1,0 +1,35 @@
+// Field schemas shared by the synced-row schemas. They mirror the column checks in
+// supabase/migrations, so a row the device accepts is one the database accepts (SEC-S-007).
+import { codePointLength } from '@attendo/core';
+import { z } from 'zod';
+
+/** Any UUID in its 8-4-4-4-12 form: seeded pack IDs need not be RFC 9562 versions. */
+export const idSchema = z.guid();
+
+/** A `timestamptz` as JSON: ISO 8601 with `Z` or an offset (`to_jsonb` writes `+00:00`). */
+export const timestampSchema = z.iso.datetime({ offset: true });
+
+/** Text whose length Postgres counts with `char_length`, from `min` to `max` code points. */
+export function textSchema(min: number, max: number) {
+  return z.string().refine(
+    (value) => {
+      const length = codePointLength(value);
+      return length >= min && length <= max;
+    },
+    { error: `must be ${String(min)} to ${String(max)} characters` },
+  );
+}
+
+/**
+ * The 4.4.2 columns every synced row has. The server sets `updated_at`, `sync_seq` and
+ * `created_at`, so a row that hasn't reached the server yet has none of them.
+ */
+export const syncColumns = {
+  id: idSchema,
+  user_id: idSchema,
+  client_updated_at: timestampSchema,
+  deleted_at: timestampSchema.nullable(),
+  updated_at: timestampSchema.optional(),
+  sync_seq: z.int().nonnegative().optional(),
+  created_at: timestampSchema.optional(),
+};
