@@ -20,11 +20,11 @@ which part exists.
 
 | ID | Requirement (short) | Tests | Stage |
 |---|---|---|---|
-| A11Y-N-001 | WCAG 2.2 AA: axe on every open page in both themes | `apps/web/e2e/smoke.spec.ts` | 0 (part: full audit in 10) |
+| A11Y-N-001 | WCAG 2.2 AA: axe on every open page in both themes | `apps/web/e2e/smoke.spec.ts`, `packages/ui/e2e/stories.spec.ts`, `packages/ui/src/components/components.test.tsx` | 0 (part: every component story in both themes, Stage 1 TG9; full audit in 10) |
 | A11Y-N-002 | Token contrast test in `packages/ui` | `packages/ui/src/color/contrast.test.ts`, `packages/ui/src/color/oklch.test.ts` | 0 |
 | AUTH-F-002 | Sign-up consent: age and terms recorded by the sign-up trigger; display name rules; Turnstile | `supabase/tests/010_profiles.test.sql`, `packages/core/src/auth/display-name.test.ts`, `supabase/tests/060_academics.test.sql`, `apps/web/src/features/auth/server/sign-up.test.ts`, `apps/web/src/features/auth/server/consent.test.ts`, `apps/web/src/server/turnstile.test.ts` | 1 (part: the trigger, in 0; the name rules, in 1 TG2; `record_consent`, in 1 TG4; the sign-up and consent actions with Turnstile, in 1 TG7; the screens and `/welcome`, in 1 TG8) |
 | DS-U-001 | Concentric radius rule and the design tokens | `packages/ui/src/shape/concentric.test.ts`, `packages/ui/src/tokens.test.ts`, `packages/config/test/tailwind-theme.test.js` | 0 |
-| MOT-U-001 | Motion registry: one spring set per mode (9.8) | `packages/ui/src/motion/modes.test.ts` | 0 |
+| MOT-U-001 | Motion registry: one spring set per mode (9.8) | `packages/ui/src/motion/modes.test.ts`, `packages/ui/src/motion/css.test.ts`, `packages/ui/e2e/stories.spec.ts` | 0 (part: the registry as CSS curves and the toast timing, Stage 1 TG9) |
 | OPS-N-001 | Sentry: browser and server errors, scrubbed, no replay | `apps/web/src/lib/sentry/options.test.ts`, `apps/web/src/lib/browser-env.test.ts`, `apps/web/src/lib/security/csp.test.ts`, `apps/web/src/server/internal/job.test.ts` | 0 |
 | OPS-N-002 | Structured JSON server logs, hashed user ID | `apps/web/src/lib/logger.test.ts` | 0 |
 | OPS-N-003 | `/api/health` without secrets | `apps/web/src/server/health.test.ts`, `apps/web/e2e/api.spec.ts`, `supabase/tests/040_flags_jobs_health.test.sql` | 0 (part: UptimeRobot is an Owner step) |
@@ -52,7 +52,7 @@ which part exists.
 | SEC-S-028 | Security headers on every response, CSP with a nonce | `apps/web/e2e/security.spec.ts`, `apps/web/src/lib/security/csp.test.ts`, `apps/web/src/lib/routing/access.test.ts`, `scripts/test/check-headers.test.mjs` | 0 |
 | SEC-S-029 | Dependency advisories fail CI; Dependabot weekly | `scripts/test/check-osv.test.mjs`, `.github/workflows/ci.yml` | 0 |
 | SEC-S-030 | Threat model, STRIDE per module | Manual check: reviewer pass on `docs/security/threat-model.md` (TG18), updated each stage | 0 |
-| SET-F-030 | Motion modes: Apple by default, None for reduced motion | `packages/ui/src/motion/modes.test.ts` | 0 (part: the settings screen in 9) |
+| SET-F-030 | Motion modes: Apple by default, None for reduced motion | `packages/ui/src/motion/modes.test.ts`, `packages/ui/src/motion/css.test.ts`, `packages/ui/e2e/stories.spec.ts`, `packages/ui/src/components/components.test.tsx` | 0 (part: None mode in the components, Stage 1 TG9; the settings screen in 9) |
 
 ## Stage 1: Identity, onboarding, college pack, public landing
 
@@ -73,6 +73,9 @@ Rows appear as each task group lands; "(part)" names what exists so far
 | ONB-F-002 | "Your programme and semester": the term a student joins | `packages/core/src/onboarding/institutions.test.ts`, `packages/core/src/onboarding/terms.test.ts`, `supabase/tests/060_academics.test.sql` | 1 (part: the core rules, TG2; `set_academic_context`, TG4) |
 | ONB-F-003 | "Your subjects": checklist, electives, custom subjects | `packages/core/src/onboarding/subjects.test.ts` | 1 (part: the core rules, TG2) |
 | ONB-F-005 | Onboarding resumes at the same step | `packages/core/src/onboarding/steps.test.ts`, `supabase/tests/060_academics.test.sql`, `supabase/tests/080_sync.test.sql` | 1 (part: the core rules, TG2; the saved step, TG4; `complete_onboarding`, TG5) |
+| MOT-U-005 | Primary buttons squash on press (9.5): down 3 px onto the pressed shadow | `packages/ui/e2e/stories.spec.ts` | 1 (part: the button, TG9; mascots squash on landing with their stages) |
+| MOT-U-009 | Every animation can be interrupted and continues from its current value | `packages/ui/src/motion/css.test.ts`, `packages/ui/e2e/stories.spec.ts` | 1 (part: CSS transitions from the registry, TG9, under the open clarification o; Motion values for gestures in 2) |
+| SET-F-010 | Themes: Light, Dark, Match device (`system` follows the device live) | `packages/ui/src/theme/resolve-theme.test.ts` | 1 (part: the rule, TG9; the settings screen, TG12; the extra themes in 9) |
 | SEC-S-004 | Every server action, route handler and RPC re-checks identity and permission | `apps/web/src/features/auth/server/consent.test.ts`, `apps/web/src/features/auth/server/sign-in.test.ts` | 1 (part: the consent action relies on `record_consent`'s own check, TG7; each later action adds its tests) |
 | SEC-S-006 | MFA (TOTP) for all staff; staff sessions expire after 12 hours idle | `supabase/tests/060_academics.test.sql` | 1 (part: pack edits need aal2, TG4; enrolment and the console in 4 and 9) |
 | PRV-P-002 | Notice and consent at sign-up, recorded with the terms version | `apps/web/src/features/auth/server/consent.test.ts` | 1 (part: the consent action records `TERMS_VERSION`, TG7; the notice on the screens, TG8) |

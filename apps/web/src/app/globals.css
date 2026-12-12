@@ -1,6 +1,9 @@
 @import 'tailwindcss';
 @import '@attendo/ui/tokens.css';
 @import '@attendo/config/tailwind/theme.css';
+/* The UI kit's styles (9.6). The file puts them in the components layer itself, so utilities
+   still win, and keeps its toast rules unlayered to beat the stylesheet sonner injects. */
+@import '@attendo/ui/components.css';
 
 /* Page defaults from the tokens (spec 9.2, 9.3). */
 @layer base {

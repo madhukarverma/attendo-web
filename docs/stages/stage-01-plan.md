@@ -150,6 +150,15 @@ default)
   pre-rendered public pages allow inline scripts (ADR-0023) but carry no user content. The
   choice, before TG10 wires sync: keep them readable (recorded in an ADR), or make them
   `HttpOnly` and send the browser's Supabase calls through a server route that adds the session.
+- o. Open, for the Owner (asked 12 Dec 2026, with TG9): MOT-U-009 says every animation can be
+  interrupted and continue from its current value, "(Motion values, no CSS keyframes for
+  interactive elements)", and 9.8 gives the registry in Motion for React terms. TG9's taps and
+  toggles (press, pill slide, toast) use CSS transitions timed from the registry instead
+  (ADR-0028): the same curves, interruptible from the current position, no keyframes, but the
+  velocity isn't carried when interrupted, and no Motion JavaScript reaches public pages (137.5 of
+  150 KB). Until the Owner chooses, TG9 keeps the CSS transitions and gestures use Motion values
+  from Stage 2. The choice: keep this (spec 9.8 then says CSS transitions for taps, Motion values
+  for gestures), or Motion for React in every component now.
 
 ---
 
@@ -399,18 +408,54 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
 
 **TG9 `feat/stage1-ui-kit`: the components Stage 1 uses**
 - Needs: Stage 0 TG7, TG8.
-- IDs: 9.6, DS-U-001, MOT-U-001, MOT-U-002, MOT-U-005, MOT-U-007 to MOT-U-009, A11Y-N-001,
-  A11Y-N-002.
+- IDs: 9.6, DS-U-001, MOT-U-001, MOT-U-005, MOT-U-007 to MOT-U-009, A11Y-N-001, A11Y-N-002;
+  clarification o (MOT-U-002 moved to TG10).
 - Files: `packages/ui/src/components/`: Button, IconButton, TextField, Card, SegmentedControl,
   Chip, Toast (sonner), EmptyState, ErrorNote, Skeleton, Navigation and a progress-dots
   indicator, each with stories for every state; `packages/ui/src/theme/resolve-theme.ts`
   (SET-F-010: `system` follows `prefers-color-scheme` live).
 - Proof: unit tests (80%), Storybook build, Playwright screenshot tests of each story state.
+- Built (PR for TG9):
+  - `packages/ui/src/components/`, one file per component, imported one at a time
+    (`@attendo/ui/components/button`) so a server page never pulls in a client one (only
+    SegmentedControl and Toast are client components); `MotionRoot` sets the motion variables for
+    everything inside it. No user-facing strings in the package: every label is a prop. A
+    loading button stays focusable (`aria-disabled`, presses blocked), so focus isn't lost
+    mid-submit; the Toaster takes the region's label from the app.
+  - Styles are plain CSS on the tokens in `packages/ui/components.css`, not Tailwind classes: the
+    app needs no scan of this package and Storybook needs no Tailwind. The file puts its rules in
+    the `components` cascade layer (Tailwind's, in the app, so utilities still win), except the
+    toast rules: sonner injects its own stylesheet unlayered, which beats any layer, so those stay
+    unlayered and more specific, and time toasts from the registry (no 400 ms, no height).
+  - Motion: simple state changes (press, pill slide, toast entry) are CSS transitions timed from
+    the registry by `src/motion/css.ts`, which turns each spring into the same curve Motion for
+    React plays (a CSS `linear()` of 30 points, the way Motion's own CSS output does). CSS
+    transitions are interruptible and continue from the current value (MOT-U-009). Motion for
+    React arrives with the first gesture (Stage 2), which keeps public pages within PERF-N-003.
+    This reading of MOT-U-009 is clarification o, open for the Owner.
+    Loop periods (spinner, shimmer) are named variables: the registry only turns loops on or off.
+  - Error text stays `--ink` with the icon in `--bad`: `--bad` meets only 3:1 on paper, so it
+    can't carry text (A11Y-N-002).
+  - Proof: unit tests at 100% of `src/**/*.{ts,tsx}` (components rendered with `react-dom/server`
+    in `src/components/components.test.tsx`; stories and Foundations don't count); Storybook
+    builds; `packages/ui/e2e/stories.spec.ts`
+    (Playwright on the built Storybook, run in the `ci` job when Storybook builds) opens all 52
+    stories in Light and Dark with axe (WCAG 2.2 AA tags, any violation fails), keeps a screenshot
+    of each as the `story-screenshots` artifact, measures the 9.6 sizes (48 and 40 px buttons
+    with a 44 px hit area, 44 px icon buttons, 48 px fields, 44 px segmented control, 32 px chips,
+    a 64 px bottom bar, a 248 px sidebar, toasts above the bar, the toast's focus ring) and checks
+    MOT-U-005, MOT-U-009, the toast's registry timing and None mode (SET-F-030) in the browser. Pixel baselines aren't compared, because fonts render
+    differently between machines; the sizes are measured instead.
+  - Carried: MOT-U-002 (the 120 ms tab cross-fade) to TG10's shell; MOT-U-007 (list stagger) and
+    MOT-U-008 (menus from their trigger) to the first lists and menus (Stage 2 on). The 14.1
+    "reviewed diffs" of screenshots go to TG15: baselines must come from one fixed machine, so
+    TG15 runs the story checks in the Playwright container image in CI, stores its screenshots as
+    the baselines, and compares against them from then on.
 
 **TG10 `feat/stage1-app-shell`: the app shell and placeholder tabs**
 - Needs: TG6, TG9.
 - IDs: 9.6 Navigation, 4.3 `/app/*`, 4.4.8 (the status chip), the one-time welcome card (8.2
-  "Finish"), 9.12.
+  "Finish"), 9.12, MOT-U-002 (the 120 ms tab cross-fade, carried from TG9).
 - Files: the `/app` layout (bottom bar under 1024 px, sidebar from 1024 px), placeholder pages for
   Home, Classes, Tasks, Focus and Stats plus the sidebar's other items, each with its 9.12 empty
   state; the sync provider (TanStack Query plus the engine, run by one tab at a time through a
@@ -461,14 +506,17 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
 
 **TG15 `ci/stage1-release`: journeys, Lighthouse and the Release workflow**
 - Needs: TG8, TG11, TG13; Stage 0 TG13, TG14.
-- IDs: 14.2 journeys 1 and 15, 14.3, PUB-N-013, PERF-N-002, 15.7; Stage 0 clarifications e, f; D5.
+- IDs: 14.2 journeys 1 and 15, 14.3, 14.1 Visual, PUB-N-013, PERF-N-002, 15.7; Stage 0 clarifications
+  e, f; D5.
 - Files:
   - `scripts/seed-test-users.ts`: the 14.3 users with confirmed emails through the admin API. It
     refuses to run unless the target is local or staging (SEC-S-020);
   - journey 1 reads the verification mail from Mailpit; journey 15;
   - Lighthouse CI adds `/app` with a seeded user on the preview;
   - `.github/workflows/release.yml` with the 15.7 steps, which applies the seed after the
-    production migrations (D5), and a dry-run input that stops before any production change.
+    production migrations (D5), and a dry-run input that stops before any production change;
+  - the 14.1 Visual baselines, carried from TG9: the story checks run in the Playwright container
+    image in CI, and `toHaveScreenshot` compares each story state with a committed baseline.
 - Proof: green CI runs and a dry run of the Release workflow.
 
 **TG16 `docs/stage1-close`: evidence, traceability, threat model, release**

@@ -8,7 +8,9 @@ const session = {
   access_token: 'header.payload.signature',
   token_type: 'bearer',
   expires_in: 3600,
-  expires_at: 1_797_070_000,
+  // An hour from now: a fixed time would pass, and an expired session makes the client refresh
+  // in the background after the fake document is gone.
+  expires_at: Math.floor(Date.now() / 1000) + 3600,
   refresh_token: 'refresh-token',
   user: { id: '00000000-0000-4000-8000-000000000001', aud: 'authenticated', role: 'authenticated' },
 };
@@ -51,11 +53,14 @@ async function signIn(protocol: string) {
   );
   const written = fakeBrowser(protocol);
   const { createSupabaseBrowserClient } = await import('./browser');
-  const { error } = await createSupabaseBrowserClient().auth.signInWithPassword({
+  const client = createSupabaseBrowserClient();
+  const { error } = await client.auth.signInWithPassword({
     email: 'asha@example.com',
     password: 'correct horse battery staple',
   });
   expect(error).toBeNull();
+  // No timers left running once the fake browser is taken away.
+  await client.auth.stopAutoRefresh();
   return written.filter((line) => line.startsWith('sb-abcdefghijklmnop-auth-token'));
 }
 

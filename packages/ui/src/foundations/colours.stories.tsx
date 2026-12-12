@@ -48,6 +48,8 @@ function Pairs() {
               background: `var(--${pair.background})`,
               color: `var(--${pair.foreground})`,
               fontWeight: 'var(--type-body-strong-weight)',
+              // 3:1 pairs are for large text and UI parts (WCAG 1.4.3, 1.4.11): show them large.
+              fontSize: pair.minimum === 3 ? 'var(--type-h2-size)' : undefined,
             }}
           >
             Aa {pair.minimum}:1

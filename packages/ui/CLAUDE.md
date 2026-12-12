@@ -1,7 +1,7 @@
 # packages/ui (`@attendo/ui`)
 
-The design system (spec section 9): tokens, the motion registry and Storybook's Foundations
-stories now; components from Stage 1.
+The design system (spec section 9): tokens, the motion registry, the 9.6 components (Stage 1 TG9)
+and their Storybook stories.
 `packages/ui` imports nothing from features or the app (spec 4.5).
 
 | File | What's inside | Open it when |
@@ -15,13 +15,22 @@ stories now; components from Stage 1.
 | `src/tokens.test.ts` | 9.3 to 9.5 scales in `tokens.css` match the spec exactly | Changing a non-colour token |
 | `test/tokens-css.ts` | Test helper that parses `tokens.css` (read through Vite `?raw`) | A test can't find a rule |
 | `src/motion/modes.ts` | 9.8 motion registry: `MotionMode`, `MotionTokens`, Apple and None values, `resolveMotionMode` (SET-F-030) | Anything that moves; adding a motion mode |
-| `.storybook/` | Storybook 11 with `@storybook/nextjs`: `main.js` (stories glob), `preview.js` (tokens and the Light, Dark, Match device switch) | Storybook won't build or a story looks unthemed |
+| `.storybook/` | Storybook 11 with `@storybook/nextjs`: `main.js` (stories glob), `preview.js` (tokens, component styles, and the Theme and Motion switches) | Storybook won't build or a story looks unthemed |
 | `src/foundations/` | Foundations stories: colours and contrast pairs in both themes, type, spacing, radius and depth, motion tokens; `theme-panels.tsx` draws Light and Dark side by side | Checking a token by eye; adding a story |
+| `src/components/` | The 9.6 components, one file each with its `*.stories.tsx` (every state): Button and IconButton, TextField, Card, SegmentedControl, Chip, Toast (sonner), EmptyState, ErrorNote, Skeleton, Navigation, ProgressDots, and `motion-root.tsx`; `helpers.ts` holds their pure rules | Any button, field, card, toast, navigation; adding a component |
+| `components.css` | The components' styles: plain CSS on the tokens, `ui-` classes, motion through the `--motion-*` variables | A component looks wrong; a size or state changes |
+| `src/motion/css.ts` | The registry as CSS: each spring as the `linear()` curve Motion plays, `motionVariables` and `motionStyle` (what `MotionRoot` sets) | A CSS transition's timing; MOT-U-009 |
+| `src/theme/resolve-theme.ts` | SET-F-010: Light, Dark or Match device to the `data-theme` attribute, and `watchTheme` for live device changes | Theme switching |
+| `e2e/`, `playwright.config.js` | Story checks on the built Storybook: every story in Light and Dark through axe, a screenshot each, the 9.6 sizes and the 9.8 motion rules (`stories.spec.ts`); `serve-storybook.mjs` serves the built Storybook | A story check fails; adding a component's size check |
 
 ## Rules
 
-- Tokens live only in `tokens.css`. Components use Tailwind utilities or `var(--token)`, never
-  raw colours, sizes or shadows.
+- Tokens live only in `tokens.css`. Components use `var(--token)` in `components.css` (the app
+  may add Tailwind utilities through `className`), never raw colours or shadows; the only raw
+  sizes are the 9.6 component sizes.
+- Components: no user-facing strings (every label is a prop); the app imports each one by path
+  (`@attendo/ui/components/button`), so a server page never pulls in a client component. Only
+  SegmentedControl and Toast are `'use client'`.
 - If a contrast pair fails, change only that token's L in steps of 0.01, note it in `tokens.css`,
   and record it in ADR-0014. Never lower a minimum.
 - Themes: `<html data-theme="light|dark">`, or no attribute for "Match device". The dark values
@@ -35,8 +44,14 @@ stories now; components from Stage 1.
 - The app sets `--font-bricolage` on `<html>` with `next/font` (`variable` option); without it
   the display face falls back to the body stack.
 - Motion: components read durations and springs only from `src/motion/modes.ts`, never
-  hard-coded values (ADR-0013). None mode makes every transition instant.
+  hard-coded values (ADR-0013): CSS transitions use the `--motion-*` variables from
+  `src/motion/css.ts`, set by `MotionRoot`. Without it, or in None mode, everything is instant.
+  Motion for React arrives with gestures (Stage 2).
 - Storybook: `pnpm --filter @attendo/ui storybook` serves http://localhost:6006. CI builds it
-  when this package or one it depends on changes (`turbo run build-storybook --affected`).
-- Coverage gate: 80% (spec 14.1), over `src/**/*.ts` (stories are `.tsx` and not counted). Tests
-  that prove a spec item name its ID.
+  when this package or one it depends on changes (`turbo run build-storybook --affected`), then
+  runs the story checks: `pnpm --filter @attendo/ui build-storybook && pnpm --filter
+  @attendo/ui test:stories` (set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` where the browser download is
+  blocked). Every new story is checked automatically; any axe violation fails.
+- Coverage gate: 80% (spec 14.1), over `src/**/*.{ts,tsx}`: the components count, stories and
+  `src/foundations/` don't. Component tests render to HTML with `react-dom/server` (no DOM
+  library). Tests that prove a spec item name its ID.

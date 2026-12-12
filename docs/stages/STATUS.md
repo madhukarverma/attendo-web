@@ -70,7 +70,7 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 - [x] TG6 `feat/stage1-sync-engine`: the offline engine for subjects and preferences
 - [x] TG7 `feat/stage1-auth-server`: sign-up, sign-in and recovery on the server
 - [ ] TG8 `feat/stage1-auth-screens`: the auth pages and `/welcome`
-- [ ] TG9 `feat/stage1-ui-kit`: the components Stage 1 uses
+- [x] TG9 `feat/stage1-ui-kit`: the components Stage 1 uses (built before TG8, which needs them)
 - [ ] TG10 `feat/stage1-app-shell`: the app shell and placeholder tabs
 - [ ] TG11 `feat/stage1-onboarding`: the four onboarding steps
 - [ ] TG12 `feat/stage1-settings`: appearance, academics and account
@@ -81,8 +81,11 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 
 ## Next action
 
-Stage 1 TG8: the auth pages and `/welcome` (needs TG9's components; the plan builds TG9 first if
-TG8 can't do without them). Since TG7 `apps/web/src/features/auth` has the eight auth server
+Stage 1 TG8: the auth pages and `/welcome`, built from TG9's components. Since TG9
+`packages/ui` has the 12 components (`@attendo/ui/components/<name>`, styles in
+`@attendo/ui/components.css`, already imported by the app), `resolveTheme`/`watchTheme`
+(SET-F-010) and `MotionRoot`; `pnpm --filter @attendo/ui test:stories` runs the story checks on a
+built Storybook. Since TG7 `apps/web/src/features/auth` has the eight auth server
 actions (sign up, sign in, forgot and reset password, resend verification, record consent, sign
 out, sign out everywhere) and `/auth/callback`; Turnstile, the Upstash limits and the Pwned
 Passwords check run on the server, and `UPSTASH_*` and `TURNSTILE_SECRET_KEY` are required. Since TG6 `packages/sync` is the offline engine for subjects and
@@ -144,6 +147,9 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
     the bypass secret to the preview, and a fork's code could read it from the request.
   - When you're back: ADR-0027 (Sentry in the browser loads lazily, without browser traces) was
     accepted under your "decide without me" instruction; say if you want browser traces back.
+  - When you're back: Stage 1 clarification o (asked in chat 12 Dec 2026): taps and toggles use
+    CSS transitions timed from the motion registry (ADR-0028) rather than Motion values; keep
+    that, or Motion for React in every component now.
 - Before Stage 1 goes live: set Vercel's Production Branch to `production` (spec 15.4,
   ADR-0025); and on its first production deploy, scan `/` and `/sign-in` on securityheaders.com
   again (D6; done once on 12 Dec 2026 on the placeholder: A and A+). Until then `main` deploys placeholder pages to attendo-web-lovat.vercel.app.
@@ -155,6 +161,9 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
 
 ## Open issues
 
+- Stage 1 (14.1 Visual): since TG9 the story checks run axe, measure sizes and keep screenshots,
+  but don't compare them with baselines yet; TG15 adds baselines made in the Playwright container
+  image in CI, so diffs are reviewed from then on.
 - Quiet output: every `vitest.config` imports `vitestReporters` and every `playwright.config`
   `playwrightReporter` from `@attendo/config/reporters` (apps/web does since TG10).
 - Since TG11 the proxy sends signed-out visitors from `/app`, `/console`, `/welcome` and

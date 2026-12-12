@@ -6,7 +6,7 @@ placeholder pages: every route in spec 4.3 renders one h1 and a "coming soon" li
 | File or folder | What's inside | Open it when |
 |---|---|---|
 | `src/app/layout.tsx` | Root layout: `lang="en-IN"`, Bricolage Grotesque (`--font-bricolage`), the skip link, title template | Fonts, `<html>` attributes, site-wide metadata |
-| `src/app/globals.css` | Tailwind 4 entry, design tokens and theme imports, the skip link | Global styles |
+| `src/app/globals.css` | Tailwind 4 entry, design tokens, theme and UI kit styles (`@attendo/ui/components.css`, which layers itself), the skip link | Global styles |
 | `src/app/(public)/` | `/`, `/about`, `/privacy`, `/terms`, `/help`, `/help/errors/[code]`, `/changelog`, `/offline` | Public pages (PUB) |
 | `src/app/(auth)/` | Sign-in screens, `/welcome`, `/onboarding` and the `/auth/callback` route handler | Auth or onboarding (Stage 1) |
 | `src/app/app/` | The app shell (`layout.tsx`) and every `/app/*` page | Student features (Stages 2 to 9) |
