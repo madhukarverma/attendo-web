@@ -650,10 +650,12 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
     announcements, the loading, empty and error states); `e2e/academics.spec.ts` on
     `/e2e/settings?section=academics` with made-up data: the choices saved and kept over a reload,
     add, edit, archive and restore from the keyboard with each change queued for the server, a
-    semester change with no server (SYS-500), and axe in both themes. "Academics changes reach the
-    server" against a real Supabase is part of TG15's journeys (this job has none). First load:
-    `/app/settings/[section]` 179.3 KB of 220 KB; `/onboarding` 149.8 KB of 150 KB (the shared
-    steps now get a chunk of their own).
+    semester change with no server (SYS-500), and axe in both themes. While the server reads, the
+    section's heading shows and a delayed skeleton stands in (`AcademicsLoading` in a Suspense).
+    "Academics changes reach the server" needs a signed-in user and a real Supabase, which this
+    job doesn't have: it moves to TG15's journeys (builder's call, like TG11's reload), listed
+    there under Files and Proof. First load: `/app/settings/[section]` 179.3 KB of 220 KB;
+    `/onboarding` 149.8 KB of 150 KB (the shared steps now get a chunk of their own).
 
 **TG13 `feat/stage1-public-site`: landing, public pages and the SEO set**
 - Needs: Stage 0 TG10, TG11; TG9.
@@ -686,12 +688,15 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
     that resumes there, carried from TG11) and reaches Home with the welcome card; journey 15;
   - the app shell's checks on the real `/app` pages with a seeded user (TG10 runs them on
     `/e2e/shell`);
+  - Settings › Academics with a seeded user, carried from TG12: change the semester, add, edit and
+    archive a subject, reload, and see each change read back from the server;
   - Lighthouse CI adds `/app` with a seeded user on the preview;
   - `.github/workflows/release.yml` with the 15.7 steps, which applies the seed after the
     production migrations (D5), and a dry-run input that stops before any production change;
   - the 14.1 Visual baselines, carried from TG9: the story checks run in the Playwright container
     image in CI, and `toHaveScreenshot` compares each story state with a committed baseline.
-- Proof: green CI runs and a dry run of the Release workflow.
+- Proof: green CI runs and a dry run of the Release workflow; the Academics journey sees its
+  changes read back from the server (TG12's proof).
 
 **TG16 `docs/stage1-close`: evidence, traceability, threat model, release**
 - `docs/stages/stage-01-evidence.md`, the Stage 1 rows of `docs/traceability.md`, the threat

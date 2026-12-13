@@ -263,6 +263,25 @@ describe('ONB-F-006 changing the college, when there is more than one', () => {
     });
   });
 
+  it('after a different college, focus moves to the semester step it now needs', async () => {
+    actions.changeCollegeAction.mockResolvedValue({ ok: true });
+    const before = await twoColleges();
+    const { rerender } = render(<AcademicsSettings data={before} copy={copy} steps={steps} />);
+    await user().click(screen.getByRole('button', { name: 'Change college' }));
+    await user().click(screen.getByRole('radio', { name: 'A college not open yet' }));
+    await user().click(screen.getByRole('button', { name: 'Save' }));
+    await vi.waitFor(() => {
+      expect(router.refresh).toHaveBeenCalled();
+    });
+    // The refreshed page: the new college, with no programme or term saved.
+    const after = { ...before, institution: { id: HIDDEN, name: 'Other' }, term: null };
+    rerender(<AcademicsSettings data={after} copy={copy} steps={steps} />);
+    const heading = screen.getByRole('heading', { name: 'Your programme and semester' });
+    await vi.waitFor(() => {
+      expect(document.activeElement).toBe(heading);
+    });
+  });
+
   it('Cancel returns focus to Change college', async () => {
     render(<AcademicsSettings data={await twoColleges()} copy={copy} steps={steps} />);
     await user().click(screen.getByRole('button', { name: 'Change college' }));

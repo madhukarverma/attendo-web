@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import { AcademicsScreen } from '../../../../features/academics';
+import { Suspense } from 'react';
+import { AcademicsLoading, AcademicsScreen } from '../../../../features/academics';
 import {
   AccountScreen,
   AppearanceScreen,
@@ -13,7 +14,8 @@ import {
 } from '../../../../features/settings';
 
 // The settings sections in spec 8.12. Any other section is a 404; one still to come says so.
-// Academics (ONB-F-006) comes from its own module, inside the settings section's page.
+// Academics (ONB-F-006) comes from its own module, inside the settings section's page; its heading
+// shows at once and a skeleton stands in while the server reads (9.12).
 
 export const dynamicParams = false;
 
@@ -39,7 +41,9 @@ function SectionPage({ section }: { section: Section }) {
   if (section === 'academics') {
     return (
       <SectionScreen section="academics">
-        <AcademicsScreen />
+        <Suspense fallback={<AcademicsLoading />}>
+          <AcademicsScreen />
+        </Suspense>
       </SectionScreen>
     );
   }

@@ -47,12 +47,15 @@ export function AcademicsSettings({ data, copy, steps }: AcademicsSettingsProps)
   const subjects = useTermSubjects(data.userId, data.term?.id ?? null);
   const root = useRef<HTMLDivElement>(null);
   const focusNext = useRef<string | null>(null);
+  // A different college clears the programme and term, so the semester step follows the save.
+  const collegeChanged = useRef(false);
   const contextId = useId();
   const subjectsId = useId();
 
+  // Focus moves once the page has its new data: not while a save's reload is still on its way.
   useEffect(() => {
     const target = focusNext.current;
-    if (target === null) return;
+    if (target === null || refreshing) return;
     const element = root.current?.querySelector<HTMLElement>(`[data-focus="${target}"]`);
     if (element) {
       element.focus();
@@ -81,16 +84,19 @@ export function AcademicsSettings({ data, copy, steps }: AcademicsSettingsProps)
   }
 
   function saved() {
-    focusNext.current = 'context-title';
+    focusNext.current = collegeChanged.current ? 'form-title' : 'context-title';
+    collegeChanged.current = false;
     startRefresh(() => {
       setEditing(null);
       router.refresh();
     });
   }
 
-  function saveCollege(input: { institutionId: string }): Promise<StepResult> {
-    if (input.institutionId === data.institution?.id) return Promise.resolve({ ok: true });
-    return changeCollegeAction(input);
+  async function saveCollege(input: { institutionId: string }): Promise<StepResult> {
+    if (input.institutionId === data.institution?.id) return { ok: true };
+    const result = await changeCollegeAction(input);
+    if (result.ok) collegeChanged.current = true;
+    return result;
   }
 
   async function savePicked(drafts: SubjectDraft[]): Promise<StepResult> {

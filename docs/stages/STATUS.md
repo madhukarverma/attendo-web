@@ -4,7 +4,7 @@ The handoff note between sessions. Read it at the start of every session and upd
 end of every task group: tick the box, then rewrite "Next action" and "Open issues". Never put
 secret values here.
 
-Last updated: 12 Dec 2026
+Last updated: 13 Dec 2026
 
 ## Stages
 
@@ -202,7 +202,10 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
 - Stage 1 TG12: Settings › Academics adds a subject by hand (name, code, type); "Add from my
   programme's courses" (course-linked, with hours and credits) comes with the subject sheet in
   Stage 2 (8.4). Changing the semester keeps each semester's subjects (nothing is archived);
-  archiving the old term's subjects is ACAD-F-002's move (Stage 3).
+  archiving the old term's subjects is ACAD-F-002's move (Stage 3). "Academics changes reach the
+  server" is proved by TG15's journeys (seeded user, real Supabase). When the server has subjects
+  the device hasn't pulled yet, the list waits for the pull with no end of its own (the header
+  chip says offline or error, and the note after 10 seconds says to check the connection).
 - Stage 1 TG8: until the Google provider is on in Supabase Auth (TG7 Owner step), "Continue with
   Google" opens Supabase's own error page instead of Google.
 - Stage 1 (14.1 Visual): since TG9 the story checks run axe, measure sizes and keep screenshots,
