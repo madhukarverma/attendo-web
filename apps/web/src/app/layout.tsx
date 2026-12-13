@@ -24,13 +24,15 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-// Themes follow the device until the appearance setting exists (SET-F-010, Stage 1).
+// Themes follow the device unless the student picked one (SET-F-010): pages that render per
+// request run the pre-paint script (lib/appearance), which sets data-theme and data-motion on
+// <html> before React hydrates, hence suppressHydrationWarning there.
 export const viewport: Viewport = { colorScheme: 'light dark' };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const t = await getTranslations('common');
   return (
-    <html lang="en-IN" className={display.variable}>
+    <html lang="en-IN" className={display.variable} suppressHydrationWarning>
       <body>
         <a href="#main" className="skip-link">
           {t('skipToContent')}

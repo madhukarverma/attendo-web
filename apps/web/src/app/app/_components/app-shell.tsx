@@ -4,7 +4,9 @@ import { isCurrentPath, Navigation, type NavLinkProps } from '@attendo/ui/compon
 import type { Route } from 'next';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
+import { applyAppearance } from '../../../lib/appearance/appearance';
+import { useAppearance } from '../../../lib/appearance/use-appearance';
 import { SyncProvider } from '../../../lib/sync/sync-provider';
 import { destination, navItems } from './nav-items';
 import type { ShellCopy } from './shell-copy';
@@ -15,8 +17,10 @@ import { useMotionMode } from './use-motion-mode';
 // bottom bar under 1024 px, the sidebar from 1024 px), and the page. On phones the header also
 // links to Notifications and Settings, which the bottom bar has no room for (9.9); it comes first
 // in the page, so the keyboard reaches it before the bar, as the eye does. Switching tabs fades
-// the new page in over 120 ms and never slides (MOT-U-002); the motion follows the device's
-// reduced-motion setting (SET-F-030). Personal data syncs underneath (SyncProvider).
+// the new page in over 120 ms and never slides (MOT-U-002). The theme and motion follow the
+// student's choice in Settings, else the device (SET-F-010, SET-F-030): the pre-paint script set
+// them before the first paint, and the shell keeps <html> in step as they change. Personal data
+// syncs underneath (SyncProvider).
 
 function NavLink({ href, children, ...rest }: NavLinkProps) {
   return (
@@ -66,7 +70,12 @@ export function AppFrame({
   pathname,
   children,
 }: AppShellProps & { pathname: string }) {
-  const mode = useMotionMode();
+  const appearance = useAppearance();
+  const mode = useMotionMode(appearance?.motion ?? null);
+  useEffect(() => {
+    // Null while hydrating: the pre-paint script's attributes stand until the copy is read.
+    if (appearance !== null) applyAppearance(appearance, document.documentElement);
+  }, [appearance]);
   const { primary, secondary } = navItems(copy);
   return (
     <SyncProvider userId={userId}>

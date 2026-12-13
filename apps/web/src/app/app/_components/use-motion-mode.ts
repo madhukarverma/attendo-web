@@ -1,25 +1,11 @@
 'use client';
 import { resolveMotionMode, type MotionMode } from '@attendo/ui';
-import { useSyncExternalStore } from 'react';
+import { useReducedMotion } from '../../../lib/appearance/use-reduced-motion';
 
-// SET-F-030 until Settings saves a choice (TG12): Apple, or None when the device asks for reduced
-// motion, following a change live. The server renders Apple; the first client render corrects it.
-
-const QUERY = '(prefers-reduced-motion: reduce)';
-
-function subscribe(onChange: () => void): () => void {
-  const list = window.matchMedia(QUERY);
-  list.addEventListener('change', onChange);
-  return () => {
-    list.removeEventListener('change', onChange);
-  };
-}
+// SET-F-030: the choice in force on this device (lib/appearance), else Apple, or None when the
+// device asks for reduced motion, following a change live. The server renders Apple; the first
+// client render corrects it (the pre-paint script and globals.css keep the first paint still).
 
 export function useMotionMode(choice: MotionMode | null = null): MotionMode {
-  const reduced = useSyncExternalStore(
-    subscribe,
-    () => window.matchMedia(QUERY).matches,
-    () => false,
-  );
-  return resolveMotionMode(choice, reduced);
+  return resolveMotionMode(choice, useReducedMotion());
 }

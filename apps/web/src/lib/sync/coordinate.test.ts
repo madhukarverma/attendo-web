@@ -191,6 +191,11 @@ function tab(
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
+/** The listeners a tab passes: its chip (a mock unless given) and a sign-out mock. */
+function listen(onChip: (chip: SyncChip) => void = vi.fn()) {
+  return { onChip, onSignOut: vi.fn() };
+}
+
 describe('4.4.7 one tab runs the sync engine', () => {
   it('a waiting tab asks as often as the engine syncs by itself', () => {
     expect(FOLLOWER_INTERVAL_MS).toBe(SYNC_INTERVAL_MS);
@@ -208,12 +213,12 @@ describe('4.4.7 one tab runs the sync engine', () => {
     const engine = fakeEngine();
     const onChip = vi.fn();
     const { host, events } = tab({ locks, bus }, engine.run);
-    const cleanup = startSync('user-1', onChip, host);
+    const cleanup = startSync('user-1', listen(onChip), host);
     await flush();
     expect(engine.run).toHaveBeenCalledWith('user-1', expect.any(Function));
     expect(onChip).toHaveBeenLastCalledWith(saved);
     expect(bus.posted).toContainEqual({ type: 'chip', chip: saved });
-    cleanup();
+    void cleanup.stop();
     await flush();
     expect(engine.stop).toHaveBeenCalledTimes(1);
     expect(locks.held).toBe(false);
@@ -227,9 +232,13 @@ describe('4.4.7 one tab runs the sync engine', () => {
     const second = fakeEngine(saving);
     const firstChip = vi.fn();
     const secondChip = vi.fn();
-    const closeFirst = startSync('user-1', firstChip, tab({ locks, bus }, first.run).host);
+    const closeFirst = startSync('user-1', listen(firstChip), tab({ locks, bus }, first.run).host);
     await flush();
-    const closeSecond = startSync('user-1', secondChip, tab({ locks, bus }, second.run).host);
+    const closeSecond = startSync(
+      'user-1',
+      listen(secondChip),
+      tab({ locks, bus }, second.run).host,
+    );
     await flush();
     // Its hello is answered with the chip the running tab has now.
     expect(second.run).not.toHaveBeenCalled();
@@ -238,11 +247,11 @@ describe('4.4.7 one tab runs the sync engine', () => {
     await flush();
     expect(secondChip).toHaveBeenLastCalledWith(saving);
 
-    closeFirst();
+    void closeFirst.stop();
     await flush();
     expect(first.stop).toHaveBeenCalledTimes(1);
     expect(second.run).toHaveBeenCalledTimes(1);
-    closeSecond();
+    void closeSecond.stop();
     await flush();
     expect(second.stop).toHaveBeenCalledTimes(1);
   });
@@ -254,9 +263,9 @@ describe('4.4.7 one tab runs the sync engine', () => {
     const second = fakeEngine();
     const leader = tab({ locks, bus }, first.run);
     const follower = tab({ locks, bus }, second.run);
-    const closeFirst = startSync('user-1', vi.fn(), leader.host);
+    const closeFirst = startSync('user-1', listen(), leader.host);
     await flush();
-    const closeSecond = startSync('user-1', vi.fn(), follower.host);
+    const closeSecond = startSync('user-1', listen(), follower.host);
     await flush();
     expect(follower.events.intervals).toEqual([FOLLOWER_INTERVAL_MS]);
 
@@ -285,8 +294,8 @@ describe('4.4.7 one tab runs the sync engine', () => {
     await flush();
     expect(leader.report).toHaveBeenCalledWith(failure);
 
-    closeSecond();
-    closeFirst();
+    void closeSecond.stop();
+    void closeFirst.stop();
     await flush();
   });
 
@@ -295,14 +304,14 @@ describe('4.4.7 one tab runs the sync engine', () => {
     const bus = channelBus();
     const engine = fakeEngine();
     const leader = tab({ locks, bus }, engine.run);
-    const cleanup = startSync('user-1', vi.fn(), leader.host);
+    const cleanup = startSync('user-1', listen(), leader.host);
     await flush();
     leader.events.fire('focus');
     leader.events.fire('online');
     leader.events.tick();
     await flush();
     expect(bus.posted).not.toContainEqual({ type: 'sync' });
-    cleanup();
+    void cleanup.stop();
     await flush();
   });
 
@@ -311,12 +320,12 @@ describe('4.4.7 one tab runs the sync engine', () => {
     const bus = channelBus();
     const first = fakeEngine();
     const second = fakeEngine();
-    const closeFirst = startSync('user-1', vi.fn(), tab({ locks, bus }, first.run).host);
+    const closeFirst = startSync('user-1', listen(), tab({ locks, bus }, first.run).host);
     await flush();
-    const closeSecond = startSync('user-1', vi.fn(), tab({ locks, bus }, second.run).host);
-    closeSecond();
+    const closeSecond = startSync('user-1', listen(), tab({ locks, bus }, second.run).host);
+    void closeSecond.stop();
     await flush();
-    closeFirst();
+    void closeFirst.stop();
     await flush();
     expect(second.run).not.toHaveBeenCalled();
     expect(locks.held).toBe(false);
@@ -339,9 +348,9 @@ describe('4.4.7 one tab runs the sync engine', () => {
           };
         }),
     );
-    const cleanup = startSync('user-1', onChip, tab({ locks, bus }, runEngine).host);
+    const cleanup = startSync('user-1', listen(onChip), tab({ locks, bus }, runEngine).host);
     await flush();
-    cleanup();
+    void cleanup.stop();
     expect(() => {
       started();
     }).not.toThrow();
@@ -355,11 +364,11 @@ describe('4.4.7 one tab runs the sync engine', () => {
   it('without Web Locks or BroadcastChannel each tab runs its own engine', async () => {
     const engine = fakeEngine();
     const onChip = vi.fn();
-    const cleanup = startSync('user-1', onChip, tab({}, engine.run).host);
+    const cleanup = startSync('user-1', listen(onChip), tab({}, engine.run).host);
     await flush();
     expect(engine.run).toHaveBeenCalledTimes(1);
     expect(onChip).toHaveBeenLastCalledWith(saved);
-    cleanup();
+    void cleanup.stop();
     await flush();
     expect(engine.stop).toHaveBeenCalledTimes(1);
   });
@@ -373,7 +382,7 @@ describe('4.4.7 one tab runs the sync engine', () => {
       { locks, bus },
       vi.fn<RunEngine>(() => Promise.reject(error)),
     );
-    const closeFirst = startSync('user-1', onChip, failing.host);
+    const closeFirst = startSync('user-1', listen(onChip), failing.host);
     await flush();
     expect(onChip).not.toHaveBeenCalled();
     expect(failing.report).toHaveBeenCalledWith(error);
@@ -381,11 +390,103 @@ describe('4.4.7 one tab runs the sync engine', () => {
 
     // The next tab that asks gets the lock and runs the engine.
     const next = fakeEngine();
-    const closeSecond = startSync('user-1', vi.fn(), tab({ locks, bus }, next.run).host);
+    const closeSecond = startSync('user-1', listen(), tab({ locks, bus }, next.run).host);
     await flush();
     expect(next.run).toHaveBeenCalledTimes(1);
-    closeSecond();
-    closeFirst();
+    void closeSecond.stop();
+    void closeFirst.stop();
     await flush();
+  });
+
+  it("sync() syncs this tab's engine, or asks the running tab from a waiting one", async () => {
+    const locks = new FakeLocks();
+    const bus = channelBus();
+    const first = fakeEngine();
+    const second = fakeEngine();
+    const leader = startSync('user-1', listen(), tab({ locks, bus }, first.run).host);
+    await flush();
+    const follower = startSync('user-1', listen(), tab({ locks, bus }, second.run).host);
+    await flush();
+    leader.sync();
+    expect(first.sync).toHaveBeenCalledTimes(1);
+    follower.sync();
+    await flush();
+    expect(first.sync).toHaveBeenCalledTimes(2);
+    expect(second.sync).not.toHaveBeenCalled();
+    void follower.stop();
+    void leader.stop();
+    await flush();
+  });
+
+  it('stop() resolves once the engine has stopped, and again with the same promise', async () => {
+    const locks = new FakeLocks();
+    let finish: () => void = () => undefined;
+    const stop = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const running: RunningEngine = { stop, sync: vi.fn(() => Promise.resolve()) };
+    const session = startSync(
+      'user-1',
+      listen(),
+      tab({ locks }, () => Promise.resolve(running)).host,
+    );
+    await flush();
+    const stopped = vi.fn();
+    const first = session.stop();
+    void first.then(stopped);
+    await flush();
+    expect(stop).toHaveBeenCalledTimes(1);
+    expect(stopped).not.toHaveBeenCalled();
+    finish();
+    await flush();
+    expect(stopped).toHaveBeenCalledTimes(1);
+    expect(session.stop()).toBe(first);
+    expect(stop).toHaveBeenCalledTimes(1);
+    expect(locks.held).toBe(false);
+  });
+
+  it('4.4.9 signOut() stops every tab of the user before the data goes', async () => {
+    const locks = new FakeLocks();
+    const bus = channelBus();
+    const first = fakeEngine();
+    const second = fakeEngine();
+    const third = fakeEngine();
+    const leaderListeners = listen();
+    const waiterListeners = listen();
+    const leader = startSync('user-1', leaderListeners, tab({ locks, bus }, first.run).host);
+    await flush();
+    const waiter = startSync('user-1', waiterListeners, tab({ locks, bus }, second.run).host);
+    await flush();
+    const signingOut = startSync('user-1', listen(), tab({ locks, bus }, third.run).host);
+    await flush();
+
+    await signingOut.signOut();
+    await flush();
+    expect(bus.posted).toContainEqual({ type: 'sign-out' });
+    expect(leaderListeners.onSignOut).toHaveBeenCalledTimes(1);
+    expect(waiterListeners.onSignOut).toHaveBeenCalledTimes(1);
+    expect(first.stop).toHaveBeenCalledTimes(1);
+    // Nobody took the lock over: no engine runs for the user any more.
+    expect(second.run).not.toHaveBeenCalled();
+    expect(third.run).not.toHaveBeenCalled();
+    expect(locks.held).toBe(false);
+    void leader.stop();
+    void waiter.stop();
+  });
+
+  it('without Web Locks, an engine that fails to stop is reported', async () => {
+    const error = new Error('close failed');
+    const running: RunningEngine = {
+      stop: vi.fn(() => Promise.reject(error)),
+      sync: vi.fn(() => Promise.resolve()),
+    };
+    const lone = tab({}, () => Promise.resolve(running));
+    const session = startSync('user-1', listen(), lone.host);
+    await flush();
+    await session.stop();
+    expect(lone.report).toHaveBeenCalledWith(error);
   });
 });

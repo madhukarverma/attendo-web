@@ -252,6 +252,54 @@
   "notifications": { "title": "Notifications" },
   "settings": {
     "title": "Settings",
+    "back": "All settings",
+    "reportProblem": "Report this problem",
+    "later": "Profile, notifications, calendar sync, privacy, your data, feedback and about arrive in later updates.",
+    "soon": {
+      "title": "Coming in a later update",
+      "text": "This part of Settings isn't ready yet."
+    },
+    "descriptions": {
+      "appearance": "Theme and motion",
+      "account": "Sign out on this device or everywhere"
+    },
+    "appearance": {
+      "theme": {
+        "label": "Theme",
+        "light": "Light",
+        "dark": "Dark",
+        "system": "Match device",
+        "hint": "Match device follows the light or dark setting of this phone or computer."
+      },
+      "motion": {
+        "label": "Motion",
+        "apple": "Apple",
+        "none": "None",
+        "hint": "Apple uses smooth, springy movement. None makes every change instant.",
+        "reduced": "This device asks for reduced motion, so None is the default here."
+      }
+    },
+    "account": {
+      "signedInAs": "Signed in as {email}",
+      "signOut": {
+        "title": "Sign out",
+        "text": "Signs you out on this device. Your data stays saved in your account.",
+        "action": "Sign out"
+      },
+      "everywhere": {
+        "title": "Sign out everywhere",
+        "text": "Signs you out on every phone and computer, this one included.",
+        "action": "Sign out everywhere"
+      },
+      "confirm": {
+        "question": "Sign out anyway?",
+        "lostOne": "1 change on this device will be lost.",
+        "lostMany": "{count} changes on this device will be lost.",
+        "go": "Sign out anyway",
+        "cancel": "Keep me signed in"
+      },
+      "offline": "You're offline. Connect to the internet to sign out."
+    },
     "sections": {
       "profile": "Profile",
       "academics": "Academics",
@@ -283,6 +331,7 @@
     "SYNC-201": "Couldn't save to the server. Your changes are kept on this device and will sync when you're back online.",
     "SYNC-202": "Your session expired. Sign in again to sync.",
     "SYNC-203": "A change was refused by the server.",
-    "SYNC-204": "Some changes couldn't sync after several tries."
+    "SYNC-204": "Some changes couldn't sync after several tries.",
+    "SYNC-205": "You have changes that haven't synced yet."
   }
 }

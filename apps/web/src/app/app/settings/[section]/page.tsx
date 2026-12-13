@@ -1,23 +1,16 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import { PlaceholderMain } from '../../../_components/placeholder';
+import {
+  AccountScreen,
+  AppearanceScreen,
+  isSection,
+  SECTIONS,
+  SectionSoon,
+  type Section,
+} from '../../../../features/settings';
 
-// The settings sections in spec 8.12. Any other section is a 404.
-const SECTIONS = [
-  'profile',
-  'academics',
-  'appearance',
-  'notifications',
-  'calendar-sync',
-  'privacy',
-  'data',
-  'feedback',
-  'account',
-  'about',
-] as const;
-
-type Section = (typeof SECTIONS)[number];
+// The settings sections in spec 8.12. Any other section is a 404; one still to come says so.
 
 export const dynamicParams = false;
 
@@ -25,25 +18,28 @@ export function generateStaticParams() {
   return SECTIONS.map((section) => ({ section }));
 }
 
-function isSection(value: string): value is Section {
-  return (SECTIONS as readonly string[]).includes(value);
-}
-
-async function sectionTitle(params: PageProps<'/app/settings/[section]'>['params']) {
+async function sectionFrom(params: PageProps<'/app/settings/[section]'>['params']) {
   const { section } = await params;
   if (!isSection(section)) notFound();
-  const t = await getTranslations('settings.sections');
-  return t(section);
+  return section;
 }
 
 export async function generateMetadata({
   params,
 }: PageProps<'/app/settings/[section]'>): Promise<Metadata> {
-  return { title: await sectionTitle(params) };
+  const section = await sectionFrom(params);
+  const t = await getTranslations('settings.sections');
+  return { title: t(section) };
+}
+
+function SectionPage({ section }: { section: Section }) {
+  if (section === 'appearance') return <AppearanceScreen />;
+  if (section === 'account') return <AccountScreen />;
+  return <SectionSoon section={section} />;
 }
 
 export default async function SettingsSectionPage({
   params,
 }: PageProps<'/app/settings/[section]'>) {
-  return <PlaceholderMain title={await sectionTitle(params)} />;
+  return <SectionPage section={await sectionFrom(params)} />;
 }

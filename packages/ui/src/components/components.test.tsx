@@ -219,6 +219,20 @@ describe('SegmentedControl (9.6)', () => {
     );
     expect(out).toContain('--ui-segment-index:0');
     expect(out).toContain('name="theme"');
+    expect(out).not.toContain('aria-describedby');
+  });
+
+  it('A11Y-N-001 points to the text that explains the choice', () => {
+    const out = html(
+      <SegmentedControl
+        label="Theme"
+        describedBy="theme-hint"
+        segments={segments}
+        value="light"
+        onChange={() => undefined}
+      />,
+    );
+    expect(out).toContain('aria-label="Theme" aria-describedby="theme-hint"');
   });
 
   it('reports the segment chosen', () => {

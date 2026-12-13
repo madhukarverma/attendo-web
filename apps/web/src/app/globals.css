@@ -62,10 +62,15 @@
   }
 }
 
-/* SET-F-030: a device that asks for reduced motion never sees the fade, even on the first paint,
-   before the shell has read the setting. TG12 lets a saved Apple choice win over this. */
+/* SET-F-030 on the first paint, before the shell has read the setting: None (set on <html> by
+   the pre-paint script) never fades, and neither does a device that asks for reduced motion,
+   unless Apple was picked on it. */
+:root[data-motion='none'] .app-page {
+  transition: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .app-page {
+  :root:not([data-motion='apple']) .app-page {
     transition: none;
   }
 }

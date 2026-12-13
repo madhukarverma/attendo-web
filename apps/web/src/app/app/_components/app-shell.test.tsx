@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The app shell (4.3, 9.6, 9.9, 4.4.8, MOT-U-002): the 5 primary destinations and the sidebar's
 // others, the current page marked, Notifications and Settings in the header for phones, the sync
-// chip, and the motion mode from the device.
+// chip, and the theme and motion mode from the student's choice or the device.
 
 const route = vi.hoisted(() => ({ pathname: '/app' }));
 vi.mock('next/navigation', () => ({ usePathname: () => route.pathname }));
@@ -16,10 +16,17 @@ const sync = vi.hoisted(() => {
   return holder;
 });
 vi.mock('../../../lib/sync/coordinate', () => ({
-  startSync: (_userId: string, onChip: (chip: SyncChip) => void) => {
+  startSync: (_userId: string, { onChip }: { onChip: (chip: SyncChip) => void }) => {
     sync.report = onChip;
-    return () => undefined;
+    return {
+      sync: () => undefined,
+      stop: () => Promise.resolve(),
+      signOut: () => Promise.resolve(),
+    };
   },
+}));
+vi.mock('../../../lib/appearance/device-preferences', () => ({
+  watchPreferences: () => () => undefined,
 }));
 
 const { AppShell } = await import('./app-shell');
@@ -35,7 +42,12 @@ beforeEach(() => {
     removeEventListener: vi.fn(),
   })) as unknown as typeof window.matchMedia;
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.localStorage.clear();
+  delete document.documentElement.dataset.theme;
+  delete document.documentElement.dataset.motion;
+});
 
 function renderShell(pathname = '/app') {
   route.pathname = pathname;
@@ -146,5 +158,28 @@ describe('9.6 the app shell', () => {
     reducedMotion = true;
     renderShell('/app/tasks');
     expect(document.querySelector('.ui-motion-root')?.getAttribute('data-motion')).toBe('none');
+  });
+
+  it('SET-F-010 SET-F-030 the stored choice sets the theme and motion on <html> and the shell', () => {
+    window.localStorage.setItem(
+      'attendo-appearance',
+      JSON.stringify({ theme: 'dark', motion: 'none', appleHere: false }),
+    );
+    const { container } = renderShell('/app/tasks');
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(document.documentElement.dataset.motion).toBe('none');
+    expect(container.querySelector('.ui-motion-root')?.getAttribute('data-motion')).toBe('none');
+  });
+
+  it('SET-F-030 Apple picked on this device wins over reduced motion', () => {
+    reducedMotion = true;
+    window.localStorage.setItem(
+      'attendo-appearance',
+      JSON.stringify({ theme: 'system', motion: 'apple', appleHere: true }),
+    );
+    const { container } = renderShell('/app/tasks');
+    expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
+    expect(document.documentElement.dataset.motion).toBe('apple');
+    expect(container.querySelector('.ui-motion-root')?.getAttribute('data-motion')).toBe('apple');
   });
 });
