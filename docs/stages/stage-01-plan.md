@@ -627,6 +627,33 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
     only, like `/e2e/shell`): Dark kept over a reload and set with the app's scripts blocked,
     Apple kept under reduced motion, the SYNC-205 warning then a database that is gone, and axe
     on each page in both themes. First load: `/app/settings/[section]` 167.4 KB of 220 KB.
+  Part 2 as built:
+  - `apps/web/src/features/academics/` (the module 4.5 lists for academics): Settings ›
+    Academics shows the saved college, programme and semester (with the term's name), read as the
+    student through RLS. "Change programme or semester" shows onboarding's step 2, which saves all
+    three through `set_academic_context` at once (so the term is never cleared on the way); a
+    session that ended comes back here after sign-in. With more than one college, "Change college"
+    shows step 1, and only a different college is saved (saving the college alone clears the
+    programme and term, and the semester step then follows). The steps are exported by
+    `onboarding/index.ts` and take their own save, labels and an optional way back.
+  - Subjects: the term's subjects are read from the device database (`watchRows`, new in
+    `packages/sync`, by the `term_id` index). A term with none on the device or the server offers
+    step 3's choices; one the server has but the device hasn't pulled yet shows loading. Each
+    subject can be edited (name, code, type: core's `checkSubject`, the "Add another subject"
+    checks with no code repeated in the term), archived (`archived_at`, its marks kept) and
+    restored, and new ones added with the college's minimum as target and the colour the term
+    uses least (`nextColorIndex`). Every change is a device write first (4.4.4,
+    `lib/sync/device-write.ts`, now shared with the preferences), then the running tab pushes.
+    Changing the semester archives nothing: each term keeps its own subjects until ACAD-F-002's
+    move (Stage 3). Adding from the programme's courses comes with Stage 2's subject sheet.
+  - Proof: unit tests for the rules, the watcher, the reads, the store and the screens (focus,
+    announcements, the loading, empty and error states); `e2e/academics.spec.ts` on
+    `/e2e/settings?section=academics` with made-up data: the choices saved and kept over a reload,
+    add, edit, archive and restore from the keyboard with each change queued for the server, a
+    semester change with no server (SYS-500), and axe in both themes. "Academics changes reach the
+    server" against a real Supabase is part of TG15's journeys (this job has none). First load:
+    `/app/settings/[section]` 179.3 KB of 220 KB; `/onboarding` 149.8 KB of 150 KB (the shared
+    steps now get a chunk of their own).
 
 **TG13 `feat/stage1-public-site`: landing, public pages and the SEO set**
 - Needs: Stage 0 TG10, TG11; TG9.

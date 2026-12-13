@@ -18,7 +18,7 @@ before changing anything here. Apps import it by name; `exports` points at `src/
 | `src/timestamps.ts` | `timestampMicros`: `client_updated_at` to the microsecond, as Postgres compares it | Comparing change times |
 | `src/status.ts` | `syncChip` (4.4.8): saved, saving, offline, problem (SYNC-204) | The header chip |
 | `src/engine.ts` | `createSyncEngine` (4.4.7): start, focus, `online`, 60 seconds while visible, 2 seconds after a write; one run at a time; `browserEnvironment()` | When sync runs, SYNC-201 and SYNC-202 |
-| `src/watch.ts` | `watchRow`: a row now and after each change, in any tab (Dexie's `liveQuery`); reading only | A screen follows a row, such as the preferences |
+| `src/watch.ts` | `watchRow`: a row now and after each change, in any tab (Dexie's `liveQuery`); `watchRows`: a list by one of the device's indexes (a term's subjects), deleted rows left out; reading only | A screen follows a row or a list, such as the preferences or a term's subjects |
 | `src/sign-out.ts` | `prepareSignOut` (final push, SYNC-205), `clearLocalData` (deletes the user's database) | Sign-out |
 | `src/transport.ts` | `SyncTransport`, `createRpcTransport` (Supabase `rpc()`), `TransportError` | Talking to the server |
 | `src/test-support/` | `FakeSyncServer` with the SQL rules, test rows and databases (not exported, not in coverage) | Writing a test |

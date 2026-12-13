@@ -38,5 +38,6 @@ export const signedInPages = [
   '/app/notifications',
   '/app/settings',
   '/app/settings/profile',
+  '/app/settings/academics',
   '/console',
 ] as const;

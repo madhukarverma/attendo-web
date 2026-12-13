@@ -43,10 +43,12 @@ describe('8.12 the settings pages', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Settings');
     const links = screen.getAllByRole('link');
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/app/settings/academics',
       '/app/settings/appearance',
       '/app/settings/account',
     ]);
-    expect(links[0]?.textContent).toContain('Theme and motion');
+    expect(links[0]?.textContent).toContain('College, programme, semester and subjects');
+    expect(links[1]?.textContent).toContain('Theme and motion');
     expect(screen.getByText(/arrive in later updates/)).toBeTruthy();
   });
 

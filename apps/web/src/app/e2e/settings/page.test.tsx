@@ -19,8 +19,10 @@ vi.mock('../../../lib/appearance/prepaint-script', () => ({ PrepaintScript: () =
 vi.mock('../../../features/settings', () => ({
   AccountScreen: () => null,
   AppearanceScreen: () => null,
+  SectionScreen: () => null,
   SettingsScreen: () => null,
 }));
+vi.mock('../../../features/academics', () => ({ AcademicsView: () => null }));
 
 async function load(flag: string | undefined, vercelEnv?: string) {
   vi.resetModules();
@@ -63,6 +65,7 @@ describe('SEC-S-026 the settings harness', () => {
   it('shows the section named in the address, and the list for anything else', async () => {
     const Harness = await load('on');
     const shown = async (section?: string | string[]) => frameOf(await Harness(props(section)));
+    expect((await shown('academics')).props.pathname).toBe('/app/settings/academics');
     expect((await shown('appearance')).props.pathname).toBe('/app/settings/appearance');
     expect((await shown('account')).props.pathname).toBe('/app/settings/account');
     for (const other of [undefined, 'profile', '../console', ['account', 'appearance']]) {

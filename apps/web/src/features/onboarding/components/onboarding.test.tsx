@@ -4,7 +4,7 @@ import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadOnboarding, type OnboardingData } from '../queries';
-import { fakeSupabase, MCA, NITT, pack, SEM1_TERM, USER } from '../test/fixtures';
+import { fakeSupabase, MCA, NITT, pack, SEM1_TERM, USER } from '../../../test/pack-fixtures';
 import { onboardingCopy } from './copy-server';
 import { CollegeStep } from './college-step';
 import { OnboardingFlow } from './onboarding-flow';

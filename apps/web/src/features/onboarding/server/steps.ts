@@ -7,7 +7,8 @@ import { collegeSchema, semesterSchema } from '../schemas';
 // The onboarding steps' server side (spec 8.2, D4). Steps 1 and 2 save to the profile through
 // set_academic_context, which checks each choice against the pack (SEC-S-004); the finish calls
 // complete_onboarding, which needs a term and a subject in it. Step 3 saves subjects on the
-// device and pushes them through the sync engine (subject-store.ts), not here.
+// device and pushes them through the sync engine (subject-store.ts), not here. Settings ›
+// Academics changes the same choices with the same steps (ONB-F-006).
 
 type OnboardingCode = 'SYS-500' | 'SYS-900';
 
@@ -19,7 +20,11 @@ export interface OnboardingDeps {
   supabase: SupabaseClient<Database>;
   /** A caught error, with its code (SEC-S-024 scrubs it). */
   report(error: unknown, code: string): void;
+  /** Where a session that ended goes: sign-in, then back to this page. Onboarding by default. */
+  signInPath?: string;
 }
+
+const ONBOARDING_SIGN_IN = '/sign-in?next=%2Fonboarding';
 
 /**
  * 42501: the session ended. 22023: a choice that no longer fits the pack (a programme or term
@@ -31,7 +36,9 @@ function answer(
   done: OnboardingResult,
 ): OnboardingResult {
   if (error === null) return done;
-  if (error.code === '42501') return { ok: true, redirectTo: '/sign-in?next=%2Fonboarding' };
+  if (error.code === '42501') {
+    return { ok: true, redirectTo: deps.signInPath ?? ONBOARDING_SIGN_IN };
+  }
   if (error.code === '22023') return { ok: false, code: 'SYS-900' };
   deps.report(error, 'SYS-500');
   return { ok: false, code: 'SYS-500' };

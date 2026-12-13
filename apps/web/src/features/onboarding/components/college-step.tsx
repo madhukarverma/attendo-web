@@ -7,19 +7,28 @@ import { chooseCollegeAction } from '../server/actions';
 import { ChoiceList } from './choice-list';
 import type { OnboardingCopy } from './copy';
 import { StepError } from './step-error';
-import { loadSchemas, preloadSchemas, useStep } from './use-step';
+import { loadSchemas, preloadSchemas, useStep, type StepResult } from './use-step';
 
 // ONB-F-001 "Your college": active colleges only; the only one there is (NIT Trichy) starts
-// picked.
+// picked. Settings › Academics shows the same step with its own save, labels and a way back
+// (ONB-F-006).
 
 export interface CollegeStepProps {
   copy: OnboardingCopy;
   institutions: readonly Choice[];
   initial: string | null;
   onSaved: () => void;
+  /** Saves the checked choice; onboarding's action by default. */
+  save?: (input: { institutionId: string }) => Promise<StepResult>;
+  submitLabel?: string;
+  /** Shows a way back (Settings' Cancel). */
+  onBack?: () => void;
+  backLabel?: string;
 }
 
-export function CollegeStep({ copy, institutions, initial, onSaved }: CollegeStepProps) {
+export function CollegeStep(props: CollegeStepProps) {
+  const { copy, institutions, initial, onSaved, onBack } = props;
+  const save = props.save ?? chooseCollegeAction;
   const [picked, setPicked] = useState(initial);
   const { pending, failure, run } = useStep(onSaved);
   useEffect(preloadSchemas, []);
@@ -44,7 +53,7 @@ export function CollegeStep({ copy, institutions, initial, onSaved }: CollegeSte
       const input = { institutionId };
       const { collegeSchema } = await loadSchemas();
       if (!collegeSchema.safeParse(input).success) return { ok: false, code: 'SYS-900' };
-      return chooseCollegeAction(input);
+      return save(input);
     });
   }
 
@@ -58,9 +67,25 @@ export function CollegeStep({ copy, institutions, initial, onSaved }: CollegeSte
         onChange={setPicked}
       />
       <StepError copy={copy} code={failure} />
-      <Button type="submit" className="w-full" loading={pending} disabled={institutionId === null}>
-        {copy.continue}
-      </Button>
+      {onBack === undefined ? (
+        <Button
+          type="submit"
+          className="w-full"
+          loading={pending}
+          disabled={institutionId === null}
+        >
+          {props.submitLabel ?? copy.continue}
+        </Button>
+      ) : (
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
+          <Button type="button" variant="ghost" onClick={onBack} disabled={pending}>
+            {props.backLabel ?? copy.back}
+          </Button>
+          <Button type="submit" loading={pending} disabled={institutionId === null}>
+            {props.submitLabel ?? copy.continue}
+          </Button>
+        </div>
+      )}
     </form>
   );
 }

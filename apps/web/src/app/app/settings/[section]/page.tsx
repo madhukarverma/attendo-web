@@ -1,16 +1,19 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
+import { AcademicsScreen } from '../../../../features/academics';
 import {
   AccountScreen,
   AppearanceScreen,
   isSection,
   SECTIONS,
+  SectionScreen,
   SectionSoon,
   type Section,
 } from '../../../../features/settings';
 
 // The settings sections in spec 8.12. Any other section is a 404; one still to come says so.
+// Academics (ONB-F-006) comes from its own module, inside the settings section's page.
 
 export const dynamicParams = false;
 
@@ -33,6 +36,13 @@ export async function generateMetadata({
 }
 
 function SectionPage({ section }: { section: Section }) {
+  if (section === 'academics') {
+    return (
+      <SectionScreen section="academics">
+        <AcademicsScreen />
+      </SectionScreen>
+    );
+  }
   if (section === 'appearance') return <AppearanceScreen />;
   if (section === 'account') return <AccountScreen />;
   return <SectionSoon section={section} />;
