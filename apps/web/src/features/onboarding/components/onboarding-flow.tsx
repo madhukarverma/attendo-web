@@ -2,7 +2,7 @@
 import { ONBOARDING_STEP_COUNT, type OnboardingStep } from '@attendo/core';
 import { ProgressDots } from '@attendo/ui/components/progress-dots';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import type { OnboardingData } from '../queries';
 import { CollegeStep } from './college-step';
 import type { OnboardingCopy } from './copy';
@@ -43,17 +43,15 @@ export function OnboardingFlow({ data, copy }: OnboardingFlowProps) {
       router.refresh();
     });
   }
-  const host = useMemo<StepHost>(
-    () => ({
-      refreshing,
-      refresh: () => {
-        startRefresh(() => {
-          router.refresh();
-        });
-      },
-    }),
-    [refreshing, router],
-  );
+  // The React Compiler keeps this object stable between renders (PERF-N-010).
+  const host: StepHost = {
+    refreshing,
+    refresh: () => {
+      startRefresh(() => {
+        router.refresh();
+      });
+    },
+  };
   function goBack(to: OnboardingStep) {
     setBack({ from: data.step, to });
   }

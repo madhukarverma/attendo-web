@@ -108,10 +108,15 @@ describe('ONB-F-003 saving the subjects', () => {
   it('ONB-F-005 a try after a failed push saves nothing twice and keeps the changes since', async () => {
     state.stored = [
       { id: 'kept', course_id: null, name: 'Data Structures', code: 'CA701' },
+      // A course is matched by its course, whatever its name says on the device.
+      { id: 'kept-course', course_id: 'course-1', name: 'Renamed', code: null },
       { id: 'unticked', course_id: 'course-9', name: 'Old', code: 'CA799' },
     ];
     const added = { ...draft, name: 'Yoga', code: null };
-    expect(await saveSubjects('user-1', draft.termId, [draft, added])).toEqual({ ok: true });
+    const course = { ...draft, courseId: 'course-1', name: 'Networks', code: 'CA703' };
+    expect(await saveSubjects('user-1', draft.termId, [draft, course, added])).toEqual({
+      ok: true,
+    });
     expect(calls).toEqual([
       'remove unticked',
       'save Yoga',

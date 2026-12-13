@@ -1,13 +1,15 @@
 'use client';
-import { createContext, use, useEffect, useState, useTransition } from 'react';
+import { createContext, use, useState, useTransition } from 'react';
 import { isRedirectError } from '../../../lib/redirect-error';
 import type { ShownCode } from './copy';
 
 // Runs a step's save and keeps what the step shows: pending while it runs and while the page
 // reloads its data for the next step, then the failure's code, or nothing. A redirect (the
 // finish, or a session that ended) rejects with Next.js's redirect error and is left alone; any
-// other throw shows SYS-900 and goes to Sentry with that code (spec 0.6). After SYS-900 (a
-// choice the pack no longer has) the page reloads its lists, so the step shows what is left.
+// other throw shows SYS-900 and goes to Sentry with that code (spec 0.6). When the action
+// answers SYS-900 (a choice the pack no longer has) the page reloads its lists, so the step shows
+// what is left; a throw never reloads, since offline that would leave the page for the browser's
+// own error screen instead of the ErrorNote (9.12).
 
 export type StepResult = { ok: true } | { ok: false; code: ShownCode };
 
@@ -27,7 +29,8 @@ export function loadSchemas() {
   return import('../schemas');
 }
 
-function preloadSchemas(): void {
+/** Steps 1 and 2 start loading their schemas as they appear, so a save doesn't wait. */
+export function preloadSchemas(): void {
   loadSchemas().catch(() => undefined);
 }
 
@@ -43,7 +46,6 @@ export function useStep(onSaved: () => void) {
   const host = use(StepHostContext);
   const [pending, startTransition] = useTransition();
   const [failure, setFailure] = useState<ShownCode | null>(null);
-  useEffect(preloadSchemas, []);
 
   function run(task: () => Promise<StepResult>) {
     startTransition(async () => {
@@ -53,7 +55,8 @@ export function useStep(onSaved: () => void) {
       } catch (error) {
         if (isRedirectError(error)) return;
         reportUnexpected(error);
-        result = { ok: false, code: 'SYS-900' };
+        setFailure('SYS-900');
+        return;
       }
       if (result.ok) {
         setFailure(null);

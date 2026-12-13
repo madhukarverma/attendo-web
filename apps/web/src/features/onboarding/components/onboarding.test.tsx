@@ -64,8 +64,11 @@ describe('ONB-F-001 step 1, your college', () => {
     const college = screen.getByRole<HTMLInputElement>('radio', { name: 'NIT Tiruchirappalli' });
     expect(college.checked).toBe(true);
     await userEvent.setup().click(screen.getByRole('button', { name: 'Continue' }));
+    // The step loads its schema before it calls the server, so the call comes a moment later.
+    await vi.waitFor(() => {
+      expect(router.refresh).toHaveBeenCalled();
+    });
     expect(actions.chooseCollegeAction).toHaveBeenCalledWith({ institutionId: NITT });
-    expect(router.refresh).toHaveBeenCalled();
   });
 
   it('8.2 with no college open, it says so and offers nothing to continue', async () => {
@@ -80,11 +83,14 @@ describe('ONB-F-001 step 1, your college', () => {
     render(<OnboardingFlow data={await data(empty)} copy={copy} />);
     await userEvent.setup().click(screen.getByRole('button', { name: 'Continue' }));
     expect(screen.getByRole('button', { name: 'Continue' }).getAttribute('aria-busy')).toBe('true');
+    await vi.waitFor(() => {
+      expect(actions.chooseCollegeAction).toHaveBeenCalled();
+    });
     await act(async () => {
       pending.settle({ ok: false, code: 'SYS-500' });
       await pending.promise;
     });
-    expect(screen.getByRole('alert').textContent).toContain('(SYS-500)');
+    expect((await screen.findByRole('alert')).textContent).toContain('(SYS-500)');
     expect(router.refresh).not.toHaveBeenCalled();
   });
 
@@ -111,11 +117,46 @@ describe('ONB-F-001 step 1, your college', () => {
     expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 
-  it('SYS-900 a throw that is not a redirect shows SYS-900', async () => {
+  it('SYS-900 a throw that is not a redirect shows SYS-900 and never reloads the page', async () => {
     actions.chooseCollegeAction.mockRejectedValue(new Error('network'));
     render(<OnboardingFlow data={await data(empty)} copy={copy} />);
     await userEvent.setup().click(screen.getByRole('button', { name: 'Continue' }));
     expect((await screen.findByRole('alert')).textContent).toContain('(SYS-900)');
+    // Offline, a reload would leave for the browser's own error page (9.12).
+    expect(router.refresh).not.toHaveBeenCalled();
+  });
+
+  it('SEC-S-007 the browser checks the choice before calling the server', async () => {
+    const refresh = vi.fn();
+    render(
+      <StepHostContext value={{ refreshing: false, refresh }}>
+        <CollegeStep
+          copy={copy}
+          institutions={[{ id: 'nitt', name: 'NIT Tiruchirappalli' }]}
+          initial="nitt"
+          onSaved={vi.fn()}
+        />
+      </StepHostContext>,
+    );
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Continue' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('(SYS-900)');
+    expect(actions.chooseCollegeAction).not.toHaveBeenCalled();
+  });
+
+  it('8.2 a college withdrawn since it was picked counts as no pick', () => {
+    const other = '0194f3a2-7c1e-7d3b-9a4f-0000000000ee';
+    render(
+      <CollegeStep
+        copy={copy}
+        institutions={[
+          { id: NITT, name: 'NIT Tiruchirappalli' },
+          { id: other, name: 'Another college' },
+        ]}
+        initial="0194f3a2-7c1e-7d3b-9a4f-0000000000dd"
+        onSaved={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Continue' }).disabled).toBe(true);
   });
 });
 
@@ -132,10 +173,12 @@ describe('ONB-F-002 step 2, your programme and semester', () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole('radio', { name: /^Semester I(?!I).*July 2026 session/u }));
     await user.click(continueButton);
-    expect(actions.chooseSemesterAction).toHaveBeenCalledWith({
-      institutionId: NITT,
-      programmeId: MCA,
-      termId: SEM1_TERM,
+    await vi.waitFor(() => {
+      expect(actions.chooseSemesterAction).toHaveBeenCalledWith({
+        institutionId: NITT,
+        programmeId: MCA,
+        termId: SEM1_TERM,
+      });
     });
   });
 

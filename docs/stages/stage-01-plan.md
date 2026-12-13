@@ -558,7 +558,8 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
     in the college's time zone, else the next (`termForSemester`). `server/steps.ts` and
     `server/actions.ts`: steps 1 and 2 call `set_academic_context`, the finish
     `complete_onboarding` and opens `/app?welcome=1`; a refused choice is SYS-900 and the page
-    reloads its lists, a lost session goes to sign-in, anything else is reported as SYS-500.
+    reloads its lists (a withdrawn pick then counts as none), a lost session goes to sign-in,
+    anything else is reported as SYS-500. A throw (offline) shows SYS-900 without a reload.
     `schemas.ts` (zod/mini, strict, SEC-S-007) checks steps 1 and 2 in the browser, loaded after
     the page, and again in the actions.
   - The screens (`components/`): one at a time under the 4-dot indicator, focus on each new

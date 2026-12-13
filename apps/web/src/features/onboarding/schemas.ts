@@ -14,6 +14,3 @@ export const semesterSchema = z.strictObject({
   programmeId: z.uuid(),
   termId: z.uuid(),
 });
-
-export type CollegeInput = z.infer<typeof collegeSchema>;
-export type SemesterInput = z.infer<typeof semesterSchema>;

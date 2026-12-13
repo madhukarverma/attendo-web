@@ -1,13 +1,13 @@
 'use client';
 import { Button } from '@attendo/ui/components/button';
 import { EmptyState } from '@attendo/ui/components/empty-state';
-import { useState, type SubmitEvent } from 'react';
+import { useEffect, useState, type SubmitEvent } from 'react';
 import type { Choice, SemesterChoice } from '../queries';
 import { chooseSemesterAction } from '../server/actions';
 import { ChoiceList } from './choice-list';
 import { fill, type OnboardingCopy } from './copy';
 import { StepError } from './step-error';
-import { loadSchemas, useStep } from './use-step';
+import { loadSchemas, preloadSchemas, useStep } from './use-step';
 
 // ONB-F-002 "Your programme and semester": the college's programmes (the only one, MCA, starts
 // picked), then the semesters with a published term. The student picks their semester; the
@@ -26,9 +26,17 @@ export interface SemesterStepProps {
 
 export function SemesterStep(props: SemesterStepProps) {
   const { copy, institutionId, programmes, semesters, onBack, onSaved } = props;
-  const [programmeId, setProgrammeId] = useState(props.initialProgramme);
+  const [pickedProgramme, setProgrammeId] = useState(props.initialProgramme);
   const [semester, setSemester] = useState(props.initialSemester);
   const { pending, failure, run } = useStep(onSaved);
+  useEffect(preloadSchemas, []);
+  // As in step 1: a programme withdrawn since it was picked counts as no pick, and the only
+  // programme there is counts as picked. A withdrawn term has no option, so nothing is chosen.
+  const programmeId = programmes.some((programme) => programme.id === pickedProgramme)
+    ? pickedProgramme
+    : programmes.length === 1
+      ? (programmes[0]?.id ?? null)
+      : null;
   const options = programmeId === null ? [] : (semesters[programmeId] ?? []);
   const chosen = options.find((option) => option.semester === semester) ?? null;
 

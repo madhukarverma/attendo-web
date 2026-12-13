@@ -174,11 +174,16 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
 
 ## Open issues
 
-- Stage 1 TG8: `/sign-up` is at 149.6 KB of the 150 KB public budget. Anything more on that page,
-  or on every page's shared code, needs trimming first (or the Owner's call on the budget,
-  ADR-0026). The biggest saving left: each Phosphor icon ships all six weights (about 4 KB
-  gzipped on `/sign-up` for two icons), so a single-weight icon helper in `packages/ui` would win
-  most of it back.
+- Stage 1 TG11: `/sign-up` is at 149.1 KB and `/onboarding` at 148.8 KB of the 150 KB public
+  budget, after the public pages' icons became bold-only (`packages/ui/src/components/icons.tsx`).
+  Anything more on those pages, or on every page's shared code, needs trimming first (or the
+  Owner's call on the budget, ADR-0026). Loading views use CSS delays, not JavaScript.
+- Stage 1 TG11: if the server refuses a subject saved in onboarding (a term or course the
+  student's programme no longer has), the refused save stays queued after the student unticks it,
+  so step 3 keeps showing SYNC-203, then SYNC-204. The sync package has no way yet to drop a
+  queued change the server never had; add one (and use it there) before more than one programme
+  opens. Subjects saved for a semester the student then left by going Back stay on the device and
+  sync as subjects of that term.
 - Stage 1 TG8: until the Google provider is on in Supabase Auth (TG7 Owner step), "Continue with
   Google" opens Supabase's own error page instead of Google.
 - Stage 1 (14.1 Visual): since TG9 the story checks run axe, measure sizes and keep screenshots,

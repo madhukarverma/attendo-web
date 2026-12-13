@@ -11,15 +11,7 @@ import {
 import { Button } from '@attendo/ui/components/button';
 import { SegmentedControl } from '@attendo/ui/components/segmented-control';
 import { TextField } from '@attendo/ui/components/text-field';
-import {
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type SubmitEvent,
-} from 'react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type SubmitEvent } from 'react';
 import type { SubjectsData } from '../queries';
 import { ChoiceList } from './choice-list';
 import { fill, type OnboardingCopy } from './copy';
@@ -141,10 +133,7 @@ export function SubjectsStep(props: SubjectsStepProps) {
     () => true,
     () => false,
   );
-  const choices = useMemo(
-    () => subjectChoices({ courses, electiveSlots, semester }),
-    [courses, electiveSlots, semester],
-  );
+  const choices = subjectChoices({ courses, electiveSlots, semester });
   const fresh: Selection = {
     courseIds: choices.courses.filter((course) => course.checked).map((course) => course.courseId),
     electives: {},
@@ -317,11 +306,7 @@ function SubjectsForm({
 
       {selection.custom.length > 0 && (
         <section className="flex flex-col gap-2" aria-label={copy.subjects.added}>
-          <h2
-            data-focus="added"
-            tabIndex={-1}
-            className="text-small font-semibold focus:outline-none"
-          >
+          <h2 data-focus="added" tabIndex={-1} className="text-small font-semibold">
             {copy.subjects.added}
           </h2>
           <ul className="flex flex-col gap-2">
