@@ -701,7 +701,8 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
     `x-vercel-skip-toolbar` and skips "is crawlable" (Vercel marks previews noindex). First load:
     `/` 143.8 KB of 150 KB.
   - For part 2: `/offline` and `/help/errors/[code]` still carry the site-wide description;
-    give the error pages their own and mark `/offline` noindex.
+    give the error pages their own and mark `/offline` noindex. A root `global-error.tsx` with
+    SYS-500 would cover an error in a layout itself (today Next's default page).
 
 **TG14 `docs/stage1-legal`: privacy policy and terms templates**
 - IDs: PRV-P-001 to PRV-P-010 (their text), PUB-F-002, AUTH-F-002 (`terms_version`); D8.

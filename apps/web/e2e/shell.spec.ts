@@ -61,7 +61,10 @@ test.describe('9.6 the app shell', { tag: '@smoke' }, () => {
     // The page ends above the bar.
     const last = await page.getByRole('main').boundingBox();
     expect((last?.y ?? 0) + (last?.height ?? 0)).toBeLessThanOrEqual(PHONE.height);
-    await page.mouse.wheel(0, 2000);
+    // Scroll to the end (mobile WebKit has no mouse wheel, so the page scrolls itself).
+    await page.evaluate(() => {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+    });
     const scrolled = await page.getByRole('main').boundingBox();
     expect((scrolled?.y ?? 0) + (scrolled?.height ?? 0)).toBeLessThanOrEqual(PHONE.height - 64);
   });

@@ -51,7 +51,7 @@ describe('10.2 public page metadata', () => {
     }
   });
 
-  it('a page outside the list is a mistake', () => {
+  it('PUB-N-001 a page outside the list is a mistake', () => {
     expect(() => publicPage('nowhere' as never)).toThrow('No public page nowhere');
   });
 });
