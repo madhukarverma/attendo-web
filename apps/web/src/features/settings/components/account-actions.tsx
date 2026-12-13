@@ -154,6 +154,8 @@ export function AccountActions({
               <Button
                 variant="danger"
                 onClick={() => {
+                  // This button goes with the warning: focus waits on the busy one instead.
+                  triggers.current[kind]?.focus();
                   void signOut(kind, true);
                 }}
               >

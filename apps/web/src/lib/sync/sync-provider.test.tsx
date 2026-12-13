@@ -154,8 +154,10 @@ describe('4.4.8 the sync provider', () => {
     await vi.waitFor(() => {
       expect(preferences.watchPreferences).toHaveBeenCalled();
     });
+    window.sessionStorage.setItem('picks', 'x');
     coordinate.listeners.onSignOut();
     expect(preferences.unwatch).toHaveBeenCalledTimes(1);
+    expect(window.sessionStorage.length).toBe(0);
     expect(elsewhere).toHaveBeenCalledTimes(1);
   });
 

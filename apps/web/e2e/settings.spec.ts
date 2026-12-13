@@ -139,10 +139,14 @@ test.describe('8.12 Settings', { tag: '@smoke' }, () => {
     await page.getByRole('button', { name: 'Sign out', exact: true }).click();
     await expect(page).toHaveURL(/\/sign-in$/u);
     await expect(other).toHaveURL(/\/sign-in$/u);
-    const names = await page.evaluate(async () =>
-      (await indexedDB.databases()).map(({ name }) => name),
-    );
-    expect(names).not.toContain(`attendo-sync-${USER}`);
+    // Gone, and nothing opens it again.
+    for (let check = 0; check < 5; check += 1) {
+      const names = await page.evaluate(async () =>
+        (await indexedDB.databases()).map(({ name }) => name),
+      );
+      expect(names).not.toContain(`attendo-sync-${USER}`);
+      await page.waitForTimeout(200);
+    }
   });
 });
 

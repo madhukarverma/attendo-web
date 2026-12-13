@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   FOLLOWER_INTERVAL_MS,
   lockName,
+  SIGN_OUT_WAIT_MS,
   startSync,
   type RunEngine,
   type RunningEngine,
@@ -513,6 +514,42 @@ describe('4.4.7 one tab runs the sync engine', () => {
     expect(clear).toHaveBeenCalledTimes(1);
     expect(locks.held).toBe(false);
     void leader.stop();
+  });
+
+  it('4.4.9 a tab opened while signing out hears it too, and sign-out tells every tab twice', async () => {
+    const locks = new FakeLocks();
+    const bus = channelBus();
+    const signingOut = startSync('user-1', listen(), tab({ locks, bus }, fakeEngine().run).host);
+    await flush();
+    const done = signingOut.signOut(() => Promise.resolve());
+    // Opened after the first message went out.
+    const lateListeners = listen();
+    const late = startSync('user-1', lateListeners, tab({ locks, bus }, fakeEngine().run).host);
+    await done;
+    await flush();
+    expect(lateListeners.onSignOut).toHaveBeenCalledTimes(1);
+    expect(
+      bus.posted.filter((message) => (message as { type?: string } | null)?.type === 'sign-out'),
+    ).toHaveLength(2);
+    void late.stop();
+  });
+
+  it('4.4.9 a tab that never lets go makes sign-out fail after the wait, without clearing', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const locks = new FakeLocks();
+      // Something holds the lock and never hears the sign-out.
+      void locks.request('attendo-sync:user-1', {}, () => new Promise<void>(() => undefined));
+      const session = startSync('user-1', listen(), tab({ locks }, fakeEngine().run).host);
+      const clear = vi.fn(() => Promise.resolve());
+      const done = session.signOut(clear);
+      const failed = expect(done).rejects.toThrow();
+      await vi.advanceTimersByTimeAsync(SIGN_OUT_WAIT_MS);
+      await failed;
+      expect(clear).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('4.4.9 without Web Locks the data goes once this tab has stopped; a failed clear rejects', async () => {

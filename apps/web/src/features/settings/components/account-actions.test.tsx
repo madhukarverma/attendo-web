@@ -101,6 +101,7 @@ describe('AUTH-F-006 sign out', () => {
     expect(warning.textContent).toContain('Sign out anyway?');
     expect(device.leave).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: 'Sign out anyway' }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Sign out' }));
     await vi.waitFor(() => {
       expect(onSignedOut).toHaveBeenCalledTimes(1);
     });

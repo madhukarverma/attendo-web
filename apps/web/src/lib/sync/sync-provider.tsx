@@ -105,6 +105,11 @@ export function SyncProvider({
       onSignOut() {
         unfollow();
         queryClient.clear();
+        try {
+          window.sessionStorage.clear();
+        } catch {
+          // Storage is off: there is nothing in it.
+        }
         onSignedOutElsewhere();
       },
     });

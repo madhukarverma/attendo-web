@@ -9,12 +9,17 @@ import type { SyncChip, SyncSnapshot } from '@attendo/sync';
 // using syncs on 4.4.7's triggers even when the leading tab sits in the background. A browser
 // without Web Locks runs the engine in each tab, which stays correct (the server applies each
 // change once), only busier. Sign-out (4.4.9) is shared too: the tab that signs out tells the
-// others, which stop and leave the app, stops its own part, then deletes the device database
-// while holding the same lock. The lock is granted only once the running tab's engine has
-// stopped and closed the database, so no engine is left to open it again.
+// others, which stop and leave the app, stops its own part, tells them again (for a tab opened
+// meanwhile), then deletes the device database while holding the same lock. The lock is granted
+// only once the running tab's engine has stopped and closed the database, so no engine is left to
+// open it again. That guarantee needs Web Locks, which every supported browser has; without them
+// the delete waits only for this tab.
 
 /** 4.4.7: a visible tab syncs this often (the engine's own SYNC_INTERVAL_MS). */
 export const FOLLOWER_INTERVAL_MS = 60_000;
+
+/** 4.4.9: how long sign-out waits for the other tabs to let go of the lock before giving up. */
+export const SIGN_OUT_WAIT_MS = 10_000;
 
 /** A running engine, as this module drives it. */
 export interface RunningEngine {
@@ -236,12 +241,24 @@ export function startSync(
   }
 
   /** Runs `task` while holding the lock: no tab runs the engine meanwhile. */
+  // A tab that never lets go (it can't hear us) makes sign-out fail rather than hang.
   async function exclusively(task: () => Promise<void>): Promise<void> {
     if (host.locks === undefined) {
       await task();
       return;
     }
-    await host.locks.request(lockName(userId), {}, task);
+    const waited = new AbortController();
+    const timer = setTimeout(() => {
+      waited.abort(new DOMException('The other tabs kept the sync lock.', 'TimeoutError'));
+    }, SIGN_OUT_WAIT_MS);
+    try {
+      await host.locks.request(lockName(userId), { signal: waited.signal }, () => {
+        clearTimeout(timer);
+        return task();
+      });
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   return {
@@ -250,6 +267,10 @@ export function startSync(
     async signOut(clear) {
       post({ type: 'sign-out' });
       await stop();
+      // Again on a channel of its own (this tab's is closed now), for a tab opened meanwhile.
+      const again = host.channel(lockName(userId));
+      again?.postMessage({ type: 'sign-out' });
+      again?.close();
       await exclusively(clear);
     },
   };
