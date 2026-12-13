@@ -9,8 +9,9 @@ import type { SyncChip, SyncSnapshot } from '@attendo/sync';
 // using syncs on 4.4.7's triggers even when the leading tab sits in the background. A browser
 // without Web Locks runs the engine in each tab, which stays correct (the server applies each
 // change once), only busier. Sign-out (4.4.9) is shared too: the tab that signs out tells the
-// others first, and each stops syncing before that tab deletes the device database, so no engine
-// opens it again.
+// others, which stop and leave the app, stops its own part, then deletes the device database
+// while holding the same lock. The lock is granted only once the running tab's engine has
+// stopped and closed the database, so no engine is left to open it again.
 
 /** 4.4.7: a visible tab syncs this often (the engine's own SYNC_INTERVAL_MS). */
 export const FOLLOWER_INTERVAL_MS = 60_000;
@@ -35,7 +36,7 @@ type Message =
 /** What a tab hears from sync: the chip's state, and another tab signing the user out. */
 export interface SyncListeners {
   onChip: (chip: SyncChip) => void;
-  /** Another tab is signing out: this tab has stopped syncing (4.4.9). */
+  /** Another tab is signing the user out: this tab has stopped syncing and must leave (4.4.9). */
   onSignOut: () => void;
 }
 
@@ -48,8 +49,11 @@ export interface SyncSession {
    * has stopped and closed its database. Calling it again returns the same promise.
    */
   stop(): Promise<void>;
-  /** 4.4.9: tells the user's other tabs to stop syncing, then stops this one. */
-  signOut(): Promise<void>;
+  /**
+   * 4.4.9: tells the user's other tabs to stop and leave, stops this one, then runs `clear`
+   * (deleting the device database) under the lock, once no engine has the database open.
+   */
+  signOut(clear: () => Promise<void>): Promise<void>;
 }
 
 interface Channel {
@@ -62,7 +66,7 @@ interface Channel {
 interface LockRequester {
   request(
     name: string,
-    options: { signal: AbortSignal },
+    options: { signal?: AbortSignal },
     callback: () => Promise<void>,
   ): Promise<unknown>;
 }
@@ -231,12 +235,22 @@ export function startSync(
     return stopped;
   }
 
+  /** Runs `task` while holding the lock: no tab runs the engine meanwhile. */
+  async function exclusively(task: () => Promise<void>): Promise<void> {
+    if (host.locks === undefined) {
+      await task();
+      return;
+    }
+    await host.locks.request(lockName(userId), {}, task);
+  }
+
   return {
     sync: requestSync,
     stop,
-    signOut() {
+    async signOut(clear) {
       post({ type: 'sign-out' });
-      return stop();
+      await stop();
+      await exclusively(clear);
     },
   };
 }

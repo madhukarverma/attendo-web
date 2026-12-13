@@ -463,8 +463,15 @@ describe('4.4.7 one tab runs the sync engine', () => {
     const signingOut = startSync('user-1', listen(), tab({ locks, bus }, third.run).host);
     await flush();
 
-    await signingOut.signOut();
+    let heldWhileClearing = false;
+    const clear = vi.fn(() => {
+      heldWhileClearing = locks.held;
+      return Promise.resolve();
+    });
+    await signingOut.signOut(clear);
     await flush();
+    expect(clear).toHaveBeenCalledTimes(1);
+    expect(heldWhileClearing).toBe(true);
     expect(bus.posted).toContainEqual({ type: 'sign-out' });
     expect(leaderListeners.onSignOut).toHaveBeenCalledTimes(1);
     expect(waiterListeners.onSignOut).toHaveBeenCalledTimes(1);
@@ -475,6 +482,50 @@ describe('4.4.7 one tab runs the sync engine', () => {
     expect(locks.held).toBe(false);
     void leader.stop();
     void waiter.stop();
+  });
+
+  it('4.4.9 the data goes only once a running tab that stops late has closed its database', async () => {
+    const locks = new FakeLocks();
+    const bus = channelBus();
+    let finish: () => void = () => undefined;
+    const stop = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const running: RunningEngine = { stop, sync: vi.fn(() => Promise.resolve()) };
+    const leader = startSync(
+      'user-1',
+      listen(),
+      tab({ locks, bus }, () => Promise.resolve(running)).host,
+    );
+    await flush();
+    const signingOut = startSync('user-1', listen(), tab({ locks, bus }, fakeEngine().run).host);
+    await flush();
+    const clear = vi.fn(() => Promise.resolve());
+    const done = signingOut.signOut(clear);
+    await flush();
+    expect(stop).toHaveBeenCalledTimes(1);
+    expect(clear).not.toHaveBeenCalled();
+    finish();
+    await done;
+    expect(clear).toHaveBeenCalledTimes(1);
+    expect(locks.held).toBe(false);
+    void leader.stop();
+  });
+
+  it('4.4.9 without Web Locks the data goes once this tab has stopped; a failed clear rejects', async () => {
+    const engine = fakeEngine();
+    const session = startSync('user-1', listen(), tab({}, engine.run).host);
+    await flush();
+    const failure = new Error('blocked');
+    const clear = vi.fn(() => {
+      expect(engine.stop).toHaveBeenCalledTimes(1);
+      return Promise.reject(failure);
+    });
+    await expect(session.signOut(clear)).rejects.toBe(failure);
+    expect(clear).toHaveBeenCalledTimes(1);
   });
 
   it('without Web Locks, an engine that fails to stop is reported', async () => {

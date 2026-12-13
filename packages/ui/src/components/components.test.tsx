@@ -65,6 +65,13 @@ describe('Button and IconButton (9.6)', () => {
     expect(out).not.toContain('aria-busy');
   });
 
+  it('hands its ref to the button element, for moving focus to it', () => {
+    const ref = vi.fn();
+    const tree = Button({ ref, children: 'Save' });
+    expect(tree.type).toBe('button');
+    expect((tree.props as { ref?: unknown }).ref).toBe(ref);
+  });
+
   it('takes a variant, the small size, an icon and a submit type', () => {
     const out = html(
       <Button variant="danger" size="sm" type="submit" icon={<svg />}>

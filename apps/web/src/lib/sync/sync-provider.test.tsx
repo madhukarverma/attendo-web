@@ -17,7 +17,7 @@ const coordinate = vi.hoisted(() => {
     listeners,
     sync: vi.fn(),
     stop: vi.fn(() => Promise.resolve()),
-    signOut: vi.fn(() => Promise.resolve()),
+    signOut: vi.fn((clear: () => Promise<void>) => clear()),
     startSync: vi.fn(),
   };
 });
@@ -66,9 +66,11 @@ function DeviceProbe({ onDevice }: { onDevice: (value: Device) => void }) {
   return null;
 }
 
+const elsewhere = vi.fn();
+
 function renderWithDevice() {
   return render(
-    <SyncProvider userId="user-1">
+    <SyncProvider userId="user-1" onSignedOutElsewhere={elsewhere}>
       <Probe />
       <DeviceProbe onDevice={keepDevice} />
     </SyncProvider>,
@@ -108,7 +110,7 @@ describe('4.4.8 the sync provider', () => {
     expect(coordinate.sync).toHaveBeenCalledTimes(1);
   });
 
-  it('4.4.9 leave() stops following, signs every tab out of sync and clears the query cache', async () => {
+  it('4.4.9 leave() stops following, signs every tab out, clears the device and the query cache', async () => {
     type Client = ReturnType<typeof useQueryClient>;
     const seen: { client: Client | null } = { client: null };
     function ClientProbe({ onClient }: { onClient: (value: Client) => void }) {
@@ -132,27 +134,34 @@ describe('4.4.8 the sync provider', () => {
       expect(preferences.watchPreferences).toHaveBeenCalled();
     });
     seen.client?.setQueryData(['shared'], 1);
-    await device?.leave();
+    const clear = vi.fn(() => Promise.resolve());
+    await device?.leave(clear);
     expect(preferences.unwatch).toHaveBeenCalledTimes(1);
-    expect(coordinate.signOut).toHaveBeenCalledTimes(1);
+    expect(coordinate.signOut).toHaveBeenCalledWith(clear);
+    expect(clear).toHaveBeenCalledTimes(1);
     expect(seen.client?.getQueryData(['shared'])).toBeUndefined();
-    // Nothing runs any more: a screen's sync request goes nowhere.
+    // Nothing runs any more: a screen's sync request goes nowhere, and a second leave only
+    // clears.
     device?.sync();
     expect(coordinate.sync).not.toHaveBeenCalled();
+    await device?.leave(clear);
+    expect(coordinate.signOut).toHaveBeenCalledTimes(1);
+    expect(clear).toHaveBeenCalledTimes(2);
   });
 
-  it('another tab signing out stops following the preferences here', async () => {
+  it('4.4.9 another tab signing out: this one stops reading the database and leaves', async () => {
     renderWithDevice();
     await vi.waitFor(() => {
       expect(preferences.watchPreferences).toHaveBeenCalled();
     });
     coordinate.listeners.onSignOut();
     expect(preferences.unwatch).toHaveBeenCalledTimes(1);
+    expect(elsewhere).toHaveBeenCalledTimes(1);
   });
 
   it('rejoin() starts sync again after a failed sign-out', async () => {
     renderWithDevice();
-    await device?.leave();
+    await device?.leave(() => Promise.resolve());
     act(() => {
       device?.rejoin();
     });

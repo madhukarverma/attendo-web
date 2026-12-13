@@ -614,10 +614,11 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
     No schema change. `globals.css` lets `data-motion` decide the first paint's fade.
   - Account (AUTH-F-006, 4.4.9): "Signed in as", then sign out or sign out everywhere. A final
     push first; changes still waiting bring SYNC-205 with how many would be lost, and the student
-    decides. Then sync stops in every tab of the user (a `sign-out` message on the sync channel),
-    the device database is deleted, the appearance copy, the tab's sessionStorage and the query
-    cache are cleared, the server action ends the session, and the browser loads `/sign-in` as a
-    full page. The sign-out actions no longer redirect. If the server can't end it (SYS-500, or
+    decides. Then sync stops in every tab of the user (a `sign-out` message on the sync channel;
+    the other tabs load `/sign-in`), the device database is deleted while holding the sync lock,
+    which is granted only once the running tab's engine has closed it, the server action ends the
+    session, the appearance copy, the tab's sessionStorage and the query cache are cleared, and
+    the browser loads `/sign-in` as a full page. The sign-out actions no longer redirect. If the server can't end it (SYS-500, or
     unreachable), sync starts again and the database fills from the server. Offline, sign-out
     says it needs a connection.
   - Proof: unit tests for the copy, the pre-paint script (run in jsdom, no characters React would

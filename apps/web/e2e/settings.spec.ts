@@ -128,6 +128,22 @@ test.describe('8.12 Settings', { tag: '@smoke' }, () => {
     );
     expect(names).not.toContain(`attendo-sync-${USER}`);
   });
+
+  test('AUTH-F-006 signing out in one tab sends the other tabs to sign-in, and the data stays gone', async ({
+    context,
+    page,
+  }) => {
+    const other = await context.newPage();
+    await open(other, 'appearance');
+    await open(page, 'account');
+    await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+    await expect(page).toHaveURL(/\/sign-in$/u);
+    await expect(other).toHaveURL(/\/sign-in$/u);
+    const names = await page.evaluate(async () =>
+      (await indexedDB.databases()).map(({ name }) => name),
+    );
+    expect(names).not.toContain(`attendo-sync-${USER}`);
+  });
 });
 
 for (const colorScheme of ['light', 'dark'] as const) {

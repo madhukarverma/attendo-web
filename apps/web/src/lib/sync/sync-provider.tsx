@@ -8,7 +8,8 @@ import { startSync, type SyncSession } from './coordinate';
 // sync engine for personal data, run by one tab at a time (coordinate.ts). The chip's state is
 // shared through context; null until the engine has reported. The user's preferences row is
 // followed into the device's appearance copy (SET-F-010). Screens that save ask for a sync, and
-// sign-out stops all of it first (4.4.9).
+// sign-out stops all of it first (4.4.9); when another tab signs the user out, this one leaves
+// for /sign-in, so nothing here opens the database again.
 
 const SyncChipContext = createContext<SyncChip | null>(null);
 
@@ -18,10 +19,11 @@ export interface DeviceSync {
   /** Push, then pull, now (after a screen saves). */
   sync(): void;
   /**
-   * Sign-out (4.4.9): stops sync here and in the user's other tabs, stops following the
-   * preferences, and clears the query cache. Resolves once nothing has the database open.
+   * Sign-out (4.4.9): stops following the preferences, stops sync here and in the user's other
+   * tabs, runs `clear` (deleting the device database) once no engine has it open, and clears
+   * the query cache.
    */
-  leave(): Promise<void>;
+  leave(clear: () => Promise<void>): Promise<void>;
   /** Starts again after a sign-out that failed. */
   rejoin(): void;
 }
@@ -68,7 +70,23 @@ interface Running {
   unfollow: () => void;
 }
 
-export function SyncProvider({ userId, children }: { userId: string; children: ReactNode }) {
+/** A full load of /sign-in: nothing of the user stays in memory. */
+function loadSignIn(): void {
+  window.location.replace('/sign-in');
+}
+
+export interface SyncProviderProps {
+  userId: string;
+  children: ReactNode;
+  /** Another tab signed the user out: a full load of /sign-in (tests pass their own). */
+  onSignedOutElsewhere?: () => void;
+}
+
+export function SyncProvider({
+  userId,
+  children,
+  onSignedOutElsewhere = loadSignIn,
+}: SyncProviderProps) {
   // PERF-N-008: shared data is fresh for 60 s unless a query says otherwise.
   const [queryClient] = useState(
     () => new QueryClient({ defaultOptions: { queries: { staleTime: 60_000 } } }),
@@ -82,8 +100,13 @@ export function SyncProvider({ userId, children }: { userId: string; children: R
     const unfollow = followPreferences(userId);
     const session = startSync(userId, {
       onChip: setChip,
-      // Another tab is signing the user out: stop reading the database it is about to delete.
-      onSignOut: unfollow,
+      // Another tab is signing the user out: stop reading the database it is about to delete,
+      // and leave.
+      onSignOut() {
+        unfollow();
+        queryClient.clear();
+        onSignedOutElsewhere();
+      },
     });
     const current = { session, unfollow };
     running.current = current;
@@ -92,18 +115,22 @@ export function SyncProvider({ userId, children }: { userId: string; children: R
       unfollow();
       void session.stop();
     };
-  }, [userId, generation]);
+  }, [userId, generation, queryClient, onSignedOutElsewhere]);
 
   const device: DeviceSync = {
     userId,
     sync() {
       running.current?.session.sync();
     },
-    async leave() {
+    async leave(clear) {
       const current = running.current;
       running.current = null;
-      current?.unfollow();
-      await current?.session.signOut();
+      if (current === null) {
+        await clear();
+      } else {
+        current.unfollow();
+        await current.session.signOut(clear);
+      }
       queryClient.clear();
     },
     rejoin() {

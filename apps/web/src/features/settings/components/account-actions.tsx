@@ -2,7 +2,7 @@
 import { Button } from '@attendo/ui/components/button';
 import { Card } from '@attendo/ui/components/card';
 import { ErrorNote } from '@attendo/ui/components/error-note';
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { forgetAppearance } from '../../../lib/appearance/appearance';
 import { useDeviceSync } from '../../../lib/sync/sync-provider';
 import { signOutAction, signOutEverywhereAction, type AuthResult } from '../../auth';
@@ -10,10 +10,10 @@ import { fill, helpHref, type AccountCopy, type SettingsCode } from '../copy';
 
 // Settings › Account (AUTH-F-006, spec 4.4.9): sign out on this device, or everywhere. First a
 // final push; if changes are still waiting, the student is warned (SYNC-205) and decides. Then
-// sync stops in every tab, the device forgets the user (the database, the appearance copy, this
-// tab's session storage and the query cache), the server ends the session, and the page loads
-// /sign-in afresh, so nothing of the user stays in memory. If the server can't end it, sync starts
-// again and the database fills from the server.
+// sync stops in every tab (the others leave for /sign-in), the device database is deleted once no
+// engine has it open, the server ends the session, this tab forgets the appearance copy and its
+// session storage, and the page loads /sign-in afresh, so nothing of the user stays in memory.
+// If the server can't end it, sync starts again and the database fills from the server.
 
 type Kind = 'local' | 'everywhere';
 
@@ -56,6 +56,17 @@ export function AccountActions({
   const device = useDeviceSync();
   const [state, setState] = useState<State>({ step: 'idle' });
   const ids = useId();
+  const warning = useRef<HTMLDivElement>(null);
+  const triggers = useRef<Record<Kind, HTMLButtonElement | null>>({
+    local: null,
+    everywhere: null,
+  });
+  const confirming = state.step === 'confirm';
+
+  // The warning takes focus when it opens, so the keyboard and screen readers land on it.
+  useEffect(() => {
+    if (confirming) warning.current?.focus();
+  }, [confirming]);
 
   async function signOut(kind: Kind, confirmed: boolean): Promise<void> {
     // The server must end the session, so there is no signing out offline.
@@ -73,9 +84,7 @@ export function AccountActions({
           return;
         }
       }
-      await device.leave();
-      await store.clearDevice(device.userId);
-      forgetSession();
+      await device.leave(() => store.clearDevice(device.userId));
     } catch (error) {
       report(error);
       device.rejoin();
@@ -91,6 +100,7 @@ export function AccountActions({
       result = { ok: false, code: 'SYS-900' };
     }
     if (result.ok) {
+      forgetSession();
       onSignedOut();
       return;
     }
@@ -118,10 +128,13 @@ export function AccountActions({
         </h2>
         <p className="text-ink-2">{text.text}</p>
         <Button
+          ref={(element) => {
+            triggers.current[kind] = element;
+          }}
           variant={kind === 'local' ? 'secondary' : 'danger'}
           className="self-start"
           loading={busy && state.kind === kind}
-          disabled={(busy && state.kind !== kind) || state.step === 'confirm'}
+          disabled={(busy || confirming) && state.kind !== kind}
           onClick={() => {
             void signOut(kind, false);
           }}
@@ -129,7 +142,7 @@ export function AccountActions({
           {text.action}
         </Button>
         {state.step === 'confirm' && state.kind === kind && (
-          <div role="alert" className="flex flex-col gap-3">
+          <div ref={warning} role="alert" tabIndex={-1} className="flex flex-col gap-3">
             <ErrorNote
               message={copy.errors['SYNC-205']}
               code="SYNC-205"
@@ -150,6 +163,7 @@ export function AccountActions({
                 variant="secondary"
                 onClick={() => {
                   setState({ step: 'idle' });
+                  triggers.current[kind]?.focus();
                 }}
               >
                 {copy.confirm.cancel}

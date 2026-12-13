@@ -5,8 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { accountCopy } from '../copy-server';
 
 // Settings › Account (AUTH-F-006, spec 4.4.9): a final push first; waiting changes bring the
-// SYNC-205 warning and the student decides; then sync stops in every tab, the device forgets the
-// user, the server ends the session and /sign-in loads. A failure starts sync again.
+// SYNC-205 warning and the student decides; then sync stops in every tab and the device database
+// is deleted under the sync lock, the server ends the session, the tab forgets the rest and
+// /sign-in loads. A failure starts sync again.
 
 vi.mock('next-intl/server', () => import('../../../test/intl'));
 const order: string[] = [];
@@ -38,9 +39,9 @@ beforeEach(() => {
     order.push('clear');
     return Promise.resolve();
   });
-  device.leave.mockImplementation(() => {
+  device.leave.mockImplementation((clear: () => Promise<void>) => {
     order.push('leave');
-    return Promise.resolve();
+    return clear();
   });
   auth.signOutAction.mockImplementation(() => {
     order.push('server');
@@ -112,11 +113,17 @@ describe('AUTH-F-006 sign out', () => {
     store.checkSignOut.mockResolvedValue({ unsynced: 1, warning: 'SYNC-205' });
     show();
     await userEvent.click(screen.getByRole('button', { name: 'Sign out everywhere' }));
-    expect((await screen.findByRole('alert')).textContent).toContain(
-      '1 change on this device will be lost.',
-    );
+    const warning = await screen.findByRole('alert');
+    expect(warning.textContent).toContain('1 change on this device will be lost.');
+    // A11Y-N-001: the warning takes focus, and focus goes back to the button after "Keep".
+    await vi.waitFor(() => {
+      expect(document.activeElement).toBe(warning);
+    });
     await userEvent.click(screen.getByRole('button', { name: 'Keep me signed in' }));
     expect(screen.queryByRole('alert')).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Sign out everywhere' }),
+    );
     expect(order).toEqual([]);
     expect(window.localStorage.getItem('attendo-appearance')).not.toBeNull();
   });
@@ -137,6 +144,9 @@ describe('AUTH-F-006 sign out', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('(SYS-500)');
     expect(device.rejoin).toHaveBeenCalledTimes(1);
     expect(onSignedOut).not.toHaveBeenCalled();
+    // Still signed in: this device keeps its appearance and the tab's storage.
+    expect(window.localStorage.getItem('attendo-appearance')).not.toBeNull();
+    expect(window.sessionStorage.length).toBe(1);
   });
 
   it('SYS-900 an action that can not be reached is reported; sync starts again', async () => {

@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, MouseEvent, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, MouseEvent, ReactNode, Ref } from 'react';
 import { cx } from './helpers';
 
 // Button and IconButton (spec 9.6, 9.5). Primary and secondary sit on a solid shadow and press
@@ -8,6 +8,8 @@ import { cx } from './helpers';
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  /** The button element, for moving focus to it (React 19 passes refs as props). */
+  ref?: Ref<HTMLButtonElement>;
   variant?: ButtonVariant;
   size?: 'md' | 'sm';
   /** A Phosphor icon at 20 px, before the label. */

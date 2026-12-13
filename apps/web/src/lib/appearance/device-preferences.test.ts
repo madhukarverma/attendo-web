@@ -96,6 +96,23 @@ describe('SET-F-010 the preferences row on this device', () => {
     });
   });
 
+  it('two quick changes run one after another, the second reading what the first wrote', async () => {
+    vi.clearAllMocks();
+    const rows: Record<string, unknown>[] = [];
+    sync.db.user_preferences.get.mockImplementation(() => Promise.resolve(rows.at(-1)));
+    sync.engine.save.mockImplementation((_table: string, row: Record<string, unknown>) => {
+      rows.push(row);
+      return Promise.resolve(row);
+    });
+    await Promise.all([
+      savePreferences(USER, { theme: 'dark' }),
+      savePreferences(USER, { motion_mode: 'none' }),
+    ]);
+    expect(rows.at(-1)).toMatchObject({ theme: 'dark', motion_mode: 'none' });
+    sync.db.user_preferences.get.mockReset();
+    sync.engine.save.mockReset();
+  });
+
   it('a save that fails still stops the engine and closes the database', async () => {
     vi.clearAllMocks();
     sync.db.user_preferences.get.mockResolvedValue(undefined);

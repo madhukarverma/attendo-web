@@ -30,11 +30,21 @@ export interface PreferenceChange {
   motion_mode?: MotionMode;
 }
 
+// One save at a time: each reads the row the one before it wrote, so two quick changes (a theme,
+// then a motion mode) both stick.
+let queue: Promise<unknown> = Promise.resolve();
+
 /**
  * Saves a change to the row on this device and queues it; the caller then asks sync to push.
  * The first change starts from the column defaults (6.1, clarification i).
  */
-export async function savePreferences(userId: string, change: PreferenceChange): Promise<void> {
+export function savePreferences(userId: string, change: PreferenceChange): Promise<void> {
+  const next = queue.then(() => saveNow(userId, change));
+  queue = next.catch(() => undefined);
+  return next;
+}
+
+async function saveNow(userId: string, change: PreferenceChange): Promise<void> {
   const db = openSyncDatabase(userId);
   const engine = createSyncEngine({
     db,
