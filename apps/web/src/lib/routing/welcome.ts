@@ -8,3 +8,8 @@ export const WELCOME_PARAM = 'welcome';
 export function showsWelcome(params: Record<string, string | string[] | undefined>): boolean {
   return params[WELCOME_PARAM] === '1';
 }
+
+/** Where onboarding's finish goes: Home with the welcome card. */
+export function welcomePath(): string {
+  return `/app?${WELCOME_PARAM}=1`;
+}

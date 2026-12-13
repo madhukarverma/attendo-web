@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState, useTransition } from 'react';
+import { isRedirectError } from '../../../lib/redirect-error';
 import type { AuthFailure, AuthResult } from '../server/result';
 
 // Runs a form's submit task (check the input with its schema, then call the server action) and
@@ -9,11 +10,7 @@ import type { AuthFailure, AuthResult } from '../server/result';
 // other throw (the network dropped, the server failed before answering) shows SYS-900 and goes
 // to Sentry with that code (spec 0.6), through the scrubber like every event.
 
-/** Next.js marks its redirect errors with a digest that starts with NEXT_REDIRECT. */
-export function isRedirectError(error: unknown): boolean {
-  if (typeof error !== 'object' || error === null || !('digest' in error)) return false;
-  return typeof error.digest === 'string' && error.digest.startsWith('NEXT_REDIRECT');
-}
+export { isRedirectError };
 
 /**
  * The schemas load after the page, not with it: Zod's core is about 22 KB, more than the sign-in

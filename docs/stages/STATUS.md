@@ -11,7 +11,7 @@ Last updated: 12 Dec 2026
 | Stage | Name | State |
 |---|---|---|
 | 0 | Foundations | Awaiting the Owner's UAT: TG1 to TG19 merged; the drill, the LSP step and UAT are yours |
-| 1 | Identity, onboarding, college pack, public landing | In progress: TG1 to TG10 merged (plan, core rules, seed data, college pack tables, sync tables and RPCs, offline engine, auth server actions, auth screens, UI kit, app shell); TG11 next |
+| 1 | Identity, onboarding, college pack, public landing | In progress: TG1 to TG11 merged (plan, core rules, seed data, college pack tables, sync tables and RPCs, offline engine, auth server actions, auth screens, UI kit, app shell, onboarding); TG12 next |
 | 2 | Attendance core | Not started |
 | 3 | Timetable and calendar | Not started |
 | 4 | Class groups, roles, moderation | Not started |
@@ -72,7 +72,7 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 - [x] TG8 `feat/stage1-auth-screens`: the auth pages and `/welcome`
 - [x] TG9 `feat/stage1-ui-kit`: the components Stage 1 uses (built before TG8, which needs them)
 - [x] TG10 `feat/stage1-app-shell`: the app shell and placeholder tabs
-- [ ] TG11 `feat/stage1-onboarding`: the four onboarding steps
+- [x] TG11 `feat/stage1-onboarding`: the four onboarding steps
 - [ ] TG12 `feat/stage1-settings`: appearance, academics and account
 - [ ] TG13 `feat/stage1-public-site`: landing, public pages and the SEO set
 - [ ] TG14 `docs/stage1-legal`: privacy policy and terms templates
@@ -81,8 +81,13 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 
 ## Next action
 
-Stage 1 TG11: the four onboarding steps. Its finish opens `/app?welcome=1` (`WELCOME_PARAM` in
-`apps/web/src/lib/routing/welcome.ts`), which shows Home's one-time welcome card. Since TG10 every
+Stage 1 TG12: appearance, academics and account settings. Since TG11 `/onboarding` is real
+(`apps/web/src/features/onboarding/`): the step comes from what is saved (D4), steps 1 and 2 call
+`set_academic_context`, step 3 saves subjects through the sync engine (`subject-store.ts`) and
+waits for the push, and the finish calls `complete_onboarding` and opens `/app?welcome=1`
+(`welcomePath()`), Home's one-time welcome card. Step 4 says class groups come later (Stage 4).
+Settings › Academics (ONB-F-006) can reuse the steps' lists (`queries.ts`). The reduced-motion
+guard in `globals.css` must let a saved Apple choice win (9.8). Since TG10 every
 page under `/app` sits in the shell (`apps/web/src/app/app/_components/`): the 9.6 navigation,
 the header with the sync chip, a 9.12 placeholder per tab, and a 120 ms fade between tabs
 (MOT-U-002). `SyncProvider` (`apps/web/src/lib/sync/`) gives pages a TanStack Query client and
@@ -169,11 +174,16 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
 
 ## Open issues
 
-- Stage 1 TG8: `/sign-up` is at 149.6 KB of the 150 KB public budget. Anything more on that page,
-  or on every page's shared code, needs trimming first (or the Owner's call on the budget,
-  ADR-0026). The biggest saving left: each Phosphor icon ships all six weights (about 4 KB
-  gzipped on `/sign-up` for two icons), so a single-weight icon helper in `packages/ui` would win
-  most of it back.
+- Stage 1 TG11: `/sign-up` is at 149.1 KB and `/onboarding` at 148.8 KB of the 150 KB public
+  budget, after the public pages' icons became bold-only (`packages/ui/src/components/icons.tsx`).
+  Anything more on those pages, or on every page's shared code, needs trimming first (or the
+  Owner's call on the budget, ADR-0026). Loading views use CSS delays, not JavaScript.
+- Stage 1 TG11: if the server refuses a subject saved in onboarding (a term or course the
+  student's programme no longer has), the refused save stays queued after the student unticks it,
+  so step 3 keeps showing SYNC-203, then SYNC-204. The sync package has no way yet to drop a
+  queued change the server never had; add one (and use it there) before more than one programme
+  opens. Subjects saved for a semester the student then left by going Back stay on the device and
+  sync as subjects of that term.
 - Stage 1 TG8: until the Google provider is on in Supabase Auth (TG7 Owner step), "Continue with
   Google" opens Supabase's own error page instead of Google.
 - Stage 1 (14.1 Visual): since TG9 the story checks run axe, measure sizes and keep screenshots,
