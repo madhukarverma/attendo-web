@@ -84,7 +84,9 @@ export function AcademicsSettings({ data, copy, steps }: AcademicsSettingsProps)
   }
 
   function saved() {
-    focusNext.current = collegeChanged.current ? 'form-title' : 'context-title';
+    // Without a term the semester step stays, so its heading takes focus.
+    focusNext.current =
+      collegeChanged.current || data.term === null ? 'form-title' : 'context-title';
     collegeChanged.current = false;
     startRefresh(() => {
       setEditing(null);

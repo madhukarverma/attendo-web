@@ -597,7 +597,8 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
   add, edit and archive subjects) and Account (sign out, and sign out everywhere, with the
   `SYNC-205` warning).
 - Proof: Playwright switches theme and motion, reloads, and sees them kept; reduced motion
-  defaults to None unless Apple was picked; Academics changes reach the server.
+  defaults to None unless Apple was picked; Academics changes reach the server (moved to
+  TG15, see part 2).
 - Built in two PRs: part 1 is the settings list, Appearance and Account; part 2 is Academics.
   Part 1 as built:
   - `apps/web/src/features/settings/`: `/app/settings` lists the sections built so far; each
