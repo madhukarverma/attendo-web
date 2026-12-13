@@ -123,7 +123,7 @@ test.describe('security headers and the proxy', { tag: '@smoke' }, () => {
     expect(preflight.headers()['access-control-allow-origin']).toBeUndefined();
   });
 
-  test('SEC-S-026 no browser source maps are served', async ({ request }) => {
+  test('SEC-S-026 PUB-N-011 no browser source maps are served', async ({ request }) => {
     const html = await (await request.get('/')).text();
     const chunk = /src="(\/_next\/static\/[^"]+\.js)"/u.exec(html)?.[1];
     expect(chunk).toBeTruthy();

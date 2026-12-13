@@ -11,7 +11,7 @@ Last updated: 13 Dec 2026
 | Stage | Name | State |
 |---|---|---|
 | 0 | Foundations | Awaiting the Owner's UAT: TG1 to TG19 merged; the drill, the LSP step and UAT are yours |
-| 1 | Identity, onboarding, college pack, public landing | In progress: TG1 to TG12 merged (plan, core rules, seed data, college pack tables, sync tables and RPCs, offline engine, auth server actions, auth screens, UI kit, app shell, onboarding, settings); TG13 (public site) next |
+| 1 | Identity, onboarding, college pack, public landing | In progress: TG1 to TG12 merged (plan, core rules, seed data, college pack tables, sync tables and RPCs, offline engine, auth server actions, auth screens, UI kit, app shell, onboarding, settings); TG13 (public site) part 1 in review, part 2 next |
 | 2 | Attendance core | Not started |
 | 3 | Timetable and calendar | Not started |
 | 4 | Class groups, roles, moderation | Not started |
@@ -81,8 +81,12 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 
 ## Next action
 
-Stage 1 TG13: the landing page, the public pages and the SEO set (PUB-F-001, PUB-F-002,
-PUB-N-001 to PUB-N-013; see `stage-01-plan.md`). Since TG12 `/app/settings`
+Stage 1 TG13 part 2: `/help` (at least 12 questions from the 8.x behaviours, a search box,
+FAQPage JSON-LD, `/llms-full.txt` from the same content) and `/about` (a placeholder until the
+Owner's story). Part 1 built `apps/web/src/features/public-site/`: the landing page, the public
+header and footer, the 404 and 500, and the SEO set (`publicPageMetadata`, `JsonLd`, `sitemap.ts`,
+`robots.ts`, `manifest.ts`, `/llms.txt`, `lib/site-url.ts`); icons and share images come from
+`scripts/brand-images.mjs` (rerun it when a public page's title or description changes). Since TG12 `/app/settings`
 (`apps/web/src/features/settings/`) has Academics, Appearance and Account. Academics
 (`apps/web/src/features/academics/`, ONB-F-006) changes the college, programme and semester with
 the onboarding steps (exported by `onboarding/index.ts`, with their own save and labels), offers
@@ -199,6 +203,11 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
   queued change the server never had; add one (and use it there) before more than one programme
   opens. Subjects saved for a semester the student then left by going Back stay on the device and
   sync as subjects of that term.
+- Stage 1 TG13: the footer's Status link waits for the UptimeRobot status page (an Owner step,
+  `docs/ACCOUNTS_SETUP.md` 9). The landing page shows the mascots where 10.1 wants real
+  screenshots; they are taken at the end of Stage 2 and swapped in (18). On previews Lighthouse
+  skips "is crawlable" (Vercel marks previews noindex); production's `/` should be checked once
+  Stage 1 is live.
 - Stage 1 TG12: Settings › Academics adds a subject by hand (name, code, type); "Add from my
   programme's courses" (course-linked, with hours and credits) comes with the subject sheet in
   Stage 2 (8.4). Changing the semester keeps each semester's subjects (nothing is archived);

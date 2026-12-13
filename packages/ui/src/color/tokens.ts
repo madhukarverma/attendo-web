@@ -25,6 +25,9 @@ export type ColorToken = (typeof COLOR_TOKENS)[number];
 /** Subject colour tokens (`--subject-0` to `--subject-7`): marks only, so not contrast-tested. */
 export const SUBJECT_TOKENS = [0, 1, 2, 3, 4, 5, 6, 7].map((index) => `subject-${String(index)}`);
 
+/** Mascot body colours (9.7): drawings only, so not contrast-tested. */
+export const MASCOT_TOKENS = ['mascot-pentose', 'mascot-phosphate', 'mascot-base'] as const;
+
 /** The themes tokens.css defines. Stage 9 adds more (SET-F-010). */
 export const THEMES = ['light', 'dark'] as const;
 

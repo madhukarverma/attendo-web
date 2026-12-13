@@ -84,6 +84,9 @@ const serverEnvSchema = z.object({
   // characters (OPS-N-003).
   VERCEL_GIT_COMMIT_SHA: optional(commitSha),
   VERCEL_ENV: optional(vercelEnv),
+  // Also Vercel's: the production host name, the site's address when NEXT_PUBLIC_SITE_URL is
+  // unset (src/lib/site-url.ts, PUB-N-005).
+  VERCEL_PROJECT_PRODUCTION_URL: optional(z.string().regex(/^[a-z0-9-]+(\.[a-z0-9-]+)+$/iu)),
   // Set only by Playwright's server (playwright.config.ts): turns on /api/e2e/error. Never in
   // Vercel or .env files.
   ATTENDO_E2E: optional(z.literal('on')),

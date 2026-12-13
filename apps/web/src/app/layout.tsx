@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Bricolage_Grotesque } from 'next/font/google';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
+import { SITE_URL } from '../lib/site-url';
 import { SentryLoader } from './_components/sentry-loader';
 import './globals.css';
 
@@ -18,6 +19,8 @@ const display = Bricolage_Grotesque({
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('common');
   return {
+    // Relative canonical, Open Graph and icon addresses resolve against the site (PUB-N-005).
+    metadataBase: SITE_URL,
     title: { template: t('titleTemplate'), default: t('appName') },
     description: t('description'),
     applicationName: t('appName'),

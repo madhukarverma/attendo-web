@@ -98,3 +98,62 @@
     visibility: visible;
   }
 }
+
+/* The landing page (10.1). The hero's background is a square dot grid in --line, 24 px apart,
+   fading out towards the edges; no gradients, glass or grain anywhere else. */
+.landing-dots {
+  position: relative;
+  isolation: isolate;
+}
+
+.landing-dots::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(circle, var(--line) 1.5px, transparent 1.6px);
+  background-size: 24px 24px;
+  background-position: center;
+  mask-image: radial-gradient(ellipse 80% 75% at 50% 45%, #000 55%, transparent 100%);
+}
+
+/* Stand-ins for the product screenshots until Stage 2 (a phone frame, a framed panel). */
+.landing-phone {
+  aspect-ratio: 9 / 16;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  border: 4px solid var(--ink);
+  border-radius: var(--corner-32);
+  box-shadow: var(--depth-card);
+}
+
+.landing-art {
+  background: var(--surface-2);
+  border: 2px solid var(--line);
+  border-radius: var(--corner-24);
+}
+
+.landing-step {
+  display: inline-flex;
+  width: 2.5rem;
+  height: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid var(--ink);
+  border-radius: var(--corner-full);
+  background: var(--brand);
+  color: var(--on-brand);
+  font-size: var(--type-h3-size);
+  font-weight: 800;
+}
+
+/* The wordmark (9.7): "attendo", lower case, Bricolage Grotesque 800, --ink, -0.03em. */
+.landing-wordmark {
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  text-decoration: none;
+}

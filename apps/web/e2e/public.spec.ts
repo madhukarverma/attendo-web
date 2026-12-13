@@ -1,0 +1,94 @@
+import { expect, test } from '@playwright/test';
+
+// Journey 15 (14.2, @smoke): the public pages' titles, descriptions, canonical links, share
+// images and JSON-LD (PUB-N-001 to PUB-N-005), real HTML in the page source (PUB-N-009), and the
+// crawler files (PUB-N-006 to PUB-N-008). The 404 and console checks are in smoke.spec.ts.
+
+const PAGES = [
+  { path: '/', title: 'Attendo · Attendance tracker for students', og: 'home' },
+  { path: '/about', title: 'About Attendo · Attendo', og: 'about' },
+  { path: '/help', title: 'Help · Attendo', og: 'help' },
+  { path: '/privacy', title: 'Privacy policy · Attendo', og: 'privacy' },
+  { path: '/terms', title: 'Terms of use · Attendo', og: 'terms' },
+  { path: '/changelog', title: "What's new · Attendo", og: 'changelog' },
+] as const;
+
+test.describe('14.2-15 public pages for search engines', { tag: '@smoke' }, () => {
+  for (const { path, title, og } of PAGES) {
+    test(`PUB-N-001 PUB-N-002 PUB-N-003 PUB-N-005 ${path} has its title, description, image and canonical`, async ({
+      page,
+      request,
+    }) => {
+      await page.goto(path);
+      await expect(page).toHaveTitle(title);
+      const description = await page.locator('meta[name="description"]').getAttribute('content');
+      expect(description?.length ?? 0).toBeGreaterThanOrEqual(120);
+      expect(description?.length ?? 0).toBeLessThanOrEqual(160);
+      const canonical = await page.locator('link[rel="canonical"]').getAttribute('href');
+      expect(new URL(canonical ?? 'about:blank').pathname).toBe(path);
+      const image = await page.locator('meta[property="og:image"]').getAttribute('content');
+      expect(new URL(image ?? 'about:blank').pathname).toBe(`/og/${og}.png`);
+      await expect(page.locator('meta[property="og:image:width"]')).toHaveAttribute(
+        'content',
+        '1200',
+      );
+      await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+        'content',
+        'summary_large_image',
+      );
+      const png = await request.get(`/og/${og}.png`);
+      expect(png.status()).toBe(200);
+      expect(png.headers()['content-type']).toBe('image/png');
+    });
+  }
+
+  test('PUB-N-004 the home page has WebSite, Organization and a free SoftwareApplication', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const text = await page.locator('script[type="application/ld+json"]').textContent();
+    const data = JSON.parse(text ?? '{}') as { '@graph': { '@type': string; offers?: unknown }[] };
+    expect(data['@graph'].map((node) => node['@type'])).toEqual([
+      'WebSite',
+      'Organization',
+      'SoftwareApplication',
+    ]);
+    expect(data['@graph'][2]?.offers).toEqual({
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'INR',
+    });
+  });
+
+  test('PUB-F-001 PUB-N-009 the page source holds the real landing page, not an empty shell', async ({
+    request,
+  }) => {
+    const html = await (await request.get('/')).text();
+    expect(html).toContain('Know exactly how many classes you can miss.</h1>');
+    expect(html).toContain('How it works</h2>');
+    expect(html).toContain('<html lang="en-IN"');
+  });
+
+  test('PUB-N-006 PUB-N-007 PUB-N-008 robots.txt, sitemap.xml, llms.txt, the manifest and icons', async ({
+    request,
+  }) => {
+    const robots = await (await request.get('/robots.txt')).text();
+    expect(robots).toContain('Disallow: /app/');
+    expect(robots).toContain('User-Agent: ClaudeBot');
+    expect(robots).toMatch(/Sitemap: .+\/sitemap\.xml/u);
+    const sitemap = await (await request.get('/sitemap.xml')).text();
+    for (const { path } of PAGES)
+      expect(sitemap).toMatch(new RegExp(`<loc>[^<]*${path}</loc>`, 'u'));
+    expect(sitemap).not.toContain('/app');
+    const llms = await request.get('/llms.txt');
+    expect(llms.headers()['content-type']).toContain('text/plain');
+    expect(await llms.text()).toMatch(/^# Attendo\n/u);
+    const manifest = (await (await request.get('/manifest.webmanifest')).json()) as {
+      icons: { src: string }[];
+    };
+    for (const icon of manifest.icons) expect((await request.get(icon.src)).status()).toBe(200);
+    for (const file of ['/favicon.ico', '/icon.svg', '/apple-icon.png']) {
+      expect((await request.get(file)).status(), file).toBe(200);
+    }
+  });
+});

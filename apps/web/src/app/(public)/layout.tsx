@@ -1,0 +1,14 @@
+import type { ReactNode } from 'react';
+import { ErrorCopyProvider, errorCopy, SiteFooter, SiteHeader } from '../../features/public-site';
+
+// The public pages (10.1): the wordmark header, the page, the footer. The error view's words
+// come from here, since an error boundary can't read them on the server.
+export default async function PublicLayout({ children }: { children: ReactNode }) {
+  return (
+    <ErrorCopyProvider copy={await errorCopy()}>
+      <SiteHeader />
+      {children}
+      <SiteFooter />
+    </ErrorCopyProvider>
+  );
+}

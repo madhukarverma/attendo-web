@@ -1,7 +1,7 @@
 {
   "common": {
     "appName": "Attendo",
-    "titleTemplate": "%s | Attendo",
+    "titleTemplate": "%s · Attendo",
     "description": "Attendance, timetable and grades for NIT Trichy MCA students.",
     "skipToContent": "Skip to content",
     "comingSoon": "This page is coming soon.",
@@ -9,22 +9,118 @@
     "stillLoading": "Still loading. Check your connection."
   },
   "notFound": {
-    "title": "Page not found",
+    "title": "This page doesn't exist",
     "body": "We couldn't find that page. It may have moved, or the link may be wrong.",
-    "home": "Go to the home page"
+    "home": "Go to the home page",
+    "help": "Get help"
   },
   "publicSite": {
     "home": {
-      "title": "Attendo",
-      "lead": "Track your attendance against the 75% rule, see your timetable and work out your grades. Coming soon for NIT Trichy MCA."
+      "title": "Attendo · Attendance tracker for students",
+      "description": "Attendo tracks your attendance in every subject and tells you, in plain numbers, when you can safely miss a class and when to show up. Free for students.",
+      "hero": {
+        "title": "Know exactly how many classes you can miss.",
+        "lead": "Attendo tracks your attendance for every subject and tells you, in plain numbers, when you're safe and when to show up.",
+        "start": "Get started, it's free",
+        "signIn": "Sign in"
+      },
+      "how": {
+        "title": "How it works",
+        "steps": {
+          "subjects": {
+            "title": "Add your subjects",
+            "text": "Pick your college, programme and semester. Your subjects are ready in under a minute."
+          },
+          "mark": {
+            "title": "Mark each class",
+            "text": "One tap or one swipe after each class: present, absent or cancelled."
+          },
+          "see": {
+            "title": "See what you can miss",
+            "text": "Every subject shows how many classes you can still skip and stay above your college's minimum."
+          }
+        }
+      },
+      "features": {
+        "title": "Everything your semester needs",
+        "groups": {
+          "title": "Class groups",
+          "text": "Join your class group to share the timetable, cancelled classes and announcements with everyone in it."
+        },
+        "timetable": {
+          "title": "Timetable and calendar",
+          "text": "See today's classes at a glance and add your timetable to Google Calendar or any calendar app."
+        },
+        "tasks": {
+          "title": "Tasks and focus",
+          "text": "Keep assignments and exams on one list, and study in focused sessions with the built-in timer."
+        },
+        "grades": {
+          "title": "Grades with SGPA and CGPA",
+          "text": "Work out your SGPA and CGPA from your marks, and see what you need in the final exam."
+        },
+        "offline": {
+          "title": "Works offline, installs like an app",
+          "text": "Mark attendance without a connection. Add Attendo to your home screen and it syncs when you're back online."
+        }
+      },
+      "privacy": {
+        "title": "Your data stays yours",
+        "text": "Your attendance and marks are yours. No ads, no selling data, delete everything any time.",
+        "link": "Read the privacy policy"
+      },
+      "final": {
+        "title": "Ready for your next class?",
+        "text": "Free for every student. Setting up takes about a minute.",
+        "start": "Get started, it's free"
+      }
     },
-    "about": { "title": "About Attendo" },
-    "privacy": { "title": "Privacy policy" },
-    "terms": { "title": "Terms of use" },
-    "help": { "title": "Help" },
-    "helpError": { "title": "Error {code}" },
-    "changelog": { "title": "What's new" },
-    "offline": { "title": "You're offline" }
+    "header": {
+      "home": "Attendo home",
+      "signIn": "Sign in"
+    },
+    "footer": {
+      "label": "Site",
+      "about": "About",
+      "privacy": "Privacy",
+      "terms": "Terms",
+      "help": "Help",
+      "changelog": "What's new",
+      "note": "Free for students. Made for NIT Trichy MCA."
+    },
+    "about": {
+      "title": "About Attendo",
+      "description": "Who builds Attendo and why: a free attendance tracker made by a student for the NIT Trichy MCA batch, with no ads and no selling of anyone's data."
+    },
+    "privacy": {
+      "title": "Privacy policy",
+      "description": "What Attendo collects, why, where it is stored and for how long, the cookies it uses, and how to see, export or delete everything you have saved."
+    },
+    "terms": {
+      "title": "Terms of use",
+      "description": "The terms for using Attendo: who can sign up, what you may and may not do, how accounts end, and how these terms change over time with notice."
+    },
+    "help": {
+      "title": "Help",
+      "description": "Answers to common questions about Attendo: signing up, marking attendance, the 75% rule, groups, sync, offline use, and what each error code means."
+    },
+    "helpError": {
+      "title": "Error {code}"
+    },
+    "changelog": {
+      "title": "What's new",
+      "description": "Every Attendo release, newest first: new features, changes and fixes, written for students rather than developers, with the date each one went live."
+    },
+    "offline": {
+      "title": "You're offline"
+    },
+    "error": {
+      "title": "Something went wrong",
+      "text": "This page couldn't load. Try again, or go back to the home page.",
+      "retry": "Try again",
+      "home": "Go to the home page",
+      "reportProblem": "Report this problem"
+    }
   },
   "auth": {
     "common": {

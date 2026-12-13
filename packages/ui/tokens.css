@@ -43,6 +43,11 @@
   --subject-5: #008300;
   --subject-6: #6250d6;
   --subject-7: #e34948;
+
+  /* Mascot bodies (9.7). Drawings only, never text (not contrast-tested). */
+  --mascot-pentose: var(--brand);
+  --mascot-phosphate: #3987e5;
+  --mascot-base: #eb6834;
 }
 
 /* Dark theme (9.2), chosen in settings */
@@ -73,6 +78,10 @@
   --subject-5: #0ca30c;
   --subject-6: #9085e9;
   --subject-7: #e66767;
+
+  --mascot-pentose: var(--brand);
+  --mascot-phosphate: #5a9bea;
+  --mascot-base: #d95926;
 }
 
 /* Dark theme (9.2), "Match device" on a dark device. Keep identical to the block above. */
@@ -104,6 +113,10 @@
     --subject-5: #0ca30c;
     --subject-6: #9085e9;
     --subject-7: #e66767;
+
+    --mascot-pentose: var(--brand);
+    --mascot-phosphate: #5a9bea;
+    --mascot-base: #d95926;
   }
 }
 

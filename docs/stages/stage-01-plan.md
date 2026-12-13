@@ -670,6 +670,39 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
 - Proof: journey 15 (`@smoke`); a test that every public page has a unique title and a 120 to 160
   character description; Lighthouse on `/` meets PUB-N-013; axe; the page source has real HTML.
 - Owner inputs (19.3): the About story and the grievance email.
+- Built in two PRs (builder's call, like TG12): part 1 is the landing page, the 404 and 500, and
+  the SEO set; part 2 is `/help` (12+ questions, the search box, FAQPage JSON-LD,
+  `/llms-full.txt`) and `/about`. `/privacy` and `/terms` get their text with TG14's templates.
+  Part 1 as built:
+  - `apps/web/src/features/public-site/`: the landing page (hero with the one h1, how it works,
+    five feature sections alternating sides, the privacy promise, a final call to action), the
+    public header (the live-text wordmark) and footer (About, Privacy, Terms, Help, What's new;
+    Status joins when the UptimeRobot page exists), the 404 (Phosphate, sad, Home and Help) and the
+    public 500 (`(public)/error.tsx`, SYS-500; its words reach the client through a small context
+    the public layout fills, since an error boundary can't read en.json).
+  - The mascots are drawn as a static `Mascot` component in `packages/ui` (9.7: shapes, outline,
+    eyes, three mouths, their colours as tokens); they stand in for screenshots until Stage 2,
+    which adds the idle animation and the moods' rules.
+  - The SEO set: `publicPageMetadata` gives each page its title (`%s · Attendo`), description,
+    canonical, Open Graph and Twitter tags; `metadataBase` is `SITE_URL` (`lib/site-url.ts`:
+    `NEXT_PUBLIC_SITE_URL`, else Vercel's production host, else localhost). `/` carries one JSON-LD
+    @graph (WebSite, Organization, SoftwareApplication) through `JsonLd`, the one reviewed
+    `dangerouslySetInnerHTML` (every `<` escaped). `sitemap.ts`, `robots.ts`, `manifest.ts` and
+    `/llms.txt` as a static route handler built from the same page list and en.json (rather than
+    hand-kept files in `public/`, so they never drift).
+  - Icons and share images: `scripts/brand-images.mjs` draws `icon.svg` (Pentose's face on the
+    brand colour), `favicon.ico`, `apple-icon.png`, the 192, 512 and maskable icons and one 1200 by
+    630 PNG per public page with Playwright's Chromium; the files are committed.
+  - Proof: unit tests (metadata for every public page, JSON-LD and its escaping, llms.txt, robots,
+    sitemap, manifest, the landing page, 404 and 500, the site address, the image script);
+    `e2e/public.spec.ts` (journey 15) and the smoke set's axe and console checks on every open page;
+    Lighthouse on `next start`: 100 in all four categories on `/`. `lighthouserc.cjs` now fails
+    below 100 in Accessibility, Best Practices and SEO on `/`; on previews it sends
+    `x-vercel-skip-toolbar` and skips "is crawlable" (Vercel marks previews noindex). First load:
+    `/` 143.8 KB of 150 KB.
+  - For part 2: `/offline` and `/help/errors/[code]` still carry the site-wide description;
+    give the error pages their own and mark `/offline` noindex. A root `global-error.tsx` with
+    SYS-500 would cover an error in a layout itself (today Next's default page).
 
 **TG14 `docs/stage1-legal`: privacy policy and terms templates**
 - IDs: PRV-P-001 to PRV-P-010 (their text), PUB-F-002, AUTH-F-002 (`terms_version`); D8.

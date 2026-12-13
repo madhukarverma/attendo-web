@@ -10,6 +10,7 @@ on Node 26 (type stripping), and `pnpm typecheck` and `pnpm test` cover them: im
 | File | What it is | Open it when |
 |---|---|---|
 | `check-*.mjs`, `keep-alive.mjs`, `test/` | The CI gates and the Supabase keep-alive; the root `CLAUDE.md` map lists each one | A CI gate fails, adding a check |
+| `brand-images.mjs`, `test/brand-images.test.mjs` | Draws the icon set and one 1200 by 630 share image per public page with Playwright's Chromium (`node scripts/brand-images.mjs --font <Bricolage Grotesque 800 .woff2>`); rerun after a public page's title or description changes | Icons, favicon, share images |
 | `seed-from-csv.ts` | CLI: writes `supabase/seed/*.sql` from `seed/*.csv`; `--check` fails on drift | Running or changing the seed generator |
 | `seed/pack.ts` | Reads and validates one college pack; the list of pack files | A seed CSV changes shape, or a validation rule |
 | `seed/render.ts` | Pack to SQL text, one file per CSV in foreign-key order | The generated SQL or a table's columns change |

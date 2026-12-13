@@ -393,6 +393,51 @@
     cursor: not-allowed;
   }
 
+  /* ---------- Mascot (9.7) ---------- */
+
+  .ui-mascot {
+    display: block;
+    overflow: visible;
+  }
+
+  .ui-mascot__body {
+    stroke: var(--ink);
+    stroke-width: 4;
+    stroke-linejoin: round;
+  }
+
+  .ui-mascot--pentose .ui-mascot__body {
+    fill: var(--mascot-pentose);
+  }
+
+  .ui-mascot--phosphate .ui-mascot__body {
+    fill: var(--mascot-phosphate);
+  }
+
+  .ui-mascot--base .ui-mascot__body {
+    fill: var(--mascot-base);
+  }
+
+  .ui-mascot__leg {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 3;
+    stroke-linecap: round;
+  }
+
+  .ui-mascot__face {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .ui-mascot__shadow {
+    fill: var(--ink);
+    opacity: 0.12;
+  }
+
   /* ---------- EmptyState ---------- */
 
   .ui-empty {
