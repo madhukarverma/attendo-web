@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { MCA, NITT, SEM1_TERM } from '../test/fixtures';
+import { MCA, NITT, SEM1_TERM } from '../../../test/pack-fixtures';
 import { chooseCollege, chooseSemester, finishOnboarding, type OnboardingDeps } from './steps';
 
 // D4: steps 1 and 2 save through set_academic_context, the finish through complete_onboarding.
@@ -54,6 +54,16 @@ describe('8.2 the onboarding server steps', () => {
     expect(await chooseCollege({ institutionId: NITT }, deps({ code: '42501' }).deps)).toEqual({
       ok: true,
       redirectTo: '/sign-in?next=%2Fonboarding',
+    });
+  });
+
+  it('ONB-F-006 from Settings, a lost session comes back to Settings after sign-in', async () => {
+    const { deps: d } = deps({ code: '42501' });
+    const settings = { ...d, signInPath: '/sign-in?next=%2Fapp%2Fsettings%2Facademics' };
+    const input = { institutionId: NITT, programmeId: MCA, termId: SEM1_TERM };
+    expect(await chooseSemester(input, settings)).toEqual({
+      ok: true,
+      redirectTo: '/sign-in?next=%2Fapp%2Fsettings%2Facademics',
     });
   });
 

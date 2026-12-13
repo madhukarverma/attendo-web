@@ -7,11 +7,12 @@ import { chooseSemesterAction } from '../server/actions';
 import { ChoiceList } from './choice-list';
 import { fill, type OnboardingCopy } from './copy';
 import { StepError } from './step-error';
-import { loadSchemas, preloadSchemas, useStep } from './use-step';
+import { loadSchemas, preloadSchemas, useStep, type StepResult } from './use-step';
 
 // ONB-F-002 "Your programme and semester": the college's programmes (the only one, MCA, starts
 // picked), then the semesters with a published term. The student picks their semester; the
 // term is the one whose dates contain today, or else the next one (worked out on the server).
+// Settings › Academics shows the same step with its own save and labels (ONB-F-006).
 
 export interface SemesterStepProps {
   copy: OnboardingCopy;
@@ -20,12 +21,22 @@ export interface SemesterStepProps {
   semesters: Readonly<Record<string, readonly SemesterChoice[]>>;
   initialProgramme: string | null;
   initialSemester: number | null;
-  onBack: () => void;
+  /** Shows a way back; Settings leaves it out when there is nowhere to go back to. */
+  onBack?: () => void;
   onSaved: () => void;
+  /** Saves the college, programme and term together; onboarding's action by default. */
+  save?: (input: {
+    institutionId: string;
+    programmeId: string;
+    termId: string;
+  }) => Promise<StepResult>;
+  submitLabel?: string;
+  backLabel?: string;
 }
 
 export function SemesterStep(props: SemesterStepProps) {
   const { copy, institutionId, programmes, semesters, onBack, onSaved } = props;
+  const save = props.save ?? chooseSemesterAction;
   const [pickedProgramme, setPickedProgramme] = useState(props.initialProgramme);
   const [pickedSemester, setSemester] = useState(props.initialSemester);
   const { pending, failure, run } = useStep(onSaved);
@@ -49,13 +60,13 @@ export function SemesterStep(props: SemesterStepProps) {
       const input = { institutionId, programmeId, termId: chosen.termId };
       const { semesterSchema } = await loadSchemas();
       if (!semesterSchema.safeParse(input).success) return { ok: false, code: 'SYS-900' };
-      return chooseSemesterAction(input);
+      return save(input);
     });
   }
 
-  const back = (
+  const back = onBack !== undefined && (
     <Button type="button" variant="ghost" onClick={onBack} disabled={pending}>
-      {copy.back}
+      {props.backLabel ?? copy.back}
     </Button>
   );
   const nothing = programmes.length === 0 || (programmeId !== null && options.length === 0);
@@ -101,10 +112,12 @@ export function SemesterStep(props: SemesterStepProps) {
         )
       )}
       <StepError copy={copy} code={failure} />
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
+      <div
+        className={`flex flex-col-reverse gap-2 sm:flex-row ${back === false ? 'sm:justify-end' : 'sm:justify-between'}`}
+      >
         {back}
         <Button type="submit" loading={pending} disabled={chosen === null}>
-          {copy.continue}
+          {props.submitLabel ?? copy.continue}
         </Button>
       </div>
     </form>

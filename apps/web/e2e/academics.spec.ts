@@ -1,0 +1,180 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+
+// Stage 1 TG12's proof for Settings › Academics (ONB-F-006): a semester with no subjects offers
+// the onboarding choices; the subjects saved there, and those added, edited, archived and
+// restored after, are written to the device database with a change queued for the server
+// (4.4.4) and are kept over a reload; a semester change that can't reach the server says so.
+// The real page needs a signed-in user and this job has no Supabase, so these run on
+// /e2e/settings?section=academics: the same section inside the app shell, with made-up data
+// (Semester I of NIT Trichy MCA, nothing on the server yet) for a made-up user whose pushes find
+// no server. With Supabase in the job, TG15's journeys cover the real one.
+
+const USER = '0194f3a2-7c1e-7d3b-9a4f-2b6c8d0e1f20';
+
+interface Stored {
+  subjects: { name: string; code: string | null; type: string; archived_at: string | null }[];
+  queued: number;
+}
+
+/** The made-up user's subjects on the device, and how many changes wait for the server. */
+function onDevice(page: Page): Promise<Stored> {
+  return page.evaluate(
+    (user) =>
+      new Promise<Stored>((resolve) => {
+        const request = indexedDB.open(`attendo-sync-${user}`);
+        request.onsuccess = () => {
+          const db = request.result;
+          if (!db.objectStoreNames.contains('subjects')) {
+            db.close();
+            resolve({ subjects: [], queued: 0 });
+            return;
+          }
+          const transaction = db.transaction(['subjects', 'outbox']);
+          const subjects = transaction.objectStore('subjects').getAll();
+          const queued = transaction.objectStore('outbox').count();
+          transaction.oncomplete = () => {
+            db.close();
+            resolve({
+              subjects: (subjects.result as Stored['subjects'])
+                .filter((row) => !('deleted_at' in row) || row.deleted_at === null)
+                .map(({ name, code, type, archived_at }) => ({ name, code, type, archived_at })),
+              queued: queued.result,
+            });
+          };
+        };
+        request.onerror = () => {
+          resolve({ subjects: [], queued: 0 });
+        };
+      }),
+    USER,
+  );
+}
+
+async function open(page: Page) {
+  const response = await page.goto('/e2e/settings?section=academics');
+  expect(response?.status()).toBe(200);
+  await expect(page.locator('h1')).toHaveText('Academics');
+}
+
+/** Saves the onboarding choices as offered: every Semester I course but project work. */
+async function chooseSubjects(page: Page) {
+  await expect(page.getByRole('heading', { name: 'Your subjects' })).toBeVisible();
+  await page.getByRole('button', { name: 'Save subjects' }).click();
+  await expect(page.getByRole('heading', { name: 'Subjects', exact: true })).toBeFocused();
+}
+
+test.describe('ONB-F-006 Settings › Academics', { tag: '@smoke' }, () => {
+  test('a semester with no subjects offers the onboarding choices; they are kept and queued', async ({
+    page,
+  }) => {
+    await open(page);
+    const card = page.getByRole('region', { name: 'College and semester' });
+    await expect(card).toContainText('NIT Tiruchirappalli');
+    await expect(card).toContainText('Semester I');
+    await expect(card).toContainText('July 2026 session');
+    await chooseSubjects(page);
+    await expect(page.getByRole('button', { name: /^Edit / })).toHaveCount(3);
+
+    const stored = await onDevice(page);
+    expect(stored.subjects.map((row) => row.name).sort()).toEqual([
+      'Data Structures',
+      'Data Structures Lab',
+      'Operating Systems',
+    ]);
+    // One change each, waiting for the server this job doesn't have.
+    expect(stored.queued).toBe(3);
+
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Edit Operating Systems' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your subjects' })).toHaveCount(0);
+  });
+
+  test('subjects are added, edited, archived and restored from the keyboard, on the device', async ({
+    page,
+  }) => {
+    await open(page);
+    await chooseSubjects(page);
+
+    await page.getByRole('button', { name: 'Add a subject' }).click();
+    await expect(page.getByRole('textbox', { name: 'Subject name' })).toBeFocused();
+    await page.keyboard.type('Research Methods');
+    await page.keyboard.press('Tab');
+    await page.keyboard.type('CA701');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('alert').filter({ hasText: 'same code' })).toBeVisible();
+    await page.getByRole('textbox', { name: 'Code (optional)' }).fill('RM01');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('button', { name: 'Edit Research Methods' })).toBeFocused();
+
+    await page.keyboard.press('Enter');
+    const name = page.getByRole('textbox', { name: 'Subject name' });
+    await expect(name).toBeFocused();
+    await name.fill('Research Methodology');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('button', { name: 'Edit Research Methodology' })).toBeFocused();
+
+    await page.getByRole('button', { name: 'Archive Operating Systems' }).click();
+    const archived = page.getByRole('region', { name: 'Archived' });
+    await expect(archived.getByRole('button', { name: 'Restore Operating Systems' })).toBeFocused();
+    await expect(page.getByRole('status').filter({ hasText: 'archived' })).toHaveText(
+      'Operating Systems archived.',
+    );
+
+    let stored = await onDevice(page);
+    expect(
+      stored.subjects.find((row) => row.name === 'Operating Systems')?.archived_at,
+    ).not.toBeNull();
+    expect(stored.subjects.find((row) => row.code === 'RM01')).toMatchObject({
+      name: 'Research Methodology',
+      type: 'theory',
+    });
+    // 3 chosen, 1 added, 1 edit, 1 archive.
+    expect(stored.queued).toBe(6);
+
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('button', { name: 'Edit Operating Systems' })).toBeFocused();
+    await expect(page.getByRole('region', { name: 'Archived' })).toHaveCount(0);
+
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Edit Research Methodology' })).toBeVisible();
+    stored = await onDevice(page);
+    expect(stored.subjects.every((row) => row.archived_at === null)).toBe(true);
+  });
+
+  test('a semester change that cannot reach the server says so; Cancel changes nothing', async ({
+    page,
+  }) => {
+    await open(page);
+    await page.getByRole('button', { name: 'Change programme or semester' }).click();
+    await expect(page.getByRole('heading', { name: 'Your programme and semester' })).toBeFocused();
+    await page.getByRole('radio', { name: /^Semester II/ }).check();
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'SYS-500' })).toBeVisible();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByRole('button', { name: 'Change programme or semester' })).toBeFocused();
+    await expect(page.getByRole('region', { name: 'College and semester' })).toContainText(
+      'Semester I',
+    );
+  });
+});
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test.describe(`Academics in axe (${colorScheme})`, { tag: '@smoke' }, () => {
+    test.use({ colorScheme });
+
+    test('A11Y-N-001 the choices, the list and the form have no axe issues', async ({ page }) => {
+      const check = async () => {
+        const { violations } = await new AxeBuilder({ page }).analyze();
+        expect(violations.map(({ id, nodes }) => `${id} (${String(nodes.length)})`)).toEqual([]);
+      };
+      await open(page);
+      await expect(page.getByRole('heading', { name: 'Your subjects' })).toBeVisible();
+      await check();
+      await chooseSubjects(page);
+      await page.getByRole('button', { name: 'Archive Operating Systems' }).click();
+      await page.getByRole('button', { name: 'Add a subject' }).click();
+      await check();
+    });
+  });
+}

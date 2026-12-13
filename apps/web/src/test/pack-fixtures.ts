@@ -2,7 +2,8 @@ import type { Database } from '@attendo/db';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // A small NIT Trichy MCA pack (as seed/ has it) and a stand-in for supabase-js's query builder:
-// eq, in, is, order, single and a head count, enough for queries.ts. Not exported by the module.
+// eq, in, is, order, single and a head count, enough for the onboarding and academics queries.
+// Tests only.
 
 type Row = Record<string, unknown>;
 

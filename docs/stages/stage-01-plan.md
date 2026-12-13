@@ -597,7 +597,8 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
   add, edit and archive subjects) and Account (sign out, and sign out everywhere, with the
   `SYNC-205` warning).
 - Proof: Playwright switches theme and motion, reloads, and sees them kept; reduced motion
-  defaults to None unless Apple was picked; Academics changes reach the server.
+  defaults to None unless Apple was picked; Academics changes reach the server (moved to
+  TG15, see part 2).
 - Built in two PRs: part 1 is the settings list, Appearance and Account; part 2 is Academics.
   Part 1 as built:
   - `apps/web/src/features/settings/`: `/app/settings` lists the sections built so far; each
@@ -627,6 +628,35 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
     only, like `/e2e/shell`): Dark kept over a reload and set with the app's scripts blocked,
     Apple kept under reduced motion, the SYNC-205 warning then a database that is gone, and axe
     on each page in both themes. First load: `/app/settings/[section]` 167.4 KB of 220 KB.
+  Part 2 as built:
+  - `apps/web/src/features/academics/` (the module 4.5 lists for academics): Settings ›
+    Academics shows the saved college, programme and semester (with the term's name), read as the
+    student through RLS. "Change programme or semester" shows onboarding's step 2, which saves all
+    three through `set_academic_context` at once (so the term is never cleared on the way); a
+    session that ended comes back here after sign-in. With more than one college, "Change college"
+    shows step 1, and only a different college is saved (saving the college alone clears the
+    programme and term, and the semester step then follows). The steps are exported by
+    `onboarding/index.ts` and take their own save, labels and an optional way back.
+  - Subjects: the term's subjects are read from the device database (`watchRows`, new in
+    `packages/sync`, by the `term_id` index). A term with none on the device or the server offers
+    step 3's choices; one the server has but the device hasn't pulled yet shows loading. Each
+    subject can be edited (name, code, type: core's `checkSubject`, the "Add another subject"
+    checks with no code repeated in the term), archived (`archived_at`, its marks kept) and
+    restored, and new ones added with the college's minimum as target and the colour the term
+    uses least (`nextColorIndex`). Every change is a device write first (4.4.4,
+    `lib/sync/device-write.ts`, now shared with the preferences), then the running tab pushes.
+    Changing the semester archives nothing: each term keeps its own subjects until ACAD-F-002's
+    move (Stage 3). Adding from the programme's courses comes with Stage 2's subject sheet.
+  - Proof: unit tests for the rules, the watcher, the reads, the store and the screens (focus,
+    announcements, the loading, empty and error states); `e2e/academics.spec.ts` on
+    `/e2e/settings?section=academics` with made-up data: the choices saved and kept over a reload,
+    add, edit, archive and restore from the keyboard with each change queued for the server, a
+    semester change with no server (SYS-500), and axe in both themes. While the server reads, the
+    section's heading shows and a delayed skeleton stands in (`AcademicsLoading` in a Suspense).
+    "Academics changes reach the server" needs a signed-in user and a real Supabase, which this
+    job doesn't have: it moves to TG15's journeys (builder's call, like TG11's reload), listed
+    there under Files and Proof. First load: `/app/settings/[section]` 179.3 KB of 220 KB;
+    `/onboarding` 149.8 KB of 150 KB (the shared steps now get a chunk of their own).
 
 **TG13 `feat/stage1-public-site`: landing, public pages and the SEO set**
 - Needs: Stage 0 TG10, TG11; TG9.
@@ -659,12 +689,15 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
     that resumes there, carried from TG11) and reaches Home with the welcome card; journey 15;
   - the app shell's checks on the real `/app` pages with a seeded user (TG10 runs them on
     `/e2e/shell`);
+  - Settings › Academics with a seeded user, carried from TG12: change the semester, add, edit and
+    archive a subject, reload, and see each change read back from the server;
   - Lighthouse CI adds `/app` with a seeded user on the preview;
   - `.github/workflows/release.yml` with the 15.7 steps, which applies the seed after the
     production migrations (D5), and a dry-run input that stops before any production change;
   - the 14.1 Visual baselines, carried from TG9: the story checks run in the Playwright container
     image in CI, and `toHaveScreenshot` compares each story state with a committed baseline.
-- Proof: green CI runs and a dry run of the Release workflow.
+- Proof: green CI runs and a dry run of the Release workflow; the Academics journey sees its
+  changes read back from the server (TG12's proof).
 
 **TG16 `docs/stage1-close`: evidence, traceability, threat model, release**
 - `docs/stages/stage-01-evidence.md`, the Stage 1 rows of `docs/traceability.md`, the threat

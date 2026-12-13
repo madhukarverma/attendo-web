@@ -185,6 +185,76 @@ function isSubjectType(value: string): value is SubjectType {
   return (SUBJECT_TYPES as readonly string[]).includes(value);
 }
 
+/** A subject's own fields, checked: what "Add another subject" and Settings › Academics save. */
+export interface SubjectFields {
+  name: string;
+  /** Null when left empty. */
+  code: string | null;
+  type: SubjectType;
+}
+
+export type CheckSubjectResult =
+  { ok: true; fields: SubjectFields } | { ok: false; errors: SubjectError[] };
+
+/**
+ * The checks on a name, code and type typed by the student: a name of 1 to 80 characters and a
+ * code of up to 12 (both trimmed, counted as Postgres does), a code no other subject has
+ * (`claimCode` answers false for a taken one), and one of the three types.
+ */
+function checkFields(
+  entry: CustomSubjectInput,
+  prefix: string,
+  claimCode: (code: string) => boolean,
+): CheckSubjectResult {
+  const errors: SubjectError[] = [];
+  const name = entry.name.trim();
+  const code = entry.code.trim();
+  if (name.length === 0) errors.push({ path: `${prefix}name`, problem: 'required' });
+  else if (codePointLength(name) > SUBJECT_NAME_MAX_LENGTH) {
+    errors.push({ path: `${prefix}name`, problem: 'too_long' });
+  }
+  if (codePointLength(code) > SUBJECT_CODE_MAX_LENGTH) {
+    errors.push({ path: `${prefix}code`, problem: 'too_long' });
+  } else if (code !== '' && !claimCode(code)) {
+    errors.push({ path: `${prefix}code`, problem: 'duplicate_code' });
+  }
+  if (!isSubjectType(entry.type)) {
+    errors.push({ path: `${prefix}type`, problem: 'invalid_type' });
+    return { ok: false, errors };
+  }
+  if (errors.length > 0) return { ok: false, errors };
+  return { ok: true, fields: { name, code: code === '' ? null : code, type: entry.type } };
+}
+
+/**
+ * ONB-F-006: a subject added or edited in Settings › Academics gets the checks of "Add another
+ * subject" (ONB-F-003). `otherCodes` are the codes of the term's other subjects (archived ones
+ * too); the code may not repeat one, in any case. Errors name the field: `name`, `code`, `type`.
+ */
+export function checkSubject(
+  entry: CustomSubjectInput,
+  otherCodes: readonly (string | null)[],
+): CheckSubjectResult {
+  const taken = new Set(
+    otherCodes.flatMap((code) => (code === null ? [] : [code.trim().toLowerCase()])),
+  );
+  return checkFields(entry, '', (code) => !taken.has(code.toLowerCase()));
+}
+
+/**
+ * ONB-F-006: the colour of a subject added later: the one the term's subjects use least, the
+ * lowest on a tie, so colours stay apart while there are fewer than 8 subjects.
+ */
+export function nextColorIndex(used: readonly number[]): number {
+  const counts = Array.from({ length: SUBJECT_COLOR_COUNT }, () => 0);
+  for (const index of used) {
+    if (Number.isInteger(index) && index >= 0 && index < SUBJECT_COLOR_COUNT) {
+      counts[index] = (counts[index] ?? 0) + 1;
+    }
+  }
+  return counts.indexOf(Math.min(...counts));
+}
+
 type DraftBase = Omit<SubjectDraft, 'termId' | 'targetPercent' | 'colorIndex'>;
 
 function fromCourse(course: CourseRecord): DraftBase {
@@ -265,35 +335,9 @@ export function buildSubjectDrafts(input: BuildSubjectDraftsInput): BuildSubject
 
   // "Add another subject".
   selection.custom.forEach((entry, index) => {
-    const path = `custom.${String(index)}`;
-    const before = errors.length;
-    const name = entry.name.trim();
-    const code = entry.code.trim();
-    const type = isSubjectType(entry.type) ? entry.type : null;
-
-    if (name.length === 0) errors.push({ path: `${path}.name`, problem: 'required' });
-    else if (codePointLength(name) > SUBJECT_NAME_MAX_LENGTH) {
-      errors.push({ path: `${path}.name`, problem: 'too_long' });
-    }
-    if (codePointLength(code) > SUBJECT_CODE_MAX_LENGTH) {
-      errors.push({ path: `${path}.code`, problem: 'too_long' });
-    } else if (code !== '' && !claimCode(code)) {
-      errors.push({ path: `${path}.code`, problem: 'duplicate_code' });
-    }
-    if (type === null) {
-      errors.push({ path: `${path}.type`, problem: 'invalid_type' });
-      return;
-    }
-    if (errors.length === before) {
-      bases.push({
-        courseId: null,
-        name,
-        code: code === '' ? null : code,
-        type,
-        lectureHours: null,
-        credits: null,
-      });
-    }
+    const checked = checkFields(entry, `custom.${String(index)}.`, claimCode);
+    if (!checked.ok) errors.push(...checked.errors);
+    else bases.push({ courseId: null, ...checked.fields, lectureHours: null, credits: null });
   });
 
   if (errors.length > 0) return { ok: false, errors };

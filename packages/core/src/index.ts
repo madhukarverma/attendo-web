@@ -29,11 +29,14 @@ export {
   SUBJECT_COLOR_COUNT,
   SUBJECT_NAME_MAX_LENGTH,
   buildSubjectDrafts,
+  checkSubject,
+  nextColorIndex,
   subjectChoices,
 } from './onboarding/subjects';
 export type {
   BuildSubjectDraftsInput,
   BuildSubjectDraftsResult,
+  CheckSubjectResult,
   CourseChoice,
   CustomSubjectInput,
   ElectiveOption,
@@ -42,6 +45,7 @@ export type {
   SubjectChoicesInput,
   SubjectDraft,
   SubjectError,
+  SubjectFields,
   SubjectProblem,
   SubjectSelection,
 } from './onboarding/subjects';

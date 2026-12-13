@@ -5,6 +5,7 @@ import {
   SUBJECT_NAME_MAX_LENGTH,
   subjectChoices,
   type SubjectChoices,
+  type SubjectDraft,
   type SubjectError,
   type SubjectType,
 } from '@attendo/core';
@@ -16,14 +17,15 @@ import type { SubjectsData } from '../queries';
 import { ChoiceList } from './choice-list';
 import { fill, type OnboardingCopy } from './copy';
 import { StepError } from './step-error';
-import { useStep } from './use-step';
+import { useStep, type StepResult } from './use-step';
 
 // ONB-F-003 "Your subjects": every course of the semester starts ticked except project work;
 // each elective slot has a picker with "Not decided yet"; "Add another subject" takes a name, a
 // code and a type. The rules (core's subjectChoices and buildSubjectDrafts) give each subject
 // the college's minimum target and the course's hours and credits. Ticks not saved yet stay in
 // sessionStorage, so a reload keeps them (D4). Saving writes through the sync engine
-// (subject-store.ts, its own chunk) and waits for the push.
+// (subject-store.ts, its own chunk) and waits for the push. Settings › Academics shows the same
+// step for a term with no subjects yet, with its own save and labels (ONB-F-006).
 
 interface CustomSubject {
   /** For the list only (React keys); never saved. */
@@ -43,8 +45,13 @@ export interface SubjectsStepProps {
   copy: OnboardingCopy;
   userId: string;
   data: SubjectsData;
-  onBack: () => void;
+  /** Shows a way back; Settings leaves it out. */
+  onBack?: () => void;
   onSaved: () => void;
+  /** Saves the subjects; onboarding's save, which waits for the push, by default. */
+  save?: (drafts: SubjectDraft[]) => Promise<StepResult>;
+  submitLabel?: string;
+  backLabel?: string;
 }
 
 function emptyDraft(): CustomSubject {
@@ -163,6 +170,9 @@ function SubjectsForm({
   data,
   onBack,
   onSaved,
+  save,
+  submitLabel,
+  backLabel,
   choices,
   initial,
   persist,
@@ -246,6 +256,7 @@ function SubjectsForm({
     }
     setErrors([]);
     run(async () => {
+      if (save) return save(built.drafts);
       const { saveSubjects } = await import('../subject-store');
       return saveSubjects(userId, termId, built.drafts);
     });
@@ -398,12 +409,16 @@ function SubjectsForm({
         </ul>
       )}
       <StepError copy={copy} code={failure} />
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
-        <Button type="button" variant="ghost" onClick={onBack} disabled={pending}>
-          {copy.back}
-        </Button>
+      <div
+        className={`flex flex-col-reverse gap-2 sm:flex-row ${onBack === undefined ? 'sm:justify-end' : 'sm:justify-between'}`}
+      >
+        {onBack !== undefined && (
+          <Button type="button" variant="ghost" onClick={onBack} disabled={pending}>
+            {backLabel ?? copy.back}
+          </Button>
+        )}
         <Button type="submit" loading={pending}>
-          {copy.continue}
+          {submitLabel ?? copy.continue}
         </Button>
       </div>
     </form>

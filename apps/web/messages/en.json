@@ -154,6 +154,46 @@
       "finish": "Finish"
     }
   },
+  "academics": {
+    "context": {
+      "title": "College and semester",
+      "college": "College",
+      "programme": "Programme",
+      "semester": "Semester",
+      "note": "Each semester keeps its own subjects. Changing the semester doesn't delete any of them.",
+      "change": "Change programme or semester",
+      "changeCollege": "Change college",
+      "save": "Save",
+      "cancel": "Cancel"
+    },
+    "pick": {
+      "title": "Your subjects",
+      "lead": "This semester has no subjects yet. Untick any you don't take.",
+      "save": "Save subjects"
+    },
+    "subjects": {
+      "title": "Subjects",
+      "lead": "Your subjects for {semester}. Archive one you no longer take: its attendance is kept.",
+      "noneYet": "No subjects this semester yet. Add one.",
+      "none": "No subjects this semester. Add one, or restore one below.",
+      "add": "Add a subject",
+      "addTitle": "New subject",
+      "editTitle": "Edit subject",
+      "edit": "Edit",
+      "archive": "Archive",
+      "restore": "Restore",
+      "archived": "Archived",
+      "save": "Save",
+      "cancel": "Cancel",
+      "editNamed": "Edit {name}",
+      "archiveNamed": "Archive {name}",
+      "restoreNamed": "Restore {name}",
+      "added": "{name} added.",
+      "saved": "{name} saved.",
+      "archivedOne": "{name} archived.",
+      "restoredOne": "{name} restored."
+    }
+  },
   "home": {
     "title": "Home",
     "welcome": {
@@ -260,6 +300,7 @@
       "text": "This part of Settings isn't ready yet."
     },
     "descriptions": {
+      "academics": "College, programme, semester and subjects",
       "appearance": "Theme and motion",
       "account": "Sign out on this device or everywhere"
     },

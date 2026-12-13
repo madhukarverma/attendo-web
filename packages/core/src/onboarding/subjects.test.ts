@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { buildSubjectDrafts, subjectChoices } from './subjects';
+import { buildSubjectDrafts, checkSubject, nextColorIndex, subjectChoices } from './subjects';
 import type { BuildSubjectDraftsInput, SubjectSelection } from './subjects';
 import { courses, electiveSlots } from '../test-fixtures/nitt';
 
@@ -342,5 +342,65 @@ describe('buildSubjectDrafts', () => {
         RangeError,
       );
     }
+  });
+});
+
+describe('checkSubject', () => {
+  test('ONB-F-006 a subject added or edited later takes name, code and type, trimmed', () => {
+    expect(checkSubject({ name: '  Research Methods ', code: ' RM01 ', type: 'lab' }, [])).toEqual({
+      ok: true,
+      fields: { name: 'Research Methods', code: 'RM01', type: 'lab' },
+    });
+    expect(checkSubject({ name: 'Seminar', code: '   ', type: 'other' }, ['CA711'])).toEqual({
+      ok: true,
+      fields: { name: 'Seminar', code: null, type: 'other' },
+    });
+  });
+
+  test('ONB-F-006 the name is required and both fields keep their column limits', () => {
+    expect(checkSubject({ name: ' ', code: 'X'.repeat(13), type: 'theory' }, [])).toEqual({
+      ok: false,
+      errors: [
+        { path: 'name', problem: 'required' },
+        { path: 'code', problem: 'too_long' },
+      ],
+    });
+    // 80 code points pass, 81 don't: an emoji counts once, as in Postgres.
+    expect(checkSubject({ name: '😀'.repeat(80), code: '', type: 'theory' }, []).ok).toBe(true);
+    expect(checkSubject({ name: 'a'.repeat(81), code: '', type: 'theory' }, [])).toEqual({
+      ok: false,
+      errors: [{ path: 'name', problem: 'too_long' }],
+    });
+  });
+
+  test("ONB-F-006 a code may not repeat another subject's of the term, in any case", () => {
+    expect(checkSubject({ name: 'DS', code: 'ca711', type: 'theory' }, [null, ' CA711 '])).toEqual({
+      ok: false,
+      errors: [{ path: 'code', problem: 'duplicate_code' }],
+    });
+    expect(checkSubject({ name: 'DS', code: 'CA712', type: 'theory' }, ['CA711']).ok).toBe(true);
+  });
+
+  test('ONB-F-006 a type outside theory, lab and other is refused, with the other problems', () => {
+    expect(checkSubject({ name: '', code: '', type: 'elective' }, [])).toEqual({
+      ok: false,
+      errors: [
+        { path: 'name', problem: 'required' },
+        { path: 'type', problem: 'invalid_type' },
+      ],
+    });
+  });
+});
+
+describe('nextColorIndex', () => {
+  test('ONB-F-006 a new subject takes the least used colour, the lowest on a tie', () => {
+    expect(nextColorIndex([])).toBe(0);
+    expect(nextColorIndex([0, 1, 2])).toBe(3);
+    expect(nextColorIndex([0, 1, 2, 3, 4, 5, 6, 7])).toBe(0);
+    expect(nextColorIndex([0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 3])).toBe(2);
+  });
+
+  test('ONB-F-006 values outside 0 to 7 are ignored', () => {
+    expect(nextColorIndex([0, -1, 8, 2.5, 1])).toBe(2);
   });
 });

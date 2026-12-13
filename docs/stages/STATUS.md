@@ -4,14 +4,14 @@ The handoff note between sessions. Read it at the start of every session and upd
 end of every task group: tick the box, then rewrite "Next action" and "Open issues". Never put
 secret values here.
 
-Last updated: 12 Dec 2026
+Last updated: 13 Dec 2026
 
 ## Stages
 
 | Stage | Name | State |
 |---|---|---|
 | 0 | Foundations | Awaiting the Owner's UAT: TG1 to TG19 merged; the drill, the LSP step and UAT are yours |
-| 1 | Identity, onboarding, college pack, public landing | In progress: TG1 to TG11 merged (plan, core rules, seed data, college pack tables, sync tables and RPCs, offline engine, auth server actions, auth screens, UI kit, app shell, onboarding); TG12 part 1 (Settings › Appearance and Account) built, part 2 (Academics) next |
+| 1 | Identity, onboarding, college pack, public landing | In progress: TG1 to TG12 merged (plan, core rules, seed data, college pack tables, sync tables and RPCs, offline engine, auth server actions, auth screens, UI kit, app shell, onboarding, settings); TG13 (public site) next |
 | 2 | Attendance core | Not started |
 | 3 | Timetable and calendar | Not started |
 | 4 | Class groups, roles, moderation | Not started |
@@ -73,7 +73,7 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 - [x] TG9 `feat/stage1-ui-kit`: the components Stage 1 uses (built before TG8, which needs them)
 - [x] TG10 `feat/stage1-app-shell`: the app shell and placeholder tabs
 - [x] TG11 `feat/stage1-onboarding`: the four onboarding steps
-- [ ] TG12 `feat/stage1-settings`: appearance, academics and account
+- [x] TG12 `feat/stage1-settings`: appearance, academics and account
 - [ ] TG13 `feat/stage1-public-site`: landing, public pages and the SEO set
 - [ ] TG14 `docs/stage1-legal`: privacy policy and terms templates
 - [ ] TG15 `ci/stage1-release`: journeys, Lighthouse and the Release workflow
@@ -81,9 +81,14 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 
 ## Next action
 
-Stage 1 TG12 part 2: Settings › Academics (ONB-F-006: change institution, programme or term with
-the onboarding steps; add, edit and archive subjects), then tick TG12. Part 1 built `/app/settings`
-(`apps/web/src/features/settings/`): the list, Appearance and Account. A theme or motion choice
+Stage 1 TG13: the landing page, the public pages and the SEO set (PUB-F-001, PUB-F-002,
+PUB-N-001 to PUB-N-013; see `stage-01-plan.md`). Since TG12 `/app/settings`
+(`apps/web/src/features/settings/`) has Academics, Appearance and Account. Academics
+(`apps/web/src/features/academics/`, ONB-F-006) changes the college, programme and semester with
+the onboarding steps (exported by `onboarding/index.ts`, with their own save and labels), offers
+step 3's choices for a semester with no subjects, and adds, edits, archives and restores the
+semester's subjects on the device (`subject-store.ts`, `watchRows` in `packages/sync`); a screen's
+device write goes through `apps/web/src/lib/sync/device-write.ts`. A theme or motion choice
 applies at once through a localStorage copy (`apps/web/src/lib/appearance/`) that a nonce'd
 pre-paint script puts on `<html>` before the first paint, and is saved to `user_preferences`
 through the sync engine; the copy follows the row (`watchRow` in `packages/sync`). Reduced motion
@@ -95,7 +100,7 @@ and `/sign-in` loads afresh. A new section joins `READY_SECTIONS` in `settings/s
 `set_academic_context`, step 3 saves subjects through the sync engine (`subject-store.ts`) and
 waits for the push, and the finish calls `complete_onboarding` and opens `/app?welcome=1`
 (`welcomePath()`), Home's one-time welcome card. Step 4 says class groups come later (Stage 4).
-Settings › Academics (ONB-F-006) can reuse the steps' lists (`queries.ts`). Since TG10 every
+Since TG10 every
 page under `/app` sits in the shell (`apps/web/src/app/app/_components/`): the 9.6 navigation,
 the header with the sync chip, a 9.12 placeholder per tab, and a 120 ms fade between tabs
 (MOT-U-002). `SyncProvider` (`apps/web/src/lib/sync/`) gives pages a TanStack Query client and
@@ -182,8 +187,10 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
 
 ## Open issues
 
-- Stage 1 TG11: `/sign-up` is at 149.1 KB and `/onboarding` at 148.8 KB of the 150 KB public
-  budget, after the public pages' icons became bold-only (`packages/ui/src/components/icons.tsx`).
+- Stage 1 TG11, TG12: `/sign-up` is at 149.1 KB and `/onboarding` at 149.8 KB of the 150 KB
+  public budget, after the public pages' icons became bold-only
+  (`packages/ui/src/components/icons.tsx`). Since TG12 Settings › Academics shares the onboarding
+  steps, so Turbopack splits them into a chunk of their own (0.9 KB more for `/onboarding`).
   Anything more on those pages, or on every page's shared code, needs trimming first (or the
   Owner's call on the budget, ADR-0026). Loading views use CSS delays, not JavaScript.
 - Stage 1 TG11: if the server refuses a subject saved in onboarding (a term or course the
@@ -192,6 +199,13 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
   queued change the server never had; add one (and use it there) before more than one programme
   opens. Subjects saved for a semester the student then left by going Back stay on the device and
   sync as subjects of that term.
+- Stage 1 TG12: Settings › Academics adds a subject by hand (name, code, type); "Add from my
+  programme's courses" (course-linked, with hours and credits) comes with the subject sheet in
+  Stage 2 (8.4). Changing the semester keeps each semester's subjects (nothing is archived);
+  archiving the old term's subjects is ACAD-F-002's move (Stage 3). "Academics changes reach the
+  server" is proved by TG15's journeys (seeded user, real Supabase). When the server has subjects
+  the device hasn't pulled yet, the list waits for the pull with no end of its own (the header
+  chip says offline or error, and the note after 10 seconds says to check the connection).
 - Stage 1 TG8: until the Google provider is on in Supabase Auth (TG7 Owner step), "Continue with
   Google" opens Supabase's own error page instead of Google.
 - Stage 1 (14.1 Visual): since TG9 the story checks run axe, measure sizes and keep screenshots,

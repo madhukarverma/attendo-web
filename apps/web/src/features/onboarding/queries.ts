@@ -77,6 +77,147 @@ function rows<T>(result: { data: T | null; error: Error | null }): T {
   return result.data;
 }
 
+/** A published term of the college's programmes, as the semester pickers need it. */
+interface PublishedTerm {
+  id: string;
+  programmeId: string;
+  name: string;
+  semester: number;
+}
+
+export interface SemesterLists {
+  /** The college's programmes, by name. */
+  programmes: Choice[];
+  /** By programme id: the semesters with a published term, and the term for each today. */
+  semesters: Record<string, SemesterChoice[]>;
+  /** Every published term of those programmes. */
+  terms: PublishedTerm[];
+}
+
+/**
+ * ONB-F-002's lists for a college: its programmes, and for each the semesters with a published
+ * term and the term each joins today (in the college's time zone). Throws when a query fails.
+ */
+export async function loadSemesters(
+  supabase: Supabase,
+  institution: { id: string; timezone: string },
+  clock: Clock,
+): Promise<SemesterLists> {
+  const programmes = rows(
+    await supabase
+      .from('programmes')
+      .select('id, name')
+      .eq('institution_id', institution.id)
+      .order('name'),
+  );
+  const terms = programmes.length
+    ? rows(
+        await supabase
+          .from('terms')
+          .select('id, programme_id, name, semester_number, session, starts_on, ends_on, status')
+          .in(
+            'programme_id',
+            programmes.map((programme) => programme.id),
+          )
+          .eq('status', 'published'),
+      ).map((row) => ({
+        id: row.id,
+        programmeId: row.programme_id,
+        name: row.name,
+        semesterNumber: row.semester_number,
+        session: row.session,
+        startsOn: row.starts_on,
+        endsOn: row.ends_on,
+        status: row.status as PackStatus,
+      }))
+    : [];
+  const today = dateIn(institution.timezone, clock);
+  const semesters: Record<string, SemesterChoice[]> = {};
+  for (const programme of programmes) {
+    const own = terms.filter((term) => term.programmeId === programme.id);
+    semesters[programme.id] = availableSemesters(own).flatMap((number) => {
+      const term = termForSemester(own, number, today);
+      return term ? [{ semester: number, termId: term.id, termName: term.name }] : [];
+    });
+  }
+  return {
+    programmes,
+    semesters,
+    terms: terms.map(({ id, programmeId, name, semesterNumber }) => ({
+      id,
+      programmeId,
+      name,
+      semester: semesterNumber,
+    })),
+  };
+}
+
+/**
+ * How many subjects the student has in a term on the server, soft-deleted ones left out, and
+ * archived ones counted only `withArchived`. Throws when the query fails.
+ */
+export async function countSubjects(
+  supabase: Supabase,
+  userId: string,
+  termId: string,
+  { withArchived }: { withArchived: boolean },
+): Promise<number> {
+  let query = supabase
+    .from('subjects')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', userId)
+    .eq('term_id', termId)
+    .is('deleted_at', null);
+  if (!withArchived) query = query.is('archived_at', null);
+  const { count, error } = await query;
+  if (error) throw error;
+  return count ?? 0;
+}
+
+/** ONB-F-003's lists for a term: the programme's courses and elective slots. Throws on failure. */
+export async function loadSubjectsData(
+  supabase: Supabase,
+  term: { programmeId: string; termId: string; semester: number; minAttendancePercent: number },
+): Promise<SubjectsData> {
+  const [courseRows, slotRows] = await Promise.all([
+    supabase
+      .from('courses')
+      .select(
+        'id, code, name, short_name, type, semester_number, lecture_hours, credits, elective_group',
+      )
+      .eq('programme_id', term.programmeId)
+      .then(rows),
+    supabase
+      .from('elective_slots')
+      .select('id, semester_number, name, elective_group, credits')
+      .eq('programme_id', term.programmeId)
+      .then(rows),
+  ]);
+  return {
+    termId: term.termId,
+    semester: term.semester,
+    minAttendancePercent: term.minAttendancePercent,
+    courses: courseRows.map((row) => ({
+      id: row.id,
+      code: row.code,
+      name: row.name,
+      shortName: row.short_name,
+      type: row.type as CourseType,
+      semesterNumber: row.semester_number,
+      lectureHours: row.lecture_hours,
+      credits: row.credits,
+      electiveGroup: row.elective_group,
+    })),
+    electiveSlots: slotRows.map((row) => ({
+      id: row.id,
+      semesterNumber: row.semester_number,
+      name: row.name,
+      electiveGroup: row.elective_group,
+      credits: row.credits,
+    })),
+  };
+}
+
 /** Reads everything the current step needs. Throws when a query fails. */
 export async function loadOnboarding(
   supabase: Supabase,
@@ -103,57 +244,18 @@ export async function loadOnboarding(
   const savedInstitution = institutionRows.find((row) => row.id === profile.institution_id);
 
   let programmes: Choice[] = [];
-  const semesters: Record<string, SemesterChoice[]> = {};
+  let semesters: Record<string, SemesterChoice[]> = {};
   let semester: number | null = null;
   let subjectCount = 0;
   if (savedInstitution) {
-    programmes = rows(
-      await supabase
-        .from('programmes')
-        .select('id, name')
-        .eq('institution_id', savedInstitution.id)
-        .order('name'),
-    );
-    const terms = programmes.length
-      ? rows(
-          await supabase
-            .from('terms')
-            .select('id, programme_id, name, semester_number, session, starts_on, ends_on, status')
-            .in(
-              'programme_id',
-              programmes.map((programme) => programme.id),
-            )
-            .eq('status', 'published'),
-        ).map((row) => ({
-          id: row.id,
-          programmeId: row.programme_id,
-          name: row.name,
-          semesterNumber: row.semester_number,
-          session: row.session,
-          startsOn: row.starts_on,
-          endsOn: row.ends_on,
-          status: row.status as PackStatus,
-        }))
-      : [];
-    const today = dateIn(savedInstitution.timezone, clock);
-    for (const programme of programmes) {
-      const own = terms.filter((term) => term.programmeId === programme.id);
-      semesters[programme.id] = availableSemesters(own).flatMap((number) => {
-        const term = termForSemester(own, number, today);
-        return term ? [{ semester: number, termId: term.id, termName: term.name }] : [];
-      });
-    }
-    semester = terms.find((term) => term.id === profile.current_term_id)?.semesterNumber ?? null;
+    const lists = await loadSemesters(supabase, savedInstitution, clock);
+    programmes = lists.programmes;
+    semesters = lists.semesters;
+    semester = lists.terms.find((term) => term.id === profile.current_term_id)?.semester ?? null;
     if (profile.current_term_id !== null) {
-      const { count, error } = await supabase
-        .from('subjects')
-        .select('id', { count: 'exact', head: true })
-        .eq('user_id', userId)
-        .eq('term_id', profile.current_term_id)
-        .is('deleted_at', null)
-        .is('archived_at', null);
-      if (error) throw error;
-      subjectCount = count ?? 0;
+      subjectCount = await countSubjects(supabase, userId, profile.current_term_id, {
+        withArchived: false,
+      });
     }
   }
 
@@ -172,43 +274,12 @@ export async function loadOnboarding(
     profile.current_term_id &&
     semester
   ) {
-    const [courseRows, slotRows] = await Promise.all([
-      supabase
-        .from('courses')
-        .select(
-          'id, code, name, short_name, type, semester_number, lecture_hours, credits, elective_group',
-        )
-        .eq('programme_id', profile.programme_id)
-        .then(rows),
-      supabase
-        .from('elective_slots')
-        .select('id, semester_number, name, elective_group, credits')
-        .eq('programme_id', profile.programme_id)
-        .then(rows),
-    ]);
-    subjects = {
+    subjects = await loadSubjectsData(supabase, {
+      programmeId: profile.programme_id,
       termId: profile.current_term_id,
       semester,
       minAttendancePercent: savedInstitution.min_attendance_percent,
-      courses: courseRows.map((row) => ({
-        id: row.id,
-        code: row.code,
-        name: row.name,
-        shortName: row.short_name,
-        type: row.type as CourseType,
-        semesterNumber: row.semester_number,
-        lectureHours: row.lecture_hours,
-        credits: row.credits,
-        electiveGroup: row.elective_group,
-      })),
-      electiveSlots: slotRows.map((row) => ({
-        id: row.id,
-        semesterNumber: row.semester_number,
-        name: row.name,
-        electiveGroup: row.elective_group,
-        credits: row.credits,
-      })),
-    };
+    });
   }
 
   return {

@@ -24,4 +24,4 @@ export type {
   SyncTransport,
   TransportCode,
 } from './transport';
-export { watchRow } from './watch';
+export { watchRow, watchRows } from './watch';

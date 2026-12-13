@@ -11,7 +11,7 @@ import {
   SEM2_TERM,
   SLOT,
   USER,
-} from './test/fixtures';
+} from '../../test/pack-fixtures';
 
 // Spec 8.2 with D4: the step comes from what is saved, and each step gets its lists. The clock
 // is at TEST_NOW (15 Sep 2026, 14.3).

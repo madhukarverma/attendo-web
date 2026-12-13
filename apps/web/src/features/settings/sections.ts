@@ -17,8 +17,12 @@ export const SECTIONS = [
 
 export type Section = (typeof SECTIONS)[number];
 
-/** Built in Stage 1 TG12 part 1; Academics follows in part 2. */
-export const READY_SECTIONS = ['appearance', 'account'] as const satisfies readonly Section[];
+/** Built in Stage 1 (TG12): Academics comes from the academics module, the others from here. */
+export const READY_SECTIONS = [
+  'academics',
+  'appearance',
+  'account',
+] as const satisfies readonly Section[];
 
 export function isSection(value: string): value is Section {
   return (SECTIONS as readonly string[]).includes(value);

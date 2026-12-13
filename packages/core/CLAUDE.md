@@ -15,7 +15,7 @@ step.
 | `src/academics/short-name.ts` | `shortName`, `isLab` (5.2) | Subject short names, the lab test |
 | `src/onboarding/institutions.ts` | Active institutions, preselection (ONB-F-001, ONB-F-002) | Step 1, preselecting a sole option |
 | `src/onboarding/terms.ts` | Semesters with a published term, the term for a semester (ONB-F-002) | Step 2, which term a student joins |
-| `src/onboarding/subjects.ts` | Subject checklist, elective pickers, drafts and their checks (ONB-F-003) | Step 3, "Add another subject" |
+| `src/onboarding/subjects.ts` | Subject checklist, elective pickers, drafts and their checks (ONB-F-003); one subject's checks and the next colour for Settings › Academics (ONB-F-006) | Step 3, "Add another subject", adding or editing a subject later |
 | `src/onboarding/steps.ts` | The step to resume at (ONB-F-005) | Reloading onboarding |
 | `src/onboarding/dates.ts` | ISO date check | A rule takes a date |
 | `src/auth/password.ts` | Password rules and the strength meter (AUTH-F-001) | Sign-up, reset, AUTH-104 |
