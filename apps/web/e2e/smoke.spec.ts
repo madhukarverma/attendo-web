@@ -18,9 +18,11 @@ test.describe('public pages', { tag: '@smoke' }, () => {
     const errors = watchErrors(page);
     const response = await page.goto('/');
     expect(response?.status()).toBe(200);
-    await expect(page).toHaveTitle('Attendo');
+    await expect(page).toHaveTitle('Attendo · Attendance tracker for students');
     await expect(page.locator('h1')).toHaveCount(1);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Attendo');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'Know exactly how many classes you can miss.',
+    );
     expect(errors).toEqual([]);
   });
 
@@ -28,7 +30,8 @@ test.describe('public pages', { tag: '@smoke' }, () => {
     const response = await page.goto('/no-such-page');
     expect(response?.status()).toBe(404);
     await expect(page.locator('h1')).toHaveCount(1);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Page not found');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText("This page doesn't exist");
+    await expect(page.getByRole('link', { name: 'Get help' })).toHaveAttribute('href', '/help');
     await page.getByRole('link', { name: 'Go to the home page' }).click();
     await expect(page).toHaveURL('/');
   });

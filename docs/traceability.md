@@ -40,7 +40,7 @@ which part exists.
 | SEC-S-003 | RLS on every table, no permissive `true` policy | `supabase/tests/000_rls_coverage.test.sql` | 0 |
 | SEC-S-005 | `/console` needs a platform role and `aal2`; internal routes need the cron secret | `apps/web/src/lib/routing/access.test.ts`, `apps/web/src/server/internal/guard.test.ts`, `apps/web/src/server/internal/job.test.ts`, `apps/web/src/lib/env-schema.test.ts`, `apps/web/e2e/api.spec.ts` | 0 (part: MFA enrolment in 4) |
 | SEC-S-008 | No string-built SQL, no `EXECUTE` with input | `tools/semgrep/sql.yml`, `scripts/seed/sql.test.ts` | 0 (two Owner-approved exceptions in `scripts/seed`, 1) |
-| SEC-S-009 | `dangerouslySetInnerHTML` banned by ESLint | `packages/config/test/eslint.test.js`, `apps/web/src/lib/appearance/appearance.test.ts` | 0 |
+| SEC-S-009 | `dangerouslySetInnerHTML` banned by ESLint (one exception: JSON-LD with every `<` escaped) | `packages/config/test/eslint.test.js`, `apps/web/src/lib/appearance/appearance.test.ts`, `apps/web/src/features/public-site/structured-data.test.ts` | 0 (the JSON-LD exception in 1) |
 | SEC-S-010 | CSRF: state-changing routes take only `POST` with JSON and a same `Origin` | `apps/web/e2e/api.spec.ts` | 0 |
 | SEC-S-011 | Service-role key only in `server/internal/**` | `tools/semgrep/service-role.yml` | 0 |
 | SEC-S-017 | CORS: no wildcard origin | `apps/web/e2e/security.spec.ts` | 0 |
@@ -89,4 +89,18 @@ Rows appear as each task group lands; "(part)" names what exists so far
 | SEC-S-015 | Sessions: invalidated on password change and "sign out everywhere" | `apps/web/src/features/auth/server/password.test.ts`, `apps/web/src/features/auth/server/sign-out.test.ts` | 1 (part: the server actions, TG7; the end-to-end check, TG15) |
 | SEC-S-018 | Rate limits: the sync caps, and the Upstash limits on sign-in, sign-up, reset and resend | `supabase/tests/080_sync.test.sql`, `packages/sync/src/push.test.ts`, `apps/web/src/server/rate-limit.test.ts`, `apps/web/src/server/request-info.test.ts`, `apps/web/src/features/auth/server/sign-in.test.ts`, `apps/web/src/features/auth/server/sign-up.test.ts`, `apps/web/src/features/auth/server/password.test.ts`, `apps/web/src/features/auth/server/verification.test.ts` | 1 (part: the sync limits, TG5 and TG6; the auth limits, TG7; group join, feedback and iCal with their stages) |
 | SEC-S-023 | IDOR: every ID received is checked against ownership or membership by RLS or the RPC | `supabase/tests/060_academics.test.sql`, `supabase/tests/080_sync.test.sql` | 1 (part: `set_academic_context`, TG4; `sync_push`, TG5; each later RPC adds its tests) |
+| PUB-F-001 | The landing page `/`: hero with one h1, how it works, features, privacy promise, final call to action, footer | `apps/web/src/features/public-site/components/landing.test.tsx`, `apps/web/e2e/public.spec.ts` | 1 (TG13 part 1; mascots stand in for screenshots until Stage 2) |
+| PUB-F-002 | The other public pages: `/about`, `/privacy`, `/terms`, `/help`, 404 and 500 | `apps/web/src/features/public-site/components/error-views.test.tsx` | 1 (TG13 part 1: 404 and 500; `/help` and `/about` in part 2, `/privacy` and `/terms` text in TG14) |
+| PUB-N-001 | A unique title per page: "Attendo · Attendance tracker for students" on `/`, "{Page} · Attendo" elsewhere | `apps/web/src/features/public-site/metadata.test.ts`, `apps/web/e2e/public.spec.ts` | 1 |
+| PUB-N-002 | A unique 120 to 160 character description per page | `apps/web/src/features/public-site/metadata.test.ts`, `apps/web/e2e/public.spec.ts` | 1 |
+| PUB-N-003 | Open Graph and Twitter tags with a 1200 by 630 image per public page | `apps/web/src/features/public-site/metadata.test.ts`, `apps/web/e2e/public.spec.ts`, `scripts/test/brand-images.test.mjs` | 1 |
+| PUB-N-004 | JSON-LD: WebSite, Organization and SoftwareApplication on `/`; FAQPage on `/help` | `apps/web/src/features/public-site/structured-data.test.ts`, `apps/web/e2e/public.spec.ts` | 1 (TG13 part 1: `/`; FAQPage in part 2) |
+| PUB-N-005 | A canonical link on every public page, from `SITE_URL` | `apps/web/src/features/public-site/metadata.test.ts`, `apps/web/src/lib/site-url.test.ts`, `apps/web/e2e/public.spec.ts` | 1 |
+| PUB-N-006 | sitemap.xml (public pages only) and robots.txt (app, console, API closed; AI crawlers allowed) | `apps/web/src/app/seo-files.test.ts`, `apps/web/e2e/public.spec.ts` | 1 |
+| PUB-N-007 | `/llms.txt` and `/llms-full.txt` | `apps/web/src/features/public-site/llms.test.ts`, `apps/web/e2e/public.spec.ts` | 1 (TG13 part 1: `/llms.txt`; `/llms-full.txt` with the help content in part 2) |
+| PUB-N-008 | `lang="en-IN"`, the favicon set and the manifest with 192, 512 and maskable icons | `apps/web/src/app/seo-files.test.ts`, `scripts/test/brand-images.test.mjs`, `apps/web/e2e/public.spec.ts` | 1 |
+| PUB-N-009 | Real HTML in the page source of public pages (static rendering) | `apps/web/e2e/public.spec.ts` | 1 |
+| PUB-N-010 | Meaningful alt text; decorative images hidden | `apps/web/src/features/public-site/components/landing.test.tsx` | 1 |
+| PUB-N-013 | Lighthouse mobile on `/`: Performance 95+, Accessibility, Best Practices and SEO 100 | `lighthouserc.cjs` | 1 (Accessibility gated on the preview; Best Practices and SEO 100 recorded on `next start`, warned on the preview) |
+| DS-F-001 | The wordmark, the app icon and favicon (Pentose's face), and their exports | `scripts/test/brand-images.test.mjs` | 1 |
 

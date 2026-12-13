@@ -23,9 +23,28 @@ module.exports = {
       },
     },
     assert: {
-      assertions: {
-        'categories:performance': ['error', { minScore: 0.95, aggregationMethod: 'median-run' }],
-      },
+      assertMatrix: [
+        {
+          matchingUrlPattern: '.*',
+          assertions: {
+            'categories:performance': [
+              'error',
+              { minScore: 0.95, aggregationMethod: 'median-run' },
+            ],
+          },
+        },
+        {
+          // PUB-N-013 on `/`: Accessibility 100 fails the check. Best Practices and SEO 100 are
+          // proved on `next start` (stage-01-evidence.md); here they only warn, because Vercel
+          // marks previews noindex (SEO's "is crawlable") and may add its toolbar script.
+          matchingUrlPattern: '/$',
+          assertions: {
+            'categories:accessibility': ['error', { minScore: 1, aggregationMethod: 'median-run' }],
+            'categories:best-practices': ['warn', { minScore: 1, aggregationMethod: 'median-run' }],
+            'categories:seo': ['warn', { minScore: 1, aggregationMethod: 'median-run' }],
+          },
+        },
+      ],
     },
     // Kept on disk only: a report records the request headers, the bypass secret included, so it
     // is never uploaded or published.

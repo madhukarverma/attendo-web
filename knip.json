@@ -12,7 +12,7 @@
     },
     "packages/core": {},
     "scripts": {
-      "entry": ["seed/*.test.ts", "test/*.test.mjs", "check-*.mjs"]
+      "entry": ["seed/*.test.ts", "test/*.test.mjs", "check-*.mjs", "brand-images.mjs"]
     },
     "packages/db": {},
     "packages/ui": {},

@@ -4,7 +4,14 @@
 import { describe, expect, test } from 'vitest';
 import { findRule, readTokensCss } from '../../test/tokens-css';
 import { oklchContrast, oklchToSrgb, parseOklch, toHex } from './oklch';
-import { COLOR_TOKENS, CONTRAST_PAIRS, SUBJECT_TOKENS, THEMES, type Theme } from './tokens';
+import {
+  COLOR_TOKENS,
+  CONTRAST_PAIRS,
+  MASCOT_TOKENS,
+  SUBJECT_TOKENS,
+  THEMES,
+  type Theme,
+} from './tokens';
 
 const rules = readTokensCss();
 
@@ -21,7 +28,9 @@ const DEVICE_DARK = findRule(
   ':root:not([data-theme])',
 );
 
-const THEME_TOKENS = [...COLOR_TOKENS, ...SUBJECT_TOKENS].map((name) => `--${name}`);
+const THEME_TOKENS = [...COLOR_TOKENS, ...SUBJECT_TOKENS, ...MASCOT_TOKENS].map(
+  (name) => `--${name}`,
+);
 
 function tokenValue(theme: Theme, token: string): string {
   const value = THEME_RULES[theme].declarations.get(`--${token}`);

@@ -32,6 +32,7 @@ const { Chip, StaticChip } = await import('./chip');
 const { EmptyState } = await import('./empty-state');
 const { ErrorNote } = await import('./error-note');
 const { GoogleLogoIcon, WarningCircleIcon } = await import('./icons');
+const { Mascot, mouthPath } = await import('./mascot');
 const { MotionRoot } = await import('./motion-root');
 const { Navigation } = await import('./navigation');
 const { ProgressDots } = await import('./progress-dots');
@@ -405,5 +406,32 @@ describe('Navigation (9.6)', () => {
     );
     expect(out).toContain('class="ui-nav__list ui-nav__list--more"');
     expect(out.match(/data-app-link/g)).toHaveLength(3);
+  });
+});
+
+describe('Mascot (9.7)', () => {
+  it('9.7 draws each kind with its body, a 120 by 120 view box and the outline classes', () => {
+    expect(html(<Mascot kind="pentose" />)).toContain('<polygon class="ui-mascot__body"');
+    const phosphate = html(<Mascot kind="phosphate" />);
+    expect(phosphate).toContain('<circle class="ui-mascot__body" cx="60" cy="52" r="36"');
+    expect(phosphate).toContain('class="ui-mascot__leg"');
+    const base = html(<Mascot kind="base" size={64} />);
+    expect(base).toContain('width="76" height="57" rx="12"');
+    expect(base).toContain('viewBox="0 0 120 120" width="64" height="64"');
+    expect(base).toContain('class="ui-mascot ui-mascot--base"');
+  });
+
+  it('9.7 is hidden from screen readers unless it has a label', () => {
+    expect(html(<Mascot kind="pentose" />)).toContain('aria-hidden="true"');
+    const named = html(<Mascot kind="pentose" label="A happy pentagon" />);
+    expect(named).toContain('role="img" aria-label="A happy pentagon"');
+    expect(named).not.toContain('aria-hidden');
+  });
+
+  it('9.7 the mouth smiles, stays straight or frowns', () => {
+    expect(mouthPath('happy', 60, 60)).toBe('M50 70Q60 79 70 70');
+    expect(mouthPath('neutral', 60, 60)).toBe('M51 73H69');
+    expect(mouthPath('sad', 60, 60)).toBe('M50 76Q60 69 70 76');
+    expect(html(<Mascot kind="phosphate" mood="sad" />)).toContain(mouthPath('sad', 60, 52));
   });
 });
