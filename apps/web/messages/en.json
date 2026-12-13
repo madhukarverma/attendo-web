@@ -77,8 +77,7 @@
     },
     "header": {
       "home": "Attendo home",
-      "signIn": "Sign in",
-      "start": "Get started"
+      "signIn": "Sign in"
     },
     "footer": {
       "label": "Site",

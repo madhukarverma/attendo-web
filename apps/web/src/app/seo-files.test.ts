@@ -1,8 +1,13 @@
+import { oklchToSrgb, parseOklch, toHex } from '@attendo/ui';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { PUBLIC_PAGES } from '../features/public-site';
 import manifest from './manifest';
 import robots from './robots';
 import sitemap from './sitemap';
+
+vi.mock('next-intl/server', () => import('../test/intl'));
 
 // The site address reads the public environment, which needs Supabase's two public values.
 vi.hoisted(() => {
@@ -26,14 +31,25 @@ describe('PUB-N-006 PUB-N-008 robots.txt, sitemap.xml and the manifest', () => {
     ]);
     for (const rule of list) {
       expect(rule.allow).toBe('/');
-      expect(rule.disallow).toEqual(expect.arrayContaining(['/app', '/console', '/api']));
+      expect(rule.disallow).toEqual(
+        expect.arrayContaining(['/app$', '/app/', '/console', '/api/']),
+      );
+      // A folder rule never closes a public file that starts the same way.
+      expect(rule.disallow).not.toContain('/app');
     }
   });
 
-  it('PUB-N-008 the manifest has the name, the 192, 512 and maskable icons and theme colours', () => {
-    const app = manifest();
+  it('PUB-N-008 the manifest has the name, the 192, 512 and maskable icons and theme colours', async () => {
+    const app = await manifest();
     expect(app).toMatchObject({ name: 'Attendo', display: 'standalone', start_url: '/app' });
-    expect(app.theme_color).toMatch(/^#[0-9a-f]{6}$/u);
+    // The light theme's --brand and --paper as sRGB, read from tokens.css (tests run in apps/web).
+    const tokens = readFileSync(path.join(process.cwd(), '../../packages/ui/tokens.css'), 'utf8');
+    const hex = (name: string) => {
+      const value = new RegExp(`--${name}: (oklch\\([^)]+\\));`, 'u').exec(tokens)?.[1] ?? '';
+      return toHex(oklchToSrgb(parseOklch(value)));
+    };
+    expect(app.theme_color).toBe(hex('brand'));
+    expect(app.background_color).toBe(hex('paper'));
     expect(app.icons?.map((icon) => `${icon.sizes ?? ''} ${icon.purpose ?? ''}`)).toEqual([
       '192x192 any',
       '512x512 any',

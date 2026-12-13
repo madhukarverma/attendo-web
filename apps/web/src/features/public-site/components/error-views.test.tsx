@@ -49,8 +49,8 @@ describe('PUB-F-002 the 500 page', () => {
     });
   });
 
-  it('shows nothing without its words', () => {
-    const { container } = render(<PublicError error={new Error('x')} reset={vi.fn()} />);
-    expect(container.innerHTML).toBe('');
+  it('9.12 without its words it still shows the code, never a blank page', () => {
+    render(<PublicError error={new Error('x')} reset={vi.fn()} />);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('SYS-500');
   });
 });

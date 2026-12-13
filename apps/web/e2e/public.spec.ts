@@ -73,7 +73,7 @@ test.describe('14.2-15 public pages for search engines', { tag: '@smoke' }, () =
     request,
   }) => {
     const robots = await (await request.get('/robots.txt')).text();
-    expect(robots).toContain('Disallow: /app');
+    expect(robots).toContain('Disallow: /app/');
     expect(robots).toContain('User-Agent: ClaudeBot');
     expect(robots).toMatch(/Sitemap: .+\/sitemap\.xml/u);
     const sitemap = await (await request.get('/sitemap.xml')).text();

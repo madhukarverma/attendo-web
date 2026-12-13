@@ -22,8 +22,14 @@ export function PublicError({ error, reset }: PublicErrorProps) {
       })
       .catch(() => undefined);
   }, [error]);
-  // The layout always provides the words; without them there is nothing honest to show.
-  if (copy === null) return null;
+  // The public layout always provides the words; without them, still never a blank page (9.12).
+  if (copy === null) {
+    return (
+      <main id="main" className="mx-auto max-w-prose px-4 py-16">
+        <h1 className="font-display text-h1">SYS-500</h1>
+      </main>
+    );
+  }
   return (
     <main id="main" className="mx-auto flex max-w-prose flex-col items-start gap-4 px-4 py-16">
       <Mascot kind="phosphate" mood="sad" size={96} />

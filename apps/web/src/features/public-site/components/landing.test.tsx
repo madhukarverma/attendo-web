@@ -61,8 +61,8 @@ describe('PUB-F-001 the landing page', () => {
   });
 });
 
-describe('the public pages frame', () => {
-  it('the header links the wordmark home and offers Sign in', async () => {
+describe('PUB-F-001 the public pages frame', () => {
+  it('PUB-F-001 DS-F-001 the header links the wordmark home and offers Sign in', async () => {
     render(await SiteHeader());
     expect(screen.getByRole('link', { name: 'Attendo home' }).textContent).toBe('attendo');
     expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('/sign-in');

@@ -25,15 +25,20 @@ export function ogImagePath(key: PublicPageKey): string {
   return `/og/${key}.png`;
 }
 
-/** What crawlers may not open (PUB-N-006): the app, console, API, auth flows and test pages. */
+/**
+ * What crawlers may not open (PUB-N-006): the app, console, API, auth flows and test pages. Rules
+ * match by prefix, so a folder ends in "/" and its own address in "$": "/app" alone would also
+ * close /apple-icon.png.
+ */
 export const PRIVATE_PATHS = [
-  '/app',
+  '/app$',
+  '/app/',
   '/console',
-  '/api',
-  '/e2e',
+  '/api/',
+  '/e2e/',
   '/onboarding',
   '/welcome',
-  '/auth',
+  '/auth/',
 ] as const;
 
 /** AI crawlers named in robots.txt, so the public pages are open to them (PUB-N-006). */

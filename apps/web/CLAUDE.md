@@ -60,6 +60,9 @@ ADR-0025 (`docs/adr/0025-vercel-root-build.md`).
   student's choice reaches `<html>` through `src/lib/appearance/` (the pre-paint script first);
   `<html data-motion>` carries a motion choice for CSS that runs before the shell.
 - Typed routes are on: `Link href` and `redirect` only accept real paths.
+- Routes import a feature through its `index.ts` (4.5). The one exception is `(public)/error.tsx`,
+  a client module that imports `public-site/components/public-error.tsx` directly, since the index
+  also exports server-only code.
 - No `useMemo`, `useCallback` or `memo` by hand: the React Compiler does it (PERF-N-010).
 - `package.json` declares `"sideEffects": ["*.css"]`: the bundler drops what a page doesn't use,
   including other screens re-exported by a feature's `index.ts`. A module that must run just

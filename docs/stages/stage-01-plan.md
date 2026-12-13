@@ -696,9 +696,12 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
   - Proof: unit tests (metadata for every public page, JSON-LD and its escaping, llms.txt, robots,
     sitemap, manifest, the landing page, 404 and 500, the site address, the image script);
     `e2e/public.spec.ts` (journey 15) and the smoke set's axe and console checks on every open page;
-    Lighthouse on `next start`: 100 in all four categories on `/`. `lighthouserc.cjs` now fails on
-    Accessibility below 100 on `/` and warns on Best Practices and SEO (Vercel marks previews
-    noindex). First load: `/` 143.8 KB of 150 KB.
+    Lighthouse on `next start`: 100 in all four categories on `/`. `lighthouserc.cjs` now fails
+    below 100 in Accessibility, Best Practices and SEO on `/`; on previews it sends
+    `x-vercel-skip-toolbar` and skips "is crawlable" (Vercel marks previews noindex). First load:
+    `/` 143.8 KB of 150 KB.
+  - For part 2: `/offline` and `/help/errors/[code]` still carry the site-wide description;
+    give the error pages their own and mark `/offline` noindex.
 
 **TG14 `docs/stage1-legal`: privacy policy and terms templates**
 - IDs: PRV-P-001 to PRV-P-010 (their text), PUB-F-002, AUTH-F-002 (`terms_version`); D8.

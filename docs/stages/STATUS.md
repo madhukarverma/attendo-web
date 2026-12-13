@@ -205,9 +205,9 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
   sync as subjects of that term.
 - Stage 1 TG13: the footer's Status link waits for the UptimeRobot status page (an Owner step,
   `docs/ACCOUNTS_SETUP.md` 9). The landing page shows the mascots where 10.1 wants real
-  screenshots; they are taken at the end of Stage 2 and swapped in (18). On previews, Lighthouse
-  only warns on Best Practices and SEO (Vercel marks previews noindex); production's `/` should be
-  checked once Stage 1 is live.
+  screenshots; they are taken at the end of Stage 2 and swapped in (18). On previews Lighthouse
+  skips "is crawlable" (Vercel marks previews noindex); production's `/` should be checked once
+  Stage 1 is live.
 - Stage 1 TG12: Settings › Academics adds a subject by hand (name, code, type); "Add from my
   programme's courses" (course-linked, with hours and credits) comes with the subject sheet in
   Stage 2 (8.4). Changing the semester keeps each semester's subjects (nothing is archived);

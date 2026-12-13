@@ -3,19 +3,35 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
-import { iconSvg, OG_PAGES, ogCopy, ogHtml, pngToIco } from '../brand-images.mjs';
+import { oklchToSrgb, parseOklch, toHex } from '../../packages/ui/src/color/oklch.ts';
+import { COLORS, iconSvg, OG_PAGES, ogCopy, ogHtml, pngToIco } from '../brand-images.mjs';
 
 const messages = JSON.parse(
   readFileSync(new URL('../../apps/web/messages/en.json', import.meta.url), 'utf8'),
 );
 
+const tokens = readFileSync(new URL('../../packages/ui/tokens.css', import.meta.url), 'utf8');
+const light = tokens.slice(tokens.indexOf(':root,'), tokens.indexOf('}', tokens.indexOf(':root,')));
+
+/** A light-theme colour token as #rrggbb. */
+function tokenHex(name) {
+  const match = new RegExp(`--${name}: (oklch\\([^)]+\\));`, 'u').exec(light);
+  assert.ok(match, name);
+  return toHex(oklchToSrgb(parseOklch(match[1])));
+}
+
 describe('brand images', () => {
+  test('DS-F-001 the drawing colours are the light theme tokens', () => {
+    for (const name of ['ink', 'brand', 'paper', 'line'])
+      assert.equal(COLORS[name], tokenHex(name));
+  });
+
   test('DS-F-001 the icon is Pentose on the brand colour, rounded unless maskable', () => {
     const icon = iconSvg();
-    assert.match(icon, /<rect width="512" height="512" rx="112" fill="#f2c230"\/>/u);
+    assert.match(icon, /<rect width="512" height="512" rx="112" fill="#f9cc21"\/>/u);
     assert.match(icon, /<polygon points="60,16/u);
     const maskable = iconSvg({ maskable: true });
-    assert.match(maskable, /<rect width="512" height="512" fill="#f2c230"\/>/u);
+    assert.match(maskable, /<rect width="512" height="512" fill="#f9cc21"\/>/u);
     // The face fills 62% of the maskable icon, inside the central 80% safe zone.
     assert.match(maskable, /scale\(2\.645/u);
   });

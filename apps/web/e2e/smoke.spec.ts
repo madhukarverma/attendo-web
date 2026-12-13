@@ -51,7 +51,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     });
 
     for (const path of openPages) {
-      test(`A11Y-N-001 ${path} has one h1, no console errors and no serious axe issues`, async ({
+      test(`A11Y-N-001 PUB-N-012 ${path} has one h1, no console errors and no serious axe issues`, async ({
         page,
       }) => {
         const errors = watchErrors(page);

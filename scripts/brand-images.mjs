@@ -13,8 +13,8 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-/** --ink and --brand of the light theme as sRGB (images can't read CSS variables). */
-export const COLORS = { ink: '#1c2232', brand: '#f2c230', paper: '#f9fafc', line: '#d5dae3' };
+/** Light-theme tokens as sRGB (images can't read CSS variables); the test checks tokens.css. */
+export const COLORS = { ink: '#131b29', brand: '#f9cc21', paper: '#f8fafd', line: '#d2d8df' };
 
 /** The public pages with a share image, matching apps/web/src/features/public-site/pages.ts. */
 export const OG_PAGES = ['home', 'about', 'help', 'privacy', 'terms', 'changelog'];
