@@ -26,17 +26,19 @@ export interface SemesterStepProps {
 
 export function SemesterStep(props: SemesterStepProps) {
   const { copy, institutionId, programmes, semesters, onBack, onSaved } = props;
-  const [pickedProgramme, setProgrammeId] = useState(props.initialProgramme);
-  const [semester, setSemester] = useState(props.initialSemester);
+  const [pickedProgramme, setPickedProgramme] = useState(props.initialProgramme);
+  const [pickedSemester, setSemester] = useState(props.initialSemester);
   const { pending, failure, run } = useStep(onSaved);
   useEffect(preloadSchemas, []);
   // As in step 1: a programme withdrawn since it was picked counts as no pick, and the only
-  // programme there is counts as picked. A withdrawn term has no option, so nothing is chosen.
+  // programme there is counts as picked, with no semester picked under it yet. A withdrawn term
+  // has no option, so nothing is chosen.
   const programmeId = programmes.some((programme) => programme.id === pickedProgramme)
     ? pickedProgramme
     : programmes.length === 1
       ? (programmes[0]?.id ?? null)
       : null;
+  const semester = programmeId === pickedProgramme ? pickedSemester : null;
   const options = programmeId === null ? [] : (semesters[programmeId] ?? []);
   const chosen = options.find((option) => option.semester === semester) ?? null;
 
@@ -67,7 +69,7 @@ export function SemesterStep(props: SemesterStepProps) {
           items={programmes.map(({ id, name }) => ({ value: id, label: name }))}
           value={programmeId}
           onChange={(value) => {
-            setProgrammeId(value);
+            setPickedProgramme(value);
             setSemester(null);
           }}
         />

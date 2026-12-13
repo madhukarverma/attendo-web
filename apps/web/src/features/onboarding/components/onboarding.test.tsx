@@ -8,6 +8,7 @@ import { fakeSupabase, MCA, NITT, pack, SEM1_TERM, USER } from '../test/fixtures
 import { onboardingCopy } from './copy-server';
 import { CollegeStep } from './college-step';
 import { OnboardingFlow } from './onboarding-flow';
+import { SemesterStep } from './semester-step';
 import { StepHostContext } from './use-step';
 
 // Spec 8.2: each step's content, empty, loading and error states; Back; focus on the new
@@ -180,6 +181,28 @@ describe('ONB-F-002 step 2, your programme and semester', () => {
         termId: SEM1_TERM,
       });
     });
+  });
+
+  it('8.2 a withdrawn programme falls back to the only one left, with no semester picked', async () => {
+    const shown = await data(afterCollege);
+    const withdrawn = '0194f3a2-7c1e-7d3b-9a4f-0000000000dd';
+    render(
+      <SemesterStep
+        copy={copy}
+        institutionId={NITT}
+        programmes={shown.programmes}
+        semesters={shown.semesters}
+        initialProgramme={withdrawn}
+        initialSemester={1}
+        onBack={vi.fn()}
+        onSaved={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('Programme: Master of Computer Applications')).toBeTruthy();
+    expect(
+      screen.getAllByRole<HTMLInputElement>('radio').filter((radio) => radio.checked),
+    ).toHaveLength(0);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Continue' }).disabled).toBe(true);
   });
 
   it('8.2 Back shows step 1 and moves focus to its heading', async () => {
