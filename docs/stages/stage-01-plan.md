@@ -598,6 +598,35 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
   `SYNC-205` warning).
 - Proof: Playwright switches theme and motion, reloads, and sees them kept; reduced motion
   defaults to None unless Apple was picked; Academics changes reach the server.
+- Built in two PRs: part 1 is the settings list, Appearance and Account; part 2 is Academics.
+  Part 1 as built:
+  - `apps/web/src/features/settings/`: `/app/settings` lists the sections built so far; each
+    section has its own page with a way back; sections still to come say so (9.12).
+  - Appearance (`lib/appearance/`): a choice applies at once through a copy in localStorage
+    (`attendo-appearance`) that the shell puts on `<html>` (`data-theme`, `data-motion`), then is
+    saved to the `user_preferences` row through the sync engine and pushed by the running tab.
+    The pre-paint script sets the copy on `<html>` before the first paint, in the app and auth
+    layouts, with the request's nonce. The copy follows the row (Dexie's `liveQuery`, new
+    `watchRow` in `packages/sync`), so a pull from another device or another tab updates it.
+  - Motion (SET-F-030): 6.1 gives `motion_mode` the default `apple`, so the row can't tell Apple
+    chosen from Apple by default. A device that asks for reduced motion shows None unless Apple was
+    picked on that device (kept in the copy as `appleHere`); None picked anywhere wins everywhere.
+    No schema change. `globals.css` lets `data-motion` decide the first paint's fade.
+  - Account (AUTH-F-006, 4.4.9): "Signed in as", then sign out or sign out everywhere. A final
+    push first; changes still waiting bring SYNC-205 with how many would be lost, and the student
+    decides. Then sync stops in every tab of the user (a `sign-out` message on the sync channel;
+    the other tabs load `/sign-in`), the device database is deleted while holding the sync lock,
+    which is granted only once the running tab's engine has closed it, the server action ends the
+    session, the appearance copy, the tab's sessionStorage and the query cache are cleared, and
+    the browser loads `/sign-in` as a full page. The sign-out actions no longer redirect. If the server can't end it (SYS-500, or
+    unreachable), sync starts again and the database fills from the server. Offline, sign-out
+    says it needs a connection.
+  - Proof: unit tests for the copy, the pre-paint script (run in jsdom, no characters React would
+    escape), the row watcher, the save, the shell's attributes, the sync session (stop, sign-out
+    across tabs), the forms and screens; `e2e/settings.spec.ts` on `/e2e/settings` (Playwright
+    only, like `/e2e/shell`): Dark kept over a reload and set with the app's scripts blocked,
+    Apple kept under reduced motion, the SYNC-205 warning then a database that is gone, and axe
+    on each page in both themes. First load: `/app/settings/[section]` 167.4 KB of 220 KB.
 
 **TG13 `feat/stage1-public-site`: landing, public pages and the SEO set**
 - Needs: Stage 0 TG10, TG11; TG9.

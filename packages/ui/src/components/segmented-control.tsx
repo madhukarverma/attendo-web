@@ -14,6 +14,8 @@ export interface Segment<T extends string> {
 export interface SegmentedControlProps<T extends string> {
   /** Names the group for screen readers. */
   label: string;
+  /** The id of text that explains the choice, read after the name. */
+  describedBy?: string;
   segments: readonly Segment<T>[];
   value: T;
   onChange: (value: T) => void;
@@ -23,6 +25,7 @@ export interface SegmentedControlProps<T extends string> {
 
 export function SegmentedControl<T extends string>({
   label,
+  describedBy,
   segments,
   value,
   onChange,
@@ -43,6 +46,7 @@ export function SegmentedControl<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
+      aria-describedby={describedBy}
       className={cx('ui-segmented', className)}
       style={style}
     >

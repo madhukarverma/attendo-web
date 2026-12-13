@@ -65,6 +65,13 @@ describe('Button and IconButton (9.6)', () => {
     expect(out).not.toContain('aria-busy');
   });
 
+  it('hands its ref to the button element, for moving focus to it', () => {
+    const ref = vi.fn();
+    const tree = Button({ ref, children: 'Save' });
+    expect(tree.type).toBe('button');
+    expect((tree.props as { ref?: unknown }).ref).toBe(ref);
+  });
+
   it('takes a variant, the small size, an icon and a submit type', () => {
     const out = html(
       <Button variant="danger" size="sm" type="submit" icon={<svg />}>
@@ -219,6 +226,20 @@ describe('SegmentedControl (9.6)', () => {
     );
     expect(out).toContain('--ui-segment-index:0');
     expect(out).toContain('name="theme"');
+    expect(out).not.toContain('aria-describedby');
+  });
+
+  it('A11Y-N-001 points to the text that explains the choice', () => {
+    const out = html(
+      <SegmentedControl
+        label="Theme"
+        describedBy="theme-hint"
+        segments={segments}
+        value="light"
+        onChange={() => undefined}
+      />,
+    );
+    expect(out).toContain('aria-label="Theme" aria-describedby="theme-hint"');
   });
 
   it('reports the segment chosen', () => {

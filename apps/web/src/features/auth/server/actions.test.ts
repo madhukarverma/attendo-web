@@ -58,8 +58,11 @@ describe('AUTH-F-009 the auth server actions', () => {
         termsAccepted: true,
       }),
     ).rejects.toThrow('NEXT_REDIRECT');
-    await expect(actions.signOutAction()).rejects.toThrow('NEXT_REDIRECT');
-    expect(state.redirects).toEqual(['/app', '/app', '/onboarding', '/sign-in']);
+    expect(state.redirects).toEqual(['/app', '/app', '/onboarding']);
+    // Sign-out answers without a redirect: the browser clears the device, then loads sign-in.
+    expect(await actions.signOutAction()).toEqual({ ok: true });
+    expect(await actions.signOutEverywhereAction()).toEqual({ ok: true });
+    expect(state.redirects).toEqual(['/app', '/app', '/onboarding']);
   });
 
   it('AUTH-F-009 a failure goes back to the form without a redirect', async () => {

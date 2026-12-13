@@ -1,0 +1,166 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+
+// Stage 1 TG12's proof for Settings (SET-F-010, SET-F-030, AUTH-F-006, spec 4.4.9): theme and
+// motion apply at once and are kept over a reload, set before the first paint; reduced motion
+// shows None unless Apple was picked; sign-out warns about changes that haven't synced, then
+// leaves nothing of the user on the device. The real /app pages need a signed-in user and this
+// job has no Supabase, so these run on /e2e/settings, the same screens inside the app shell, for a
+// made-up user whose pushes find no server (only the Playwright server turns it on).
+
+const USER = '0194f3a2-7c1e-7d3b-9a4f-2b6c8d0e1f20';
+
+async function open(page: Page, section?: 'appearance' | 'account') {
+  const response = await page.goto(section ? `/e2e/settings?section=${section}` : '/e2e/settings');
+  expect(response?.status()).toBe(200);
+  await expect(page.locator('h1')).toHaveCount(1);
+}
+
+function html(page: Page) {
+  return page.locator('html');
+}
+
+/** Waits until the device database holds a preferences row (the save has landed). */
+async function savedOnDevice(page: Page, field: 'theme' | 'motion_mode', value: string) {
+  await expect
+    .poll(() =>
+      page.evaluate(
+        ([user, key]) =>
+          new Promise<string | null>((resolve) => {
+            const request = indexedDB.open(`attendo-sync-${user}`);
+            request.onsuccess = () => {
+              const db = request.result;
+              if (!db.objectStoreNames.contains('user_preferences')) {
+                db.close();
+                resolve(null);
+                return;
+              }
+              const get = db
+                .transaction('user_preferences')
+                .objectStore('user_preferences')
+                .get(user);
+              get.onsuccess = () => {
+                db.close();
+                const row = get.result as Record<string, string> | undefined;
+                resolve(row?.[key] ?? null);
+              };
+            };
+            request.onerror = () => {
+              resolve(null);
+            };
+          }),
+        [USER, field] as const,
+      ),
+    )
+    .toBe(value);
+}
+
+test.describe('8.12 Settings', { tag: '@smoke' }, () => {
+  test('SET-F-010 a theme applies at once and is kept, before the first paint', async ({
+    page,
+  }) => {
+    await open(page, 'appearance');
+    await expect(page.getByRole('radio', { name: 'Match device' })).toBeChecked();
+    await expect(html(page)).not.toHaveAttribute('data-theme');
+    await page.getByText('Dark', { exact: true }).click();
+    await expect(html(page)).toHaveAttribute('data-theme', 'dark');
+    await savedOnDevice(page, 'theme', 'dark');
+
+    await page.reload();
+    await expect(page.getByRole('radio', { name: 'Dark' })).toBeChecked();
+    await expect(html(page)).toHaveAttribute('data-theme', 'dark');
+
+    // Without the app's own scripts only the pre-paint script can set it: no flash of Light.
+    await page.route('**/_next/static/chunks/**', (route) => route.abort());
+    await page.reload();
+    await expect(html(page)).toHaveAttribute('data-theme', 'dark');
+    await page.unroute('**/_next/static/chunks/**');
+
+    await page.reload();
+    await page.getByText('Match device', { exact: true }).click();
+    await expect(html(page)).not.toHaveAttribute('data-theme');
+  });
+
+  test('SET-F-030 reduced motion shows None unless Apple was picked, and Apple is kept', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page, 'appearance');
+    await expect(page.getByRole('radio', { name: 'None' })).toBeChecked();
+    await expect(page.locator('.ui-motion-root')).toHaveAttribute('data-motion', 'none');
+    await expect(
+      page.getByText('This device asks for reduced motion, so None is the default here.'),
+    ).toBeVisible();
+
+    await page.getByText('Apple', { exact: true }).click();
+    await expect(page.locator('.ui-motion-root')).toHaveAttribute('data-motion', 'apple');
+    await savedOnDevice(page, 'motion_mode', 'apple');
+    await page.reload();
+    await expect(page.getByRole('radio', { name: 'Apple' })).toBeChecked();
+    await expect(html(page)).toHaveAttribute('data-motion', 'apple');
+    await expect(page.locator('.ui-motion-root')).toHaveAttribute('data-motion', 'apple');
+
+    await page.getByText('None', { exact: true }).click();
+    await expect(page.locator('.ui-motion-root')).toHaveAttribute('data-motion', 'none');
+    await savedOnDevice(page, 'motion_mode', 'none');
+  });
+
+  test('AUTH-F-006 sign-out warns about a change not synced yet (SYNC-205), then forgets the device', async ({
+    page,
+  }) => {
+    await open(page, 'appearance');
+    await page.getByText('Dark', { exact: true }).click();
+    await savedOnDevice(page, 'theme', 'dark');
+
+    await open(page, 'account');
+    await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+    // Not Next.js's route announcer, which is an alert too.
+    const warning = page.getByRole('alert').filter({ hasText: 'SYNC-205' });
+    await expect(warning).toContainText("You have changes that haven't synced yet. (SYNC-205)");
+    await expect(warning).toContainText('1 change on this device will be lost.');
+    await page.getByRole('button', { name: 'Sign out anyway' }).click();
+
+    await expect(page).toHaveURL(/\/sign-in$/u);
+    await expect(html(page)).not.toHaveAttribute('data-theme');
+    expect(await page.evaluate(() => localStorage.getItem('attendo-appearance'))).toBeNull();
+    const names = await page.evaluate(async () =>
+      (await indexedDB.databases()).map(({ name }) => name),
+    );
+    expect(names).not.toContain(`attendo-sync-${USER}`);
+  });
+
+  test('AUTH-F-006 signing out in one tab sends the other tabs to sign-in, and the data stays gone', async ({
+    context,
+    page,
+  }) => {
+    const other = await context.newPage();
+    await open(other, 'appearance');
+    await open(page, 'account');
+    await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+    await expect(page).toHaveURL(/\/sign-in$/u);
+    await expect(other).toHaveURL(/\/sign-in$/u);
+    // Gone, and nothing opens it again.
+    for (let check = 0; check < 5; check += 1) {
+      const names = await page.evaluate(async () =>
+        (await indexedDB.databases()).map(({ name }) => name),
+      );
+      expect(names).not.toContain(`attendo-sync-${USER}`);
+      await page.waitForTimeout(200);
+    }
+  });
+});
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test.describe(`Settings in axe (${colorScheme})`, { tag: '@smoke' }, () => {
+    test.use({ colorScheme });
+
+    for (const section of [undefined, 'appearance', 'account'] as const) {
+      test(`A11Y-N-001 ${section ?? 'the list'} has no axe issues`, async ({ page }) => {
+        await open(page, section);
+        await expect(page.getByRole('status', { name: 'Sync status' })).not.toBeEmpty();
+        const { violations } = await new AxeBuilder({ page }).analyze();
+        expect(violations.map(({ id, nodes }) => `${id} (${String(nodes.length)})`)).toEqual([]);
+      });
+    }
+  });
+}

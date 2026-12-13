@@ -11,7 +11,7 @@ Last updated: 12 Dec 2026
 | Stage | Name | State |
 |---|---|---|
 | 0 | Foundations | Awaiting the Owner's UAT: TG1 to TG19 merged; the drill, the LSP step and UAT are yours |
-| 1 | Identity, onboarding, college pack, public landing | In progress: TG1 to TG11 merged (plan, core rules, seed data, college pack tables, sync tables and RPCs, offline engine, auth server actions, auth screens, UI kit, app shell, onboarding); TG12 next |
+| 1 | Identity, onboarding, college pack, public landing | In progress: TG1 to TG11 merged (plan, core rules, seed data, college pack tables, sync tables and RPCs, offline engine, auth server actions, auth screens, UI kit, app shell, onboarding); TG12 part 1 (Settings › Appearance and Account) built, part 2 (Academics) next |
 | 2 | Attendance core | Not started |
 | 3 | Timetable and calendar | Not started |
 | 4 | Class groups, roles, moderation | Not started |
@@ -81,13 +81,21 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 
 ## Next action
 
-Stage 1 TG12: appearance, academics and account settings. Since TG11 `/onboarding` is real
+Stage 1 TG12 part 2: Settings › Academics (ONB-F-006: change institution, programme or term with
+the onboarding steps; add, edit and archive subjects), then tick TG12. Part 1 built `/app/settings`
+(`apps/web/src/features/settings/`): the list, Appearance and Account. A theme or motion choice
+applies at once through a localStorage copy (`apps/web/src/lib/appearance/`) that a nonce'd
+pre-paint script puts on `<html>` before the first paint, and is saved to `user_preferences`
+through the sync engine; the copy follows the row (`watchRow` in `packages/sync`). Reduced motion
+shows None unless Apple was picked on that device. Sign-out (4.4.9) pushes first, warns with
+SYNC-205, stops sync in every tab, deletes the device database, then the server ends the session
+and `/sign-in` loads afresh. A new section joins `READY_SECTIONS` in `settings/sections.ts` and the
+`[section]` page. Since TG11 `/onboarding` is real
 (`apps/web/src/features/onboarding/`): the step comes from what is saved (D4), steps 1 and 2 call
 `set_academic_context`, step 3 saves subjects through the sync engine (`subject-store.ts`) and
 waits for the push, and the finish calls `complete_onboarding` and opens `/app?welcome=1`
 (`welcomePath()`), Home's one-time welcome card. Step 4 says class groups come later (Stage 4).
-Settings › Academics (ONB-F-006) can reuse the steps' lists (`queries.ts`). The reduced-motion
-guard in `globals.css` must let a saved Apple choice win (9.8). Since TG10 every
+Settings › Academics (ONB-F-006) can reuse the steps' lists (`queries.ts`). Since TG10 every
 page under `/app` sits in the shell (`apps/web/src/app/app/_components/`): the 9.6 navigation,
 the header with the sync chip, a 9.12 placeholder per tab, and a 120 ms fade between tabs
 (MOT-U-002). `SyncProvider` (`apps/web/src/lib/sync/`) gives pages a TanStack Query client and

@@ -6,6 +6,7 @@ import { AppFrame } from '../../app/_components/app-shell';
 import { PRIMARY, SECONDARY, type Destination } from '../../app/_components/shell-copy';
 import { shellCopy } from '../../app/_components/shell-copy-server';
 import { SoonMain } from '../../app/_components/soon-page';
+import { E2E_USER } from './e2e-user';
 
 // The app shell for Playwright (Stage 1 TG10's proof: the keyboard, the current item, both
 // breakpoints and axe, in e2e/shell.spec.ts). The real /app pages need a signed-in, onboarded
@@ -16,7 +17,6 @@ import { SoonMain } from '../../app/_components/soon-page';
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
-const E2E_USER = '0194f3a2-7c1e-7d3b-9a4f-2b6c8d0e1f20';
 const TABS: readonly Destination[] = [...PRIMARY, ...SECONDARY];
 
 /** The tab named in the address, or Home. */
