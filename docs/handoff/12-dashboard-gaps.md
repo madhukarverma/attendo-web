@@ -125,7 +125,8 @@ and where.
 
 ## Google Cloud and Gmail
 
-- [x] The Google account signed in to the Owner's Chrome has a Cloud project "Attendo" (Firebase
+- [x] The first Google account signed in to the Owner's Chrome (a personal account, not the main
+  email; names in the private pack) has a Cloud project "Attendo" (`attendo-65239`, Firebase
   linked, made 12 Nov 2026 for the earlier Android app), publishing status "In production",
   External, 0 of 100 user cap. Its OAuth clients: two Android clients and one auto-created Web
   client. No client named "Attendo Supabase" was found under this account.
