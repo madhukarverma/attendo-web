@@ -17,9 +17,9 @@ Archive this file and `docs/handoff/` once the new account is up to speed (see
 3. Read [01-current-work.md](docs/handoff/01-current-work.md). **The build is paused** at the
    Owner's request: confirm before doing anything.
 4. The repository is **private** since 14 Dec. The new account's GitHub access must include it,
-   and on the free plans branch protection isn't enforced and Vercel won't deploy previews of
-   commits authored as Claude ([03-github.md](docs/handoff/03-github.md)). Ask the Owner whether
-   to make it public again before building resumes.
+   and on the free plan branch protection isn't enforced and Actions minutes are capped
+   ([03-github.md](docs/handoff/03-github.md)). Ask the Owner whether to make it public again
+   before building resumes.
 5. When the Owner resumes: Stage 1 TG13 part 2 is finished but unreviewed on the branch
    `wip/account-migration`. Open its PR, review, merge, then TG14.
 6. Go through the open items in the [dashboard-only gaps](docs/handoff/12-dashboard-gaps.md)

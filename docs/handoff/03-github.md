@@ -16,11 +16,11 @@ and spec 15.
     earnest);
   - GitHub's secret scanning and push protection stop (gitleaks still runs before each commit and
     in CI);
-  - Vercel's Hobby plan only deploys commits whose **author is the Vercel account's owner**, so
-    PR previews of commits authored as Claude are blocked, and with them the required
-    `preview (headers and Lighthouse)` check. Production deploys of squash merges (authored by the
-    Owner's GitHub account) keep working. Fix: author commits as the Owner's GitHub identity, or
-    make the repository public again.
+  - Vercel's Hobby plan documents that, for a private repository, it deploys only commits whose
+    author is the Vercel account's owner. In practice, after the switch on 14 Dec, a commit
+    authored as Claude on PR #57 (`c1768bd`) still got a successful preview. If a preview is ever
+    refused for this reason, author commits as the Owner's GitHub identity or make the repository
+    public again.
   Making it public again restores all of this at once (`docs/ACCOUNTS_SETUP.md` 1 explains why it
   was public). No secret is ever committed; gitleaks runs before each commit and in CI.
 - Default branch `main`, protected: the six required checks below, linear history, rules apply to
