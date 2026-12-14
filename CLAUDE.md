@@ -3,7 +3,9 @@
 A free PWA for NIT Trichy MCA 2026-29 students: attendance per subject (75% rule), timetable,
 calendar, class groups, tasks, focus timer, grades, friends, push reminders. Built stage by stage
 from the spec; Stage 0 (Foundations) is built, Stage 1 is under way. Where things stand: `docs/stages/STATUS.md`.
-Audience: one batch, MCA Semester I, then Semester II from 4 Jan 2027 (spec 1.2).
+Audience: one batch, MCA Semester I, then Semester II from 4 Jan 2027 (spec 1.2). Stack: pnpm and
+Turborepo on Node 26; Next.js 16 (React 19, React Compiler, Tailwind 4, next-intl) on Vercel;
+Supabase (Postgres, RLS, Auth); Dexie offline sync; Upstash, Turnstile, Sentry (all free tiers).
 
 ## Map: where things live
 
@@ -33,6 +35,7 @@ Audience: one batch, MCA Semester I, then Semester II from 4 Jan 2027 (spec 1.2)
 | `.claude/rules/` | Path-scoped rules: `migrations.md`, `core.md`, `sync.md`, `features.md`, `internal-jobs.md` | Editing those folders |
 | `.claude/agents/reviewer.md` | The read-only reviewer: 15.6 checklist, 0.4 rules, Blocking and Non-blocking findings | Before a PR merges (15.1) |
 | `.claude/skills/` | `status/` (/status progress bars), `handoff/` (/handoff updates STATUS.md), `apple-design/` (motion, 9.8), `animation-performance/` | Where things stand, end of a task group, anything that moves |
+| `MIGRATION_HANDOFF.md`, `docs/handoff/` | The move to a new Claude account (14 Dec 2026): current work, service wiring, env var names, decisions and dead ends, Claude setup, dashboard-only gaps; archive once settled | First sessions after the move, any service or env var question |
 
 Feature modules live in `apps/web/src/features/<module>/` (4.5); `auth` is the first. Their map is
 in `apps/web/CLAUDE.md`.
@@ -77,7 +80,7 @@ evidence in `stage-NN-evidence.md`; the Owner runs UAT; release (15.7). One stag
 - E2E: `pnpm --filter @attendo/web test:smoke` (Chromium), `test:e2e` (all four projects).
 - Database: `pnpm exec supabase start`, `pnpm exec supabase db reset`, `pnpm exec supabase test db`,
   `pnpm db:types`. Never `link`, `db push`, `--linked` or `--remote`.
-- Release: the Release workflow (Stage 1, 15.7), after `pnpm changeset` in each user-facing PR.
+- Deploy: a merge to `main` deploys Vercel and migrates staging; `pnpm changeset` per user-facing PR.
 
 ## Common tasks (open in this order)
 

@@ -1,0 +1,81 @@
+# 6. Supabase: database and sign-in
+
+Part of [MIGRATION_HANDOFF.md](../../MIGRATION_HANDOFF.md). Rules for any change here:
+`supabase/CLAUDE.md` and `.claude/rules/migrations.md`. Why: ADR-0005, ADR-0007, ADR-0008.
+
+## Projects
+
+- Organisation `Attendo`, Free plan, two projects in South Asia (Mumbai), `ap-south-1`:
+  `attendo-staging` (Vercel Preview and Development) and `attendo-prod` (Vercel Production).
+- Created with: no GitHub integration, Data API on, "Grant API access to new tables automatically"
+  off (migrations grant access explicitly), "Enable RLS on new tables automatically" on.
+- **Neither hosted project has any migrations yet.** Staging waits for the GitHub `staging`
+  environment's secrets; production waits for Stage 1's first release.
+- Free projects pause after 7 days idle. `keep-alive.yml` queries both every third day.
+  `docs/runbooks/supabase-paused.md` covers a pause.
+
+## Schema and migration workflow
+
+- Migrations live in `supabase/migrations/`: `20261211000000_base.sql` (Stage 0),
+  `20261212003819_academics.sql` and `20261212044134_sync.sql` (Stage 1). Never edit one that is on
+  `main` (the guard hook blocks it); add a new one with `pnpm exec supabase migration new <name>`.
+- Locally (Docker): `pnpm exec supabase start`, `pnpm exec supabase db reset` (migrations, then
+  the seed in `supabase/seed/`), `pnpm exec supabase test db` (pgTAP in `supabase/tests/`),
+  `pnpm db:types` (regenerates `packages/db/src/types.gen.ts`; CI fails on drift).
+- Seed SQL is generated from the CSVs in `seed/` by `pnpm seed:generate`. Never hand-edit
+  `supabase/seed/`.
+- Never run `supabase link`, `db push`, `--linked`, `--remote` or `--db-url` from a session (denied
+  in `.claude/settings.json`). Staging gets migrations and seed only from `db-staging.yml`;
+  production will get them from the Release workflow.
+- In a Claude cloud container, `supabase start` can't pull the PostgREST image (Docker Hub rate
+  limits, blocked blob hosts), so there is no local REST API there. CI's `db` job runs the database
+  and Auth only.
+
+## Row Level Security
+
+- RLS is on for every table, each table has a policy, and `000_rls_coverage.test.sql` fails CI on a
+  table without one, on any `true` policy other than `feature_flags_select_all`, and on a definer
+  function without `SET search_path`.
+- Every RPC is `SECURITY DEFINER`, checks permission first and sets `search_path`.
+- Staff checks only through `has_platform_role(...)`; pack edits through `is_pack_editor()`, which
+  also needs an `aal2` (second-factor) session. The caller's college only through
+  `current_institution_id()`.
+- Synced tables (`subjects`, `user_preferences`) are select-only for their owner; writes go only
+  through `sync_push`, which takes an advisory lock and writes the op log `sync_applied_ops`.
+  Foreign keys on synced tables must RESTRICT (no cascades). Rows travel as JSON keyed by column
+  name.
+
+## Auth
+
+- Email and password now; Google planned (ADR-0006). The Google provider is **off** in both
+  projects until the Owner turns it on with the OAuth client.
+- URL configuration in both projects: Site URL is the production `vercel.app` address; redirect
+  allow-list `http://localhost:3000/**` (add the production `/**` pattern and, for previews, their
+  hosts).
+- Still Owner steps (STATUS.md "Owner steps"): custom SMTP, confirm email on, OTP and link expiry
+  3600 s, refresh-token rotation, "Secure password change", raised auth rate limits (they count
+  per IP and every server action reaches Supabase from Vercel's addresses), email templates that
+  link to `/auth/callback?token_hash=...`.
+- Session cookies: 30 days, `SameSite=Lax`, `Secure` off localhost, readable by the browser
+  (not HttpOnly; ADR-0029). `@supabase/ssr` 0.12.7 forces a 400-day max age, so every client's
+  `setAll` applies the app's own lifetime (`apps/web/src/lib/supabase/cookies.ts`).
+- To do: asymmetric JWT signing keys, so `getClaims` verifies locally instead of calling Supabase
+  on each private page.
+- MFA (TOTP) enrolment arrives in Stage 4; until then nobody can open `/console`.
+
+## Not used yet
+
+- Edge Functions: none (`edge_runtime` off in `supabase/config.jsonc`). Server code runs on Vercel.
+- Realtime: off.
+- Storage: no buckets yet. The spec plans an `avatars` bucket (public read, owner write).
+- `pg_cron` and `pg_net`: planned for Stage 5 to call `/api/internal/tick` every minute with
+  `CRON_SECRET` from Vault (ADR-0010).
+- The service-role key: not in Vercel yet. When it arrives it may be used only in
+  `apps/web/src/server/internal/**` (rule 4, SEC-S-011).
+
+## Backups
+
+`backup-reusable.yml` makes an age-encrypted `pg_dump`. It is called from a private
+`attendo-backups` repository that the Owner hasn't created yet, with the public key in
+`BACKUP_AGE_PUBLIC_KEY` and the private key kept offline. Then the restore drill
+(`docs/runbooks/restore.md`) closes Stage 0's TG19.
