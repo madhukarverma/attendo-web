@@ -14,7 +14,7 @@ start at "Exact next task" below.
 
 | Branch | Commit | What it holds |
 |---|---|---|
-| `main` | `d3387c0` | Everything merged, up to Stage 1 TG13 part 1 (PR #55, merged 13 Dec about 11:39 AM IST). Protected: 6 required checks, linear history, admins included. PRs land as squash merges. |
+| `main` | `d3387c0` | Everything merged, up to Stage 1 TG13 part 1 (PR #55, merged 13 Dec about 11:39 AM IST). Protected: 6 required checks, linear history, admins included (not enforced while the repository is private on the free plan; see [03-github.md](03-github.md)). PRs land as squash merges. |
 | `wip/account-migration` | `58768c5` | One commit on top of `main`: Stage 1 TG13 part 2 (Help, About, error-code pages; 31 files). Built and checked locally on 13 Dec, never reviewed, no PR. The only unfinished code. |
 | `claude/project-thread-sesa4x` | PR #57 | The handoff docs (this folder, `MIGRATION_HANDOFF.md`, the `CLAUDE.md` pointer). Docs only. |
 | `claude/project-thread-oqrl2a` | `d3387c0` | The old build thread's working branch, reset to `main` after each merge. Nothing on it. A new session can work on its own branch instead. |

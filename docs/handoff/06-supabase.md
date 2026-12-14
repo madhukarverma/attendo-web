@@ -47,8 +47,9 @@ Part of [MIGRATION_HANDOFF.md](../../MIGRATION_HANDOFF.md). Rules for any change
 
 ## Auth
 
-- Email and password now; Google planned (ADR-0006). The Google provider is **off** in both
-  projects until the Owner turns it on with the OAuth client.
+- Email and password now; Google planned (ADR-0006). The dashboard check on 14 Dec found the
+  Google provider already **on** in both projects (the app has no Google button yet). Confirm which
+  OAuth client it uses before building Google sign-in ([12-dashboard-gaps.md](12-dashboard-gaps.md)).
 - URL configuration in both projects: Site URL is the production `vercel.app` address; redirect
   allow-list `http://localhost:3000/**` (add the production `/**` pattern and, for previews, their
   hosts).
@@ -59,8 +60,9 @@ Part of [MIGRATION_HANDOFF.md](../../MIGRATION_HANDOFF.md). Rules for any change
 - Session cookies: 30 days, `SameSite=Lax`, `Secure` off localhost, readable by the browser
   (not HttpOnly; ADR-0029). `@supabase/ssr` 0.12.7 forces a 400-day max age, so every client's
   `setAll` applies the app's own lifetime (`apps/web/src/lib/supabase/cookies.ts`).
-- To do: asymmetric JWT signing keys, so `getClaims` verifies locally instead of calling Supabase
-  on each private page.
+- JWT signing keys are already asymmetric (ECC P-256) in both projects, with the old HS256
+  secret kept as "previous" (dashboard check, 14 Dec), so `getClaims` can verify locally. Supabase
+  retires legacy API keys in early 2027; the app uses the publishable key already.
 - MFA (TOTP) enrolment arrives in Stage 4; until then nobody can open `/console`.
 
 ## Not used yet

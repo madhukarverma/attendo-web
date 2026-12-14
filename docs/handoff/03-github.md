@@ -5,11 +5,27 @@ and spec 15.
 
 ## Repository
 
-- `madhukarverma/attendo-web`, **public** on purpose: GitHub's free plan gives branch protection
-  and unlimited Actions minutes only to public repositories (`docs/ACCOUNTS_SETUP.md` 1). No secret
-  is ever committed; gitleaks runs before each commit and in CI.
+- `madhukarverma/attendo-web`. It was **public** from 25 Nov to 14 Dec 2026 on purpose: GitHub's
+  free plan gives branch protection, unlimited Actions minutes, and free secret scanning with push
+  protection only to public repositories (`docs/ACCOUNTS_SETUP.md` 1). On 14 Dec the Owner asked
+  to make it **private** for the account move. While it is private on the free plan:
+  - the `main` protection rules below are kept but **not enforced** (nothing stops a direct push
+    or a merge with red checks, so follow the rules by hand);
+  - Actions get 2,000 free minutes a month (the nightly four-browser run and the keep-alive use
+    the most; turn the nightly off or make the repository public again before building in
+    earnest);
+  - GitHub's secret scanning and push protection stop (gitleaks still runs before each commit and
+    in CI);
+  - Vercel's Hobby plan only deploys commits whose **author is the Vercel account's owner**, so
+    PR previews of commits authored as Claude are blocked, and with them the required
+    `preview (headers and Lighthouse)` check. Production deploys of squash merges (authored by the
+    Owner's GitHub account) keep working. Fix: author commits as the Owner's GitHub identity, or
+    make the repository public again.
+  Making it public again restores all of this at once (`docs/ACCOUNTS_SETUP.md` 1 explains why it
+  was public). No secret is ever committed; gitleaks runs before each commit and in CI.
 - Default branch `main`, protected: the six required checks below, linear history, rules apply to
-  admins too. PRs are squash-merged (commits on `main` end in `(#NN)`).
+  admins too (enforced only while public, or on a paid plan). PRs are squash-merged (commits on
+  `main` end in `(#NN)`).
 - CODEOWNERS names the Owner for everything (spec 15.1).
 
 ## Branch strategy
