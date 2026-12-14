@@ -1,10 +1,8 @@
-import { publicPageMetadata } from '../../../features/public-site';
-import { placeholderPage } from '../../_components/placeholder';
+import { HelpPage, publicPageMetadata } from '../../../features/public-site';
 
-// PUB-F-002: its own title, description, share image and canonical link (10.2). The page's
-// content arrives in TG13 part 2 (help, about) and TG14 (privacy, terms).
+// PUB-F-002: the help page, with its own title, description, share image and canonical (10.2).
 export function generateMetadata() {
   return publicPageMetadata('help');
 }
 
-export default placeholderPage('publicSite.help.title');
+export default HelpPage;

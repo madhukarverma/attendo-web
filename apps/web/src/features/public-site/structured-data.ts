@@ -1,6 +1,6 @@
-// Structured data for `/` (PUB-N-004): the site, the organisation behind it, and the app itself
-// (free, an educational web app). One JSON-LD block with an @graph, so the three refer to each
-// other by @id.
+// Structured data (PUB-N-004). For `/`: the site, the organisation behind it, and the app itself
+// (free, an educational web app), as one JSON-LD block with an @graph, so the three refer to each
+// other by @id. For `/help`: a FAQPage.
 
 export interface HomeCopy {
   name: string;
@@ -40,5 +40,25 @@ export function homeStructuredData(site: URL, copy: HomeCopy) {
         publisher: { '@id': organization },
       },
     ],
+  };
+}
+
+export interface FaqEntry {
+  question: string;
+  answer: string;
+}
+
+/** `/help`'s JSON-LD (PUB-N-004): a FAQPage with each question and its answer as plain text. */
+export function faqStructuredData(page: URL, entries: readonly FaqEntry[]) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    url: page.toString(),
+    inLanguage: 'en-IN',
+    mainEntity: entries.map((entry) => ({
+      '@type': 'Question',
+      name: entry.question,
+      acceptedAnswer: { '@type': 'Answer', text: entry.answer },
+    })),
   };
 }

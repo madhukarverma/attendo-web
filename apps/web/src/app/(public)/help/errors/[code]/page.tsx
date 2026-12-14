@@ -1,28 +1,22 @@
-import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
-import { getTranslations } from 'next-intl/server';
-import { PlaceholderMain } from '../../../../_components/placeholder';
+import {
+  HelpErrorPage,
+  helpErrorMetadata,
+  helpErrorParams,
+} from '../../../../../features/public-site';
 
-// Error codes look like AUTH-101 (spec 17). Anything else is a 404, and only a valid code is
-// shown back on the page.
-const ERROR_CODE = /^[A-Z]{2,6}-\d{3}$/;
+// One page per error code in use (spec 17), built at build time; any other code is a 404.
+export const dynamicParams = false;
 
-async function errorCode(params: PageProps<'/help/errors/[code]'>['params']) {
+export function generateStaticParams() {
+  return helpErrorParams();
+}
+
+export async function generateMetadata({ params }: PageProps<'/help/errors/[code]'>) {
   const { code } = await params;
-  if (!ERROR_CODE.test(code)) notFound();
-  return code;
+  return helpErrorMetadata(code);
 }
 
-export async function generateMetadata({
-  params,
-}: PageProps<'/help/errors/[code]'>): Promise<Metadata> {
-  const code = await errorCode(params);
-  const t = await getTranslations('publicSite.helpError');
-  return { title: t('title', { code }) };
-}
-
-export default async function HelpErrorPage({ params }: PageProps<'/help/errors/[code]'>) {
-  const code = await errorCode(params);
-  const t = await getTranslations('publicSite.helpError');
-  return <PlaceholderMain title={t('title', { code })} />;
+export default async function Page({ params }: PageProps<'/help/errors/[code]'>) {
+  const { code } = await params;
+  return <HelpErrorPage code={code} />;
 }
