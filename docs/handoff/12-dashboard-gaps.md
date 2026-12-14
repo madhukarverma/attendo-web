@@ -80,8 +80,9 @@ and where.
 - [x] Both: Site URL = the production `vercel.app` address; redirect URLs = only
   `http://localhost:3000/**`. Preview hosts are not allowed yet (needed for preview sign-ups).
 - [x] Both: Email provider on, "Confirm email" on, sign-ups allowed, anonymous sign-ins off,
-  manual linking off. **Google provider is ON in both** (earlier notes said off). Which Google
-  OAuth client it uses was not opened; see Google Cloud below.
+  manual linking off. **Google provider is ON in both** (earlier notes said off). Both use the same
+  Google client, "Attendo Supabase", with a client secret saved; "skip nonce checks" and "allow
+  users without an email" are off. See Google Cloud below for where that client lives.
 - [x] SMTP: custom SMTP off (Supabase's default sender, with its low hourly email limit).
 - [x] MFA: TOTP (authenticator app) enabled for enrol and verify; SMS MFA off (paid only).
 - [x] JWT signing keys: **current key is ECC (P-256), asymmetric**; the old HS256 shared secret
@@ -90,7 +91,10 @@ and where.
 - [x] API keys: a publishable key and a secret key named "default" exist on prod. Supabase warns
   that legacy API keys retire in early 2027: the app already uses the publishable key; check that
   nothing uses the legacy anon or service_role keys before then.
-- [x] Data API enabled (prod). Exposed schemas not read.
+- [x] Data API enabled in both: 2 of 2 schemas exposed (the defaults), extra search path
+  `public, extensions`, max rows 1000, **"Automatically expose new tables" off**. So every new
+  table needs explicit `grant` lines in its migration (the existing migrations already do this).
+  The Vault integration is installed on prod.
 - [x] Database (prod): SSL enforcement **off**; no network restrictions (all IPs allowed);
   connection logging off.
 - [x] Migrations: staging shows "Run your first migration" (no migrations applied). Production
@@ -115,7 +119,9 @@ and where.
   on. Organisation level doesn't force these (and doesn't require 2FA for members).
 - [x] One monitor: the default "Error Monitor" for `attendo-web`, no assignee.
 - [x] No organisation auth tokens exist.
-- [ ] Inbound filters and spike protection: not opened.
+- [x] Inbound filters: browser-extension errors, health checks, legacy browsers, web crawlers,
+  hydration errors and ChunkLoadErrors are filtered; localhost events are **not** filtered.
+- [x] Spike protection: on for `attendo-web`, with no notification action.
 
 ## Google Cloud and Gmail
 
@@ -123,10 +129,17 @@ and where.
   linked, made 12 Nov 2026 for the earlier Android app), publishing status "In production",
   External, 0 of 100 user cap. Its OAuth clients: two Android clients and one auto-created Web
   client. No client named "Attendo Supabase" was found under this account.
-- [ ] Which Google account owns the OAuth client that Supabase's Google provider uses, and that
-  client's JavaScript origins and redirect URIs. Open Supabase, Authentication, Sign In /
-  Providers, Google, read the client ID's number prefix, and match it to the Cloud project. Google
-  sign-in is a Stage 1 feature still to build, so this is not urgent.
+- [x] The Google client that Supabase uses is **not** in that project. It is the Web client
+  "Attendo Supabase" (made 25 Nov 2026) in a second Cloud project, also named "Attendo"
+  (`attendo-515800`), owned by the Attendo Gmail account (the second Google account signed in to
+  the Owner's Chrome). Its redirect URIs are the two Supabase callbacks
+  (`https://<project ref>.supabase.co/auth/v1/callback` for prod and staging); its only JavaScript
+  origin is `http://localhost:3000`. One client secret, enabled.
+- [ ] That project's Google sign-in screen is still in **"Testing"**, External, with one test user
+  (the Owner's main account). Until the Branding page is finished (app name, support email, home
+  page, privacy policy) and the app is published, only test users can sign in with Google. The
+  sign-in and sign-up pages already offer "Continue with Google" (TG8), so do this before students
+  use the site.
 - [ ] The Attendo Gmail account's app password for Supabase SMTP (believed created, not entered
   in Supabase; custom SMTP is off).
 

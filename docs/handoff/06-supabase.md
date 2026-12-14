@@ -47,9 +47,11 @@ Part of [MIGRATION_HANDOFF.md](../../MIGRATION_HANDOFF.md). Rules for any change
 
 ## Auth
 
-- Email and password now; Google planned (ADR-0006). The dashboard check on 14 Dec found the
-  Google provider already **on** in both projects (the app has no Google button yet). Confirm which
-  OAuth client it uses before building Google sign-in ([12-dashboard-gaps.md](12-dashboard-gaps.md)).
+- Email and password, plus "Continue with Google" on the auth pages (ADR-0006, TG8). The
+  dashboard check on 14 Dec found the Google provider **on** in both projects, using the "Attendo
+  Supabase" client from the Attendo Gmail account's Cloud project, whose sign-in screen is still in
+  "Testing" (only test users get through). Publish it before real users arrive
+  ([12-dashboard-gaps.md](12-dashboard-gaps.md)).
 - URL configuration in both projects: Site URL is the production `vercel.app` address; redirect
   allow-list `http://localhost:3000/**` (add the production `/**` pattern and, for previews, their
   hosts).
