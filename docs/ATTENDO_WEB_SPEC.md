@@ -2651,7 +2651,7 @@ Allowed background treatment: the square dot grid on the landing hero only (10.1
 - **Topics:**
   - split the `topics` text on commas that aren't inside round or square brackets;
   - trim each part and remove a trailing full stop;
-  - remove a leading "and " or "along with " (case-insensitive), or a leading list dash (a hyphen or en dash, alone or followed by a space, which the document's dash-separated lists leave where a line wraps, as in CA707 unit II);
+  - remove leading "and " and "along with " (case-insensitive) and list dashes (a hyphen or en dash, alone or followed by a space, which the document's dash-separated lists leave where a line wraps, as in CA707 unit II), however many come in a row;
   - drop empty parts and capitalise the first letter.
 - **Outcomes:**
   - split `outcomes` on semicolons;
