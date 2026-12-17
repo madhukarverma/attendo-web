@@ -6,6 +6,14 @@ import { expect, type Page } from '@playwright/test';
 // screens go further and allow no axe issue at all.
 
 /**
+ * WebKit's notice that a page sending Cross-Origin-Opener-Policy isn't cross-origin isolated.
+ * SEC-S-028 requires the header, and isolation would block Turnstile's frame, so this exact text
+ * is the one warning the checks allow (ADR-0032).
+ */
+const WEBKIT_ISOLATION_NOTICE =
+  "This document is not cross-origin isolated because the Cross-Origin-Embedder-Policy header is missing (it must be 'require-corp'). window.crossOriginIsolated is false and SharedArrayBuffer is unavailable.";
+
+/**
  * Collects console errors and warnings, and uncaught exceptions, while a test runs: PUB-N-012
  * allows none on a public page or a main app screen, and a CSP violation is a console error
  * (SEC-S-028).
@@ -14,7 +22,10 @@ export function watchConsole(page: Page): string[] {
   const problems: string[] = [];
   page.on('console', (message) => {
     const type = message.type();
-    if (type === 'error' || type === 'warning') problems.push(`${type}: ${message.text()}`);
+    const text = message.text();
+    if (type === 'error' || (type === 'warning' && text !== WEBKIT_ISOLATION_NOTICE)) {
+      problems.push(`${type}: ${text}`);
+    }
   });
   page.on('pageerror', (error) => problems.push(`uncaught: ${error.message}`));
   return problems;

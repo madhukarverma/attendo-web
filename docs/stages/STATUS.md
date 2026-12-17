@@ -301,6 +301,9 @@ which only a release moves (since 17 Dec 2026).
   Cloudflare too: switch to Vercel's bypass cookie or block that host then.
 - Lighthouse covers `/` and `/sign-in`; `/app` (90 or more, PERF-N-002) joins in TG15 part 3, as
   a seeded student in the nightly job on the local stack.
+- Since TG15 the page checks fail on console warnings too (PUB-N-012), except WebKit's notice
+  that the pages aren't cross-origin isolated: SEC-S-028's opener policy without an embedder
+  policy, which Turnstile's frame rules out (ADR-0032). Safari shows it on every page.
 - Browser Sentry has no performance traces and misses errors from before it loads (ADR-0027).
   Releases upload no source maps yet, so its browser stack frames are minified (ADR-0031); the
   upload, with the Sentry token it needs in Vercel's Production environment (an Owner paste),
