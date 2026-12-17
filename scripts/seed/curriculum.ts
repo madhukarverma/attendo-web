@@ -1,9 +1,10 @@
 // Curriculum import rules (spec 20.3): how the `topics` and `outcomes` text of
 // seed/nitt_mca_curriculum.csv becomes topic chips and outcome lines.
 
-// "and ", "along with ", or a list dash (hyphen or en dash, then a space), which the source's
-// dash-separated lists leave behind where they wrap a line.
-const LEADING_JOINERS = /^(?:and|along with|[-\u2013])\s+/i;
+// "and ", "along with ", or a list dash (hyphen or en dash, alone or before a space), which the
+// source's dash-separated lists leave behind where they wrap a line. A lone dash leaves an empty
+// part, which is dropped.
+const LEADING_JOINERS = /^(?:(?:and|along with)\s+|[-\u2013](?:\s+|$))/i;
 
 function capitalise(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
