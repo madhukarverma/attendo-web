@@ -64,6 +64,9 @@ and where.
 - [x] Web Analytics off (the dashboard offers "Enable"). Speed Insights: not confirmed.
 - [x] Functions: Fluid compute on; CPU Standard. The dashboard region shows `iad1` marked
   "Overridden": `vercel.json` sets `bom1`, which wins.
+- [x] Vercel Toolbar (Settings › General), set 17 Dec 2026: Off for pre-production deployments,
+  production left at the team default. Vercel injected it into pre-rendered previews despite
+  `x-vercel-skip-toolbar`, where the CSP blocks it, which failed the preview check's Lighthouse.
 
 ## Cloudflare
 

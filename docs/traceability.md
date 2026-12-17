@@ -103,6 +103,6 @@ Rows appear as each task group lands; "(part)" names what exists so far
 | PUB-N-010 | Meaningful alt text; decorative images hidden | `apps/web/src/features/public-site/components/landing.test.tsx` | 1 |
 | PUB-N-011 | No source maps served in production | `apps/web/e2e/security.spec.ts` | 0 (named in 1) |
 | PUB-N-012 | No console errors or warnings on public pages and main app screens | `apps/web/e2e/smoke.spec.ts` | 1 (the app screens with a signed-in user in TG15) |
-| PUB-N-013 | Lighthouse mobile on `/`: Performance 95+, Accessibility, Best Practices and SEO 100 | `lighthouserc.cjs` | 1 (on previews "is crawlable" is skipped: Vercel marks them noindex) |
+| PUB-N-013 | Lighthouse mobile on `/`: Performance 95+, Accessibility, Best Practices and SEO 100 | `lighthouserc.cjs` | 1 (on previews "is crawlable" and "robots.txt is valid" are skipped: Vercel marks previews noindex and its protection answers the robots.txt fetch; the nightly local build runs both) |
 | DS-F-001 | The wordmark, the app icon and favicon (Pentose's face), and their exports | `scripts/test/brand-images.test.mjs` | 1 |
 

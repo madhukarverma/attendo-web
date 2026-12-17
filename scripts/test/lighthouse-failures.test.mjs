@@ -1,0 +1,113 @@
+// Proves the Lighthouse failure summary (PERF-N-002, spec 14.1) that the preview check prints.
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, test } from 'node:test';
+import { describeItem, failingAudits, summarise } from '../lighthouse-failures.mjs';
+
+const CSP_ERROR = "Loading the script 'https://vercel.live/feedback.js' violates the policy.";
+
+/** A report for `/` with best practices at 0.92: one console error, one passing audit. */
+function report(overrides = {}) {
+  return {
+    finalDisplayedUrl: 'https://attendo-abc-team.vercel.app/',
+    configSettings: { extraHeaders: { 'x-vercel-protection-bypass': 'never-printed' } },
+    categories: {
+      performance: { score: 1, auditRefs: [] },
+      'best-practices': {
+        score: 0.92,
+        auditRefs: [
+          { id: 'errors-in-console', weight: 1 },
+          { id: 'doctype', weight: 1 },
+          { id: 'js-libraries', weight: 0 },
+        ],
+      },
+    },
+    audits: {
+      'errors-in-console': {
+        id: 'errors-in-console',
+        title: 'Browser errors were logged to the console',
+        score: 0,
+        details: { items: [{ source: 'security', description: CSP_ERROR, extra: 'dropped' }] },
+      },
+      doctype: { id: 'doctype', title: 'Page has the HTML doctype', score: 1 },
+      'js-libraries': { id: 'js-libraries', title: 'Detected JavaScript libraries', score: 0 },
+    },
+    ...overrides,
+  };
+}
+
+describe('PERF-N-002 Lighthouse failure summary', () => {
+  test('PERF-N-002 names the category, the failed weighted audit and its item', () => {
+    assert.deepEqual(failingAudits(report()), [
+      '/ best-practices 0.92',
+      '  errors-in-console (Browser errors were logged to the console)',
+      `    ${JSON.stringify({ source: 'security', description: CSP_ERROR })}`,
+    ]);
+  });
+
+  test('PERF-N-002 adds the explanation, and skips passing, unweighted and unscored audits', () => {
+    const lines = failingAudits(
+      report({
+        categories: {
+          seo: {
+            score: 0.88,
+            auditRefs: [
+              { id: 'robots-txt', weight: 1 },
+              { id: 'structured-data', weight: 0 },
+              { id: 'hreflang', weight: 1 },
+            ],
+          },
+        },
+        audits: {
+          'robots-txt': {
+            id: 'robots-txt',
+            title: 'robots.txt is not valid',
+            score: 0,
+            explanation: 'Fetch of robots.txt failed',
+          },
+          'structured-data': { id: 'structured-data', title: 'Structured data', score: 0 },
+          hreflang: { id: 'hreflang', title: 'Has a valid hreflang', score: null },
+        },
+      }),
+    );
+    assert.deepEqual(lines, [
+      '/ seo 0.88',
+      '  robots-txt (robots.txt is not valid): Fetch of robots.txt failed',
+    ]);
+  });
+
+  test('PERF-N-002 never prints the report settings, so the bypass header stays out', () => {
+    assert.ok(!failingAudits(report()).join('\n').includes('never-printed'));
+  });
+
+  test('PERF-N-002 keeps an item to its telling fields: node snippet and sub-item URLs', () => {
+    assert.equal(
+      describeItem({
+        node: { snippet: '<a href="#">', path: '1,HTML' },
+        subItems: { items: [{ url: 'https://vercel.live/a.js' }, {}] },
+      }),
+      JSON.stringify({ node: '<a href="#">', urls: ['https://vercel.live/a.js'] }),
+    );
+  });
+
+  test('PERF-N-002 reads only the JSON reports and prints a repeated failure once', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'lhci-'));
+    try {
+      writeFileSync(join(folder, 'lhr-1.json'), JSON.stringify(report()));
+      writeFileSync(join(folder, 'lhr-2.json'), JSON.stringify(report()));
+      writeFileSync(join(folder, 'lhr-1.html'), '<!doctype html>');
+      writeFileSync(join(folder, 'manifest.json'), '[]');
+      assert.deepEqual(summarise(folder), [failingAudits(report()).join('\n')]);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
+
+  test('PERF-N-002 prints nothing when every category scores 1', () => {
+    const passing = report();
+    passing.categories['best-practices'].score = 1;
+    assert.deepEqual(failingAudits(passing), []);
+  });
+});

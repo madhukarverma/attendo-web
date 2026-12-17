@@ -7,8 +7,10 @@
 # This project sends no deployment_status events, so TG14's first trigger never fired. GitHub runs a
 # repository_dispatch workflow as it is on the default branch, so a branch can't change these
 # steps, and only callers with write access (Vercel's app, collaborators) can send the event. The
-# checks' code also comes from the default branch, and the secret reaches only the two steps that
-# send it, only to this team's preview host. A manual run checks one preview address again.
+# checks' code comes from the branch the run is on: the default branch for Vercel's event. A manual
+# run (write access only) checks one preview address again; started from a branch that changes
+# these checks, it runs that branch's checks, so the change proves itself on its own preview. The
+# secret reaches only the two steps that send it, only to this team's preview host.
 #
 # The run happens on the default branch, so its own check doesn't show on the pull request. It
 # reports to the previewed commit instead, as the commit status `preview (headers and
@@ -61,7 +63,8 @@ jobs:
             -f context="$STATUS_CONTEXT" -f description='Checking the Vercel preview' \
             -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >/dev/null
 
-      # The scripts come from the default branch, not from the commit being previewed.
+      # The scripts come from the run's branch: the default branch for Vercel's event, so a pull
+      # request can't change the checks that gate it unless a manual run starts from its branch.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.ref }}
@@ -110,30 +113,10 @@ jobs:
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: pnpm exec lhci autorun
 
-      - name: Diagnose (temporary)
-        if: always()
-        run: |
-          node -e '
-          const fs=require("fs");
-          for (const f of fs.readdirSync(".lighthouseci").filter(n=>n.startsWith("lhr-")&&n.endsWith(".json")).slice(0,6)) {
-            const r=JSON.parse(fs.readFileSync(".lighthouseci/"+f,"utf8"));
-            console.log("=== "+new URL(r.finalDisplayedUrl).pathname+" lh "+r.lighthouseVersion+" chrome "+r.environment.hostUserAgent.match(/Chrome\/[0-9.]+/));
-            for (const c of ["best-practices","seo","accessibility"]) {
-              const cat=r.categories[c];
-              console.log(" "+c+" "+cat.score);
-              for (const ref of cat.auditRefs) {
-                const a=r.audits[ref.id];
-                if (a.score===null || a.score>=1 || ref.weight===0) continue;
-                console.log("  FAIL "+a.id+" ("+ref.weight+"): "+a.title+" | "+(a.explanation||"")+" | "+(a.displayValue||""));
-                const items=(a.details&&a.details.items)||[];
-                for (const it of items.slice(0,8)) {
-                  const keep={};
-                  for (const k of ["source","description","url","issueType","href","text","value","label","subItems","node"]) if (it[k]!==undefined) keep[k]=k==="node"?it[k].snippet:it[k];
-                  console.log("     "+JSON.stringify(keep).slice(0,600));
-                }
-              }
-            }
-          }'
+      # LHCI's assertions name only the categories; this names the audits behind a failure.
+      - name: The audits that failed
+        if: failure()
+        run: node scripts/lighthouse-failures.mjs .lighthouseci
 
       # A cancelled run leaves "pending": the newer run for the same commit reports instead.
       - name: Report the result on the previewed commit

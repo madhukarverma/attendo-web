@@ -99,11 +99,6 @@ The full list is "Open issues" in `docs/stages/STATUS.md`. The ones that bite fi
   `SUPABASE_DB_URL` (Owner step). So a PR preview, which talks to staging, can't sign up or
   onboard. Previews also need their host in staging Auth's redirect allow-list and in the
   Turnstile widget's hostnames.
-- The required check `preview (headers and Lighthouse)` has failed on every run since PR #55
-  merged (13 Dec, 11:40 AM IST), including docs-only PR #57: on a preview's `/`, Lighthouse
-  best practices scores 0.92 and SEO 0.88 against `lighthouserc.cjs`'s 1.0. Read the full report in
-  the failing run before merging anything (PR #55 itself passed, so look at what changed on the
-  preview after it: the toolbar header, `is-crawlable`, console errors).
 - Production has no migrations either, so production's `/api/health` answers `db: "down"`.
   Expected until Stage 1's first release.
 - SEC-S-017: Vercel's CDN adds `access-control-allow-origin: *` to the prerendered `/`. Fix before

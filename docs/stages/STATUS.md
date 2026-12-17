@@ -206,8 +206,12 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
 - Stage 1 TG13: the footer's Status link waits for the UptimeRobot status page (an Owner step,
   `docs/ACCOUNTS_SETUP.md` 9). The landing page shows the mascots where 10.1 wants real
   screenshots; they are taken at the end of Stage 2 and swapped in (18). On previews Lighthouse
-  skips "is crawlable" (Vercel marks previews noindex); production's `/` should be checked once
-  Stage 1 is live.
+  skips "is crawlable" (Vercel marks previews noindex) and "robots.txt is valid" (Lighthouse fetches
+  it without the bypass header, so the preview's protection answers); the nightly local build runs
+  both, and production's `/` should be checked once Stage 1 is live. Vercel's toolbar is Off for
+  pre-production deployments (17 Dec 2026): it ignores `x-vercel-skip-toolbar` on pre-rendered
+  pages, and the CSP blocks its script there. When the preview check fails, its log names the
+  audits (`scripts/lighthouse-failures.mjs`).
 - Stage 1 TG12: Settings › Academics adds a subject by hand (name, code, type); "Add from my
   programme's courses" (course-linked, with hours and credits) comes with the subject sheet in
   Stage 2 (8.4). Changing the semester keeps each semester's subjects (nothing is archived);
