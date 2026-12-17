@@ -3,9 +3,10 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 // The story checks (Stage 1 TG9, spec 9.6, 14.1). Every story of the built Storybook opens in
-// Light and Dark, passes axe and leaves a screenshot in test-results/ (CI keeps them as an
-// artifact). Pixel baselines aren't compared: fonts render differently on each machine, so the
-// 9.6 sizes are measured instead, and the motion rules are checked in the browser.
+// Light and Dark, passes axe and matches its screenshot baseline (14.1 Visual, TG15): the
+// baselines come from Playwright's container image (e2e/in-container.mjs), since fonts render
+// differently on each machine; a change shows as an image diff in the pull request. The 9.6
+// sizes are measured too, and the motion rules are checked in the browser.
 
 interface IndexEntry {
   id: string;
@@ -70,11 +71,15 @@ test('the built Storybook has the component stories', () => {
 
 for (const story of STORIES) {
   for (const theme of THEMES) {
-    test(`A11Y-N-001 ${story.title}: ${story.name} in ${theme} passes axe`, async ({ page }) => {
+    test(`A11Y-N-001 14.1 ${story.title}: ${story.name} in ${theme} passes axe and looks as before`, async ({
+      page,
+    }) => {
       const errors: string[] = [];
       page.on('pageerror', (error) => errors.push(error.message));
       await open(page, story.id, theme);
-      await page.screenshot({ path: test.info().outputPath(`${story.id}-${theme}.png`) });
+      // First, while the "Shown" toasts are still up (they leave after 5 seconds); soft, so axe
+      // still reports on a page that changed.
+      await expect.soft(page).toHaveScreenshot(`${story.id}-${theme}.png`);
       const { violations } = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
         .analyze();

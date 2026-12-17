@@ -250,9 +250,10 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
   chip says offline or error, and the note after 10 seconds says to check the connection).
 - Stage 1 TG8: until the Google provider is on in Supabase Auth (TG7 Owner step), "Continue with
   Google" opens Supabase's own error page instead of Google.
-- Stage 1 (14.1 Visual): since TG9 the story checks run axe, measure sizes and keep screenshots,
-  but don't compare them with baselines yet; TG15 adds baselines made in the Playwright container
-  image in CI, so diffs are reviewed from then on.
+- Stage 1 (14.1 Visual): since TG15 the story checks compare every story in both themes with a
+  baseline made in Playwright's container image (`packages/ui/e2e/__screenshots__/`), in CI too;
+  a look changed on purpose remakes its baselines (`packages/ui/CLAUDE.md`), so the pull request
+  shows the image diffs. Upgrading `@playwright/test` means upgrading that image with it.
 - Quiet output: every `vitest.config` imports `vitestReporters` and every `playwright.config`
   `playwrightReporter` from `@attendo/config/reporters` (apps/web does since TG10).
 - Since TG15 every `/app` page runs under axe in both themes as a seeded student, and so do

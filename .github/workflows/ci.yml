@@ -5,7 +5,8 @@
 # (gitleaks, Semgrep, OSV-Scanner), the public-env leak check and bundle budgets in the web job,
 # coverage gates, Turbo's cache and --affected, and pr.yml (PR title, requirement IDs, changeset).
 # TG14 adds Lighthouse CI on the Vercel preview. Stage 1 TG9 adds the story checks in the ci job,
-# TG15 the local Supabase stack and the test users in the web job, so the smoke set signs in.
+# TG15 runs them in Playwright's image with screenshot baselines, and gives the web job the local
+# Supabase stack and the test users, so the smoke set signs in.
 name: CI
 
 on:
@@ -92,21 +93,20 @@ jobs:
       - name: Storybook builds (packages/ui, spec 9.6)
         run: pnpm turbo run build-storybook $TURBO_FLAGS --output-logs=errors-only
 
-      # Runs when the step above built Storybook: every story in Light and Dark through axe, the
-      # 9.6 sizes and the 9.8 motion rules (packages/ui/e2e/stories.spec.ts, Stage 1 TG9).
-      - name: Install Chromium for the story checks
+      # Runs when the step above built Storybook: every story in Light and Dark through axe and
+      # against its screenshot baseline, the 9.6 sizes and the 9.8 motion rules
+      # (packages/ui/e2e/stories.spec.ts, Stage 1 TG9). Inside Playwright's container image, where
+      # the baselines were made (14.1 Visual, TG15; packages/ui/e2e/in-container.mjs).
+      - name: Story checks in Playwright's image (axe, screenshots, 9.6 sizes, 9.8 motion)
         if: hashFiles('packages/ui/storybook-static/index.json') != ''
-        run: pnpm --filter @attendo/ui exec playwright install --with-deps chromium
+        run: pnpm --filter @attendo/ui test:visual
 
-      - name: Story checks (axe in both themes, 9.6 sizes, 9.8 motion; A11Y-N-001)
-        if: hashFiles('packages/ui/storybook-static/index.json') != ''
-        run: pnpm --filter @attendo/ui test:stories
-
-      - name: Keep the story screenshots
-        if: always() && hashFiles('packages/ui/storybook-static/index.json') != ''
+      # The expected, actual and diff images of each failed comparison.
+      - name: Keep the screenshot diffs of failed story checks
+        if: failure() && hashFiles('packages/ui/storybook-static/index.json') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: story-screenshots
+          name: story-screenshot-diffs
           path: packages/ui/test-results/
           retention-days: 7
           if-no-files-found: ignore

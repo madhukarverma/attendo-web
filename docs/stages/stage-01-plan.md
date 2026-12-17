@@ -795,8 +795,13 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
     address, because Next.js 16.5.1 renders the target within the action's request. Sign-in and
     the password reset now pick the final page with the proxy's rules (`landingFor` in
     `apps/web/src/lib/routing/access.ts`).
+  - The 14.1 Visual baselines, carried from TG9: `packages/ui/e2e/in-container.mjs` runs the
+    story checks in Playwright's container image for the pinned version (by digest), CI calls it
+    (`test:visual`), and each story's screenshot in both themes is compared with a baseline in
+    `packages/ui/e2e/__screenshots__/` (112 images, 1.9 MB), taken before axe so the 5-second
+    toasts are still up. `test:stories` runs the rest where Docker isn't available.
   - Carried: Lighthouse on `/app` with a seeded user on the preview waits for staging's
-    migrations (the database password, an Owner step); the Visual baselines are part 3.
+    migrations (the database password, an Owner step).
 
 **TG16 `docs/stage1-close`: evidence, traceability, threat model, release**
 - `docs/stages/stage-01-evidence.md`, the Stage 1 rows of `docs/traceability.md`, the threat
