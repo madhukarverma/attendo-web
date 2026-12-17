@@ -1,15 +1,16 @@
 # scripts/
 
 CI checks, the keep-alive and generator scripts (spec 4.2), as the `@attendo/scripts` workspace
-package so `pnpm lint` covers them all. The `check-*.mjs` files and `keep-alive.mjs` are plain
-JavaScript proved by `test/*.test.mjs` (root `pnpm test:tooling`). TypeScript files run directly
-on Node 26 (type stripping), and `pnpm typecheck` and `pnpm test` cover them: imports end in
-`.ts`, and only erasable syntax is allowed (no enums, no parameter properties). Print with
-`process.stdout.write`, never `console`.
+package so `pnpm lint` covers them all. The `check-*.mjs` files, `keep-alive.mjs` and
+`lighthouse-failures.mjs` are plain JavaScript proved by `test/*.test.mjs` (root
+`pnpm test:tooling`). TypeScript files run directly on Node 26 (type stripping), and
+`pnpm typecheck` and `pnpm test` cover them: imports end in `.ts`, and only erasable syntax is
+allowed (no enums, no parameter properties). Print with `process.stdout.write`, never `console`.
 
 | File | What it is | Open it when |
 |---|---|---|
 | `check-*.mjs`, `keep-alive.mjs`, `test/` | The CI gates and the Supabase keep-alive; the root `CLAUDE.md` map lists each one | A CI gate fails, adding a check |
+| `lighthouse-failures.mjs` | Prints the audits behind a failed Lighthouse run on a preview, from the LHCI reports, never their headers | The preview check fails on Lighthouse |
 | `brand-images.mjs`, `test/brand-images.test.mjs` | Draws the icon set and one 1200 by 630 share image per public page with Playwright's Chromium (`node scripts/brand-images.mjs --font <Bricolage Grotesque 800 .woff2>`); rerun after a public page's title or description changes | Icons, favicon, share images |
 | `seed-from-csv.ts` | CLI: writes `supabase/seed/*.sql` from `seed/*.csv`; `--check` fails on drift | Running or changing the seed generator |
 | `seed/pack.ts` | Reads and validates one college pack; the list of pack files | A seed CSV changes shape, or a validation rule |

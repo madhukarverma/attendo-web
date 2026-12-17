@@ -207,7 +207,11 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
   `docs/ACCOUNTS_SETUP.md` 9). The landing page shows the mascots where 10.1 wants real
   screenshots; they are taken at the end of Stage 2 and swapped in (18). On previews Lighthouse
   skips "is crawlable" (Vercel marks previews noindex); production's `/` should be checked once
-  Stage 1 is live.
+  Stage 1 is live. The preview check has Vercel keep the bypass in a cookie, which Lighthouse's
+  own robots.txt fetch needs, and Vercel's toolbar is Off for pre-production deployments (17 Dec
+  2026): it ignores `x-vercel-skip-toolbar` on pre-rendered pages, and the CSP blocks its script
+  there. When the preview check fails, its log names the audits
+  (`scripts/lighthouse-failures.mjs`).
 - Stage 1 TG12: Settings › Academics adds a subject by hand (name, code, type); "Add from my
   programme's courses" (course-linked, with hours and credits) comes with the subject sheet in
   Stage 2 (8.4). Changing the semester keeps each semester's subjects (nothing is archived);
