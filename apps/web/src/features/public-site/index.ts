@@ -1,7 +1,8 @@
 // The public-site module's entry (4.5, 10): the landing page, Help, About, the privacy policy and
-// terms, the error-code pages, the public pages' frame, the 404 and error views, and the
-// search-engine set (metadata, JSON-LD, the page list, llms.txt and llms-full.txt).
+// terms, the changelog, the error-code pages, the public pages' frame, the 404 and error views,
+// and the search-engine set (metadata, JSON-LD, the page list, llms.txt and llms-full.txt).
 export { AboutPage } from './components/about-page';
+export { ChangelogPage } from './components/changelog-page';
 export { ErrorCopyProvider } from './components/error-copy';
 export { HelpErrorPage, helpErrorMetadata, helpErrorParams } from './components/help-error-page';
 export { HelpPage } from './components/help-page';

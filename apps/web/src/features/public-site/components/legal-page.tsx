@@ -15,7 +15,8 @@ import {
 
 const LINK = 'font-semibold text-ink underline underline-offset-4';
 
-function Inline({ content }: { content: LegalInline[] }) {
+/** A block's text, bold, code and links as plain HTML; the changelog page shows entries with it. */
+export function Inline({ content }: { content: LegalInline[] }) {
   return content.map((part, index) => {
     const key = `${String(index)}-${part.kind}`;
     switch (part.kind) {

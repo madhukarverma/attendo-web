@@ -244,12 +244,92 @@
     "helpError": {
       "title": "Error {code}",
       "description": "What error {code} means in Attendo, the free attendance tracker for NIT Trichy MCA students, and what you can do when you see it.",
-      "more": "A fuller explanation of this code, with what to do next, is coming soon.",
-      "back": "All help topics"
+      "happened": "What happened",
+      "next": "What to do",
+      "back": "All help topics",
+      "codes": {
+        "AUTH-101": {
+          "happened": "The email address and password don't match an account. Attendo doesn't say which of the two is wrong, so nobody can use the sign-in page to find out who has an account.",
+          "next": "Check the email address for typos and that Caps Lock is off, then try again. Forgotten your password? Choose \"Forgot your password?\" on the sign-in page to set a new one. If you signed up with Google, choose Continue with Google instead."
+        },
+        "AUTH-102": {
+          "happened": "Your account exists, but its email address isn't verified yet, and Attendo opens only once it is. Trying to sign in sent you a new verification link.",
+          "next": "Open the newest email from Attendo and follow its link: it works once, within an hour. No email after a few minutes? Look in your spam folder. Then sign in again."
+        },
+        "AUTH-103": {
+          "happened": "The links in Attendo's emails work once, and only for an hour. This one had been used already, or it was too old.",
+          "next": "Ask for a new link and use the newest email you get. For a new password, choose \"Forgot your password?\" on the sign-in page. To verify your email address, sign in, and Attendo sends a fresh link."
+        },
+        "AUTH-104": {
+          "happened": "A password needs at least 10 characters and at most 72 bytes (72 plain letters, fewer with accents or emoji). It also can't be one that has turned up in a known data breach, since attackers try those first. Attendo checks that without your password leaving its server.",
+          "next": "Pick a longer password that you don't use anywhere else. A few unrelated words together are easy to remember and hard to guess, and the meter under the field shows how strong it is."
+        },
+        "AUTH-105": {
+          "happened": "There were too many sign-in attempts for this email address from your connection in a short time: more than 5 in 10 minutes. Attendo pauses them so that nobody can find a password by guessing again and again.",
+          "next": "Wait 10 minutes, then sign in once more. Not sure of your password? Choose \"Forgot your password?\" instead of guessing."
+        },
+        "AUTH-106": {
+          "happened": "The Google window was closed, or access was refused, before sign-in finished, so Attendo never received your account.",
+          "next": "Choose Continue with Google again and pick your account, or sign in with your email address and password."
+        },
+        "AUTH-107": {
+          "happened": "Google, or the service Attendo signs you in with, didn't answer or answered with an error, so the sign-in couldn't finish. Nothing has changed in your account.",
+          "next": "Try again in a few minutes. If your account also has a password, you can sign in with your email address meanwhile."
+        },
+        "AUTH-108": {
+          "happened": "Some forms, such as sign-up, run a quick automatic check that tells people from bots (Cloudflare Turnstile). It didn't pass: it may have expired while the page was open, or a browser extension or the network blocked it.",
+          "next": "Reload the page and send the form again. If it keeps failing, let challenges.cloudflare.com through your content blocker, or try another browser or network."
+        },
+        "AUTH-109": {
+          "happened": "Your account is suspended until the date shown, because something it did broke Attendo's terms of use. Until then you can't sign in.",
+          "next": "Wait until that date, then sign in as usual. If you think it's a mistake, <privacy>write to us</privacy>."
+        },
+        "SYS-429": {
+          "happened": "There were too many requests in a short time, such as several emails asked for within a minute. Limits like this keep Attendo fast and fair for everyone.",
+          "next": "Wait a while, then try again: most limits clear within an hour. A verification email can be sent again once a minute, and at most three times an hour and five times a day."
+        },
+        "SYS-500": {
+          "happened": "Something broke on Attendo's side while it handled your request. The error was reported to us automatically, without your personal details.",
+          "next": "Try again in a moment. If it happens again, <privacy>write to us</privacy> with this code and the time you saw it."
+        },
+        "SYS-503": {
+          "happened": "Attendo is being updated, or a service it runs on is briefly unavailable.",
+          "next": "Try again in a few minutes. Your data is safe: anything you changed on this device stays there and syncs once Attendo is back."
+        },
+        "SYS-900": {
+          "happened": "Something happened that Attendo didn't expect, such as the connection dropping while a form was being sent, or this device's storage refusing a change. What you were doing may not have finished.",
+          "next": "Reload the page and try again. If it keeps happening, <privacy>write to us</privacy> with this code and what you were doing."
+        },
+        "SYNC-201": {
+          "happened": "Your device couldn't reach Attendo's server, perhaps because you're offline or the connection dropped, or the server didn't answer.",
+          "next": "Nothing to do: your changes are saved on this device, and Attendo sends them as soon as it reaches the server again. Keep using it as usual."
+        },
+        "SYNC-202": {
+          "happened": "Your sign-in has ended, for example after a long time away, or because you chose to sign out everywhere on another device. Your changes are still on this device.",
+          "next": "Sign in again with the same account, and the waiting changes sync by themselves."
+        },
+        "SYNC-203": {
+          "happened": "The server refused one of your changes because it broke one of the rules the server checks. The change is still on this device.",
+          "next": "Nothing to do yet: Attendo sends it again by itself, up to five times in all. If the server keeps refusing it, the change is set aside, and you see SYNC-204."
+        },
+        "SYNC-204": {
+          "happened": "Some of your changes were refused five times, so Attendo set them aside on this device instead of trying forever.",
+          "next": "While setting up Attendo, choose Continue again: your changes get five more tries. If they're still refused, or you see this code anywhere else, <privacy>write to us</privacy> with it, and don't sign out meanwhile: signing out would lose them."
+        },
+        "SYNC-205": {
+          "happened": "Some of your changes haven't reached the server yet, and signing out removes everything Attendo keeps on this device, those changes included.",
+          "next": "Go online and wait until the sync chip in the header says Saved, then sign out. Sign out anyway only if you don't need those changes."
+        }
+      }
     },
     "changelog": {
       "title": "What's new",
-      "description": "Every Attendo release, newest first: new features, changes and fixes, written for students rather than developers, with the date each one went live."
+      "description": "Every Attendo release, newest first: what's new, what changed and what was fixed, written for students rather than developers.",
+      "lead": "Every Attendo release, newest first, with what each one brought.",
+      "none": "The first release is on its way. Its notes appear here when it goes live.",
+      "version": "Version {version}",
+      "quiet": "Changes behind the scenes only.",
+      "kinds": { "major": "Big changes", "minor": "New", "patch": "Improvements and fixes" }
     },
     "offline": {
       "title": "You're offline"

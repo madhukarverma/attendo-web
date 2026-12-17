@@ -39,14 +39,18 @@ const MARKUP = /[*`[\]<>~]|&#?\w+;|(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])/u;
 // "#" here is never a heading: those are read first.
 const UNSUPPORTED_LINE = /^(?:#|>|\||\d+[.)]\s|[*+]\s|```|<|(?:-{3,}|={3,}|_{3,})\s*$)/;
 
-function fail(line: number, problem: string): never {
-  throw new Error(`docs/legal, line ${String(line)}: ${problem}`);
+/** Stops the build, naming the file and line (changelog.ts reads apps/web/CHANGELOG.md too). */
+export function fail(line: number, problem: string, file = 'docs/legal'): never {
+  throw new Error(`${file}, line ${String(line)}: ${problem}`);
 }
 
-function inline(text: string, line: number): LegalInline[] {
+/** One block's text with its **bold**, `code` and [links]; changelog.ts reads entries with it. */
+export function parseInline(text: string, line: number, file?: string): LegalInline[] {
   const parts: LegalInline[] = [];
   const plain = (value: string) => {
-    if (MARKUP.test(value)) fail(line, `unsupported or broken formatting in "${value.trim()}"`);
+    if (MARKUP.test(value)) {
+      fail(line, `unsupported or broken formatting in "${value.trim()}"`, file);
+    }
     if (value !== '') parts.push({ kind: 'text', text: value });
   };
   let last = 0;
@@ -54,12 +58,12 @@ function inline(text: string, line: number): LegalInline[] {
     plain(text.slice(last, match.index));
     const [, strong, code, linkText, href] = match;
     if (MARKUP.test(strong ?? linkText ?? ''))
-      fail(line, 'bold text and links hold plain text only');
+      fail(line, 'bold text and links hold plain text only', file);
     if (strong !== undefined) parts.push({ kind: 'strong', text: strong });
     else if (code !== undefined) parts.push({ kind: 'code', text: code });
     else if (linkText !== undefined && href !== undefined) {
       if (!SAFE_HREF.test(href))
-        fail(line, `links may go to a page, https: or mailto:, not ${href}`);
+        fail(line, `links may go to a page, https: or mailto:, not ${href}`, file);
       parts.push({ kind: 'link', text: linkText, href });
     }
     last = match.index + match[0].length;
@@ -93,7 +97,7 @@ export function parseLegalMarkdown(source: string): LegalDocument {
   let list: { items: { lines: string[]; start: number }[] } | undefined;
 
   const read = ({ lines, start }: { lines: string[]; start: number }) => {
-    const content = inline(lines.join(' '), start);
+    const content = parseInline(lines.join(' '), start);
     for (const part of content) {
       if (part.kind === 'link' && part.href.startsWith('#')) {
         anchors.push({ id: part.href.slice(1), line: start });

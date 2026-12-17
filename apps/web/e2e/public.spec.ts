@@ -108,6 +108,18 @@ test.describe('14.2-15 public pages for search engines', { tag: ['@smoke', '@pro
     await page.getByRole('link', { name: 'AUTH-101' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Error AUTH-101');
     await expect(page.getByText('Email or password is wrong.')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText([
+      'What happened',
+      'What to do',
+    ]);
+  });
+
+  test('PUB-F-002 PUB-N-009 the changelog carries its releases in the page source', async ({
+    request,
+  }) => {
+    const html = await (await request.get('/changelog')).text();
+    // Built from apps/web/CHANGELOG.md: each release's version, or the note before the first.
+    expect(html).toMatch(/Version \d+\.\d+\.\d+<\/h2>|The first release is on its way/u);
   });
 
   test('PUB-F-002 an error code that is not in use is a 404, and /offline stays out of search', async ({
