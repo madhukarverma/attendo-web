@@ -114,8 +114,6 @@ The full list is "Open issues" in `docs/stages/STATUS.md`. The ones that bite fi
   SYNC-204). The sync package needs a way to drop a never-applied queued change.
 - Seed stale-row cleanup (D5) is deferred; `purge_sync_applied_ops` is not wired to a job; settle
   predictable UUID v5 squatting before Stage 2's `attendance_marks`.
-- Open Owner question: in `seed/nitt_mca_curriculum.csv`, CA707 unit II has a topic starting with a
-  stray hyphen. Fix the CSV or keep it (then `pnpm seed:generate`).
 - GitHub shows 7 Dependabot alerts on `main` (6 moderate, 1 low, 14 Dec), in dev tools only; the
   fixed majors are outside what their parents allow. `pnpm audit --audit-level=high` and OSV stay
   green.

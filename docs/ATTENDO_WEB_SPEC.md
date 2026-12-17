@@ -2551,6 +2551,7 @@ Then release 1.0.0.
 - The printed totals for Semesters III and V (20 and 19) don't match their course lists (22 and 21). The per-course credits add up to the programme's 120 together with the 2-credit summer internship, so the seed uses the per-course credits.
 - Internships have no course code, so they aren't seeded. A student can add one as their own subject.
 - The syllabus text keeps the document's own spelling (for example "Poison" in CA714 and "Mimetic" in CA7C2).
+- The document separates topics with dashes. In CA707 unit II a line break left one in front of "Familiarizing to different accents and tones", so the CSV drops it (17 Dec 2026, the Owner left the call to the Agent).
 
 **How the calendars were checked.**
 - Every row was compared with the official PDF calendar.
