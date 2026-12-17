@@ -18,7 +18,7 @@ Supabase (Postgres, RLS, Auth); Dexie offline sync; Upstash, Turnstile, Sentry (
 | `docs/adr/` | Decision records; `README.md` indexes them, `0021-pinned-versions.md` lists every pinned version | Choosing or upgrading a dependency, before re-deciding anything |
 | `docs/runbooks/` | `incident.md` (16.3, postmortems), `data-breach.md` (PRV-P-008, DPDP), `rotate-secrets.md` (20.1), `free-tier.md` (OPS-N-006), `supabase-paused.md`, `restore.md` (backups, the drill) | Something is down or leaked, a limit nears, a key changes, restoring data |
 | `docs/security/` | `threat-model.md`: STRIDE per module (SEC-S-030), a review-log line each stage | Any change to auth, access, secrets, CI or a new module |
-| `docs/ACCOUNTS_SETUP.md` | The Owner's free accounts, local tools and where each key goes | Accounts, env vars, local setup |
+| `docs/ACCOUNTS_SETUP.md`, `docs/legal/` | The Owner's free accounts, local tools and where each key goes; the privacy policy and terms that /privacy and /terms show, with `CHANGELOG.md` (its newest date is `TERMS_VERSION`) | Accounts, env vars, local setup; changing the policy or the terms |
 | `seed/` | NIT Trichy data, copied unchanged (spec 6.9); `supabase/seed/` holds the SQL made from it | Seeding, anything about courses or dates |
 | `apps/web/` | The Next.js 16 app: routes in `src/app` (4.3), strings in `messages/en.json`, Playwright in `e2e/`; its own `CLAUDE.md` | Any page, route, string, env var or end-to-end test |
 | `packages/core/` | Pure domain logic: the `Clock` (14.3), row IDs (4.4.3), onboarding, password and name rules; its own `CLAUDE.md` | Reading the time, row IDs, any section 5 or 8 rule |

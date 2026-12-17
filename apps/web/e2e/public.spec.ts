@@ -77,6 +77,17 @@ test.describe('14.2-15 public pages for search engines', { tag: '@smoke' }, () =
     expect(html).toContain('How do I delete my account?</h3>');
   });
 
+  test('PUB-F-002 PUB-N-009 the privacy and terms pages carry their text in the page source', async ({
+    request,
+  }) => {
+    const privacy = await (await request.get('/privacy')).text();
+    expect(privacy).toContain('id="cookies-and-storage-on-your-device"');
+    expect(privacy).toContain('Last updated');
+    const terms = await (await request.get('/terms')).text();
+    expect(terms).toContain('id="who-can-use-it"');
+    expect(terms).toContain('href="/privacy"');
+  });
+
   test('PUB-F-002 PUB-N-004 the help page searches its questions and carries a FAQPage', async ({
     page,
   }) => {

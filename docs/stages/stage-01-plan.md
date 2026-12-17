@@ -732,6 +732,23 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
   every cookie, DPDP rights, retention, the 18+ rule, the grievance contact), `docs/legal/terms.md`,
   `docs/legal/CHANGELOG.md` (each version's date becomes `terms_version`).
 - Proof: the Owner reviews them in the UAT (0.5) before production.
+- As built (17 Dec 2026):
+  - `docs/legal/privacy.md` covers the whole product as specified, each part "when you use it":
+    who runs Attendo, what is collected and why, who can see what (friends, groups, teachers'
+    totals, staff), each service with its region, the two session cookies and device storage,
+    every retention period, the DPDP rights (90 days at most, nomination, the Board), the 18+ rule,
+    security and breaches, changes, and the grievance contact (its email is the Owner's, 19.3).
+    `docs/legal/terms.md`: what Attendo is (not the official record), who may use it, content,
+    fair use, class groups, staff action, ending an account, no guarantees, changes, Indian law.
+  - The pages render the files at build time (`public-site/legal-document.ts`), with no Markdown
+    dependency (3.3): one title, `##` and `###` headings with anchors, paragraphs, `- ` lists,
+    bold, code and links to a page, `https:` or `mailto:`. Anything else, an em dash or nested
+    formatting stops the build. React renders the blocks as elements, so no HTML is injected.
+  - `TERMS_VERSION` is `2026-12-17`, the newest heading of `docs/legal/CHANGELOG.md`; a test keeps
+    them equal. The page shows it as "Last updated 17 Dec 2026", through `lib/dates.ts`, which
+    the auth screens' AUTH-109 date now shares.
+  - Proof: `legal-document.test.ts` (the parser, its refusals, each PRV-P rule covered in the
+    text, the version), `legal-pages.test.tsx`, journey 15's page-source check.
 
 **TG15 `ci/stage1-release`: journeys, Lighthouse and the Release workflow**
 - Needs: TG8, TG11, TG13; Stage 0 TG13, TG14.

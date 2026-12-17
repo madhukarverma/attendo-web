@@ -2,6 +2,7 @@
 // passed down as props: the forms run in the browser without next-intl's client runtime, which
 // keeps the sign-in pages inside the 150 KB public budget (PERF-N-003).
 import type { ReactNode } from 'react';
+import { formatDate } from '../../../lib/dates';
 import type { AuthErrorCode } from '../server/result';
 
 /** Every code an auth screen can show: the actions' codes and the Google callback's. */
@@ -42,19 +43,11 @@ export interface ConsentCopy {
 /** An inline link inside a sentence: underlined, so it isn't told apart by colour alone. */
 export const TEXT_LINK = 'font-semibold text-ink underline underline-offset-4';
 
-/** 0.6: dates with a year read `d MMM yyyy`, in the institution's time zone. */
-const DATE = new Intl.DateTimeFormat('en-IN', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'Asia/Kolkata',
-});
-
 /** The failure's message, with AUTH-109's date filled in. */
 export function failureMessage(errors: ErrorCopy, failure: { code: ShownCode; until?: string }) {
   const message = errors[failure.code];
   if (failure.code !== 'AUTH-109') return message;
-  const date = failure.until === undefined ? '' : DATE.format(new Date(failure.until));
+  const date = failure.until === undefined ? '' : formatDate(new Date(failure.until));
   return message.replace('{date}', date);
 }
 

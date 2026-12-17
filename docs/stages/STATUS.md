@@ -11,7 +11,7 @@ Last updated: 13 Dec 2026
 | Stage | Name | State |
 |---|---|---|
 | 0 | Foundations | Awaiting the Owner's UAT: TG1 to TG19 merged; the drill, the LSP step and UAT are yours |
-| 1 | Identity, onboarding, college pack, public landing | In progress: TG1 to TG13 merged (plan, core rules, seed data, college pack tables, sync tables and RPCs, offline engine, auth server actions, auth screens, UI kit, app shell, onboarding, settings, public site); TG14 (legal templates) next |
+| 1 | Identity, onboarding, college pack, public landing | In progress: TG1 to TG14 merged (plan, core rules, seed data, college pack tables, sync tables and RPCs, offline engine, auth server actions, auth screens, UI kit, app shell, onboarding, settings, public site, legal templates); TG15 (journeys and the Release workflow) next |
 | 2 | Attendance core | Not started |
 | 3 | Timetable and calendar | Not started |
 | 4 | Class groups, roles, moderation | Not started |
@@ -75,15 +75,20 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 - [x] TG11 `feat/stage1-onboarding`: the four onboarding steps
 - [x] TG12 `feat/stage1-settings`: appearance, academics and account
 - [x] TG13 `feat/stage1-public-site`: landing, public pages and the SEO set
-- [ ] TG14 `docs/stage1-legal`: privacy policy and terms templates
+- [x] TG14 `docs/stage1-legal`: privacy policy and terms templates
 - [ ] TG15 `ci/stage1-release`: journeys, Lighthouse and the Release workflow
 - [ ] TG16 `docs/stage1-close`: evidence, traceability, threat model, release
 
 ## Next action
 
-Stage 1 TG14: the privacy policy and terms templates in `docs/legal/` (PRV-P-001 to PRV-P-010,
-D8), shown on `/privacy` and `/terms`, with `docs/legal/CHANGELOG.md` dating each version
-(`TERMS_VERSION` in `apps/web/src/lib/legal.ts`). TG13 built `apps/web/src/features/public-site/`:
+Stage 1 TG15 (`docs/stages/stage-01-plan.md`): `scripts/seed-test-users.ts`, journeys 1 and 15
+with a seeded user, the shell and Settings › Academics checks on the real `/app` pages,
+Lighthouse on `/app`, `.github/workflows/release.yml` with a dry run, and the 14.1 visual
+baselines. Since TG14 `/privacy` and `/terms` show `docs/legal/privacy.md` and `terms.md`
+(`public-site/legal-document.ts` reads their small Markdown subset when the page is built, and
+anything else fails the build) under the date of `TERMS_VERSION`, which a test keeps equal to the
+newest heading of `docs/legal/CHANGELOG.md`: a change to either document adds a heading there and
+the same date in `apps/web/src/lib/legal.ts`. TG13 built `apps/web/src/features/public-site/`:
 the landing page, the public header and footer, the 404 and 500, the SEO set
 (`publicPageMetadata`, `JsonLd`, `sitemap.ts`, `robots.ts`, `manifest.ts`, `/llms.txt`,
 `lib/site-url.ts`), `/help` (questions by topic from `publicSite.help.topics` in en.json, a search
@@ -187,6 +192,8 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
 - Before Stage 1 goes live: set Vercel's Production Branch to `production` (spec 15.4,
   ADR-0025); and on its first production deploy, scan `/` and `/sign-in` on securityheaders.com
   again (D6; done once on 12 Dec 2026 on the placeholder: A and A+). Until then `main` deploys placeholder pages to attendo-web-lovat.vercel.app.
+- Stage 1 TG14, before release 0.1.0 (19.3, D8): the grievance contact's email address for
+  `/privacy`, and your review of `docs/legal/privacy.md` and `docs/legal/terms.md` in the UAT.
 - TG16 (`docs/runbooks/restore.md`): install age 1.4.0, run `age-keygen` on your own computer and
   keep the private key on your USB drive; then the private `attendo-backups` repo with the variable
   `BACKUP_AGE_PUBLIC_KEY`, the secrets `PROD_SUPABASE_DB_URL` and `STAGING_SUPABASE_DB_URL`
@@ -207,6 +214,11 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
   queued change the server never had; add one (and use it there) before more than one programme
   opens. Subjects saved for a semester the student then left by going Back stay on the device and
   sync as subjects of that term.
+- Stage 1 TG14: the legal templates describe the whole product as specified, each part "when
+  you use it". Export and account deletion in Settings arrive in Stage 8, so until then the policy
+  asks students to write to the grievance contact; update both documents (and `TERMS_VERSION`)
+  when Stage 8 ships them. The policy names Vercel Web Analytics as the only analytics allowed,
+  though none is added yet (PERF-N-015).
 - Stage 1 TG13: the footer's Status link waits for the UptimeRobot status page (an Owner step,
   `docs/ACCOUNTS_SETUP.md` 9). The landing page shows the mascots where 10.1 wants real
   screenshots; they are taken at the end of Stage 2 and swapped in (18). On previews Lighthouse

@@ -118,6 +118,9 @@
       "title": "Terms of use",
       "description": "The terms for using Attendo: who can sign up, what you may and may not do, how accounts end, and how these terms change over time with notice."
     },
+    "legal": {
+      "updated": "Last updated {date}"
+    },
     "help": {
       "title": "Help",
       "description": "Answers to common questions about Attendo: signing up, marking attendance, the 75% rule, groups, sync, offline use, and what each error code means.",
