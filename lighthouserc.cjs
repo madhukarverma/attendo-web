@@ -5,14 +5,13 @@
 const preview = process.env.LHCI_BASE_URL;
 const base = preview ?? 'http://127.0.0.1:3100';
 const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET?.trim();
-// On a preview, Vercel's toolbar stays out: x-vercel-skip-toolbar keeps it off server-rendered
-// pages, and the project's toolbar setting is Off for pre-production deployments, because Vercel
-// still injects it into pre-rendered ones such as `/`, where the CSP blocks it (a console error).
-// Two SEO audits are skipped on previews and run in the nightly local build: "is crawlable", since
-// Vercel marks every preview noindex, and "robots.txt is valid", since Lighthouse fetches it over
-// the DevTools protocol without these headers, so the preview's protection answers it.
+// x-vercel-set-bypass-cookie has Vercel also keep the bypass in a cookie for the preview's host:
+// Lighthouse fetches robots.txt itself, without these headers but with the page's cookies. On a
+// preview, Vercel's toolbar stays out: x-vercel-skip-toolbar keeps it off server-rendered pages,
+// and the project's toolbar setting is Off for pre-production deployments, because Vercel still
+// injects it into pre-rendered ones such as `/`, where the CSP blocks it (a console error).
 const headers = {
-  ...(bypass ? { 'x-vercel-protection-bypass': bypass } : {}),
+  ...(bypass ? { 'x-vercel-protection-bypass': bypass, 'x-vercel-set-bypass-cookie': 'true' } : {}),
   ...(preview ? { 'x-vercel-skip-toolbar': '1' } : {}),
 };
 
@@ -29,7 +28,8 @@ module.exports = {
         // hosts (Turnstile on /sign-in from Stage 1) need the same care: STATUS.md.
         blockedUrlPatterns: ['*.sentry.io/*'],
         ...(Object.keys(headers).length > 0 ? { extraHeaders: JSON.stringify(headers) } : {}),
-        ...(preview ? { skipAudits: ['is-crawlable', 'robots-txt'] } : {}),
+        // Vercel marks every preview noindex; the nightly local build runs this audit.
+        ...(preview ? { skipAudits: ['is-crawlable'] } : {}),
       },
     },
     assert: {

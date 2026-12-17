@@ -105,6 +105,30 @@ describe('PERF-N-002 Lighthouse failure summary', () => {
     }
   });
 
+  test('PERF-N-002 gives the reason when Lighthouse could not load the page', () => {
+    const failed = report({
+      runtimeError: { code: 'ERRORED_DOCUMENT_REQUEST', message: 'Status code: 401' },
+    });
+    for (const category of Object.values(failed.categories)) category.score = null;
+    assert.deepEqual(failingAudits(failed), ['/ ERRORED_DOCUMENT_REQUEST: Status code: 401']);
+  });
+
+  test('PERF-N-002 names a category without a score', () => {
+    const unscored = report();
+    unscored.categories['best-practices'].score = null;
+    assert.deepEqual(failingAudits(unscored), ['/ best-practices has no score']);
+  });
+
+  test('PERF-N-002 names an unreadable report without printing its text', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'lhci-'));
+    try {
+      writeFileSync(join(folder, 'lhr-1.json'), '{"secret": "never-printed"');
+      assert.deepEqual(summarise(folder), ['lhr-1.json is not a readable report']);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
+
   test('PERF-N-002 prints nothing when every category scores 1', () => {
     const passing = report();
     passing.categories['best-practices'].score = 1;

@@ -18,7 +18,7 @@ const MAX_LINE = 400;
  *   details?: { items?: Record<string, unknown>[] } }} Audit
  * @typedef {{ score: number | null, auditRefs: { id: string, weight: number }[] }} Category
  * @typedef {{ finalDisplayedUrl: string, categories: Record<string, Category>,
- *   audits: Record<string, Audit> }} Report
+ *   audits: Record<string, Audit>, runtimeError?: { code: string, message: string } }} Report
  */
 
 /**
@@ -46,9 +46,16 @@ export function failingAudits(report) {
   const page = new URL(report.finalDisplayedUrl).pathname;
   /** @type {string[]} */
   const lines = [];
+  // A page Lighthouse couldn't load has no scores, only the reason.
+  const failure = report.runtimeError;
+  if (failure) return [`${page} ${failure.code}: ${failure.message}`.slice(0, MAX_LINE)];
   for (const name of CATEGORIES) {
     const category = report.categories[name];
-    if (!category || category.score === null || category.score >= 1) continue;
+    if (!category || category.score === 1) continue;
+    if (category.score === null) {
+      lines.push(`${page} ${name} has no score`);
+      continue;
+    }
     lines.push(`${page} ${name} ${String(category.score)}`);
     for (const ref of category.auditRefs) {
       const audit = report.audits[ref.id];
@@ -76,7 +83,15 @@ export function summarise(folder) {
   /** @type {string[]} */
   const lines = [];
   for (const name of reports) {
-    const report = /** @type {Report} */ (JSON.parse(readFileSync(join(folder, name), 'utf8')));
+    /** @type {Report} */
+    let report;
+    try {
+      report = JSON.parse(readFileSync(join(folder, name), 'utf8'));
+    } catch {
+      // The parser's message quotes the file's text, so only the name is printed.
+      lines.push(`${name} is not a readable report`);
+      continue;
+    }
     const block = failingAudits(report).join('\n');
     if (block !== '' && !seen.has(block)) {
       seen.add(block);

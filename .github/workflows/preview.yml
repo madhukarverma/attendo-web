@@ -5,16 +5,18 @@
 #
 # Vercel reports a finished deployment with a repository_dispatch event (vercel.deployment.success).
 # This project sends no deployment_status events, so TG14's first trigger never fired. GitHub runs a
-# repository_dispatch workflow as it is on the default branch, so a branch can't change these
-# steps, and only callers with write access (Vercel's app, collaborators) can send the event. The
-# checks' code comes from the branch the run is on: the default branch for Vercel's event. A manual
-# run (write access only) checks one preview address again; started from a branch that changes
-# these checks, it runs that branch's checks, so the change proves itself on its own preview. The
-# secret reaches only the two steps that send it, only to this team's preview host.
+# repository_dispatch workflow as it is on the default branch, so a pull request can't change the
+# checks that gate it, and only callers with write access (Vercel's app, collaborators) can send
+# the event. A manual run (write access only) checks one preview address again, with the steps and
+# scripts of the branch it starts from: from a branch that changes these checks, the change proves
+# itself on its own preview (docs/security/threat-model.md). It refuses Dependabot branches, whose
+# code comes from outside. The secret reaches only the two steps that send it, only to this team's
+# preview host.
 #
-# The run happens on the default branch, so its own check doesn't show on the pull request. It
-# reports to the previewed commit instead, as the commit status `preview (headers and
-# Lighthouse)`, which branch protection requires (15.5 item 7).
+# Vercel's event runs on the default branch, so the run's own check doesn't show on the pull
+# request. It reports to the previewed commit instead (a manual run, to the commit it's given), as
+# the commit status `preview (headers and Lighthouse)`, which branch protection requires (15.5
+# item 7).
 name: Preview
 
 on:
@@ -54,6 +56,12 @@ jobs:
       STATUS_CONTEXT: preview (headers and Lighthouse)
       GH_TOKEN: ${{ github.token }}
     steps:
+      - name: A manual run doesn't start from a Dependabot branch
+        if: github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/heads/dependabot/')
+        run: |
+          echo "::error::A Dependabot branch runs code from outside with the bypass secret. Start the run from main."
+          exit 1
+
       - name: Report "pending" on the previewed commit
         run: |
           [ -n "$PREVIEW_SHA" ] || { echo "No commit given: the result stays on this run only."; exit 0; }
@@ -63,8 +71,8 @@ jobs:
             -f context="$STATUS_CONTEXT" -f description='Checking the Vercel preview' \
             -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >/dev/null
 
-      # The scripts come from the run's branch: the default branch for Vercel's event, so a pull
-      # request can't change the checks that gate it unless a manual run starts from its branch.
+      # The scripts come from the run's branch: the default branch for Vercel's event, or the
+      # branch a manual run starts from.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.ref }}
@@ -109,13 +117,14 @@ jobs:
 
       # Reports stay on the runner: they record the request headers, the bypass secret included.
       - name: Lighthouse CI, mobile (PERF-N-002)
+        id: lighthouse
         env:
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: pnpm exec lhci autorun
 
       # LHCI's assertions name only the categories; this names the audits behind a failure.
       - name: The audits that failed
-        if: failure()
+        if: failure() && steps.lighthouse.outcome == 'failure'
         run: node scripts/lighthouse-failures.mjs .lighthouseci
 
       # A cancelled run leaves "pending": the newer run for the same commit reports instead.
