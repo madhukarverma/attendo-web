@@ -101,8 +101,6 @@ The full list is "Open issues" in `docs/stages/STATUS.md`. The ones that bite fi
   Turnstile widget's hostnames.
 - Production has no migrations either, so production's `/api/health` answers `db: "down"`.
   Expected until Stage 1's first release.
-- SEC-S-017: Vercel's CDN adds `access-control-allow-origin: *` to the prerendered `/`. Fix before
-  Stage 1 goes live (make `scripts/check-headers.mjs` fail on it, then override).
 - Budget: `/sign-up` 149.1 KB and `/onboarding` 149.8 KB of the 150 KB public budget. Anything new
   on those pages needs a trim first.
 - A subject the server refuses during onboarding stays queued after it is unticked (SYNC-203, then

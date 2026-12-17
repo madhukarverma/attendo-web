@@ -11,7 +11,7 @@ Last updated: 17 Dec 2026
 | Stage | Name | State |
 |---|---|---|
 | 0 | Foundations | Awaiting the Owner's UAT: TG1 to TG19 merged; the drill, the LSP step and UAT are yours |
-| 1 | Identity, onboarding, college pack, public landing | In progress: TG1 to TG14 merged (plan, core rules, seed data, college pack tables, sync tables and RPCs, offline engine, auth server actions, auth screens, UI kit, app shell, onboarding, settings, public site, legal templates); TG15 merged (the Release workflow, the journeys on a local Supabase, the visual baselines, Lighthouse on `/app` as a seeded student, the public-page checks after a release); the SEC-S-017 fix, then TG16, next |
+| 1 | Identity, onboarding, college pack, public landing | In progress: TG1 to TG14 merged (plan, core rules, seed data, college pack tables, sync tables and RPCs, offline engine, auth server actions, auth screens, UI kit, app shell, onboarding, settings, public site, legal templates); TG15 merged (the Release workflow, the journeys on a local Supabase, the visual baselines, Lighthouse on `/app` as a seeded student, the public-page checks after a release); SEC-S-017 fixed (no page lets every origin read it); TG16 next |
 | 2 | Attendance core | Not started |
 | 3 | Timetable and calendar | Not started |
 | 4 | Class groups, roles, moderation | Not started |
@@ -81,8 +81,10 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 
 ## Next action
 
-Stage 1: the SEC-S-017 fix (Open issues), then TG16 (`docs/stages/stage-01-plan.md`), which builds
-`/changelog`, records the evidence and ends with the 0.1.0 version PR. Since TG15 the Release
+Stage 1: TG16 (`docs/stages/stage-01-plan.md`), which builds `/changelog`, records the evidence and
+ends with the 0.1.0 version PR. Since the SEC-S-017 fix, every route but the calendar feed names the
+site's own origin in `Access-Control-Allow-Origin` (`next.config.ts`), over the `*` Vercel's CDN
+would add, and the preview check fails on `*`. Since TG15 the Release
 workflow (`release.yml`, `scripts/release.mjs`, CONTRIBUTING.md) releases what a merged
 `chore(release): X.Y.Z` PR versioned (ADR-0031), after running `nightly.yml` on the commit; a dry
 run, the default, changes nothing, and a real one ends with the read-only public-page checks (tagged
@@ -321,11 +323,6 @@ Dec 2026).
 - Dependabot security updates (on since 12 Dec 2026) can't fix the 7 moderate advisories in
   css-what, glob and minimatch: the fixed majors are outside what their parents (dev tools) allow,
   so those runs end in "update not possible". `pnpm audit --audit-level=high` and OSV stay green.
-- SEC-S-017: production's `/` answers `access-control-allow-origin: *` (Vercel's CDN adds it to
-  pre-rendered pages; found by the securityheaders.com scan, 12 Dec 2026). `/sign-in` doesn't.
-  Harmless without credentials, but the rule says no route. Before Stage 1 goes live:
-  `scripts/check-headers.mjs` fails on it (so the preview check catches it), then an override in
-  `next.config.ts` or `vercel.json`, proved on a preview.
 - Since Stage 1 TG4, `profiles.display_name` written straight through the API (the column grant
   of Stage 0) skips the control-character rule that `record_consent` and the core rule apply. Add
   the check in a later migration once `handle_new_user` cleans metadata names the same way, so a

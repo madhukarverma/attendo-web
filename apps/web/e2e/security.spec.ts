@@ -105,17 +105,26 @@ test.describe('security headers and the proxy', { tag: '@smoke' }, () => {
     await expect(page).toHaveURL('/sign-in?next=%2Fapp%2Fgroups%2Fjoin%3Fcode%3DAB12CD');
   });
 
-  test('SEC-S-017 no page or preflight allows every origin', async ({ request }) => {
+  test('SEC-S-017 no page or preflight lets another site read it', async ({ request }) => {
+    // Every route names the site's own origin, the one its canonical links use (next.config.ts):
+    // on Vercel that replaces the `*` its CDN gives pre-rendered pages and files.
+    const home = await (await request.get('/')).text();
+    const site = new URL(/<link rel="canonical" href="([^"]+)"/u.exec(home)?.[1] ?? '').origin;
     const origin = { Origin: 'https://evil.example' };
-    for (const path of ['/', '/sign-in', '/no-such-page']) {
+    const paths = ['/', '/sign-in', '/no-such-page', '/favicon.ico', '/api/health', '/api/nothing'];
+    for (const path of paths) {
       const response = await request.get(path, { headers: origin, maxRedirects: 0 });
-      expect(response.headers()['access-control-allow-origin']).toBeUndefined();
+      expect(response.headers()['access-control-allow-origin']).toBe(site);
+      expect(response.headers()['access-control-allow-credentials']).toBeUndefined();
     }
     const preflight = await request.fetch('/', {
       method: 'OPTIONS',
       headers: { ...origin, 'Access-Control-Request-Method': 'POST' },
     });
-    expect(preflight.headers()['access-control-allow-origin']).toBeUndefined();
+    expect(preflight.headers()['access-control-allow-origin']).toBe(site);
+    // The calendar feed, the spec's one exception, is left to answer any origin itself (Stage 3).
+    const feed = await request.get('/api/ical/x.ics', { headers: origin });
+    expect(feed.headers()['access-control-allow-origin']).toBeUndefined();
   });
 
   test('SEC-S-026 PUB-N-011 no browser source maps are served', async ({ request }) => {
