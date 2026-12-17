@@ -64,7 +64,7 @@ jobs:
       # The scripts come from the default branch, not from the commit being previewed.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.repository.default_branch }}
+          ref: ${{ github.ref }}
           persist-credentials: false
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -109,6 +109,31 @@ jobs:
         env:
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: pnpm exec lhci autorun
+
+      - name: Diagnose (temporary)
+        if: always()
+        run: |
+          node -e '
+          const fs=require("fs");
+          for (const f of fs.readdirSync(".lighthouseci").filter(n=>n.startsWith("lhr-")).slice(0,6)) {
+            const r=JSON.parse(fs.readFileSync(".lighthouseci/"+f,"utf8"));
+            console.log("=== "+new URL(r.finalDisplayedUrl).pathname+" lh "+r.lighthouseVersion+" chrome "+r.environment.hostUserAgent.match(/Chrome\/[0-9.]+/));
+            for (const c of ["best-practices","seo","accessibility"]) {
+              const cat=r.categories[c];
+              console.log(" "+c+" "+cat.score);
+              for (const ref of cat.auditRefs) {
+                const a=r.audits[ref.id];
+                if (a.score===null || a.score>=1 || ref.weight===0) continue;
+                console.log("  FAIL "+a.id+" ("+ref.weight+"): "+a.title+" | "+(a.explanation||"")+" | "+(a.displayValue||""));
+                const items=(a.details&&a.details.items)||[];
+                for (const it of items.slice(0,8)) {
+                  const keep={};
+                  for (const k of ["source","description","url","issueType","href","text","value","label","subItems","node"]) if (it[k]!==undefined) keep[k]=k==="node"?it[k].snippet:it[k];
+                  console.log("     "+JSON.stringify(keep).slice(0,600));
+                }
+              }
+            }
+          }'
 
       # A cancelled run leaves "pending": the newer run for the same commit reports instead.
       - name: Report the result on the previewed commit
