@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { watchConsole } from './page-checks';
 import { REFUSED_TOKEN, standInTurnstile } from './turnstile';
 
 // The auth screens in a real browser (TG8), against the local Supabase (14.1): the forms' own
@@ -11,15 +12,6 @@ function note(page: Page) {
   return page.locator('.ui-error-note[role="alert"]');
 }
 
-function watchErrors(page: Page) {
-  const errors: string[] = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(message.text());
-  });
-  page.on('pageerror', (error) => errors.push(error.message));
-  return errors;
-}
-
 test.beforeEach(async ({ page }) => {
   await standInTurnstile(page);
 });
@@ -28,7 +20,7 @@ test.describe('auth screens', { tag: '@smoke' }, () => {
   test('14.2-1 sign-up: the form checks itself, then the server refuses an unverified bot check', async ({
     page,
   }) => {
-    const errors = watchErrors(page);
+    const problems = watchConsole(page);
     await standInTurnstile(page, REFUSED_TOKEN);
     await page.goto('/sign-up');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Create your account');
@@ -51,18 +43,18 @@ test.describe('auth screens', { tag: '@smoke' }, () => {
     await page.getByRole('button', { name: 'Create account' }).click();
     await expect(note(page)).toContainText('Security check failed. Please try again. (AUTH-108)');
     await expect(page).toHaveURL('/sign-up');
-    expect(errors).toEqual([]);
+    expect(problems).toEqual([]);
   });
 
   test('AUTH-F-001 sign-in runs the server action and shows its code', async ({ page }) => {
-    const errors = watchErrors(page);
+    const problems = watchConsole(page);
     await page.goto('/sign-in');
     await page.getByLabel('Email').fill('nobody@example.com');
     await page.getByLabel('Password').fill('a long password');
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(note(page)).toContainText('Email or password is wrong. (AUTH-101)');
     await expect(page).toHaveURL('/sign-in');
-    expect(errors).toEqual([]);
+    expect(problems).toEqual([]);
   });
 
   test('AUTH-F-008 a code from the callback shows; any other value is ignored', async ({
