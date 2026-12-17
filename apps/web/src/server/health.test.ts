@@ -58,9 +58,14 @@ const secrets = {
   VERCEL_GIT_COMMIT_SHA: '68125c7aa1b2c3d4e5f60718293a4b5c6d7e8f90',
 };
 
+// Upstash answers its PING; `answer` stands in for the database.
 async function callRoute(answer: () => Promise<Response>) {
   for (const [name, value] of Object.entries(secrets)) vi.stubEnv(name, value);
-  const fetchStub = vi.fn<typeof fetch>(answer);
+  const fetchStub = vi.fn<typeof fetch>((input) =>
+    String(input instanceof Request ? input.url : input).startsWith(secrets.UPSTASH_REDIS_REST_URL)
+      ? Promise.resolve(Response.json({ result: 'PONG' }))
+      : answer(),
+  );
   vi.stubGlobal('fetch', fetchStub);
   const { GET } = await import('../app/api/health/route');
   const response = await GET();
