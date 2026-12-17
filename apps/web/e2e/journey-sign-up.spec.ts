@@ -1,15 +1,17 @@
 import { expect, test } from '@playwright/test';
 import { chooseSemesterOne, finishOnboarding } from './journeys';
 import { mailedLink } from './mailpit';
+import { seriousAxeIssues } from './page-checks';
 import { standInTurnstile } from './turnstile';
 
 // Journey 1 (14.2, @smoke) against the local Supabase (14.1): sign up with email, open the
 // verification mail from Mailpit, onboard (a reload on the subjects step resumes there, TG11)
-// and reach Home with the welcome card. Each run signs up a new address and password, so a run
+// and reach Home with the welcome card. The first onboarding step gets axe in both themes: only
+// a new student sees /onboarding. Each run signs up a new address and password, so a run
 // against a stack that already has users still starts from nothing.
 
 test.describe('14.2-1 sign up with email, verify, onboard, reach Home', { tag: '@smoke' }, () => {
-  test('AUTH-F-001 AUTH-F-003 ONB-F-001 ONB-F-005 a new student goes from sign-up to Home', async ({
+  test('AUTH-F-001 AUTH-F-003 ONB-F-001 ONB-F-005 A11Y-N-001 a new student goes from sign-up to Home', async ({
     page,
   }) => {
     test.slow();
@@ -28,6 +30,11 @@ test.describe('14.2-1 sign up with email, verify, onboard, reach Home', { tag: '
 
     await page.goto(await mailedLink(email, 'Confirm your email address'));
     await expect(page).toHaveURL('/onboarding');
+    await expect(page.getByRole('heading', { name: 'Your college' })).toBeVisible();
+    for (const colorScheme of ['dark', 'light'] as const) {
+      await page.emulateMedia({ colorScheme });
+      expect(await seriousAxeIssues(page)).toEqual([]);
+    }
 
     await chooseSemesterOne(page);
     await page.reload();

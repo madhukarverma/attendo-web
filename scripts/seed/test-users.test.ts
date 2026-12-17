@@ -86,7 +86,7 @@ function fakeAdmin(taken: readonly string[] = []) {
   return { calls, fetchImpl };
 }
 
-test('14.3 each user is made with a confirmed email and the consent a sign-up gives', async () => {
+test('14.3 each user is made with a confirmed email and, but for one, the consent a sign-up gives', async () => {
   const admin = fakeAdmin();
   const results = await seedTestUsers({
     url: LOCAL,
@@ -106,6 +106,14 @@ test('14.3 each user is made with a confirmed email and the consent a sign-up gi
     password: PASSWORD,
     email_confirm: true,
     user_metadata: { display_name: 'Student 1', age_confirmed: true, terms_version: 'test-users' },
+  });
+  // student6 signs in as a Google sign-up does, before giving consent on /welcome.
+  const sixth = admin.calls.find(({ body }) => (body as { email: string }).email.startsWith('student6'));
+  assert.deepEqual(sixth?.body, {
+    email: 'student6@example.com',
+    password: PASSWORD,
+    email_confirm: true,
+    user_metadata: { display_name: 'Student 6' },
   });
   // A new secret key goes in apikey only; the API gateway refuses it as a bearer.
   assert.deepEqual(first.headers, { apikey: 'sb_secret_local', 'content-type': 'application/json' });

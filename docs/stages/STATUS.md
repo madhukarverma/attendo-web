@@ -255,9 +255,10 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
   image in CI, so diffs are reviewed from then on.
 - Quiet output: every `vitest.config` imports `vitestReporters` and every `playwright.config`
   `playwrightReporter` from `@attendo/config/reporters` (apps/web does since TG10).
-- Since TG15 every `/app` page runs under axe in both themes as a seeded student
-  (`smoke.spec.ts`, `signed-in.setup.ts`); the journeys need the local Supabase with the test
-  users (`.github/actions/local-supabase`, `pnpm seed:test-users`; how to run them locally is in
+- Since TG15 every `/app` page runs under axe in both themes as a seeded student, and so do
+  `/welcome` (student6 has no consent yet) and `/onboarding` (journey 1); `/console` waits for
+  staff with MFA (Stage 4). The journeys need the local Supabase with the test users
+  (`.github/actions/local-supabase`, `pnpm seed:test-users`; how to run them locally is in
   `apps/web/CLAUDE.md`).
 - The console needs a platform role and an `aal2` session (SEC-S-005), so no one can open it
   until MFA enrolment exists (Stage 4).

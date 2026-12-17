@@ -787,7 +787,9 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
     address for its links, as both hosted projects do.
   - The `setup` project signs a seeded student in once (`signed-in.setup.ts`): the shell's checks
     and axe on every `/app` page in both themes run as that student, so `/e2e/shell` is gone.
-    Each Playwright project's academics journey has a student of its own.
+    student6 is seeded without consent, so `/welcome` gets its axe run too (TG8's carried
+    check), and journey 1 runs axe on `/onboarding`. Each Playwright project's academics journey
+    has a student of its own.
   - Found by the academics journey: a server action's `redirect()` to a page the proxy redirects
     (a student not yet onboarded sent to `/app`) showed the proxy's target under the action's
     address, because Next.js 16.5.1 renders the target within the action's request. Sign-in and

@@ -10,6 +10,9 @@ import path from 'node:path';
 /** A seeded student's session, saved by signed-in.setup.ts for `test.use({ storageState })`. */
 export const SIGNED_IN = path.join(import.meta.dirname, '.auth', 'student.json');
 
+/** The session of the seeded account with no consent yet (student6), on /welcome. */
+export const NO_CONSENT = path.join(import.meta.dirname, '.auth', 'no-consent.json');
+
 /** The password the users were seeded with, from the same TEST_USER_PASSWORD as the script. */
 function testUserPassword(): string {
   const password = process.env.TEST_USER_PASSWORD;

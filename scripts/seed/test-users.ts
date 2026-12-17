@@ -6,16 +6,22 @@
 export interface TestUser {
   readonly email: string;
   readonly displayName: string;
+  /** False for an account that signs in as a Google sign-up does: no consent yet (8.1). */
+  readonly consented: boolean;
 }
 
-/** student1 to student6, a class rep and a teacher; example.com never reaches a real inbox. */
+/**
+ * student1 to student6, a class rep and a teacher; example.com never reaches a real inbox.
+ * student6 hasn't given consent yet, so signing in leads to "Before you start" (/welcome).
+ */
 export const TEST_USERS: readonly TestUser[] = [
   ...[1, 2, 3, 4, 5, 6].map((n) => ({
     email: `student${String(n)}@example.com`,
     displayName: `Student ${String(n)}`,
+    consented: n !== 6,
   })),
-  { email: 'rep@example.com', displayName: 'Class Rep' },
-  { email: 'teacher@example.com', displayName: 'Teacher' },
+  { email: 'rep@example.com', displayName: 'Class Rep', consented: true },
+  { email: 'teacher@example.com', displayName: 'Teacher', consented: true },
 ];
 
 /**
@@ -116,7 +122,7 @@ export async function seedTestUsers(
         email: user.email,
         password,
         email_confirm: true,
-        user_metadata: { display_name: user.displayName, ...CONSENT },
+        user_metadata: { display_name: user.displayName, ...(user.consented ? CONSENT : {}) },
       }),
     });
     if (created.ok) {
