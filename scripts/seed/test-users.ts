@@ -55,7 +55,8 @@ function origin(url: string): string | null {
 
 /**
  * Why the users may not be made at `target`, or null when they may: the local stack, or the
- * address staging is known by. Everything else is refused, production above all.
+ * address staging is known by, once production's is known too (so a staging variable that holds
+ * production's address can't slip through). Everything else is refused, production above all.
  */
 export function targetProblem(target: Target, password: string | undefined): string | null {
   const at = origin(target.url);
@@ -66,6 +67,9 @@ export function targetProblem(target: Target, password: string | undefined): str
   const production = target.productionUrl ? origin(target.productionUrl) : null;
   if (at === production) return 'that is production, which never gets test users (SEC-S-020)';
   if (LOCAL_HOSTS.has(new URL(at).hostname)) return null;
+  if (production === null) {
+    return 'SUPABASE_PRODUCTION_URL is missing, so a hosted project could be production (SEC-S-020)';
+  }
   const staging = target.stagingUrl ? origin(target.stagingUrl) : null;
   if (at === staging) return null;
   return `${at} is neither the local stack nor staging (SUPABASE_STAGING_URL)`;

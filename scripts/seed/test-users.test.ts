@@ -42,7 +42,20 @@ test('SEC-S-020 test users go only to the local stack or staging, never producti
     'https://other-ref.supabase.co is neither the local stack nor staging (SUPABASE_STAGING_URL)',
   );
   // Without SUPABASE_STAGING_URL, no hosted project qualifies.
-  assert.match(String(targetProblem({ url: STAGING }, PASSWORD)), /neither/u);
+  assert.match(
+    String(targetProblem({ url: STAGING, productionUrl: PRODUCTION }, PASSWORD)),
+    /neither/u,
+  );
+  // Without SUPABASE_PRODUCTION_URL neither, even at staging's address: that variable could hold
+  // production's address by mistake, and nothing would tell the two apart.
+  assert.equal(
+    targetProblem({ url: STAGING, stagingUrl: STAGING }, PASSWORD),
+    'SUPABASE_PRODUCTION_URL is missing, so a hosted project could be production (SEC-S-020)',
+  );
+  assert.match(
+    String(targetProblem({ url: PRODUCTION, stagingUrl: PRODUCTION }, PASSWORD)),
+    /SUPABASE_PRODUCTION_URL is missing/u,
+  );
   assert.equal(targetProblem({ url: 'not a url' }, PASSWORD), 'not a url is not a URL');
 });
 
