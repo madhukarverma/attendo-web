@@ -22,16 +22,16 @@ const nextConfig: NextConfig = {
   // Workspace packages ship TypeScript and CSS source, compiled by Next.js.
   transpilePackages: ['@attendo/core', '@attendo/ui'],
   // SEC-S-028: on every response. The content security policy comes from the proxy. SEC-S-017:
-  // the site's own origin, the only one allowed to read a response (headers.ts says why).
+  // the site's own origin, the only one allowed to read a response (headers.ts says why), from
+  // the two variables checked as SITE_URL reads them. Only `next build` and `next dev` call this.
   headers() {
+    const site = siteUrlFrom({
+      NEXT_PUBLIC_SITE_URL: parsePublicEnv(process.env).NEXT_PUBLIC_SITE_URL,
+      VERCEL_PROJECT_PRODUCTION_URL: parseServerEnv(process.env).VERCEL_PROJECT_PRODUCTION_URL,
+    });
     return Promise.resolve([
       { source: '/:path*', headers: [...securityHeaders] },
-      corsRule(
-        siteUrlFrom({
-          NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
-          VERCEL_PROJECT_PRODUCTION_URL: process.env.VERCEL_PROJECT_PRODUCTION_URL,
-        }).origin,
-      ),
+      corsRule(site.origin),
     ]);
   },
 };

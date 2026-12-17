@@ -15,7 +15,6 @@ test.describe('route handlers', { tag: '@smoke' }, () => {
     expect(body.status).toBe(body.db === 'ok' ? 'ok' : 'degraded');
     expect(Date.parse(String(body.time))).not.toBeNaN();
     expect(response.headers()['cache-control']).toBe('no-store');
-    expect(response.headers()['access-control-allow-origin']).toBeUndefined();
   });
 
   test('SEC-S-005 an internal job refuses a call without the cron secret', async ({ request }) => {

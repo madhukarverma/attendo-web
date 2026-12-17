@@ -1,8 +1,9 @@
 // SEC-S-028 and Stage 0 decision D6: proves a deployment's security headers would grade A on
 // securityheaders.com, which can't get past Vercel's preview protection. Fetches each page (with
 // the protection bypass header when VERCEL_AUTOMATION_BYPASS_SECRET is set) and checks the six
-// graded headers, the content security policy rules of ADR-0023, and that no page lets every
-// origin read it (SEC-S-017: Vercel's CDN adds that to pre-rendered pages, `next start` doesn't).
+// graded headers and the content security policy rules of ADR-0023 on each page, and that no
+// response lets every origin read it (SEC-S-017): Vercel's CDN adds `*` to what it serves without
+// a function unless the app names an origin, which `next start` never shows.
 // Usage: node scripts/check-headers.mjs <base URL>, for example the Vercel preview or
 // http://127.0.0.1:3100 after `next start`.
 
@@ -11,6 +12,25 @@ export const PAGES = [
   { path: '/', nonce: false },
   { path: '/sign-in', nonce: true },
 ];
+
+/** SEC-S-017: more of what the CDN serves without a function: a file and the 404 page, twice. */
+export const CORS_PROBES = [
+  { path: '/favicon.ico', status: 200 },
+  { path: '/no-such-page', status: 404 },
+  { path: '/api/no-such-route', status: 404 },
+];
+
+/**
+ * SEC-S-017: a `*` origin, alone or among others, lets every site read the response.
+ * @param {Headers} headers
+ * @returns {string[]} problems; empty when no origin is a wildcard
+ */
+export function checkCors(headers) {
+  const cors = headers.get('access-control-allow-origin');
+  return cors?.split(',').some((origin) => origin.trim() === '*')
+    ? [`access-control-allow-origin allows every origin: ${cors}`]
+    : [];
+}
 
 /** @param {string} policy @returns {Map<string, string[]>} directive to sources */
 export function parseCsp(policy) {
@@ -59,9 +79,7 @@ export function checkHeaders(headers, { nonce }) {
   );
   need('cross-origin-opener-policy', (v) => v === 'same-origin', 'must be same-origin');
   need('x-frame-options', (v) => v.toUpperCase() === 'DENY', 'must be DENY');
-  const cors = headers.get('access-control-allow-origin');
-  if (cors?.split(',').some((origin) => origin.trim() === '*'))
-    problems.push(`access-control-allow-origin allows every origin: ${cors}`);
+  problems.push(...checkCors(headers));
 
   const policy = get('content-security-policy');
   if (!policy) {
@@ -112,18 +130,28 @@ if (import.meta.main) {
     process.exit(2);
   }
   const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET?.trim() || undefined;
+  const requests = [
+    ...PAGES.map((page) => ({
+      path: page.path,
+      status: 200,
+      check: (/** @type {Headers} */ headers) => checkHeaders(headers, page),
+      held: 'every SEC-S-028 header and CSP rule holds',
+    })),
+    ...CORS_PROBES.map((probe) => ({ ...probe, check: checkCors, held: 'no wildcard origin' })),
+  ];
   let failed = false;
-  for (const page of PAGES) {
-    const response = await fetchPage(base, page.path, bypass);
+  for (const { path, status, check, held } of requests) {
+    const response = await fetchPage(base, path, bypass);
+    const answered = `answered ${String(response.status)}, not ${String(status)}`;
     const problems =
-      response.status === 200
-        ? checkHeaders(response.headers, page)
-        : [`answered ${String(response.status)}, not 200 (is the bypass secret set?)`];
+      response.status === status
+        ? check(response.headers)
+        : [`${answered} (is the bypass secret set?)`];
     if (problems.length > 0) {
       failed = true;
-      process.stderr.write(`${page.path}:\n${problems.map((p) => `  ${p}`).join('\n')}\n`);
+      process.stderr.write(`${path}:\n${problems.map((p) => `  ${p}`).join('\n')}\n`);
     } else {
-      process.stdout.write(`${page.path}: every SEC-S-028 header and CSP rule holds.\n`);
+      process.stdout.write(`${path}: ${held}.\n`);
     }
   }
   process.exit(failed ? 1 : 0);

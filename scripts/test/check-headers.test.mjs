@@ -1,7 +1,7 @@
 // Proves the security header check (SEC-S-028, Stage 0 decision D6, SEC-S-017).
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { checkHeaders, parseCsp, PAGES } from '../check-headers.mjs';
+import { checkCors, checkHeaders, CORS_PROBES, parseCsp, PAGES } from '../check-headers.mjs';
 
 const staticCsp = [
   "default-src 'self'",
@@ -74,6 +74,21 @@ describe('SEC-S-028 security header check', () => {
         `access-control-allow-origin allows every origin: ${value}`,
       ]);
     }
+  });
+
+  test('SEC-S-017 a file and the 404 page, under /api/ too, are checked for a wildcard', () => {
+    assert.deepEqual(
+      CORS_PROBES.map(({ path, status }) => `${path} ${String(status)}`),
+      ['/favicon.ico 200', '/no-such-page 404', '/api/no-such-route 404'],
+    );
+    assert.deepEqual(checkCors(new Headers()), []);
+    assert.deepEqual(
+      checkCors(new Headers({ 'access-control-allow-origin': 'https://attendo.example' })),
+      [],
+    );
+    assert.deepEqual(checkCors(new Headers({ 'access-control-allow-origin': '*' })), [
+      'access-control-allow-origin allows every origin: *',
+    ]);
   });
 
   test('SEC-S-028 a missing policy, a broad source or eval fails', () => {

@@ -82,9 +82,9 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 ## Next action
 
 Stage 1: TG16 (`docs/stages/stage-01-plan.md`), which builds `/changelog`, records the evidence and
-ends with the 0.1.0 version PR. Since the SEC-S-017 fix, pages and files name the site's own origin
-in `Access-Control-Allow-Origin` (`next.config.ts`), over the `*` Vercel's CDN would add, and the
-preview check fails on `*`. Since TG15 the Release
+ends with the 0.1.0 version PR. Since the SEC-S-017 fix, every route but the calendar feed names the
+site's own origin in `Access-Control-Allow-Origin` (`next.config.ts`), over the `*` Vercel's CDN
+would add, and the preview check fails on `*`. Since TG15 the Release
 workflow (`release.yml`, `scripts/release.mjs`, CONTRIBUTING.md) releases what a merged
 `chore(release): X.Y.Z` PR versioned (ADR-0031), after running `nightly.yml` on the commit; a dry
 run, the default, changes nothing, and a real one ends with the read-only public-page checks (tagged

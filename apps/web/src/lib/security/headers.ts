@@ -11,14 +11,14 @@ export const securityHeaders = [
 ] as const;
 
 /**
- * SEC-S-017: no other site may read a page. Vercel's CDN answers pre-rendered pages and static
- * files with `Access-Control-Allow-Origin: *` unless the app names an origin, so pages and files
- * name the site's own. Route handlers are left out: the API sends none (same-origin only), and
- * the calendar feed, the spec's one exception, will answer any origin itself (Stage 3).
+ * SEC-S-017: no other site may read a response. Vercel's CDN answers pre-rendered pages and
+ * static files with `Access-Control-Allow-Origin: *` unless the app names an origin, so every
+ * route names the site's own, the API included (same-origin only). The calendar feed, the spec's
+ * one exception, is left out: it will answer any origin itself (GET, no credentials, Stage 3).
  */
 export function corsRule(siteOrigin: string) {
   return {
-    source: '/:path((?!api/).*)',
+    source: '/:path((?!api/ical/).*)',
     headers: [{ key: 'Access-Control-Allow-Origin', value: siteOrigin }],
   };
 }
