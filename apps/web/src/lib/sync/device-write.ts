@@ -15,9 +15,10 @@ import { createSupabaseBrowserClient } from '../supabase/browser';
 // ends one. A screen's write (4.4.4), such as a preference (SET-F-010) or a subject (ONB-F-006),
 // goes through writeOnDevice: an engine of its own, which validates the row and queues the change,
 // then stops at once, which also drops its push timer: the tab running sync pushes, when the screen
-// asks it to (useDeviceSync().sync), unless the write pushes itself (onboarding's step 3). One
-// write at a time on this page: each reads what the one before it wrote, so two quick changes both
-// stick. Loaded with the screens that write.
+// asks it to (useDeviceSync().sync), unless the write pushes itself (onboarding's step 3, the
+// sign-out check). One write at a time on this page: each reads what the one before it wrote, so
+// two quick changes both stick. Loaded with the screens that write and with the leading tab's
+// engine.
 
 export interface DeviceWriter {
   db: SyncDatabase;

@@ -239,8 +239,7 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
   `/onboarding` to sign in, so axe checks only the open pages; the signed-in placeholders come back
   under axe once Stage 1 signs a test user in (`apps/web/e2e/routes.ts`, `signedInPages`).
 - The console needs a platform role and an `aal2` session (SEC-S-005), so no one can open it
-  until MFA enrolment exists (Stage 4). knip treats `src/lib/supabase/{server,browser}.ts` as
-  entries until Stage 1 imports them.
+  until MFA enrolment exists (Stage 4).
 - Stage 1 (AUTH-F-005): since TG7 every Supabase client sets the cookie options (30 days, Lax,
   `Secure` off localhost). You chose on 12 Dec 2026 to keep them readable by the browser client
   (ADR-0029), so TG10 wires sync through the browser client as planned.

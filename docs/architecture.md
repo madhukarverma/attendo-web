@@ -70,8 +70,8 @@ flowchart LR
 |---|---|---|---|
 | Local | `pnpm dev` (http://localhost:3000) | `pnpm exec supabase start` (Docker) | Works |
 | Preview | Vercel preview per PR, behind Vercel's protection | `attendo-staging` | Works; `preview.yml` checks headers and Lighthouse with the bypass secret |
-| Staging | Vercel's branch URL for `main` | `attendo-staging` | Migrations arrive once the Owner adds the `staging` environment's secrets (TG9) |
-| Production | Built from the `production` branch by the Release workflow (Stage 1) | `attendo-prod` | Until Stage 1, `main` deploys placeholders to attendo-web-lovat.vercel.app (ADR-0025); `attendo-prod` has no migrations yet |
+| Staging | Vercel's branch URL for `main` | `attendo-staging` | `db-staging.yml` applies a merge's new migrations and seed once the `staging` environment's database URL works (STATUS.md) |
+| Production | Built from the `production` branch by the Release workflow (Stage 1 TG15) | `attendo-prod` | Until that workflow exists, each merge to `main` deploys to attendo-web-lovat.vercel.app (ADR-0025); `attendo-prod` has no migrations yet |
 
 Required checks on `main`: `ci`, `security`, `db`, `web (build and smoke)`,
 `pr (title, IDs, changeset)` and `preview (headers and Lighthouse)`. Linear history, no force
