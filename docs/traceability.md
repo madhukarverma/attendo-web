@@ -43,7 +43,7 @@ which part exists.
 | SEC-S-009 | `dangerouslySetInnerHTML` banned by ESLint (one exception: JSON-LD with every `<` escaped) | `packages/config/test/eslint.test.js`, `apps/web/src/lib/appearance/appearance.test.ts`, `apps/web/src/features/public-site/structured-data.test.ts` | 0 (the JSON-LD exception in 1) |
 | SEC-S-010 | CSRF: state-changing routes take only `POST` with JSON and a same `Origin` | `apps/web/e2e/api.spec.ts` | 0 |
 | SEC-S-011 | Service-role key only in `server/internal/**` | `tools/semgrep/service-role.yml` | 0 (one exception, `scripts/seed-test-users.ts`, for Auth's admin API: the Owner's, 17 Dec 2026) |
-| SEC-S-017 | CORS: no wildcard origin | `apps/web/e2e/security.spec.ts` | 0 |
+| SEC-S-017 | CORS: no wildcard origin | `apps/web/e2e/security.spec.ts`, `scripts/test/check-headers.test.mjs` (the preview check) | 0 (Vercel's `*` replaced in 1) |
 | SEC-S-019 | Previews behind Vercel's protection, staging data only | Manual check: Vercel Standard Protection on previews and the bypass secret only in `preview.yml` (TG14 evidence) | 0 |
 | SEC-S-024 | No personal data in logs or Sentry | `apps/web/src/lib/sentry/scrub.test.ts`, `apps/web/src/lib/sentry/options.test.ts` | 0 |
 | SEC-S-025 | Error responses carry a code and a generic message only | `apps/web/src/lib/errors.test.ts`, `apps/web/src/app/api/e2e/error/route.test.ts`, `apps/web/src/server/internal/job.test.ts`, `apps/web/e2e/api.spec.ts` | 0 |
