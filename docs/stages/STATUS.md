@@ -244,7 +244,8 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
   programme's courses" (course-linked, with hours and credits) comes with the subject sheet in
   Stage 2 (8.4). Changing the semester keeps each semester's subjects (nothing is archived);
   archiving the old term's subjects is ACAD-F-002's move (Stage 3). "Academics changes reach the
-  server" is proved by TG15's journeys (seeded user, real Supabase). When the server has subjects
+  server" is proved by TG15's `journey-academics.spec.ts` (a seeded student, the local Supabase,
+  a second browser reading back). When the server has subjects
   the device hasn't pulled yet, the list waits for the pull with no end of its own (the header
   chip says offline or error, and the note after 10 seconds says to check the connection).
 - Stage 1 TG8: until the Google provider is on in Supabase Auth (TG7 Owner step), "Continue with
@@ -254,9 +255,10 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
   image in CI, so diffs are reviewed from then on.
 - Quiet output: every `vitest.config` imports `vitestReporters` and every `playwright.config`
   `playwrightReporter` from `@attendo/config/reporters` (apps/web does since TG10).
-- Since TG11 the proxy sends signed-out visitors from `/app`, `/console`, `/welcome` and
-  `/onboarding` to sign in, so axe checks only the open pages; the signed-in placeholders come back
-  under axe once Stage 1 signs a test user in (`apps/web/e2e/routes.ts`, `signedInPages`).
+- Since TG15 every `/app` page runs under axe in both themes as a seeded student
+  (`smoke.spec.ts`, `signed-in.setup.ts`); the journeys need the local Supabase with the test
+  users (`.github/actions/local-supabase`, `pnpm seed:test-users`; how to run them locally is in
+  `apps/web/CLAUDE.md`).
 - The console needs a platform role and an `aal2` session (SEC-S-005), so no one can open it
   until MFA enrolment exists (Stage 4).
 - Stage 1 (AUTH-F-005): since TG7 every Supabase client sets the cookie options (30 days, Lax,

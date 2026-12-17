@@ -1,12 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { standInTurnstile } from './turnstile';
+import { REFUSED_TOKEN, standInTurnstile } from './turnstile';
 
-// The auth screens in a real browser (TG8): the sign-up part of journey 1 (14.2) up to the
-// server's answer, the other screens' forms, and the callback codes. The rest of journey 1
-// (the verification mail through Mailpit, onboarding, Home) needs a local Supabase and lands
-// with TG15. This job has none, so the server's calls fail closed: Turnstile's check refuses
-// the stand-in token (AUTH-108) and sign-in can't reach Supabase (SYS-500).
+// The auth screens in a real browser (TG8), against the local Supabase (14.1): the forms' own
+// checks, the server's refusals (a bot check that didn't pass, a wrong password) and the
+// callback codes. Journey 1 itself, from sign-up to Home, is in journey-sign-up.spec.ts.
 
 /** The form's error note. Next.js's route announcer is an alert too, so the role alone is two. */
 function note(page: Page) {
@@ -31,6 +29,7 @@ test.describe('auth screens', { tag: '@smoke' }, () => {
     page,
   }) => {
     const errors = watchErrors(page);
+    await standInTurnstile(page, REFUSED_TOKEN);
     await page.goto('/sign-up');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Create your account');
     await expect(page.getByText('Security check stand-in')).toBeVisible();
@@ -58,14 +57,11 @@ test.describe('auth screens', { tag: '@smoke' }, () => {
   test('AUTH-F-001 sign-in runs the server action and shows its code', async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto('/sign-in');
-    await page.getByLabel('Email').fill('asha@example.com');
+    await page.getByLabel('Email').fill('nobody@example.com');
     await page.getByLabel('Password').fill('a long password');
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(note(page)).toContainText('(SYS-500)');
-    await expect(page.getByRole('link', { name: 'Report this problem' })).toHaveAttribute(
-      'href',
-      '/help/errors/SYS-500',
-    );
+    await expect(note(page)).toContainText('Email or password is wrong. (AUTH-101)');
+    await expect(page).toHaveURL('/sign-in');
     expect(errors).toEqual([]);
   });
 
@@ -89,6 +85,7 @@ test.describe('auth screens', { tag: '@smoke' }, () => {
   });
 
   test('AUTH-F-004 forgot password asks for the email and the bot check', async ({ page }) => {
+    await standInTurnstile(page, REFUSED_TOKEN);
     await page.goto('/forgot-password');
     await expect(page.getByText('Security check stand-in')).toBeVisible();
     await page.getByLabel('Email').fill('asha@example.com');
@@ -102,6 +99,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     test.use({ colorScheme });
 
     test('A11Y-N-001 the sign-up form with its error note has no axe issues', async ({ page }) => {
+      await standInTurnstile(page, REFUSED_TOKEN);
       await page.goto('/sign-up');
       await page.getByLabel('Your name').fill('Asha Rao');
       await page.getByLabel('Email').fill('asha@example.com');

@@ -1,11 +1,13 @@
 # Nightly checks on main (spec 14.1, 15.4; Stage 0 TG15): the full Playwright set with axe on
-# Chromium, WebKit, Pixel 7 and iPhone 14 against a production build, Lighthouse CI on that build,
-# and the dependency audits (SEC-S-029), which can turn red with no code change when a new advisory
-# is published. Pull requests run only the smoke set on Chromium (ci.yml, web job).
+# Chromium, WebKit, Pixel 7 and iPhone 14 against a production build wired to the local Supabase
+# stack with the 14.3 test users (Stage 1 TG15), Lighthouse CI on a build of its own, and the
+# dependency audits (SEC-S-029), which can turn red with no code change when a new advisory is
+# published. Pull requests run only the smoke set on Chromium (ci.yml, web job).
 #
 # GitHub emails a failed scheduled run to whoever last changed the cron line, and pauses schedules
 # after 60 days with no repository activity. A pull request that changes this file, the Playwright
-# projects or the Lighthouse settings runs it too, so a change is proven before it merges.
+# projects, the local stack's action or the Lighthouse settings runs it too, so a change is proven
+# before it merges.
 name: Nightly
 
 on:
@@ -17,6 +19,7 @@ on:
     paths:
       - .github/workflows/nightly.yml
       - apps/web/playwright.config.ts
+      - .github/actions/local-supabase/**
       - lighthouserc.cjs
 
 permissions:
@@ -28,11 +31,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # SEC-S-002: the build and the server check the variables 20.1 requires. Placeholders, not
-# secrets: nothing here signs in, so nothing calls Supabase, Upstash or Turnstile (local or
-# .invalid addresses, never reached).
+# secrets, for the services no run reaches: Upstash and Turnstile (.invalid addresses; the
+# Playwright server swaps in Cloudflare's test secret key). Each job sets the Supabase pair.
 env:
-  NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
-  NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key-not-a-secret
   # Cloudflare's documented test site key: public, not a secret.
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
   UPSTASH_REDIS_REST_URL: https://ci-placeholder.upstash.invalid
@@ -46,7 +47,11 @@ jobs:
   e2e:
     name: e2e (Chromium, WebKit, Pixel 7, iPhone 14)
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
+    # The Supabase pair comes from the local stack. TEST_USER_PASSWORD is not a secret: it signs
+    # in throwaway users (14.3) on a stack that lives and dies with this job.
+    env:
+      TEST_USER_PASSWORD: ci-local-test-users-only
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -61,6 +66,10 @@ jobs:
 
       - name: Install (frozen lockfile)
         run: pnpm install --frozen-lockfile
+
+      # Before the build: the app is built with the stack's address and publishable key.
+      - name: Local Supabase with the test users (14.1, 14.3)
+        uses: ./.github/actions/local-supabase
 
       - name: Build apps/web (next build, 14.1)
         run: pnpm --filter @attendo/web build
@@ -84,6 +93,11 @@ jobs:
     name: lighthouse (local production build)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    # Placeholders, not secrets: the audited pages never sign in, so nothing calls Supabase (a
+    # local address, never reached).
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key-not-a-secret
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

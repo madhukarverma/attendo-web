@@ -20,6 +20,7 @@
     "check:traceability": "node scripts/check-traceability.mjs",
     "knip": "knip",
     "seed:generate": "pnpm --filter @attendo/scripts seed",
+    "seed:test-users": "pnpm --filter @attendo/scripts seed:test-users",
     "changeset": "changeset",
     "prepare": "husky",
     "storybook": "pnpm --filter @attendo/ui storybook",

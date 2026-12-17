@@ -1,5 +1,5 @@
 import type { AcademicsData } from '../../../features/academics';
-import { E2E_USER } from '../shell/e2e-user';
+import { E2E_USER } from './e2e-user';
 
 // Made-up Settings › Academics data for the Playwright harness (Stage 1 TG12's proof for
 // ONB-F-006): NIT Trichy, MCA, Semester I, a few of its courses and one elective slot, and no

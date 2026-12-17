@@ -2,7 +2,7 @@ import { isValidElement, type ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 // The settings harness exists only for Playwright: a 404 unless its server set ATTENDO_E2E, and
-// always a 404 on Vercel (SEC-S-026), as /e2e/shell.
+// always a 404 on Vercel: no debug route in production (SEC-S-026), as /api/e2e/error.
 
 const NOT_FOUND = new Error('NEXT_NOT_FOUND');
 vi.mock('next/navigation', () => ({
@@ -54,12 +54,14 @@ describe('SEC-S-026 the settings harness', () => {
   });
 
   it('SEC-S-026 is a 404 unless the Playwright server turned it on, and always on Vercel', async () => {
-    for (const flag of [undefined, '', 'true']) {
+    for (const flag of [undefined, '', 'true', '1']) {
       const Harness = await load(flag);
       await expect(Harness(props())).rejects.toBe(NOT_FOUND);
     }
-    const OnVercel = await load('on', 'preview');
-    await expect(OnVercel(props())).rejects.toBe(NOT_FOUND);
+    for (const vercelEnv of ['production', 'preview', 'development']) {
+      const OnVercel = await load('on', vercelEnv);
+      await expect(OnVercel(props())).rejects.toBe(NOT_FOUND);
+    }
   });
 
   it('shows the section named in the address, and the list for anything else', async () => {

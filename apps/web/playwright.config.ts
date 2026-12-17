@@ -9,7 +9,9 @@ import { E2E_CRON_SECRET } from './e2e/cron-secret';
 // the download is blocked, PLAYWRIGHT_CHROMIUM_EXECUTABLE points at a Chromium already installed
 // (it serves the two Chromium projects; WebKit then can't run).
 const port = 3100;
-const baseURL = `http://127.0.0.1:${String(port)}`;
+// localhost, not 127.0.0.1: `next start` builds request URLs on localhost, so a redirect from a
+// route handler (the auth callback) must land on the host whose cookies the browser holds.
+const baseURL = `http://localhost:${String(port)}`;
 const ci = Boolean(process.env.CI);
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
 const chromiumLaunch = { launchOptions: executablePath ? { executablePath } : {} };
@@ -23,10 +25,24 @@ export default defineConfig({
   reporter: playwrightReporter,
   use: { baseURL, trace: 'retain-on-failure' },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'], ...chromiumLaunch } },
-    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
-    { name: 'pixel-7', use: { ...devices['Pixel 7'], ...chromiumLaunch } },
-    { name: 'iphone-14', use: { ...devices['iPhone 14'] } },
+    // Signs a seeded student in once (e2e/signed-in.setup.ts), before the projects that use it.
+    {
+      name: 'setup',
+      testMatch: /\.setup\.ts$/u,
+      use: { ...devices['Desktop Chrome'], ...chromiumLaunch },
+    },
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'], ...chromiumLaunch },
+      dependencies: ['setup'],
+    },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] }, dependencies: ['setup'] },
+    {
+      name: 'pixel-7',
+      use: { ...devices['Pixel 7'], ...chromiumLaunch },
+      dependencies: ['setup'],
+    },
+    { name: 'iphone-14', use: { ...devices['iPhone 14'] }, dependencies: ['setup'] },
   ],
   webServer: {
     command: `pnpm start --port ${String(port)}`,
@@ -37,15 +53,18 @@ export default defineConfig({
     stderr: 'pipe',
     // Added to the environment, so api.spec.ts can call an internal job with a known secret and
     // force a server error (/api/e2e/error, SEC-S-025). The server needs the Upstash and Turnstile
-    // values to start (SEC-S-002); no test signs up or in yet, so placeholders do where none are
-    // set (CI). They point at reserved .invalid hosts and are not secrets.
+    // values to start (SEC-S-002). Upstash gets placeholders where none are set (CI): they point
+    // at a reserved .invalid host, so the rate limits fail open. Turnstile always gets
+    // Cloudflare's documented test secret key, which passes only the dummy token that the tests'
+    // stand-in widget hands out (e2e/turnstile.ts). None of these are secrets. The Supabase
+    // address and publishable key are the build's (the local stack's in CI, 14.1).
     env: {
       CRON_SECRET: E2E_CRON_SECRET,
       ATTENDO_E2E: 'on',
       UPSTASH_REDIS_REST_URL:
         process.env.UPSTASH_REDIS_REST_URL ?? 'https://e2e-placeholder.upstash.invalid',
       UPSTASH_REDIS_REST_TOKEN: process.env.UPSTASH_REDIS_REST_TOKEN ?? 'e2e-placeholder-token',
-      TURNSTILE_SECRET_KEY: process.env.TURNSTILE_SECRET_KEY ?? 'e2e-placeholder-secret',
+      TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA',
     },
   },
 });

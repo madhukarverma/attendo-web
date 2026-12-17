@@ -1,0 +1,33 @@
+# The local Supabase stack the end-to-end tests run against (spec 14.1): the database with every
+# migration and the college pack seed, Auth, the API gateway, PostgREST and Mailpit (journey 1
+# reads its mail there), then the 14.3 test users. Shared by ci.yml (web) and nightly.yml (e2e).
+# The caller checks out the repository, runs `pnpm install` first (the Supabase CLI is a dev
+# dependency) and sets TEST_USER_PASSWORD, which the tests sign in with. The stack's address and
+# publishable key go to the job's later steps as the app's two public Supabase variables: the
+# stack's own defaults, not secrets.
+name: Local Supabase for the end-to-end tests
+description: supabase start without the unused services, the app's public Supabase values, then the seeded test users
+
+runs:
+  using: composite
+  steps:
+    - name: Start Supabase (no Storage, Realtime, Studio, Functions or logs)
+      shell: bash
+      env:
+        SUPABASE_TELEMETRY_DISABLED: 1
+      run: pnpm exec supabase start -x realtime,storage-api,imgproxy,studio,edge-runtime,logflare,vector,supavisor,postgres-meta
+
+    - name: Give the app the stack's address and publishable key
+      shell: bash
+      run: |
+        status=$(pnpm exec supabase status -o env)
+        value() { printf '%s\n' "$status" | sed -n "s/^$1=\"\(.*\)\"$/\1/p"; }
+        echo "NEXT_PUBLIC_SUPABASE_URL=$(value API_URL)" >> "$GITHUB_ENV"
+        echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$(value PUBLISHABLE_KEY)" >> "$GITHUB_ENV"
+
+    - name: Seed the test users (14.3, scripts/seed-test-users.ts)
+      shell: bash
+      run: |
+        status=$(pnpm exec supabase status -o env)
+        SUPABASE_SECRET_KEY=$(printf '%s\n' "$status" | sed -n 's/^SECRET_KEY="\(.*\)"$/\1/p') \
+          pnpm seed:test-users

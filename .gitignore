@@ -19,6 +19,8 @@ coverage/
 storybook-static/
 playwright-report/
 test-results/
+# A seeded test student's session, saved by apps/web/e2e/signed-in.setup.ts
+apps/web/e2e/.auth/
 
 # Supabase local
 supabase/.branches/

@@ -4,7 +4,8 @@
 # web job: production build of apps/web and the Playwright smoke set. TG13 adds the security job
 # (gitleaks, Semgrep, OSV-Scanner), the public-env leak check and bundle budgets in the web job,
 # coverage gates, Turbo's cache and --affected, and pr.yml (PR title, requirement IDs, changeset).
-# TG14 adds Lighthouse CI on the Vercel preview. Stage 1 TG9 adds the story checks in the ci job.
+# TG14 adds Lighthouse CI on the Vercel preview. Stage 1 TG9 adds the story checks in the ci job,
+# TG15 the local Supabase stack and the test users in the web job, so the smoke set signs in.
 name: CI
 
 on:
@@ -222,14 +223,15 @@ jobs:
   web:
     name: web (build and smoke)
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    # SEC-S-002: the build checks the public variables. Placeholders, not secrets: the smoke set
-    # never signs in, so nothing calls Supabase (local address, never reached). The Turnstile site
-    # key is Cloudflare's documented test key; the tests serve a stand-in widget anyway.
+    timeout-minutes: 25
+    # SEC-S-002: the build checks the public variables. The Supabase pair comes from the local
+    # stack (.github/actions/local-supabase), which the smoke set signs in to (14.1). The Turnstile
+    # site key is Cloudflare's documented test key; the tests serve a stand-in widget anyway.
+    # TEST_USER_PASSWORD is not a secret: it signs in throwaway users (14.3) on a stack that lives
+    # and dies with this job.
     env:
-      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key-not-a-secret
       NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+      TEST_USER_PASSWORD: ci-local-test-users-only
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -244,6 +246,10 @@ jobs:
 
       - name: Install (frozen lockfile)
         run: pnpm install --frozen-lockfile
+
+      # Before the build: the app is built with the stack's address and publishable key.
+      - name: Local Supabase with the test users (14.1, 14.3)
+        uses: ./.github/actions/local-supabase
 
       # Builds apps/web (next build, 14.1) with a unique dummy value for every server-only
       # variable, then fails if any of them reached a file the browser can download (SEC-S-001).

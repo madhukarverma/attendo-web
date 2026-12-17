@@ -63,7 +63,7 @@ export function AppShell(props: AppShellProps) {
   return <AppFrame {...props} pathname={usePathname()} />;
 }
 
-/** The shell for a given path: AppShell, and the end-to-end harness (`/e2e/shell`). */
+/** The shell for a given path: AppShell, and the settings harness (`/e2e/settings`). */
 export function AppFrame({
   userId,
   copy,

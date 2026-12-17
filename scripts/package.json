@@ -6,6 +6,7 @@
   "scripts": {
     "seed": "node seed-from-csv.ts",
     "seed:check": "node seed-from-csv.ts --check",
+    "seed:test-users": "node seed-test-users.ts",
     "lint": "eslint . --max-warnings=0",
     "typecheck": "tsc -p tsconfig.json",
     "test": "node --test --test-reporter=dot \"seed/*.test.ts\""

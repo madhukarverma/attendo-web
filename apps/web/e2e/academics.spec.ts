@@ -4,11 +4,11 @@ import { expect, test, type Page } from '@playwright/test';
 // Stage 1 TG12's proof for Settings › Academics (ONB-F-006): a semester with no subjects offers
 // the onboarding choices; the subjects saved there, and those added, edited, archived and
 // restored after, are written to the device database with a change queued for the server
-// (4.4.4) and are kept over a reload; a semester change that can't reach the server says so.
-// The real page needs a signed-in user and this job has no Supabase, so these run on
+// (4.4.4) and are kept over a reload; a semester change needs a session. These run on
 // /e2e/settings?section=academics: the same section inside the app shell, with made-up data
-// (Semester I of NIT Trichy MCA, nothing on the server yet) for a made-up user whose pushes find
-// no server. With Supabase in the job, TG15's journeys cover the real one.
+// (Semester I of NIT Trichy MCA, nothing on the server yet) for a made-up user with no session,
+// whose pushes the server never takes. journey-academics.spec.ts runs the real page for a
+// seeded student, with every change read back from the server (TG15).
 
 const USER = '0194f3a2-7c1e-7d3b-9a4f-2b6c8d0e1f20';
 
@@ -142,20 +142,26 @@ test.describe('ONB-F-006 Settings › Academics', { tag: '@smoke' }, () => {
     expect(stored.subjects.every((row) => row.archived_at === null)).toBe(true);
   });
 
-  test('a semester change that cannot reach the server says so; Cancel changes nothing', async ({
-    page,
-  }) => {
+  test('Cancel leaves the semester as it was', async ({ page }) => {
     await open(page);
     await page.getByRole('button', { name: 'Change programme or semester' }).click();
     await expect(page.getByRole('heading', { name: 'Your programme and semester' })).toBeFocused();
     await page.getByRole('radio', { name: /^Semester II/ }).check();
-    await page.getByRole('button', { name: 'Save' }).click();
-    await expect(page.getByRole('alert').filter({ hasText: 'SYS-500' })).toBeVisible();
     await page.getByRole('button', { name: 'Cancel' }).click();
     await expect(page.getByRole('button', { name: 'Change programme or semester' })).toBeFocused();
     await expect(page.getByRole('region', { name: 'College and semester' })).toContainText(
       'Semester I',
     );
+  });
+
+  test('a semester change with no session goes to sign-in, which leads back here', async ({
+    page,
+  }) => {
+    await open(page);
+    await page.getByRole('button', { name: 'Change programme or semester' }).click();
+    await page.getByRole('radio', { name: /^Semester II/ }).check();
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page).toHaveURL('/sign-in?next=%2Fapp%2Fsettings%2Facademics');
   });
 });
 

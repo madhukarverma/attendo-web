@@ -1,10 +1,12 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { SIGNED_IN } from './journeys';
 
 // Stage 1 TG10's proof for the app shell (spec 4.3, 9.6, 9.9): the keyboard order, the current
-// item, both breakpoints and axe in both themes. The /app pages need a signed-in, onboarded user
-// and this job has no Supabase (TG15's journeys bring one), so these run on /e2e/shell, the same
-// shell around a placeholder tab, which only the Playwright server turns on (ATTENDO_E2E).
+// item, both breakpoints and axe in both themes, on the real /app pages for a seeded student
+// signed in once per run (signed-in.setup.ts, TG15).
+
+test.use({ storageState: SIGNED_IN });
 
 const PHONE = { width: 390, height: 844 };
 const WIDE = { width: 1280, height: 800 };
@@ -12,8 +14,10 @@ const PRIMARY = ['Home', 'Classes', 'Tasks', 'Focus', 'Stats'];
 const SECONDARY = ['Groups', 'Calendar', 'Timetable', 'Friends', 'Notifications', 'Settings'];
 
 async function open(page: Page, tab?: string) {
-  const response = await page.goto(tab ? `/e2e/shell?tab=${tab}` : '/e2e/shell');
+  const path = tab ? `/app/${tab}` : '/app';
+  const response = await page.goto(path);
   expect(response?.status()).toBe(200);
+  await expect(page).toHaveURL(path);
   await expect(page.locator('h1')).toHaveCount(1);
 }
 
@@ -146,7 +150,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       test(`A11Y-N-001 the shell on ${width} has no axe issues`, async ({ page }) => {
         await page.setViewportSize(size);
         await open(page, 'classes');
-        // The sync chip settles first (the made-up user's engine finds no server).
+        // The sync chip settles first (the student's first pull).
         await expect(page.getByRole('status', { name: 'Sync status' })).not.toBeEmpty();
         const { violations } = await new AxeBuilder({ page }).analyze();
         expect(violations.map(({ id, nodes }) => `${id} (${String(nodes.length)})`)).toEqual([]);

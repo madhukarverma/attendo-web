@@ -17,8 +17,8 @@ export const openPages = [
   '/verify-email',
 ] as const;
 
-/** Pages the proxy sends signed-out visitors away from (4.3): checked as redirects until Stage 1
- * signs a test user in, which brings their placeholders back under axe. */
+/** Pages the proxy sends signed-out visitors away from (4.3): security.spec.ts checks the
+ * redirects; smoke.spec.ts runs axe on the /app ones as a seeded student (TG15). */
 export const signedInPages = [
   '/welcome',
   '/onboarding',

@@ -778,6 +778,23 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
     image in CI, and `toHaveScreenshot` compares each story state with a committed baseline.
 - Proof: green CI runs and a dry run of the Release workflow; the Academics journey sees its
   changes read back from the server (TG12's proof).
+- Built in parts. Part 1 is the Release workflow (`release.yml`, `scripts/release.mjs`, the
+  migrate action that staging shares). Part 2, the test users and the journeys, as built:
+  - CI's web job and the nightly e2e job start the local stack with
+    `.github/actions/local-supabase` (no Storage, Realtime, Studio, Functions or logs; a fresh
+    `supabase start` applies the migrations and the seed), build with its address and publishable
+    key, and seed the users. Auth there confirms emails and accepts the Playwright server's
+    address for its links, as both hosted projects do.
+  - The `setup` project signs a seeded student in once (`signed-in.setup.ts`): the shell's checks
+    and axe on every `/app` page in both themes run as that student, so `/e2e/shell` is gone.
+    Each Playwright project's academics journey has a student of its own.
+  - Found by the academics journey: a server action's `redirect()` to a page the proxy redirects
+    (a student not yet onboarded sent to `/app`) showed the proxy's target under the action's
+    address, because Next.js 16.5.1 renders the target within the action's request. Sign-in and
+    the password reset now pick the final page with the proxy's rules (`landingFor` in
+    `apps/web/src/lib/routing/access.ts`).
+  - Carried: Lighthouse on `/app` with a seeded user on the preview waits for staging's
+    migrations (the database password, an Owner step); the Visual baselines are part 3.
 
 **TG16 `docs/stage1-close`: evidence, traceability, threat model, release**
 - `docs/stages/stage-01-evidence.md`, the Stage 1 rows of `docs/traceability.md`, the threat

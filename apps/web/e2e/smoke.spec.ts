@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { openPages } from './routes';
+import { SIGNED_IN } from './journeys';
+import { openPages, signedInPages } from './routes';
 import { standInTurnstile } from './turnstile';
 
 /** Collects console errors and uncaught exceptions while a test runs. */
@@ -11,6 +12,14 @@ function watchErrors(page: Page) {
   });
   page.on('pageerror', (error) => errors.push(error.message));
   return errors;
+}
+
+/** The serious and critical axe issues on the page as it is now. */
+async function seriousAxeIssues(page: Page): Promise<string[]> {
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  return violations
+    .filter(({ impact }) => impact === 'serious' || impact === 'critical')
+    .map(({ id, help, nodes }) => `${id}: ${help} (${String(nodes.length)})`);
 }
 
 test.describe('public pages', { tag: '@smoke' }, () => {
@@ -59,11 +68,30 @@ for (const colorScheme of ['light', 'dark'] as const) {
         expect(response?.status()).toBe(200);
         await expect(page.locator('h1')).toHaveCount(1);
 
-        const { violations } = await new AxeBuilder({ page }).analyze();
-        const blocking = violations
-          .filter(({ impact }) => impact === 'serious' || impact === 'critical')
-          .map(({ id, help, nodes }) => `${id}: ${help} (${String(nodes.length)})`);
-        expect(blocking).toEqual([]);
+        expect(await seriousAxeIssues(page)).toEqual([]);
+        expect(errors).toEqual([]);
+      });
+    }
+  });
+
+  // The pages under /app as the seeded student signed in by signed-in.setup.ts (TG15). The
+  // others in signedInPages send an onboarded student on (/welcome, /onboarding) or need staff.
+  test.describe(`every app page for a student (${colorScheme})`, { tag: '@smoke' }, () => {
+    test.use({ colorScheme, storageState: SIGNED_IN });
+
+    for (const path of signedInPages.filter((page) => page.startsWith('/app'))) {
+      test(`A11Y-N-001 PUB-N-012 ${path} has one h1, no console errors and no serious axe issues`, async ({
+        page,
+      }) => {
+        const errors = watchErrors(page);
+        const response = await page.goto(path);
+        expect(response?.status()).toBe(200);
+        await expect(page).toHaveURL(path);
+        await expect(page.locator('h1')).toHaveCount(1);
+        // The sync chip settles first (the student's first pull on this page).
+        await expect(page.getByRole('status', { name: 'Sync status' })).not.toBeEmpty();
+
+        expect(await seriousAxeIssues(page)).toEqual([]);
         expect(errors).toEqual([]);
       });
     }
