@@ -20,7 +20,8 @@
 #      SEC-S-026); browser errors reach Sentry with minified frames;
 #   7. post-release check: the security headers on production (check-headers.mjs, as on previews);
 #   8. the GitHub Release, with the version's part of apps/web/CHANGELOG.md;
-#   9. /changelog: the version PR already updated apps/web/CHANGELOG.md.
+#   9. /changelog: the version PR already updated apps/web/CHANGELOG.md, which the page shows
+#      from Stage 1 TG16 on (PUB-F-002).
 # Afterwards (15.7): watch Sentry and the uptime monitor for 30 minutes, then record the release in
 # docs/releases/vX.Y.Z.md. Rollback: Vercel's instant rollback; forward-fix migrations only.
 name: Release
@@ -105,9 +106,10 @@ jobs:
             echo "::warning::No version is ready to release: merge a version PR first (ADR-0031)."
             exit 0
           fi
-          # A lightweight tag names its commit; a missing tag answers 404 (empty here).
-          tagged=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$version" --jq .object.sha 2> /dev/null || true)
-          if [ -n "$tagged" ] && [ "$tagged" != "$GITHUB_SHA" ]; then
+          # A lightweight tag names its commit. A missing tag answers 404, and gh then fails and
+          # prints the error body, so only a lookup that succeeds names a tagged commit.
+          if tagged=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$version" --jq .object.sha 2> /dev/null) \
+            && [ "$tagged" != "$GITHUB_SHA" ]; then
             echo "::error::v$version already tags $tagged: merge a changeset version PR first."
             exit 1
           fi

@@ -808,13 +808,15 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
     `src/server/internal/` that SEC-S-011's Semgrep rule allows (your choice, 17 Dec 2026).
 - Part 3: Lighthouse on `/app` (clarification e, PERF-N-002) as a seeded student, in the nightly
   Lighthouse job on the local stack. The preview can't sign anyone in until staging has its
-  migrations (the database password, an Owner step).
+  migrations (the database password, an Owner step). The release's step 7 also runs the smoke
+  set's public-page checks against production (15.7), beside today's health and header checks.
 
 **TG16 `docs/stage1-close`: evidence, traceability, threat model, release**
 - `docs/stages/stage-01-evidence.md`, the Stage 1 rows of `docs/traceability.md`, the threat
   model for auth, onboarding, sync and the public site (with the D2 limit),
-  `docs/error-codes.md` and the help pages for the codes in use, a changeset that makes 0.1.0,
-  STATUS.md.
+  `docs/error-codes.md` and the help pages for the codes in use, `/changelog` from
+  `apps/web/CHANGELOG.md` newest first (PUB-F-002, 15.7 step 9), the version PR that makes 0.1.0
+  (ADR-0031), STATUS.md.
 - UAT (you): sign up with Google and with email, onboard, switch theme and motion (you approved
   the legal templates as written on 17 Dec 2026). On "accepted": run the Release workflow for
   0.1.0, then run the securityheaders.com scan on production (Stage 0 D6).

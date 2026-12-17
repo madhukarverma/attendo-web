@@ -108,7 +108,8 @@ projects every 3 days.
   ends with 1.0.0. Stage 0 has no release.
 - `changeset version` comes first, in a pull request of its own titled
   `chore(release): X.Y.Z`: run `pnpm changeset version`, which uses up every changeset, sets
-  `apps/web`'s version and writes `apps/web/CHANGELOG.md` (the `/changelog` page). `main` takes
+  `apps/web`'s version and writes `apps/web/CHANGELOG.md` (which `/changelog` shows from Stage 1
+  TG16 on). `main` takes
   changes only through pull requests, so the workflow can't commit this itself (ADR-0031).
 - Then the Owner starts Actions › Release › Run workflow on `main` (`release.yml`). Every run
   first runs the nightly checks on the commit (`nightly.yml`: the full Playwright set on four

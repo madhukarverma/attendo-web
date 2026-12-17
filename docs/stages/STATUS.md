@@ -82,7 +82,8 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 ## Next action
 
 Stage 1 TG15 part 3 (`docs/stages/stage-01-plan.md`): Lighthouse on `/app` as a seeded student
-in the nightly job on the local stack (PERF-N-002, clarification e); then TG16, which ends with
+in the nightly job on the local stack (PERF-N-002, clarification e), and the public-page checks
+against production in the release's step 7; then TG16, which builds `/changelog` and ends with
 the 0.1.0 version PR. Since TG15 the Release workflow (`release.yml`, `scripts/release.mjs`,
 CONTRIBUTING.md) releases what a merged `chore(release): X.Y.Z` PR versioned (ADR-0031), after
 running `nightly.yml` on the commit; a dry run, the default, changes nothing. The journeys sign in
@@ -303,7 +304,8 @@ which only a release moves (since 17 Dec 2026).
   a seeded student in the nightly job on the local stack.
 - Since TG15 the page checks fail on console warnings too (PUB-N-012), except WebKit's notice
   that the pages aren't cross-origin isolated: SEC-S-028's opener policy without an embedder
-  policy, which Turnstile's frame rules out (ADR-0032). Safari shows it on every page.
+  policy, which Turnstile's frame rules out (ADR-0032). The WebKit runs see it after a second
+  page load in a tab.
 - Browser Sentry has no performance traces and misses errors from before it loads (ADR-0027).
   Releases upload no source maps yet, so its browser stack frames are minified (ADR-0031); the
   upload, with the Sentry token it needs in Vercel's Production environment (an Owner paste),

@@ -45,8 +45,8 @@ ADR is Accepted on that instruction, as ADR-0027 was. The Owner can revisit it a
 ## Consequences
 
 - Each release takes one extra pull request, made by the Agent, before the Owner starts the
-  workflow. Its diff is the release: the version, the changelog and `/changelog`, reviewed before
-  anything ships.
+  workflow. Its diff is the release: the version and the changelog that `/changelog` shows (from
+  Stage 1 TG16 on), reviewed before anything ships.
 - No personal access token is stored anywhere, and production only ever deploys a commit whose
   checks passed on `main`.
 - Until the upload exists, a browser error is harder to place: Sentry shows positions in minified
