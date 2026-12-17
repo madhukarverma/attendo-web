@@ -104,13 +104,12 @@ ADR-0025 (`docs/adr/0025-vercel-root-build.md`).
   every PR runs it. `pnpm test:e2e` runs every test on all four projects (`chromium`, `webkit`,
   `pixel-7`, `iphone-14`), as the nightly workflow does; `--project=<name>` picks one. Both sign
   in to the local Supabase stack, as CI does (`.github/actions/local-supabase`): start it, run
-  `pnpm seed:test-users` from the root with `SUPABASE_SECRET_KEY` (the stack's secret key, from
-  `pnpm exec supabase status`) and a `TEST_USER_PASSWORD` of your choice, build with the stack's
-  URL and publishable key, then run Playwright with the same `TEST_USER_PASSWORD`. The academics
-  journey wants its student new: before running it again, `pnpm exec supabase db reset` and seed
-  the users again. Turnstile's test secret is checked by Cloudflare, so the auth tests need the
-  internet. Where
-  Playwright can't download browsers, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to an installed
-  Chromium (it serves `chromium` and `pixel-7`; WebKit then can't run). On the
-  Owner's Windows PC, set `PLAYWRIGHT_BROWSERS_PATH` to a folder on `D:` before
-  `playwright install`, so the browsers don't fill `C:`.
+  `pnpm seed:test-users` from the root with `SUPABASE_SERVICE_ROLE_KEY` (the stack's `SECRET_KEY`
+  from `pnpm exec supabase status`) and a `TEST_USER_PASSWORD` of your choice, build with the
+  stack's URL and publishable key, then run Playwright with the same `TEST_USER_PASSWORD`. The
+  academics journey wants its student new: before running it again, `pnpm exec supabase db reset`
+  and seed the users again. Turnstile's test secret is checked by Cloudflare, so the auth tests
+  need the internet. Where Playwright can't download browsers, set
+  `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to an installed Chromium (it serves `chromium` and `pixel-7`;
+  WebKit then can't run). On the Owner's Windows PC, set `PLAYWRIGHT_BROWSERS_PATH` to a folder on
+  `D:` before `playwright install`, so the browsers don't fill `C:`.

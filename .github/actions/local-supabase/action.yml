@@ -29,5 +29,5 @@ runs:
       shell: bash
       run: |
         status=$(pnpm exec supabase status -o env)
-        SUPABASE_SECRET_KEY=$(printf '%s\n' "$status" | sed -n 's/^SECRET_KEY="\(.*\)"$/\1/p') \
+        SUPABASE_SERVICE_ROLE_KEY=$(printf '%s\n' "$status" | sed -n 's/^SECRET_KEY="\(.*\)"$/\1/p') \
           pnpm seed:test-users
