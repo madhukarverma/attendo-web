@@ -1,12 +1,7 @@
-import { newId, systemClock, type SubjectDraft } from '@attendo/core';
-import {
-  browserEnvironment,
-  createRpcTransport,
-  createSyncEngine,
-  openSyncDatabase,
-  retryDeadEntries,
-} from '@attendo/sync';
-import { createSupabaseBrowserClient } from '../../lib/supabase/browser';
+import type { SubjectDraft } from '@attendo/core';
+import { retryDeadEntries } from '@attendo/sync';
+import { writeOnDevice } from '../../lib/sync/device-write';
+import { subjectRow } from './subject-row';
 
 // Step 3 (ONB-F-003, D4): the subjects go into the student's device database through the sync
 // engine, like every personal write (4.4.4), then one push sends them, so the server holds them
@@ -28,19 +23,12 @@ function identity(courseId: string | null, name: string, code: string | null): s
  * student unticked since, so nothing is saved twice and no change is lost. Changes that failed
  * five times (SYNC-204) get five more tries, as the sync banner's "Retry" gives them.
  */
-export async function saveSubjects(
+export function saveSubjects(
   userId: string,
   termId: string,
   drafts: readonly SubjectDraft[],
 ): Promise<SaveResult> {
-  const db = openSyncDatabase(userId);
-  const engine = createSyncEngine({
-    db,
-    transport: createRpcTransport(createSupabaseBrowserClient()),
-    clock: systemClock,
-    environment: browserEnvironment(),
-  });
-  try {
+  return writeOnDevice(userId, async ({ db, engine }) => {
     const saved = await db.subjects
       .where('term_id')
       .equals(termId)
@@ -55,21 +43,7 @@ export async function saveSubjects(
     }
     for (const draft of drafts) {
       if (!kept.has(identity(draft.courseId, draft.name, draft.code))) {
-        await engine.save('subjects', {
-          id: newId(),
-          user_id: userId,
-          term_id: draft.termId,
-          course_id: draft.courseId,
-          name: draft.name,
-          code: draft.code,
-          type: draft.type,
-          target_percent: draft.targetPercent,
-          lecture_hours: draft.lectureHours,
-          credits: draft.credits,
-          color_index: draft.colorIndex,
-          archived_at: null,
-          deleted_at: null,
-        });
+        await engine.save('subjects', subjectRow(userId, draft));
       }
     }
     await retryDeadEntries(db);
@@ -80,10 +54,5 @@ export async function saveSubjects(
     if (dead > 0) return { ok: false, code: 'SYNC-204' };
     if (pending > 0) return { ok: false, code: 'SYNC-203' };
     return { ok: true };
-  } finally {
-    // The packages/sync rule: stop, wait for a run in progress, then close.
-    engine.stop();
-    await engine.idle();
-    db.close();
-  }
+  });
 }

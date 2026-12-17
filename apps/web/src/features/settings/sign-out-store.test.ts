@@ -21,6 +21,7 @@ vi.mock('@attendo/sync', () => sync);
 vi.mock('../../lib/supabase/browser', () => ({ createSupabaseBrowserClient: () => ({}) }));
 
 const { checkSignOut, clearDevice } = await import('./sign-out-store');
+const { writeOnDevice } = await import('../../lib/sync/device-write');
 
 describe('4.4.9 sign-out on this device', () => {
   it('SYNC-205 the check pushes, reports what would be lost, then stops and closes', async () => {
@@ -38,6 +39,28 @@ describe('4.4.9 sign-out on this device', () => {
     await expect(checkSignOut('user-1')).rejects.toThrow('blocked');
     expect(sync.engine.stop).toHaveBeenCalled();
     expect(sync.db.close).toHaveBeenCalled();
+  });
+
+  it('the check waits for a write still queued on this page, so its push takes the write along', async () => {
+    const order: string[] = [];
+    let started!: () => void;
+    const writeStarted = new Promise<void>((resolve) => (started = resolve));
+    let release!: () => void;
+    const write = writeOnDevice('user-1', async () => {
+      started();
+      await new Promise<void>((resolve) => (release = resolve));
+      order.push('write');
+    });
+    sync.prepareSignOut.mockImplementation(() => {
+      order.push('check');
+      return Promise.resolve({ unsynced: 0 });
+    });
+    const check = checkSignOut('user-1');
+    await writeStarted;
+    expect(sync.prepareSignOut).not.toHaveBeenCalled();
+    release();
+    await Promise.all([write, check]);
+    expect(order).toEqual(['write', 'check']);
   });
 
   it("clearing deletes the user's device database through the sync package", async () => {
