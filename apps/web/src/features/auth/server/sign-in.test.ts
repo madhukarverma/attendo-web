@@ -15,6 +15,22 @@ describe('AUTH-F-009 email sign-in', () => {
     });
   });
 
+  it('4.3 a student not yet onboarded lands on /onboarding, one without consent on /welcome', async () => {
+    const { deps, supabase } = fakeDeps();
+    supabase.profile.onboarded_at = null;
+    expect(await signIn(valid, deps)).toEqual({ ok: true, redirectTo: '/onboarding' });
+    // An open page needs neither, so it stays.
+    expect(await signIn({ ...valid, next: '/help' }, deps)).toEqual({
+      ok: true,
+      redirectTo: '/help',
+    });
+    supabase.profile.age_confirmed_at = null;
+    expect(await signIn({ ...valid, next: '/app/classes' }, deps)).toEqual({
+      ok: true,
+      redirectTo: '/welcome',
+    });
+  });
+
   it('4.3 a next path to another site is ignored', async () => {
     const { deps } = fakeDeps();
     for (const next of ['https://evil.example', '//evil.example', '/\\evil.example']) {

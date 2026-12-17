@@ -1,4 +1,5 @@
 import 'server-only';
+import { landingFor, viewerOf } from '../../../lib/routing/access';
 import { safeNextPath } from '../../../lib/security/safe-next';
 import { signInSchema } from '../schemas';
 import type { AuthDeps } from './deps';
@@ -35,7 +36,7 @@ export async function signIn(input: unknown, deps: AuthDeps): Promise<AuthResult
 
   const { data: profile, error: profileError } = await deps.supabase
     .from('profiles')
-    .select('suspended_until')
+    .select('suspended_until, age_confirmed_at, onboarded_at')
     .eq('id', data.user.id)
     .maybeSingle();
   if (profileError) {
@@ -51,7 +52,9 @@ export async function signIn(input: unknown, deps: AuthDeps): Promise<AuthResult
     return fail('AUTH-109', { until });
   }
 
-  // 4.3: `next` only when it's a path on this site; the proxy then sends the student on to
-  // /welcome or /onboarding when those come first.
-  return { ok: true, redirectTo: safeNextPath(next) ?? '/app' };
+  // 4.3: `next` only when it's a path on this site, and /welcome or /onboarding first when those
+  // come first, as the proxy would send them (landingFor says why the action decides). A password
+  // sign-in is never aal2, so the console stays a 404 whatever the roles.
+  const viewer = viewerOf(profile, { staff: false, mfa: false });
+  return { ok: true, redirectTo: landingFor(safeNextPath(next) ?? '/app', viewer) };
 }

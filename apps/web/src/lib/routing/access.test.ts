@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { accessFor, decide, isDynamicAccess, signInFor, type Viewer } from './access';
+import {
+  accessFor,
+  decide,
+  isDynamicAccess,
+  landingFor,
+  signInFor,
+  viewerOf,
+  type Viewer,
+} from './access';
 
 const student: Viewer = { consented: true, onboarded: true, staff: false, mfa: false };
 const noConsent: Viewer = { ...student, consented: false, onboarded: false };
@@ -75,5 +83,27 @@ describe('4.3 the proxy redirect matrix', () => {
 
   it('4.3 a path that would be unsafe as next is dropped, not passed on', () => {
     expect(signInFor('//evil.example')).toBe('/sign-in');
+  });
+});
+
+describe('4.3 where a server action sends a signed-in visitor', () => {
+  it('4.3 a viewer is read from the profile; no profile yet counts as neither', () => {
+    const roles = { staff: false, mfa: false };
+    expect(viewerOf({ age_confirmed_at: '2026-09-01', onboarded_at: null }, roles)).toEqual(
+      notOnboarded,
+    );
+    expect(viewerOf(null, roles)).toEqual(noConsent);
+    expect(viewerOf(null, { staff: true, mfa: true })).toMatchObject({ staff: true, mfa: true });
+  });
+
+  it.each([
+    ['/app', student, '/app'],
+    ['/app/classes?tab=all', student, '/app/classes?tab=all'],
+    ['/app/classes?tab=all', notOnboarded, '/onboarding'],
+    ['/app', noConsent, '/welcome'],
+    ['/help', notOnboarded, '/help'],
+    ['/console', student, '/console'],
+  ] as const)('4.3 %s for %j lands on %s', (path, viewer, expected) => {
+    expect(landingFor(path, viewer)).toBe(expected);
   });
 });

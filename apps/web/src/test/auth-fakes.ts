@@ -38,7 +38,12 @@ const ok = (data: unknown = {}): Promise<Answer> => Promise.resolve({ data, erro
 
 /** A Supabase client with the calls the auth actions make; each one can be given an answer. */
 export function fakeSupabase() {
-  const profile = { suspended_until: null as string | null };
+  // An onboarded student's profile; a test can clear the dates or suspend them.
+  const profile = {
+    suspended_until: null as string | null,
+    age_confirmed_at: '2026-09-01T09:00:00+05:30' as string | null,
+    onboarded_at: '2026-09-01T09:05:00+05:30' as string | null,
+  };
   const auth = {
     signUp: vi.fn(() => ok({ user: { id: 'new-user' } })),
     signInWithPassword: vi.fn(() => ok({ user: { id: 'user-1' }, session: {} })),
