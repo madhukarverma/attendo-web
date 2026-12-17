@@ -8,6 +8,9 @@ Part of [MIGRATION_HANDOFF.md](../../MIGRATION_HANDOFF.md). Code:
 - One Upstash **Redis** database named `attendo`, free plan, region `ap-south-1` (Mumbai), shared
   by staging and production. Reached over REST with `@upstash/redis` and `@upstash/ratelimit`.
 - No QStash, no webhooks, so there is no webhook signing key.
+- Upstash deletes a free database after about 30 days without a request, and only sign-ins reach
+  it, so `/api/health` (the keep-alive and the uptime monitor call it) sends a `PING` at most once
+  an hour per server instance (`apps/web/src/server/health-redis.ts`, OPS-N-007).
 - `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are required by the app (the build fails
   without them) and set in Vercel for every environment. CI and nightly runs use placeholders.
 

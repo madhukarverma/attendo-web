@@ -43,8 +43,8 @@ describe('OPS-N-003 health', () => {
   });
 });
 
-// The route itself, with every secret of 20.1 set and the database answering through a stubbed
-// fetch: proves the body holds exactly the four keys and none of the values.
+// The route itself, with every secret of 20.1 set and the database (and Upstash) answering through
+// a stubbed fetch: proves the body holds exactly the four keys and none of the values.
 const secrets = {
   NEXT_PUBLIC_SUPABASE_URL: 'https://abcdefghijklmnop.supabase.co',
   NEXT_PUBLIC_SUPABASE_ANON_KEY: 'anon-key-value-'.padEnd(40, 'a'),
@@ -58,9 +58,14 @@ const secrets = {
   VERCEL_GIT_COMMIT_SHA: '68125c7aa1b2c3d4e5f60718293a4b5c6d7e8f90',
 };
 
+// Upstash answers its PING; `answer` stands in for the database.
 async function callRoute(answer: () => Promise<Response>) {
   for (const [name, value] of Object.entries(secrets)) vi.stubEnv(name, value);
-  const fetchStub = vi.fn<typeof fetch>(answer);
+  const fetchStub = vi.fn<typeof fetch>((input) =>
+    String(input instanceof Request ? input.url : input).startsWith(secrets.UPSTASH_REDIS_REST_URL)
+      ? Promise.resolve(Response.json({ result: 'PONG' }))
+      : answer(),
+  );
   vi.stubGlobal('fetch', fetchStub);
   const { GET } = await import('../app/api/health/route');
   const response = await GET();
@@ -74,9 +79,12 @@ describe('OPS-N-003 /api/health route', () => {
     );
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('no-store');
-    const input = fetchStub.mock.calls[0]?.[0];
-    const url = input instanceof Request ? input.url : input instanceof URL ? input.href : input;
-    expect(url).toBe('https://abcdefghijklmnop.supabase.co/rest/v1/rpc/health');
+    const urls = fetchStub.mock.calls.map(([input]) =>
+      input instanceof Request ? input.url : input instanceof URL ? input.href : input,
+    );
+    expect(urls).toContain('https://abcdefghijklmnop.supabase.co/rest/v1/rpc/health');
+    // OPS-N-007: the same call pings Upstash, which keeps its free database in use.
+    expect(urls.some((url) => url.startsWith(secrets.UPSTASH_REDIS_REST_URL))).toBe(true);
     const body = JSON.parse(text) as Record<string, unknown>;
     expect(Object.keys(body).sort()).toEqual(['db', 'status', 'time', 'version']);
     expect(body).toMatchObject({

@@ -8,19 +8,26 @@ import { createRateLimiter, RATE_LIMITS, type RateLimiter, type RateLimitName } 
 import { createTurnstileVerifier, type TurnstileVerifier } from './turnstile';
 
 // The shared server services, built from the environment once per server instance: the Upstash
-// rate limiter (SEC-S-018), the Turnstile verifier and the leaked-password check (D1). Their
-// logic lives, and is tested, in rate-limit.ts, turnstile.ts and pwned-passwords.ts.
+// database and the rate limiter on it (SEC-S-018), the Turnstile verifier and the leaked-password
+// check (D1). Their logic lives, and is tested, in rate-limit.ts, health-redis.ts, turnstile.ts
+// and pwned-passwords.ts.
 
+let store: Redis | undefined;
 let limiter: RateLimiter | undefined;
 let verifier: TurnstileVerifier | undefined;
 let breaches: BreachChecker | undefined;
 
-export function rateLimiter(): RateLimiter {
-  if (limiter) return limiter;
-  const redis = new Redis({
+/** The Upstash database behind the rate limits. */
+export function redis(): Redis {
+  store ??= new Redis({
     url: serverEnv.UPSTASH_REDIS_REST_URL,
     token: serverEnv.UPSTASH_REDIS_REST_TOKEN,
   });
+  return store;
+}
+
+export function rateLimiter(): RateLimiter {
+  if (limiter) return limiter;
   const windows = new Map<RateLimitName, Ratelimit>();
   limiter = createRateLimiter(
     (name) => {
@@ -28,7 +35,7 @@ export function rateLimiter(): RateLimiter {
       if (!window) {
         const { tokens, window: duration } = RATE_LIMITS[name];
         window = new Ratelimit({
-          redis,
+          redis: redis(),
           limiter: Ratelimit.slidingWindow(tokens, duration),
           // Staging and production share one Upstash database with their own key prefixes.
           prefix: `attendo:${serverEnv.VERCEL_ENV ?? 'development'}:${name}`,
