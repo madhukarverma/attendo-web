@@ -1,6 +1,7 @@
 # The local Supabase stack the end-to-end tests run against (spec 14.1): the database with every
 # migration and the college pack seed, Auth, the API gateway, PostgREST and Mailpit (journey 1
-# reads its mail there), then the 14.3 test users. Shared by ci.yml (web) and nightly.yml (e2e).
+# reads its mail there), then the 14.3 test users. Shared by ci.yml (web) and nightly.yml (e2e,
+# and lighthouse, which measures /app as a seeded student).
 # The caller checks out the repository, runs `pnpm install` first (the Supabase CLI is a dev
 # dependency) and sets TEST_USER_PASSWORD, which the tests sign in with. The stack's address and
 # publishable key go to the job's later steps as the app's two public Supabase variables: the

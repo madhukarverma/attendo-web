@@ -1,5 +1,5 @@
 import { playwrightReporter } from '@attendo/config/reporters';
-import { defineConfig, devices } from '@playwright/test';
+import { defineConfig, devices, type PlaywrightTestConfig } from '@playwright/test';
 import { E2E_CRON_SECRET } from './e2e/cron-secret';
 
 // Runs against a production build (spec 14.1): `pnpm build` first, then Playwright starts
@@ -7,14 +7,42 @@ import { E2E_CRON_SECRET } from './e2e/cron-secret';
 // iPhone 14 (WebKit). PRs run the smoke set on Chromium (`test:smoke`); the nightly workflow runs
 // every test on all four (`test:e2e`). CI installs the browsers with `playwright install`. Where
 // the download is blocked, PLAYWRIGHT_CHROMIUM_EXECUTABLE points at a Chromium already installed
-// (it serves the two Chromium projects; WebKit then can't run).
+// (it serves the two Chromium projects; WebKit then can't run). After a release, the Release
+// workflow runs the checks tagged @production against production itself (15.7 step 7):
+// E2E_BASE_URL names the deployed site, and no server starts.
 const port = 3100;
+const deployed = process.env.E2E_BASE_URL;
 // localhost, not 127.0.0.1: `next start` builds request URLs on localhost, so a redirect from a
 // route handler (the auth callback) must land on the host whose cookies the browser holds.
-const baseURL = `http://localhost:${String(port)}`;
+const baseURL = deployed ?? `http://localhost:${String(port)}`;
 const ci = Boolean(process.env.CI);
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
 const chromiumLaunch = { launchOptions: executablePath ? { executablePath } : {} };
+
+// The server the tests start, unless E2E_BASE_URL names a deployed site.
+const server: PlaywrightTestConfig['webServer'] = {
+  command: `pnpm start --port ${String(port)}`,
+  url: baseURL,
+  reuseExistingServer: !ci,
+  timeout: 60_000,
+  stdout: 'ignore',
+  stderr: 'pipe',
+  // Added to the environment, so api.spec.ts can call an internal job with a known secret and
+  // force a server error (/api/e2e/error, SEC-S-025). The server needs the Upstash and Turnstile
+  // values to start (SEC-S-002). Upstash gets placeholders where none are set (CI): they point
+  // at a reserved .invalid host, so the rate limits fail open. Turnstile always gets
+  // Cloudflare's documented test secret key, which passes only the dummy token that the tests'
+  // stand-in widget hands out (e2e/turnstile.ts). None of these are secrets. The Supabase
+  // address and publishable key are the build's (the local stack's in CI, 14.1).
+  env: {
+    CRON_SECRET: E2E_CRON_SECRET,
+    ATTENDO_E2E: 'on',
+    UPSTASH_REDIS_REST_URL:
+      process.env.UPSTASH_REDIS_REST_URL ?? 'https://e2e-placeholder.upstash.invalid',
+    UPSTASH_REDIS_REST_TOKEN: process.env.UPSTASH_REDIS_REST_TOKEN ?? 'e2e-placeholder-token',
+    TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA',
+  },
+};
 
 export default defineConfig({
   testDir: './e2e',
@@ -44,27 +72,5 @@ export default defineConfig({
     },
     { name: 'iphone-14', use: { ...devices['iPhone 14'] }, dependencies: ['setup'] },
   ],
-  webServer: {
-    command: `pnpm start --port ${String(port)}`,
-    url: baseURL,
-    reuseExistingServer: !ci,
-    timeout: 60_000,
-    stdout: 'ignore',
-    stderr: 'pipe',
-    // Added to the environment, so api.spec.ts can call an internal job with a known secret and
-    // force a server error (/api/e2e/error, SEC-S-025). The server needs the Upstash and Turnstile
-    // values to start (SEC-S-002). Upstash gets placeholders where none are set (CI): they point
-    // at a reserved .invalid host, so the rate limits fail open. Turnstile always gets
-    // Cloudflare's documented test secret key, which passes only the dummy token that the tests'
-    // stand-in widget hands out (e2e/turnstile.ts). None of these are secrets. The Supabase
-    // address and publishable key are the build's (the local stack's in CI, 14.1).
-    env: {
-      CRON_SECRET: E2E_CRON_SECRET,
-      ATTENDO_E2E: 'on',
-      UPSTASH_REDIS_REST_URL:
-        process.env.UPSTASH_REDIS_REST_URL ?? 'https://e2e-placeholder.upstash.invalid',
-      UPSTASH_REDIS_REST_TOKEN: process.env.UPSTASH_REDIS_REST_TOKEN ?? 'e2e-placeholder-token',
-      TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA',
-    },
-  },
+  webServer: deployed === undefined ? server : undefined,
 });

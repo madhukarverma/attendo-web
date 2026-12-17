@@ -4,7 +4,9 @@ import { expectSoundPage, watchConsole } from './page-checks';
 import { openPages, signedInPages } from './routes';
 import { standInTurnstile } from './turnstile';
 
-test.describe('public pages', { tag: '@smoke' }, () => {
+// @production marks the read-only checks of public pages, which the Release workflow also runs
+// against production after each release (15.7 step 7, playwright.config.ts).
+test.describe('public pages', { tag: ['@smoke', '@production'] }, () => {
   test('14.2-15 the home page renders with exactly one h1', async ({ page }) => {
     const problems = watchConsole(page);
     const response = await page.goto('/');
@@ -34,7 +36,7 @@ test.describe('public pages', { tag: '@smoke' }, () => {
 });
 
 for (const colorScheme of ['light', 'dark'] as const) {
-  test.describe(`every open page (${colorScheme})`, { tag: '@smoke' }, () => {
+  test.describe(`every open page (${colorScheme})`, { tag: ['@smoke', '@production'] }, () => {
     test.use({ colorScheme });
     // Sign-up and "Forgot password" load Turnstile: the stand-in keeps Cloudflare out of the run.
     test.beforeEach(async ({ page }) => {

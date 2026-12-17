@@ -1,9 +1,10 @@
-// PERF-N-002 (spec 14.1): names the Lighthouse audits that cost a page its points after
-// `lhci autorun` fails. LHCI's assertions name only the categories, and the preview workflow can't
-// keep the reports, because each one records the request headers, the Vercel bypass secret
+// PERF-N-002 (spec 14.1): names the Lighthouse audits that cost a page its points after a
+// Lighthouse CI run fails. LHCI's assertions name only the categories, and the preview workflow
+// can't keep the reports, because each one records the request headers, the Vercel bypass secret
 // included. So this prints each failing audit's ID, title and explanation, and a few fields of its
 // first items, and never the report's settings or the request headers.
-// Usage (preview.yml, when Lighthouse fails): node scripts/lighthouse-failures.mjs [.lighthouseci]
+// Usage (preview.yml and nightly.yml, when Lighthouse fails):
+//   node scripts/lighthouse-failures.mjs [.lighthouseci]
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';

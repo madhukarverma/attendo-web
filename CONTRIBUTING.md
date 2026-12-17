@@ -119,8 +119,9 @@ projects every 3 days.
   the log) and, once production has users, that `attendo-backups` can back it up. Unticked, it
   also asks `attendo-backups` for a production backup and waits for it (16.4), tags `vX.Y.Z`,
   migrates and seeds production, fast-forwards the `production` branch (Vercel deploys it), waits
-  until `/api/health` reports the release, checks production's security headers and publishes
-  the GitHub Release with the changelog's notes. No source maps are built or uploaded yet
+  until `/api/health` reports the release, checks production's security headers and runs the
+  smoke set's read-only checks of the public pages there (`@production`), then publishes the
+  GitHub Release with the changelog's notes. No source maps are built or uploaded yet
   (ADR-0031), so none are served. A run that fails part way can be started again: it finds its
   own tag and goes on.
 - Rollback: Vercel's instant rollback for the web; forward-fix migrations for the database. A

@@ -18,7 +18,8 @@
 #      Vercel deploys, then wait until /api/health reports the release with its database up;
 #   6. source maps: none are built or uploaded yet (ADR-0031), so none are served (PUB-N-011,
 #      SEC-S-026); browser errors reach Sentry with minified frames;
-#   7. post-release check: the security headers on production (check-headers.mjs, as on previews);
+#   7. post-release checks on production: the security headers (check-headers.mjs, as on
+#      previews), then the smoke set's read-only checks of the public pages (@production);
 #   8. the GitHub Release, with the version's part of apps/web/CHANGELOG.md;
 #   9. /changelog: the version PR already updated apps/web/CHANGELOG.md, which the page shows
 #      from Stage 1 TG16 on (PUB-F-002).
@@ -182,6 +183,19 @@ jobs:
       - name: Security headers on production (step 7)
         if: ${{ !inputs.dry-run }}
         run: node scripts/check-headers.mjs "$APP_URL"
+
+      - name: Install Chromium for Playwright
+        if: ${{ !inputs.dry-run }}
+        run: pnpm --filter @attendo/web exec playwright install --with-deps chromium
+
+      # No sign-in and no server of its own: the tests tagged @production in apps/web/e2e open
+      # production's public pages (apps/web/playwright.config.ts).
+      - name: Public pages on production, as in the smoke set (step 7)
+        if: ${{ !inputs.dry-run }}
+        run: >-
+          E2E_BASE_URL="$APP_URL"
+          pnpm --filter @attendo/web exec playwright test
+          --project=chromium --no-deps --grep @production
 
       - name: GitHub Release (step 8)
         if: ${{ !inputs.dry-run }}

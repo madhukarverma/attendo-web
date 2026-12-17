@@ -1,14 +1,15 @@
 # Nightly checks on main (spec 14.1, 15.4; Stage 0 TG15): the full Playwright set with axe on
 # Chromium, WebKit, Pixel 7 and iPhone 14 against a production build wired to the local Supabase
-# stack with the 14.3 test users (Stage 1 TG15), Lighthouse CI on a build of its own, and the
-# dependency audits (SEC-S-029), which can turn red with no code change when a new advisory is
-# published. Pull requests run only the smoke set on Chromium (ci.yml, web job).
+# stack with the 14.3 test users (Stage 1 TG15), Lighthouse CI on a build of its own (the public
+# pages, and /app as a seeded student on its own stack), and the dependency audits (SEC-S-029),
+# which can turn red with no code change when a new advisory is published. Pull requests run only
+# the smoke set on Chromium (ci.yml, web job).
 #
 # GitHub emails a failed scheduled run to whoever last changed the cron line, and pauses schedules
 # after 60 days with no repository activity. A pull request that changes this file, the Playwright
-# projects, the local stack's action or the Lighthouse settings runs it too, so a change is proven
-# before it merges. The Release workflow calls it on the commit it releases, dry runs too, so these
-# checks pass before each release (14.1, 15.4).
+# projects, the local stack's action, the Lighthouse settings or the signed-in Lighthouse script
+# runs it too, so a change is proven before it merges. The Release workflow calls it on the commit
+# it releases, dry runs too, so these checks pass before each release (14.1, 15.4).
 name: Nightly
 
 on:
@@ -23,6 +24,7 @@ on:
       - apps/web/playwright.config.ts
       - .github/actions/local-supabase/**
       - lighthouserc.cjs
+      - scripts/lighthouse-signed-in.mjs
 
 permissions:
   contents: read
@@ -96,12 +98,12 @@ jobs:
   lighthouse:
     name: lighthouse (local production build)
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    # Placeholders, not secrets: the audited pages never sign in, so nothing calls Supabase (a
-    # local address, never reached).
+    timeout-minutes: 25
+    # The Supabase pair comes from the local stack: /app is measured as a seeded student
+    # (PERF-N-002), signed in as in the e2e job. TEST_USER_PASSWORD is not a secret: it signs in
+    # throwaway users (14.3) on a stack that lives and dies with this job.
     env:
-      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key-not-a-secret
+      TEST_USER_PASSWORD: ci-local-test-users-only
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -117,16 +119,43 @@ jobs:
       - name: Install (frozen lockfile)
         run: pnpm install --frozen-lockfile
 
+      # Before the build: the app is built with the stack's address and publishable key.
+      - name: Local Supabase with the test users (14.1, 14.3)
+        uses: ./.github/actions/local-supabase
+
       - name: Build apps/web (next build, 14.1)
         run: pnpm --filter @attendo/web build
 
       # Same settings as the preview check (lighthouserc.cjs), on next start at port 3100 with the
       # runner's Chrome. A slower runner can cost a point or two against a Vercel preview.
-      - name: Lighthouse CI, mobile (PERF-N-002)
+      - name: Lighthouse CI on the public pages, mobile (PERF-N-002, PUB-N-013)
         run: >-
-          pnpm exec lhci autorun
-          --collect.startServerCommand="pnpm --filter @attendo/web start --port 3100"
-          --collect.startServerReadyPattern="Ready in"
+          pnpm exec lhci collect
+          --start-server-command="pnpm --filter @attendo/web start --port 3100"
+          --start-server-ready-pattern="Ready in"
+
+      - name: Install Chromium for Playwright
+        run: pnpm --filter @attendo/web exec playwright install --with-deps chromium
+
+      # e2e/signed-in.setup.ts signs an onboarded student in and keeps the session, as the e2e job
+      # does.
+      - name: A seeded student signs in (14.3)
+        run: pnpm --filter @attendo/web exec playwright test --project=setup
+
+      # Playwright's Chromium with that session; Lighthouse connects to it (the script's header).
+      - name: Lighthouse CI on /app as the student, mobile (PERF-N-002)
+        run: >-
+          node scripts/lighthouse-signed-in.mjs apps/web/e2e/.auth/student.json
+          pnpm exec lhci collect --additive
+          --start-server-command="pnpm --filter @attendo/web start --port 3100"
+          --start-server-ready-pattern="Ready in"
+
+      - name: Performance 95 or more on the public pages, 90 on /app (PERF-N-002, PUB-N-013)
+        run: pnpm exec lhci assert
+
+      - name: Name the audits behind a failure
+        if: failure()
+        run: node scripts/lighthouse-failures.mjs .lighthouseci
 
       # Safe to keep here, unlike the preview reports: no bypass secret is sent on this run.
       - name: Keep the Lighthouse reports of a failed run

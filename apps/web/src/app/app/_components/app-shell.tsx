@@ -4,7 +4,7 @@ import { isCurrentPath, Navigation, type NavLinkProps } from '@attendo/ui/compon
 import type { Route } from 'next';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { applyAppearance } from '../../../lib/appearance/appearance';
 import { useAppearance } from '../../../lib/appearance/use-appearance';
 import { SyncProvider } from '../../../lib/sync/sync-provider';
@@ -17,10 +17,11 @@ import { useMotionMode } from './use-motion-mode';
 // bottom bar under 1024 px, the sidebar from 1024 px), and the page. On phones the header also
 // links to Notifications and Settings, which the bottom bar has no room for (9.9); it comes first
 // in the page, so the keyboard reaches it before the bar, as the eye does. Switching tabs fades
-// the new page in over 120 ms and never slides (MOT-U-002). The theme and motion follow the
-// student's choice in Settings, else the device (SET-F-010, SET-F-030): the pre-paint script set
-// them before the first paint, and the shell keeps <html> in step as they change. Personal data
-// syncs underneath (SyncProvider).
+// the new page in over 120 ms and never slides (MOT-U-002); the first page of a visit shows at
+// once, since a fade would hold back its largest paint (PERF-N-002). The theme and motion follow
+// the student's choice in Settings, else the device (SET-F-010, SET-F-030): the pre-paint script
+// set them before the first paint, and the shell keeps <html> in step as they change. Personal
+// data syncs underneath (SyncProvider).
 
 function NavLink({ href, children, ...rest }: NavLinkProps) {
   return (
@@ -76,6 +77,11 @@ export function AppFrame({
     // Null while hydrating: the pre-paint script's attributes stand until the copy is read.
     if (appearance !== null) applyAppearance(appearance, document.documentElement);
   }, [appearance]);
+  // Only a page reached by switching tabs fades in: the first one keeps its plain wrapper.
+  const [firstPath] = useState(pathname);
+  const [switched, setSwitched] = useState(false);
+  if (!switched && pathname !== firstPath) setSwitched(true);
+  const fade = switched ? ' app-page--fade' : '';
   const { primary, secondary } = navItems(copy);
   return (
     <SyncProvider userId={userId}>
@@ -97,7 +103,7 @@ export function AppFrame({
         {/* A new element per page, so each tab's page fades in (globals.css, MOT-U-002). */}
         <div
           key={pathname}
-          className="app-page pb-[calc(64px+env(safe-area-inset-bottom))] lg:pb-0"
+          className={`app-page${fade} pb-[calc(64px+env(safe-area-inset-bottom))] lg:pb-0`}
         >
           {children}
         </div>

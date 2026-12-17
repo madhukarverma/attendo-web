@@ -1,9 +1,12 @@
 // PERF-N-002 (spec 14.1, 15.5 item 7): Lighthouse CI, mobile, on the public pages. The preview
 // workflow sets LHCI_BASE_URL to the Vercel preview and passes the protection bypass secret as a
-// header; locally it runs against `next start` (port 3100). /app joins once Stage 1 can sign a
-// seeded test user in (90 or more there).
+// header; locally it runs against `next start` (port 3100). The nightly run also measures /app as
+// a seeded student (Stage 1 TG15): scripts/lighthouse-signed-in.mjs starts Chrome with the
+// student's session on the debugging port it puts in LHCI_SIGNED_IN_PORT, and Lighthouse opens
+// /app there, on localhost, the host of the session's cookies (apps/web/playwright.config.ts).
 const preview = process.env.LHCI_BASE_URL;
 const base = preview ?? 'http://127.0.0.1:3100';
+const signedInPort = process.env.LHCI_SIGNED_IN_PORT;
 const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET?.trim();
 // x-vercel-set-bypass-cookie has Vercel also keep the bypass in a cookie for the preview's host:
 // Lighthouse fetches robots.txt itself, without these headers but with the page's cookies. On a
@@ -18,7 +21,7 @@ const headers = {
 module.exports = {
   ci: {
     collect: {
-      url: [`${base}/`, `${base}/sign-in`],
+      url: signedInPort ? ['http://localhost:3100/app'] : [`${base}/`, `${base}/sign-in`],
       numberOfRuns: 3,
       settings: {
         // Lighthouse's default is mobile: a mid-range phone on a throttled 4G connection.
@@ -30,17 +33,26 @@ module.exports = {
         ...(Object.keys(headers).length > 0 ? { extraHeaders: JSON.stringify(headers) } : {}),
         // Vercel marks every preview noindex; the nightly local build runs this audit.
         ...(preview ? { skipAudits: ['is-crawlable'] } : {}),
+        // Chrome is already running with the session: Lighthouse connects instead of starting one.
+        ...(signedInPort ? { port: Number(signedInPort) } : {}),
       },
     },
     assert: {
       assertMatrix: [
         {
-          matchingUrlPattern: '.*',
+          // PERF-N-002: Performance 95 or more on every public page, 90 or more on /app below.
+          matchingUrlPattern: '^(?!.*/app$)',
           assertions: {
             'categories:performance': [
               'error',
               { minScore: 0.95, aggregationMethod: 'median-run' },
             ],
+          },
+        },
+        {
+          matchingUrlPattern: '/app$',
+          assertions: {
+            'categories:performance': ['error', { minScore: 0.9, aggregationMethod: 'median-run' }],
           },
         },
         {

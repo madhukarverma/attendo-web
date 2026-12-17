@@ -11,7 +11,7 @@ Last updated: 17 Dec 2026
 | Stage | Name | State |
 |---|---|---|
 | 0 | Foundations | Awaiting the Owner's UAT: TG1 to TG19 merged; the drill, the LSP step and UAT are yours |
-| 1 | Identity, onboarding, college pack, public landing | In progress: TG1 to TG14 merged (plan, core rules, seed data, college pack tables, sync tables and RPCs, offline engine, auth server actions, auth screens, UI kit, app shell, onboarding, settings, public site, legal templates); TG15 parts 1 and 2 merged (the Release workflow, the journeys on a local Supabase, the visual baselines); TG15 part 3 (Lighthouse on `/app`) next |
+| 1 | Identity, onboarding, college pack, public landing | In progress: TG1 to TG14 merged (plan, core rules, seed data, college pack tables, sync tables and RPCs, offline engine, auth server actions, auth screens, UI kit, app shell, onboarding, settings, public site, legal templates); TG15 merged (the Release workflow, the journeys on a local Supabase, the visual baselines, Lighthouse on `/app` as a seeded student, the public-page checks after a release); the SEC-S-017 fix, then TG16, next |
 | 2 | Attendance core | Not started |
 | 3 | Timetable and calendar | Not started |
 | 4 | Class groups, roles, moderation | Not started |
@@ -76,88 +76,87 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 - [x] TG12 `feat/stage1-settings`: appearance, academics and account
 - [x] TG13 `feat/stage1-public-site`: landing, public pages and the SEO set
 - [x] TG14 `docs/stage1-legal`: privacy policy and terms templates
-- [ ] TG15 `ci/stage1-release`: journeys, Lighthouse and the Release workflow
+- [x] TG15 `ci/stage1-release`: journeys, Lighthouse and the Release workflow
 - [ ] TG16 `docs/stage1-close`: evidence, traceability, threat model, release
 
 ## Next action
 
-Stage 1 TG15 part 3 (`docs/stages/stage-01-plan.md`): Lighthouse on `/app` as a seeded student
-in the nightly job on the local stack (PERF-N-002, clarification e), and the public-page checks
-against production in the release's step 7; then TG16, which builds `/changelog` and ends with
-the 0.1.0 version PR. Since TG15 the Release workflow (`release.yml`, `scripts/release.mjs`,
-CONTRIBUTING.md) releases what a merged `chore(release): X.Y.Z` PR versioned (ADR-0031), after
-running `nightly.yml` on the commit; a dry run, the default, changes nothing. The journeys sign in
-to a local Supabase stack with the 14.3 test users (`.github/actions/local-supabase`), and the
-story checks compare screenshots in Playwright's container image. Since TG14 `/privacy` and `/terms` show `docs/legal/privacy.md` and `terms.md`
+Stage 1: the SEC-S-017 fix (Open issues), then TG16 (`docs/stages/stage-01-plan.md`), which builds
+`/changelog`, records the evidence and ends with the 0.1.0 version PR. Since TG15 the Release
+workflow (`release.yml`, `scripts/release.mjs`, CONTRIBUTING.md) releases what a merged
+`chore(release): X.Y.Z` PR versioned (ADR-0031), after running `nightly.yml` on the commit; a dry
+run, the default, changes nothing, and a real one ends with the read-only public-page checks (tagged
+`@production`) against production. The journeys sign in to a local Supabase stack with the 14.3 test
+users (`.github/actions/local-supabase`), the nightly Lighthouse job measures `/app` as one of them
+(`scripts/lighthouse-signed-in.mjs`), and the story checks compare screenshots in Playwright's
+container image. Since TG14 `/privacy` and `/terms` show `docs/legal/privacy.md` and `terms.md`
 (`public-site/legal-document.ts` reads their small Markdown subset when the page is built, and
 anything else fails the build) under the date of `TERMS_VERSION`, which a test keeps equal to the
 newest heading of `docs/legal/CHANGELOG.md`: a change to either document adds a heading there and
-the same date in `apps/web/src/lib/legal.ts`. TG13 built `apps/web/src/features/public-site/`:
-the landing page, the public header and footer, the 404 and 500, the SEO set
-(`publicPageMetadata`, `JsonLd`, `sitemap.ts`, `robots.ts`, `manifest.ts`, `/llms.txt`,
-`lib/site-url.ts`), `/help` (questions by topic from `publicSite.help.topics` in en.json, a search
-box, FAQPage JSON-LD, the error codes), `/llms-full.txt`, `/about` (its story section waits for the
-Owner's copy) and a page per error code in use (`/help/errors/<CODE>`, built from en.json's
-`errors`; TG16 adds what to do); icons and share images come from `scripts/brand-images.mjs`
-(rerun it when a public page's title or description changes). Since TG12 `/app/settings`
-(`apps/web/src/features/settings/`) has Academics, Appearance and Account. Academics
-(`apps/web/src/features/academics/`, ONB-F-006) changes the college, programme and semester with
-the onboarding steps (exported by `onboarding/index.ts`, with their own save and labels), offers
-step 3's choices for a semester with no subjects, and adds, edits, archives and restores the
-semester's subjects on the device (`subject-store.ts`, `watchRows` in `packages/sync`); a screen's
-device write goes through `apps/web/src/lib/sync/device-write.ts`. A theme or motion choice
-applies at once through a localStorage copy (`apps/web/src/lib/appearance/`) that a nonce'd
-pre-paint script puts on `<html>` before the first paint, and is saved to `user_preferences`
-through the sync engine; the copy follows the row (`watchRow` in `packages/sync`). Reduced motion
-shows None unless Apple was picked on that device. Sign-out (4.4.9) pushes first, warns with
-SYNC-205, stops sync in every tab, deletes the device database, then the server ends the session
-and `/sign-in` loads afresh. A new section joins `READY_SECTIONS` in `settings/sections.ts` and the
-`[section]` page. Since TG11 `/onboarding` is real
+the same date in `apps/web/src/lib/legal.ts`. TG13 built `apps/web/src/features/public-site/`: the
+landing page, the public header and footer, the 404 and 500, the SEO set (`publicPageMetadata`,
+`JsonLd`, `sitemap.ts`, `robots.ts`, `manifest.ts`, `/llms.txt`, `lib/site-url.ts`), `/help`
+(questions by topic from `publicSite.help.topics` in en.json, a search box, FAQPage JSON-LD, the
+error codes), `/llms-full.txt`, `/about` (its story section waits for the Owner's copy) and a page
+per error code in use (`/help/errors/<CODE>`, built from en.json's `errors`; TG16 adds what to do);
+icons and share images come from `scripts/brand-images.mjs` (rerun it when a public page's title or
+description changes). Since TG12 `/app/settings` (`apps/web/src/features/settings/`) has Academics,
+Appearance and Account. Academics (`apps/web/src/features/academics/`, ONB-F-006) changes the
+college, programme and semester with the onboarding steps (exported by `onboarding/index.ts`, with
+their own save and labels), offers step 3's choices for a semester with no subjects, and adds,
+edits, archives and restores the semester's subjects on the device (`subject-store.ts`, `watchRows`
+in `packages/sync`); a screen's device write goes through `apps/web/src/lib/sync/device-write.ts`. A
+theme or motion choice applies at once through a localStorage copy (`apps/web/src/lib/appearance/`)
+that a nonce'd pre-paint script puts on `<html>` before the first paint, and is saved to
+`user_preferences` through the sync engine; the copy follows the row (`watchRow` in
+`packages/sync`). Reduced motion shows None unless Apple was picked on that device. Sign-out (4.4.9)
+pushes first, warns with SYNC-205, stops sync in every tab, deletes the device database, then the
+server ends the session and `/sign-in` loads afresh. A new section joins `READY_SECTIONS` in
+`settings/sections.ts` and the `[section]` page. Since TG11 `/onboarding` is real
 (`apps/web/src/features/onboarding/`): the step comes from what is saved (D4), steps 1 and 2 call
-`set_academic_context`, step 3 saves subjects through the sync engine (`subject-store.ts`) and
-waits for the push, and the finish calls `complete_onboarding` and opens `/app?welcome=1`
+`set_academic_context`, step 3 saves subjects through the sync engine (`subject-store.ts`) and waits
+for the push, and the finish calls `complete_onboarding` and opens `/app?welcome=1`
 (`welcomePath()`), Home's one-time welcome card. Step 4 says class groups come later (Stage 4).
-Since TG10 every
-page under `/app` sits in the shell (`apps/web/src/app/app/_components/`): the 9.6 navigation,
-the header with the sync chip, a 9.12 placeholder per tab, and a 120 ms fade between tabs
-(MOT-U-002). `SyncProvider` (`apps/web/src/lib/sync/`) gives pages a TanStack Query client and
+Since TG10 every page under `/app` sits in the shell (`apps/web/src/app/app/_components/`): the 9.6
+navigation, the header with the sync chip, a 9.12 placeholder per tab, and a 120 ms fade between
+tabs (MOT-U-002). `SyncProvider` (`apps/web/src/lib/sync/`) gives pages a TanStack Query client and
 runs the sync engine in one tab at a time under a Web Lock; the other tabs follow its chip over a
-BroadcastChannel. The shell's first load is 162.7 KB of its 220 KB. Since TG8 the six auth screens are real
-(`apps/web/src/features/auth/components/`): each form checks its schema (`zod/mini`, loaded after
-the page) and calls its server action; Turnstile loads only on sign-up and "Forgot password";
+BroadcastChannel. The shell's first load is 162.7 KB of its 220 KB. Since TG8 the six auth screens
+are real (`apps/web/src/features/auth/components/`): each form checks its schema (`zod/mini`, loaded
+after the page) and calls its server action; Turnstile loads only on sign-up and "Forgot password";
 `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is required; component tests run in jsdom (ADR-0030);
 `apps/web/package.json` declares `"sideEffects": ["*.css"]` so each page ships only its own code;
 the auth pages count against the 150 KB public budget (`/sign-up` is at 149.6 KB). Since TG9
 `packages/ui` has the 12 components (`@attendo/ui/components/<name>`, styles in
-`@attendo/ui/components.css`, already imported by the app), `resolveTheme`/`watchTheme`
-(SET-F-010) and `MotionRoot`; `pnpm --filter @attendo/ui test:stories` runs the story checks on a
-built Storybook. Since TG7 `apps/web/src/features/auth` has the eight auth server
-actions (sign up, sign in, forgot and reset password, resend verification, record consent, sign
-out, sign out everywhere) and `/auth/callback`; Turnstile, the Upstash limits and the Pwned
-Passwords check run on the server, and `UPSTASH_*` and `TURNSTILE_SECRET_KEY` are required. Since TG6 `packages/sync` is the offline engine for subjects and
-preferences (Dexie, outbox, push, pull, chip, sign-out); the app wires it in TG10 with
-`createRpcTransport` on its Supabase client. Since TG5 the database has `subjects`,
+`@attendo/ui/components.css`, already imported by the app), `resolveTheme`/`watchTheme` (SET-F-010)
+and `MotionRoot`; `pnpm --filter @attendo/ui test:stories` runs the story checks on a built
+Storybook. Since TG7 `apps/web/src/features/auth` has the eight auth server actions (sign up, sign
+in, forgot and reset password, resend verification, record consent, sign out, sign out everywhere)
+and `/auth/callback`; Turnstile, the Upstash limits and the Pwned Passwords check run on the server,
+and `UPSTASH_*` and `TURNSTILE_SECRET_KEY` are required. Since TG6 `packages/sync` is the offline
+engine for subjects and preferences (Dexie, outbox, push, pull, chip, sign-out); the app wires it in
+TG10 with `createRpcTransport` on its Supabase client. Since TG5 the database has `subjects`,
 `user_preferences` and `sync_applied_ops`, and the RPCs `sync_push`, `sync_pull`,
-`complete_onboarding` and `purge_sync_applied_ops`; rows travel as JSON keyed by column name.
-Since TG3,
-`db reset` loads the NIT Trichy pack from `supabase/seed/`, CI applies it a second time, and
-`db-staging.yml` applies it after staging's migrations. Stage 0 still waits for you: the restore drill (after the age key,
-`attendo-backups` and staging's migrations), the language server, and UAT (the list at the end of
-`stage-00-evidence.md`). On "accepted", tick TG19 and mark Stage 0 done here. At the end of every later stage, add that stage's modules to
-`docs/security/threat-model.md` and a line to its review log (SEC-S-030). Since TG17 each new requirement ID gets a row in
-`docs/traceability.md` (CI fails on an ID a test names without a row). Since TG13 the required checks are `ci`, `security`, `db`,
-`web (build and smoke)` and `pr (title, IDs, changeset)`, plus the preview check below. Since TG16 `preview.yml` reports
-`preview (headers and Lighthouse)` as a commit status on each PR's head commit, started by
-Vercel's `repository_dispatch` event; since 12 Dec 2026 it is one of `main`'s six required checks.
-If a preview's run fails before it reaches the page, rerun it by hand: Actions › Preview › Run workflow on
-`main`, with the PR branch's preview address and the
-head commit. Since TG15 `nightly.yml` runs the full
-Playwright set on four browsers, Lighthouse and the audits at 02:00 IST. Since TG16
-`keep-alive.yml` queries both Supabase databases every 3 days. Locally: the app with `pnpm dev`
-(http://localhost:3000), Storybook with `pnpm storybook` (http://localhost:6006), the database
-with `pnpm exec supabase start` (see supabase/CLAUDE.md). Vercel builds from the root
-`vercel.json`: `main` is staging, and attendo-web-lovat.vercel.app serves the `production` branch,
-which only a release moves (since 17 Dec 2026).
+`complete_onboarding` and `purge_sync_applied_ops`; rows travel as JSON keyed by column name. Since
+TG3, `db reset` loads the NIT Trichy pack from `supabase/seed/`, CI applies it a second time, and
+`db-staging.yml` applies it after staging's migrations. Stage 0 still waits for you: the restore
+drill (after the age key, `attendo-backups` and staging's migrations), the language server, and UAT
+(the list at the end of `stage-00-evidence.md`). On "accepted", tick TG19 and mark Stage 0 done
+here. At the end of every later stage, add that stage's modules to `docs/security/threat-model.md`
+and a line to its review log (SEC-S-030). Since TG17 each new requirement ID gets a row in
+`docs/traceability.md` (CI fails on an ID a test names without a row). Since TG13 the required
+checks are `ci`, `security`, `db`, `web (build and smoke)` and `pr (title, IDs, changeset)`, plus
+the preview check below. Since TG16 `preview.yml` reports `preview (headers and Lighthouse)` as a
+commit status on each PR's head commit, started by Vercel's `repository_dispatch` event; since 12
+Dec 2026 it is one of `main`'s six required checks. If a preview's run fails before it reaches the
+page, rerun it by hand: Actions › Preview › Run workflow on `main`, with the PR branch's preview
+address and the head commit. Since TG15 `nightly.yml` runs the full Playwright set on four browsers,
+Lighthouse and the audits at 02:00 IST. Since TG16 `keep-alive.yml` queries both Supabase databases
+every 3 days. Locally: the app with `pnpm dev` (http://localhost:3000), Storybook with `pnpm
+storybook` (http://localhost:6006), the database with `pnpm exec supabase start` (see
+supabase/CLAUDE.md). Vercel builds from the root `vercel.json`: `main` is staging, and
+attendo-web-lovat.vercel.app serves the `production` branch, which only a release moves (since 17
+Dec 2026).
 
 ## Owner steps coming up
 
@@ -300,8 +299,11 @@ which only a release moves (since 17 Dec 2026).
   only their own origin today, and `lighthouserc.cjs` blocks Sentry's hosts, which only get
   traffic on an error. When `/sign-in` loads Turnstile (Stage 1), the header would reach
   Cloudflare too: switch to Vercel's bypass cookie or block that host then.
-- Lighthouse covers `/` and `/sign-in`; `/app` (90 or more, PERF-N-002) joins in TG15 part 3, as
-  a seeded student in the nightly job on the local stack.
+- Since TG15 the nightly Lighthouse job measures `/app` as a seeded student (90 or more,
+  PERF-N-002) on its own local stack, beside `/` and `/sign-in`; the preview check can't until
+  staging has its tables. Building it showed the shell's tab fade (MOT-U-002) also ran on the
+  first page of a visit and held back its largest paint (82 to 88); it now follows a tab switch
+  only (93 to 97 locally).
 - Since TG15 the page checks fail on console warnings too (PUB-N-012), except WebKit's notice
   that the pages aren't cross-origin isolated: SEC-S-028's opener policy without an embedder
   policy, which Turnstile's frame rules out (ADR-0032). The WebKit runs see it after a second

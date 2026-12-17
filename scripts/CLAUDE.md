@@ -1,8 +1,8 @@
 # scripts/
 
 CI checks, the keep-alive and generator scripts (spec 4.2), as the `@attendo/scripts` workspace
-package so `pnpm lint` covers them all. The `check-*.mjs` files, `keep-alive.mjs`,
-`lighthouse-failures.mjs` and `release.mjs` are plain JavaScript proved by `test/*.test.mjs`
+package so `pnpm lint` covers them all. The `check-*.mjs` files, `keep-alive.mjs`, the two
+`lighthouse-*.mjs` and `release.mjs` are plain JavaScript proved by `test/*.test.mjs`
 (root `pnpm test:tooling`). TypeScript files run directly on Node 26 (type stripping), and
 `pnpm typecheck` and `pnpm test` cover them: imports end in `.ts`, and only erasable syntax is
 allowed (no enums, no parameter properties). Print with `process.stdout.write`, never `console`.
@@ -10,7 +10,8 @@ allowed (no enums, no parameter properties). Print with `process.stdout.write`, 
 | File | What it is | Open it when |
 |---|---|---|
 | `check-*.mjs`, `keep-alive.mjs`, `test/` | The CI gates and the Supabase keep-alive; the root `CLAUDE.md` map lists each one | A CI gate fails, adding a check |
-| `lighthouse-failures.mjs` | Prints the audits behind a failed Lighthouse run on a preview, from the LHCI reports, never their headers | The preview check fails on Lighthouse |
+| `lighthouse-failures.mjs` | Prints the audits behind a failed Lighthouse run, on a preview or in the nightly job, from the LHCI reports, never their headers | The preview check or the nightly Lighthouse job fails |
+| `lighthouse-signed-in.mjs` | Lighthouse on /app as a seeded student (PERF-N-002, nightly): Chrome on a debugging port with the session `../apps/web/e2e/signed-in.setup.ts` saved, its cookies added by Playwright, then `lhci collect` there through `LHCI_SIGNED_IN_PORT` (`../lighthouserc.cjs`); fails when a run ends on another page | The nightly Lighthouse job fails on /app |
 | `release.mjs`, `test/release.test.mjs` | The Release workflow's steps (spec 15.7): main is green, the version, the 16.4 backup through attendo-backups, the wait for production's /api/health, the notes from apps/web's changelog | A release fails, changing the Release workflow |
 | `brand-images.mjs`, `test/brand-images.test.mjs` | Draws the icon set and one 1200 by 630 share image per public page with Playwright's Chromium (`node scripts/brand-images.mjs --font <Bricolage Grotesque 800 .woff2>`); rerun after a public page's title or description changes | Icons, favicon, share images |
 | `seed-from-csv.ts` | CLI: writes `supabase/seed/*.sql` from `seed/*.csv`; `--check` fails on drift | Running or changing the seed generator |
