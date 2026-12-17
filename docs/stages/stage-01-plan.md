@@ -806,10 +806,16 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
     toasts are still up. `test:stories` runs the rest where Docker isn't available.
   - The test-user script reads `SUPABASE_SERVICE_ROLE_KEY`, the one file outside
     `src/server/internal/` that SEC-S-011's Semgrep rule allows (your choice, 17 Dec 2026).
-- Part 3: Lighthouse on `/app` (clarification e, PERF-N-002) as a seeded student, in the nightly
-  Lighthouse job on the local stack. The preview can't sign anyone in until staging has its
-  migrations (the database password, an Owner step). The release's step 7 also runs the smoke
-  set's public-page checks against production (15.7), beside today's health and header checks.
+- Part 3, as built: Lighthouse on `/app` (PERF-N-002) as a seeded student, in the nightly
+  Lighthouse job on its own local stack. `scripts/lighthouse-signed-in.mjs` starts Chrome on a
+  debugging port with the session `signed-in.setup.ts` saved, and `lhci collect` measures `/app`
+  there (`LHCI_SIGNED_IN_PORT` in `lighthouserc.cjs`); a run that ends on another page fails it.
+  It showed the shell's tab fade (MOT-U-002) also running on the first page of a visit, which held
+  back the largest paint (82 to 88); the fade now follows a tab switch only (93 to 97 locally).
+  The preview can't sign anyone in until staging has its migrations (the database password, an
+  Owner step). The release's step 7 also runs the smoke set's read-only public-page checks
+  against production (15.7; tagged `@production`, with `E2E_BASE_URL` naming the site), beside
+  the health and header checks.
 
 **TG16 `docs/stage1-close`: evidence, traceability, threat model, release**
 - `docs/stages/stage-01-evidence.md`, the Stage 1 rows of `docs/traceability.md`, the threat
