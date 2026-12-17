@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 // The cookies the server client writes when a server action or /auth/callback signs someone
@@ -31,7 +33,8 @@ const session = {
   user: { id: '00000000-0000-4000-8000-000000000001', aud: 'authenticated', role: 'authenticated' },
 };
 
-async function signIn(host: string) {
+/** A fresh server client for a request to `host`, its Supabase answering every call with a session. */
+async function serverClient(host: string) {
   vi.resetModules();
   state.host = host;
   state.set = [];
@@ -42,7 +45,11 @@ async function signIn(host: string) {
     vi.fn<typeof fetch>(() => Promise.resolve(Response.json(session))),
   );
   const { createSupabaseServerClient } = await import('./server');
-  const supabase = await createSupabaseServerClient();
+  return createSupabaseServerClient();
+}
+
+async function signIn(host: string) {
+  const supabase = await serverClient(host);
   const { error } = await supabase.auth.signInWithPassword({
     email: 'asha@example.com',
     password: 'correct horse battery staple',
@@ -74,5 +81,38 @@ describe('AUTH-F-005 the session cookie a server action writes', () => {
     const written = await signIn('localhost:3000');
     expect(written.length).toBeGreaterThan(0);
     for (const { options } of written) expect(options.secure).toBe(false);
+  });
+});
+
+describe('PRV-P-010 the cookies /privacy lists', () => {
+  it('PRV-P-010 sign-in, email sign-up and a password reset set only cookies docs/legal/privacy.md names', async () => {
+    const supabase = await serverClient('attendo.example');
+    const email = 'asha@example.com';
+    const password = 'correct horse battery staple';
+    const back = 'https://attendo.example/auth/callback';
+    // The calls the auth actions make (sign-in.ts, sign-up.ts, password.ts); Google's sign-in
+    // starts the same PKCE flow in the browser, under the same names.
+    await supabase.auth.signInWithPassword({ email, password });
+    await supabase.auth.signUp({ email, password, options: { emailRedirectTo: back } });
+    await supabase.auth.resetPasswordForEmail(email, { redirectTo: back });
+    const names = new Set(
+      state.set.map(({ name }) =>
+        name
+          .replace('sb-abcdefghijklmnop-', 'sb-…-')
+          .replace(/-flow-[\w-]+-code-verifier$/u, '-flow-…-code-verifier')
+          .replace(/\.\d+$/u, ''),
+      ),
+    );
+    expect([...names].sort()).toEqual([
+      'sb-…-auth-token',
+      'sb-…-auth-token-code-verifier',
+      'sb-…-auth-token-flow-…-code-verifier',
+      'sb-…-auth-token-flows-code-verifier',
+    ]);
+    const policy = await readFile(
+      path.join(process.cwd(), '..', '..', 'docs', 'legal', 'privacy.md'),
+      'utf8',
+    );
+    for (const name of names) expect(policy).toContain(`\`${name}\``);
   });
 });

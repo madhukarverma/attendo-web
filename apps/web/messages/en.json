@@ -118,6 +118,9 @@
       "title": "Terms of use",
       "description": "The terms for using Attendo: who can sign up, what you may and may not do, how accounts end, and how these terms change over time with notice."
     },
+    "legal": {
+      "updated": "Last updated {date}"
+    },
     "help": {
       "title": "Help",
       "description": "Answers to common questions about Attendo: signing up, marking attendance, the 75% rule, groups, sync, offline use, and what each error code means.",
@@ -220,11 +223,11 @@
             },
             "delete": {
               "question": "How do I delete my account?",
-              "answer": "Go to Settings › Data and choose Delete account. Everything is deleted for good after 7 days, and signing in during those 7 days lets you keep your account."
+              "answer": "Settings › Data will let you delete your account: everything is deleted for good after 7 days, and signing in during those 7 days keeps your account. Until it arrives, write to us from your account's email address, as the privacy policy explains, and we'll delete your account for you."
             },
             "export": {
               "question": "Can I download my data?",
-              "answer": "Yes. Settings › Data gives you a zip of CSV files with everything you've added, which you can also import back into Attendo."
+              "answer": "Settings › Data will give you a zip of CSV files with everything you've added, which you can also import back into Attendo. Until it arrives, everything you've added shows on your own screens."
             }
           }
         }
