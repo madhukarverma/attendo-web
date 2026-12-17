@@ -116,7 +116,7 @@ flowchart LR
 | T | A hijacked dependency or Action | Exact pins (ADR-0021), Actions pinned by commit SHA, Dependabot with a 3-day cooldown, `pnpm audit` and OSV-Scanner (SEC-S-029), frozen lockfile | `ci.yml`, `nightly.yml` |
 | I | A fork PR reads secrets | Fork PRs get no secrets; `preview.yml` runs `main`'s copy for Vercel's event and a manual run's own branch (write access only, never a Dependabot branch), and starts only for this team's preview address; Vercel asks before deploying a fork (never authorise one). Caveat: Lighthouse sends the bypass header with every request the page makes, to any host (see accepted risks) | `preview.yml` |
 | T | A forged `repository_dispatch` marks a commit green | Only callers with write access (Vercel's app, collaborators) can send it; the URL and commit are validated; the check still runs for real | `preview.yml` |
-| T | A pull request changes the preview checks that gate it | Vercel's event always runs `main`'s copy. A change to the checks proves itself through a manual run from its branch (write access only), and its diff is reviewed like any other (15.6); CI's local Lighthouse job runs the branch's config as well | `preview.yml` |
+| T | A pull request changes the preview checks that gate it | Vercel's event always runs `main`'s copy. A change to the checks proves itself through a manual run from its branch (write access only), and its diff is reviewed like any other (15.6) before the run | `preview.yml` |
 | I | Backups readable by others | Encrypted with `age` before they touch disk; artifacts only in the private `attendo-backups` repo; the private key never touches CI (16.4, D3) | `backup-reusable.yml`, `docs/runbooks/restore.md` |
 | D | Supabase pauses after 7 idle days; GitHub disables schedules after 60 days without commits | `keep-alive.yml` every 3 days (OPS-N-007); `docs/runbooks/supabase-paused.md` | `keep-alive.test.mjs` |
 | T | A migration destroys data | Forward-only migrations, expand then contract, a backup before destructive ones; a hook blocks edits to merged migrations | `.claude/hooks/guard.mjs` |
@@ -167,7 +167,8 @@ flowchart LR
 - A manual preview run uses its own branch's steps and scripts with the bypass secret, so that a
   change to the checks can prove itself on its own preview (17 Dec 2026). Only write access can
   start one, and write access could already read the secret from a workflow of its own; the job
-  refuses Dependabot branches, whose code comes from outside.
+  refuses Dependabot branches, whose code comes from outside. It checks only the branch name, so
+  start a manual run only from a branch whose code has been reviewed.
 - One Owner account holds every service: losing its 2FA device would lock the project out.
   Recovery codes must be stored offline (`docs/runbooks/rotate-secrets.md`).
 - Dependabot can't fix 7 moderate advisories deep in dev tooling; none is high or critical, none
