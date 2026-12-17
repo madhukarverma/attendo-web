@@ -11,7 +11,7 @@ Last updated: 13 Dec 2026
 | Stage | Name | State |
 |---|---|---|
 | 0 | Foundations | Awaiting the Owner's UAT: TG1 to TG19 merged; the drill, the LSP step and UAT are yours |
-| 1 | Identity, onboarding, college pack, public landing | In progress: TG1 to TG12 merged (plan, core rules, seed data, college pack tables, sync tables and RPCs, offline engine, auth server actions, auth screens, UI kit, app shell, onboarding, settings); TG13 (public site) part 1 in review, part 2 next |
+| 1 | Identity, onboarding, college pack, public landing | In progress: TG1 to TG13 merged (plan, core rules, seed data, college pack tables, sync tables and RPCs, offline engine, auth server actions, auth screens, UI kit, app shell, onboarding, settings, public site); TG14 (legal templates) next |
 | 2 | Attendance core | Not started |
 | 3 | Timetable and calendar | Not started |
 | 4 | Class groups, roles, moderation | Not started |
@@ -74,19 +74,23 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 - [x] TG10 `feat/stage1-app-shell`: the app shell and placeholder tabs
 - [x] TG11 `feat/stage1-onboarding`: the four onboarding steps
 - [x] TG12 `feat/stage1-settings`: appearance, academics and account
-- [ ] TG13 `feat/stage1-public-site`: landing, public pages and the SEO set
+- [x] TG13 `feat/stage1-public-site`: landing, public pages and the SEO set
 - [ ] TG14 `docs/stage1-legal`: privacy policy and terms templates
 - [ ] TG15 `ci/stage1-release`: journeys, Lighthouse and the Release workflow
 - [ ] TG16 `docs/stage1-close`: evidence, traceability, threat model, release
 
 ## Next action
 
-Stage 1 TG13 part 2: `/help` (at least 12 questions from the 8.x behaviours, a search box,
-FAQPage JSON-LD, `/llms-full.txt` from the same content) and `/about` (a placeholder until the
-Owner's story). Part 1 built `apps/web/src/features/public-site/`: the landing page, the public
-header and footer, the 404 and 500, and the SEO set (`publicPageMetadata`, `JsonLd`, `sitemap.ts`,
-`robots.ts`, `manifest.ts`, `/llms.txt`, `lib/site-url.ts`); icons and share images come from
-`scripts/brand-images.mjs` (rerun it when a public page's title or description changes). Since TG12 `/app/settings`
+Stage 1 TG14: the privacy policy and terms templates in `docs/legal/` (PRV-P-001 to PRV-P-010,
+D8), shown on `/privacy` and `/terms`, with `docs/legal/CHANGELOG.md` dating each version
+(`TERMS_VERSION` in `apps/web/src/lib/legal.ts`). TG13 built `apps/web/src/features/public-site/`:
+the landing page, the public header and footer, the 404 and 500, the SEO set
+(`publicPageMetadata`, `JsonLd`, `sitemap.ts`, `robots.ts`, `manifest.ts`, `/llms.txt`,
+`lib/site-url.ts`), `/help` (questions by topic from `publicSite.help.topics` in en.json, a search
+box, FAQPage JSON-LD, the error codes), `/llms-full.txt`, `/about` (its story section waits for the
+Owner's copy) and a page per error code in use (`/help/errors/<CODE>`, built from en.json's
+`errors`; TG16 adds what to do); icons and share images come from `scripts/brand-images.mjs`
+(rerun it when a public page's title or description changes). Since TG12 `/app/settings`
 (`apps/web/src/features/settings/`) has Academics, Appearance and Account. Academics
 (`apps/web/src/features/academics/`, ONB-F-006) changes the college, programme and semester with
 the onboarding steps (exported by `onboarding/index.ts`, with their own save and labels), offers
@@ -211,7 +215,8 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
   own robots.txt fetch needs, and Vercel's toolbar is Off for pre-production deployments (17 Dec
   2026): it ignores `x-vercel-skip-toolbar` on pre-rendered pages, and the CSP blocks its script
   there. When the preview check fails, its log names the audits
-  (`scripts/lighthouse-failures.mjs`).
+  (`scripts/lighthouse-failures.mjs`). `/about`'s story section says the story is coming until the
+  Owner supplies it (19.3).
 - Stage 1 TG12: Settings › Academics adds a subject by hand (name, code, type); "Add from my
   programme's courses" (course-linked, with hours and credits) comes with the subject sheet in
   Stage 2 (8.4). Changing the semester keeps each semester's subjects (nothing is archived);

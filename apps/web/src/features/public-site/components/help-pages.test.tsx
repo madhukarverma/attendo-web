@@ -1,0 +1,98 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ERROR_CODES } from '../../../lib/errors';
+import { AboutPage } from './about-page';
+import { HelpErrorPage, helpErrorMetadata, helpErrorParams } from './help-error-page';
+import { HelpPage } from './help-page';
+
+// PUB-F-002: /help (questions, search box, error codes, FAQPage JSON-LD), /about (what Attendo is
+// until the Owner's story arrives) and one page per error code in use (spec 17).
+
+vi.hoisted(() => {
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'http://127.0.0.1:54321');
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'ci-placeholder-anon-key-not-a-secret');
+});
+vi.mock('next-intl/server', () => import('../../../test/intl'));
+vi.mock('next/link', () => import('../../../test/link'));
+afterEach(cleanup);
+
+interface FaqPage {
+  '@type': string;
+  url: string;
+  mainEntity: { '@type': string; name: string; acceptedAnswer: { text: string } }[];
+}
+
+describe('PUB-F-002 the help page', () => {
+  it('PUB-F-002 has one h1, the search box, at least 12 questions and every error code', async () => {
+    const { container } = render(await HelpPage());
+    const h1 = screen.getAllByRole('heading', { level: 1 });
+    expect(h1.map((h) => h.textContent)).toEqual(['Help']);
+    expect(screen.getByRole('searchbox', { name: 'Search help' })).toBeTruthy();
+    expect(screen.getAllByRole('heading', { level: 3 }).length).toBeGreaterThanOrEqual(12);
+    const codes = screen.getByRole('region', { name: 'Error codes' });
+    const links = within(codes).getAllByRole('link');
+    expect(links.map((link) => link.textContent)).toEqual(ERROR_CODES);
+    expect(links[0]?.getAttribute('href')).toBe('/help/errors/AUTH-101');
+    expect(container.querySelector('main#main')).not.toBeNull();
+  });
+
+  it('PUB-N-004 carries a FAQPage with every question and its answer', async () => {
+    const { container } = render(await HelpPage());
+    const script = container.querySelector('script[type="application/ld+json"]');
+    const data = JSON.parse(script?.textContent ?? '{}') as FaqPage;
+    expect(data['@type']).toBe('FAQPage');
+    expect(data.url).toBe('http://localhost:3000/help');
+    const questions = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
+    expect(data.mainEntity.map((entry) => entry.name)).toEqual(questions);
+    expect(data.mainEntity[0]?.['@type']).toBe('Question');
+    expect(data.mainEntity[0]?.acceptedAnswer.text).toMatch(/NIT Trichy MCA/u);
+  });
+});
+
+describe('PUB-F-002 the about page', () => {
+  it('PUB-F-002 says what Attendo is, who it is for, its promise and what it is not', async () => {
+    render(await AboutPage());
+    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual([
+      'About Attendo',
+    ]);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+      "Who it's for",
+      'What it promises',
+      "What it isn't",
+      'The story behind it',
+    ]);
+    expect(screen.getByRole('link', { name: 'Read the privacy policy' }).getAttribute('href')).toBe(
+      '/privacy',
+    );
+  });
+});
+
+describe('17 the error-code pages', () => {
+  it('17 builds one page per code in use and 404s any other', async () => {
+    expect(helpErrorParams()).toEqual(ERROR_CODES.map((code) => ({ code })));
+    await expect(helpErrorMetadata('ATT-999')).rejects.toThrow();
+    await expect(HelpErrorPage({ code: 'nope' })).rejects.toThrow();
+  });
+
+  it('PUB-N-002 each has its own title, a 120 to 160 character description and a canonical', async () => {
+    for (const code of ERROR_CODES) {
+      const metadata = await helpErrorMetadata(code);
+      expect(metadata.title).toBe(`Error ${code}`);
+      const description = String(metadata.description);
+      expect(description).toContain(code);
+      expect(description.length).toBeGreaterThanOrEqual(120);
+      expect(description.length).toBeLessThanOrEqual(160);
+      expect(metadata.alternates?.canonical).toBe(`/help/errors/${code}`);
+    }
+  });
+
+  it('17 shows the code, its message and the way back to help', async () => {
+    render(await HelpErrorPage({ code: 'SYNC-201' }));
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Error SYNC-201');
+    expect(screen.getByText(/Your changes are kept on this device/u)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'All help topics' }).getAttribute('href')).toBe(
+      '/help',
+    );
+  });
+});

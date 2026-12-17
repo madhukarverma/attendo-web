@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import messages from '../../messages/en.json';
-import { errorBody, errorResponse, type SystemErrorCode } from './errors';
+import { ERROR_CODES, errorBody, errorResponse, isErrorCode, type SystemErrorCode } from './errors';
 
 const codes = Object.keys(messages.errors).filter((code) =>
   code.startsWith('SYS-'),
@@ -45,5 +45,14 @@ describe('SEC-S-025 error bodies', () => {
     expect(response.headers.get('cache-control')).toBe('no-store');
     expect(response.headers.get('content-type')).toContain('application/json');
     expect(await response.json()).toEqual(errorBody('SYS-500'));
+  });
+});
+
+describe('17 the codes in use', () => {
+  it('17 lists every code of en.json, in its order, and knows no other', () => {
+    expect(ERROR_CODES).toEqual(Object.keys(messages.errors));
+    expect(isErrorCode('SYNC-204')).toBe(true);
+    expect(isErrorCode('ATT-999')).toBe(false);
+    expect(isErrorCode('toString')).toBe(false);
   });
 });

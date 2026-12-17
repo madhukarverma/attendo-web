@@ -90,7 +90,25 @@
     },
     "about": {
       "title": "About Attendo",
-      "description": "Who builds Attendo and why: a free attendance tracker made by a student for the NIT Trichy MCA batch, with no ads and no selling of anyone's data."
+      "description": "Who builds Attendo and why: a free attendance tracker made by a student for the NIT Trichy MCA batch, with no ads and no selling of anyone's data.",
+      "lead": "Attendo is a free web app that tells you, in plain numbers, how many classes of each subject you can still miss, or must attend, to stay at or above 75%.",
+      "who": {
+        "title": "Who it's for",
+        "text": "For now, one batch: NIT Trichy MCA 2026-29, through Semester I and into Semester II from 4 January 2027. Other batches and colleges can follow later."
+      },
+      "promise": {
+        "title": "What it promises",
+        "text": "It's free, with no ads and no selling of data. Your attendance and marks are yours, and you can delete everything any time.",
+        "link": "Read the privacy policy"
+      },
+      "official": {
+        "title": "What it isn't",
+        "text": "Attendo is a personal tracker, not your college's official attendance record. If the two ever differ, the college's record counts."
+      },
+      "story": {
+        "title": "The story behind it",
+        "text": "Who builds Attendo, and why, will be told here soon."
+      }
     },
     "privacy": {
       "title": "Privacy policy",
@@ -102,10 +120,131 @@
     },
     "help": {
       "title": "Help",
-      "description": "Answers to common questions about Attendo: signing up, marking attendance, the 75% rule, groups, sync, offline use, and what each error code means."
+      "description": "Answers to common questions about Attendo: signing up, marking attendance, the 75% rule, groups, sync, offline use, and what each error code means.",
+      "lead": "Answers to common questions about Attendo. Search, or browse by topic.",
+      "search": {
+        "label": "Search help",
+        "one": "1 answer matches",
+        "other": "{count} answers match",
+        "none": "No answers match. Try other words, or look through the error codes below."
+      },
+      "topics": {
+        "start": {
+          "title": "Getting started",
+          "questions": {
+            "who": {
+              "question": "Who is Attendo for?",
+              "answer": "Students of the NIT Trichy MCA 2026-29 batch, in Semester I and then Semester II, which starts on 4 January 2027. It's free, with no ads. Other batches and colleges may follow later."
+            },
+            "signUp": {
+              "question": "How do I sign up?",
+              "answer": "Sign up with Google, or with your email and a password of at least 10 characters. You confirm that you're 18 or older and accept the terms. With email, you verify your address before the app opens."
+            },
+            "subjects": {
+              "question": "Which subjects do I get?",
+              "answer": "You pick your college, programme and semester, and every course of that semester comes ticked, except project work. Untick any you don't take, choose your electives, and add any subject that's missing."
+            },
+            "change": {
+              "question": "Can I change my semester or subjects later?",
+              "answer": "Yes. Everything you chose while setting up can be changed in Settings › Academics: your college, programme, semester and subjects."
+            }
+          }
+        },
+        "attendance": {
+          "title": "Attendance",
+          "questions": {
+            "percent": {
+              "question": "How is my attendance percent worked out?",
+              "answer": "For each subject, the classes you attended divided by the classes held. A class marked No class isn't counted as held, and a double class counts as two."
+            },
+            "canMiss": {
+              "question": "What does \"Can miss 3\" mean?",
+              "answer": "You can miss the next 3 classes of that subject and still be at or above your target, usually 75%. Below your target, Attendo shows how many classes in a row you need to attend instead."
+            },
+            "rounding": {
+              "question": "Why does it say 74% when I'm at 74.9%?",
+              "answer": "Below your target, Attendo rounds down, so a percent under 75 never looks like 75. When you're on track, it rounds normally."
+            },
+            "auto": {
+              "question": "Does Attendo mark my attendance for me?",
+              "answer": "Never. Every mark is your own tap or swipe. When a class rep posts that a class is cancelled, Attendo asks whether to mark it as No class, and nothing changes until you say yes."
+            },
+            "fix": {
+              "question": "Can I fix a mark I got wrong?",
+              "answer": "Yes. Pick another choice, or tap the selected one to clear it, or use Undo. You can mark or change any day from the start of the term to today, but not days that haven't come yet."
+            },
+            "target": {
+              "question": "Can I set a target other than 75%?",
+              "answer": "Yes. Each subject starts at your college's minimum, 75% at NIT Trichy, and you can give it a target of its own on the subject's page."
+            },
+            "official": {
+              "question": "Is Attendo my college's official record?",
+              "answer": "No. Attendo is your own tracker, not the college's attendance system. If the two ever differ, the college's record is the one that counts."
+            }
+          }
+        },
+        "groups": {
+          "title": "Class groups",
+          "questions": {
+            "what": {
+              "question": "What is a class group?",
+              "answer": "A shared space for your class. Class reps keep the timetable, post changes such as a cancelled class, and make announcements. Join with the 8-character code from your class rep, or create a group for your class."
+            },
+            "teachers": {
+              "question": "Can teachers see my attendance?",
+              "answer": "Only if you turn on sharing, and even then they see totals for the class, never yours alone. Totals show only once at least 5 students share."
+            }
+          }
+        },
+        "devices": {
+          "title": "Offline, install and notifications",
+          "questions": {
+            "offline": {
+              "question": "Does Attendo work without internet?",
+              "answer": "Yes. Marks are saved on your device first, so you can mark classes offline. They sync to your account when you're back online and reach your other devices within a minute."
+            },
+            "install": {
+              "question": "Can I install Attendo like an app?",
+              "answer": "Yes. On Android, open the site in Chrome and choose Install app. On iPhone, open it in Safari, tap Share, then Add to Home Screen. It then opens full screen, like an app."
+            },
+            "notifications": {
+              "question": "Will Attendo send me notifications?",
+              "answer": "Only the kinds you turn on, such as class reminders or class group changes, in Settings › Notifications. On iPhone, add Attendo to your Home Screen first."
+            }
+          }
+        },
+        "data": {
+          "title": "Your data and privacy",
+          "questions": {
+            "who": {
+              "question": "Who can see my attendance and marks?",
+              "answer": "Only you, unless you choose to share. Attendo has no ads and never sells data. The privacy policy explains what is stored and why."
+            },
+            "delete": {
+              "question": "How do I delete my account?",
+              "answer": "Go to Settings › Data and choose Delete account. Everything is deleted for good after 7 days, and signing in during those 7 days lets you keep your account."
+            },
+            "export": {
+              "question": "Can I download my data?",
+              "answer": "Yes. Settings › Data gives you a zip of CSV files with everything you've added, which you can also import back into Attendo."
+            }
+          }
+        }
+      },
+      "errors": {
+        "title": "Error codes",
+        "text": "When something goes wrong, Attendo shows a short message with a code, such as AUTH-101. Here is what each one means.",
+        "date": "the date shown"
+      }
+    },
+    "llms": {
+      "full": "Every answer on the help page and what each error code means, in one file."
     },
     "helpError": {
-      "title": "Error {code}"
+      "title": "Error {code}",
+      "description": "What error {code} means in Attendo, the free attendance tracker for NIT Trichy MCA students, and what you can do when you see it.",
+      "more": "A fuller explanation of this code, with what to do next, is coming soon.",
+      "back": "All help topics"
     },
     "changelog": {
       "title": "What's new",
