@@ -32,6 +32,18 @@ test('20.3 topics: leading "and " or "along with " goes, in any case', () => {
   ]);
 });
 
+test('20.3 topics: list dashes go, alone or mixed with joiners, but not a dash that starts a word', () => {
+  assert.deepEqual(
+    splitTopics('Purposive Listening, - Familiarizing to different accents, \u2013 tones, -3 dB gain, -'),
+    ['Purposive Listening', 'Familiarizing to different accents', 'Tones', '-3 dB gain'],
+  );
+  assert.deepEqual(splitTopics('and - Binary trees, - and graphs, - - heaps'), [
+    'Binary trees',
+    'Graphs',
+    'Heaps',
+  ]);
+});
+
 test('20.3 topics: trims, drops empty parts and removes one trailing full stop', () => {
   assert.deepEqual(splitTopics('  first ,, second.  , , third.. '), ['First', 'Second', 'Third.']);
   assert.deepEqual(splitTopics(' , . ,'), []);
