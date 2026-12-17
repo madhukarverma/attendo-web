@@ -5,7 +5,9 @@ Part of [MIGRATION_HANDOFF.md](../../MIGRATION_HANDOFF.md). Code: `apps/web/src/
 
 ## Account
 
-Developer (free) plan, organisation `attendo-j2`, one Next.js project `attendo-web`. In the
+Developer (free) plan, organisation `attendo-j2`, one Next.js project `attendo-web`. Its data
+storage location is the EU region, Frankfurt in Germany (seen in the dashboard on 17 Dec 2026),
+which `docs/legal/privacy.md` states. In the
 project's Security and Privacy settings, "Prevent Storing of IP Addresses" is on and the data
 scrubbers stay on. The DSN is `NEXT_PUBLIC_SENTRY_DSN` in Vercel for every environment; without it
 nothing is sent (local runs and CI).

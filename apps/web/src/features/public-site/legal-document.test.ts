@@ -86,17 +86,30 @@ describe('PUB-F-002 the legal templates as blocks', () => {
         parseLegalMarkdown(['# T', '', ...lines].join('\n'));
     expect(parse('A [link](javascript:alert(1)).')).toThrow(/line 3: links may go/u);
     expect(parse('A [link](http://example.com).')).toThrow(/links may go/u);
+    // Protocol-relative: browsers open it as another host (here 127.0.0.1 written as a number).
+    expect(parse('A [link](//2130706433).')).toThrow(/links may go/u);
     expect(parse('| a | b |')).toThrow(/unsupported Markdown/u);
     expect(parse('1. first')).toThrow(/unsupported Markdown/u);
+    expect(parse('1) first')).toThrow(/unsupported Markdown/u);
     expect(parse('#### Deep')).toThrow(/unsupported Markdown/u);
+    expect(parse('##No space')).toThrow(/unsupported Markdown/u);
+    expect(parse('---')).toThrow(/unsupported Markdown/u);
     expect(parse('<b>html</b>')).toThrow(/unsupported Markdown/u);
+    expect(parse('Some <b>html</b> mid-line.')).toThrow(/unsupported or broken formatting/u);
+    expect(parse('An &amp; entity.')).toThrow(/unsupported or broken formatting/u);
+    expect(parse('Some _emphasis_ here.')).toThrow(/unsupported or broken formatting/u);
+    expect(parse('Some ~~struck~~ words.')).toThrow(/unsupported or broken formatting/u);
     expect(parse('Half **bold.')).toThrow(/unsupported or broken formatting/u);
+    expect(parse('## Closed ##')).toThrow(/headings are plain text/u);
     expect(parse('An em dash \u2014 here.')).toThrow(/no em dashes/u);
     expect(parse('- item', 'not indented')).toThrow(/indent a list item/u);
+    expect(parse('- item', '  - nested')).toThrow(/lists don't nest/u);
     expect(parse('Text', '- item')).toThrow(/blank line between a paragraph and a list/u);
     expect(parse('## Same', '', '## Same')).toThrow(/anchor #same/u);
     expect(() => parseLegalMarkdown('No title')).toThrow(/starts with a "#" title/u);
     expect(() => parseLegalMarkdown('# One\n\n# Two')).toThrow(/title comes first, once/u);
+    // An underscore inside a word is plain text.
+    expect(parse('A snake_case word.')).not.toThrow();
   });
 
   it('PUB-F-002 makes heading anchors from their words', () => {
@@ -130,19 +143,29 @@ describe('PUB-F-002 the templates in docs/legal', () => {
 
   it('PRV-P-004 PRV-P-005 the policy names the rights, the 18+ rule and the grievance contact', async () => {
     const policy = sections(await readLegalDocument('privacy'));
+    const terms = sections(await readLegalDocument('terms'));
     const rights = policy.get('your-rights') ?? '';
     for (const right of ['take a copy', 'correct it', 'delete your account', 'name someone']) {
       expect(rights).toContain(right);
     }
     expect(rights).toContain('Data Protection Board of India');
+    // DATA-F-004: staff never open a student's records, so a request by email gets a deletion,
+    // not a copy made for them.
+    expect(rights).toMatch(/we will delete your account for you/u);
     expect(policy.get('children')).toMatch(/only for people aged 18 or older/u);
+    expect(terms.get('who-can-use-it')).toMatch(/You must be 18 or older/u);
     expect(policy.has('contact-and-grievances')).toBe(true);
   });
 
   it('PRV-P-006 PRV-P-007 the policy says where data is kept and for how long', async () => {
     const policy = sections(await readLegalDocument('privacy'));
     const where = policy.get('where-your-data-is-kept-and-who-helps-us') ?? '';
+    expect(policy.get('the-short-version')).toMatch(
+      /stored in Mumbai, India, with encrypted backups on GitHub/u,
+    );
     expect(where).toMatch(/Supabase stores your account and everything you save, in Mumbai/u);
+    // The backups (backup-reusable.yml) run on GitHub's servers and stay there, encrypted.
+    expect(where).toMatch(/GitHub makes our weekly backups/u);
     expect(where).toMatch(/Sentry, in Germany/u);
     const kept = policy.get('how-long-we-keep-it') ?? '';
     for (const period of [
@@ -164,13 +187,20 @@ describe('PUB-F-002 the templates in docs/legal', () => {
     expect(sharing).toMatch(/Your grades only if you turn that on/u);
     expect(sharing).toMatch(/share their attendance with teachers \(off by default\)/u);
     const cookies = policy.get('cookies-and-storage-on-your-device') ?? '';
-    // The two names @supabase/ssr writes for this project (AUTH-F-005); nothing else sets one.
-    expect(cookies).toContain('sb-…-auth-token');
-    expect(cookies).toContain('sb-…-auth-token-code-verifier');
+    // Every name @supabase/ssr writes (lib/supabase/server.test.ts proves the list); nothing else
+    // sets a cookie.
+    for (const name of [
+      'sb-…-auth-token',
+      'sb-…-auth-token-code-verifier',
+      'sb-…-auth-token-flows-code-verifier',
+      'sb-…-auth-token-flow-…-code-verifier',
+    ]) {
+      expect(cookies).toContain(name);
+    }
     expect(cookies).toMatch(/no advertising or tracking cookies/u);
   });
 
-  it('PRV-P-002 the newest version in docs/legal/CHANGELOG.md is the TERMS_VERSION sign-ups record', async () => {
+  it('PRV-P-002 AUTH-F-002 the newest version in docs/legal/CHANGELOG.md is the TERMS_VERSION sign-ups record', async () => {
     const changelog = await readFile(
       path.join(process.cwd(), '..', '..', 'docs', 'legal', 'CHANGELOG.md'),
       'utf8',

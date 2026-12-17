@@ -6,9 +6,9 @@ Personal Data Protection Act, 2023 (the DPDP Act) applies.
 
 ## Who runs Attendo
 
-Attendo is built and run by a student of the NIT Trichy MCA 2026-29 batch ("we" in this policy).
-We decide how your data is used, so under the DPDP Act we are its data fiduciary. Attendo isn't run
-by NIT Trichy, and we don't share your data with the college.
+Attendo is built and run by its owner ("we" in this policy), independently of NIT Trichy. We
+decide how your data is used, so under the DPDP Act we are its data fiduciary. We don't share your
+data with the college.
 
 ## The short version
 
@@ -16,10 +16,11 @@ by NIT Trichy, and we don't share your data with the college.
   birth, location or contacts.
 - Your data is used only to run Attendo for you. **No ads, no selling of data, no profiling for
   anyone else.**
-- Your data is stored in Mumbai, India.
+- What you save is stored in Mumbai, India, with encrypted backups on GitHub. The services that
+  help us are listed below.
 - Attendo is only for people aged 18 or older.
-- You can ask for a copy of your data, correct it, or delete your account and everything in it at
-  any time.
+- You can see and correct your data, and delete your account and everything in it, as
+  [your rights](#your-rights) explain.
 
 ## What Attendo collects, and why
 
@@ -78,6 +79,9 @@ We use these services to run Attendo. Each one only processes data to provide it
 
 - **Supabase** stores your account and everything you save, in Mumbai, India. It also keeps the
   records of sign-ins for security.
+- **GitHub** makes our weekly backups: one of its servers copies the database, encrypts the copy
+  with a key that only we hold, and keeps it for 30 days. GitHub can't open the copy. Its servers
+  are outside India.
 - **Vercel** hosts the website. Its server code runs in Mumbai; the pages themselves come from the
   location in its network nearest to you.
 - **Upstash**, in Mumbai, counts requests such as sign-in attempts, so that no one can try
@@ -88,7 +92,8 @@ We use these services to run Attendo. Each one only processes data to provide it
   you.
 - **Have I Been Pwned** tells us whether a new password has appeared in a known data breach. Only
   the first 5 characters of the password's scrambled hash leave our server, never the password.
-- **Google** runs "Continue with Google", and sends Attendo's emails through Gmail.
+- **Google** runs "Continue with Google". Its Gmail service sends Attendo's emails, such as the
+  link that confirms your email address, and keeps a copy of each in Attendo's own mailbox.
 - **Sentry**, in Germany, receives error reports: technical details such as the browser, the page
   and the error code, and a scrambled form of your account ID. Never your name, email address, IP
   address or what you saved.
@@ -104,8 +109,11 @@ are no advertising or tracking cookies.
 
 - `sb-…-auth-token` (sometimes split into parts ending `.0`, `.1` and so on): keeps you signed in.
   It lasts 30 days from your last visit, or until you sign out.
-- `sb-…-auth-token-code-verifier`: set for a moment while you sign in with Google, so that no one
-  else can finish your sign-in. It goes once you are signed in.
+- `sb-…-auth-token-code-verifier`, `sb-…-auth-token-flows-code-verifier` and
+  `sb-…-auth-token-flow-…-code-verifier`: set when you sign up with email, ask to reset your
+  password or continue with Google, so that only the browser that started that step can finish
+  it. They hold random codes and nothing about you, and they go when you sign out or 30 days after
+  they were set.
 
 Attendo also keeps a copy of your data in your browser's storage, so it works offline and opens
 quickly. Signing out deletes it from that device. During sign-up and onboarding, the tab also
@@ -113,8 +121,8 @@ remembers the email address you used and the subjects you picked, until you clos
 
 ## How long we keep it
 
-- Your account and everything in it: until you delete your account. Deletion happens 7 days after
-  you ask; until then you can cancel by signing in.
+- Your account and everything in it: until you delete your account. Deleting it in Settings takes
+  effect 7 days after you ask, and until then you can cancel by signing in.
 - Notifications: 60 days.
 - The record of synced changes: 30 days.
 - Feedback: 2 years.
@@ -125,14 +133,16 @@ remembers the email address you used and the subjects you picked, until you clos
 
 Under the DPDP Act you can:
 
-- **see your data and take a copy**, as files you can open in a spreadsheet;
+- **see your data and take a copy**: what you saved shows on your own screens, and Settings will
+  let you download it as files you can open in a spreadsheet;
 - **correct it**: most details change in Settings, and we fix anything else you ask about;
 - **delete your account** and everything in it, which also withdraws your consent;
 - **name someone** to use these rights for you if you die or can't act yourself;
 - **complain to us**, and if our answer doesn't settle it, to the Data Protection Board of India.
 
-Settings will let you export your data and delete your account yourself. Until it does, or if you
-can't sign in, write to us from your account's email address and we will do it for you. We answer
+Downloading a copy and deleting your account in Settings come in a later version of Attendo. Until
+then, or if you can't sign in, write to us from your account's email address and we will delete
+your account for you, once we have checked that the request came from that address. We answer
 every request within 90 days at the latest, the limit the DPDP Rules set.
 
 ## Children

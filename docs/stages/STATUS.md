@@ -194,6 +194,9 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
   again (D6; done once on 12 Dec 2026 on the placeholder: A and A+). Until then `main` deploys placeholder pages to attendo-web-lovat.vercel.app.
 - Stage 1 TG14, before release 0.1.0 (19.3, D8): the grievance contact's email address for
   `/privacy`, and your review of `docs/legal/privacy.md` and `docs/legal/terms.md` in the UAT.
+  Choices to confirm there: they call you only "its owner"; until Stage 8 a request by email gets
+  its account deleted by hand, but no copy made by staff (DATA-F-004, 7); Gmail keeps a copy of
+  each email Attendo sends.
 - TG16 (`docs/runbooks/restore.md`): install age 1.4.0, run `age-keygen` on your own computer and
   keep the private key on your USB drive; then the private `attendo-backups` repo with the variable
   `BACKUP_AGE_PUBLIC_KEY`, the secrets `PROD_SUPABASE_DB_URL` and `STAGING_SUPABASE_DB_URL`
@@ -216,8 +219,10 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
   sync as subjects of that term.
 - Stage 1 TG14: the legal templates describe the whole product as specified, each part "when
   you use it". Export and account deletion in Settings arrive in Stage 8, so until then the policy
-  asks students to write to the grievance contact; update both documents (and `TERMS_VERSION`)
-  when Stage 8 ships them. The policy names Vercel Web Analytics as the only analytics allowed,
+  asks students to write to the grievance contact, and an account is deleted by hand (Supabase ›
+  Authentication › Users › Delete user: every personal row cascades), after checking the request
+  came from its email address; update both documents (and `TERMS_VERSION`) when Stage 8 ships
+  them. The policy names Vercel Web Analytics as the only analytics allowed,
   though none is added yet (PERF-N-015).
 - Stage 1 TG13: the footer's Status link waits for the UptimeRobot status page (an Owner step,
   `docs/ACCOUNTS_SETUP.md` 9). The landing page shows the mascots where 10.1 wants real

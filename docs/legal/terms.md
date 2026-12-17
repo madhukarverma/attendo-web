@@ -6,8 +6,7 @@ These terms are the agreement between you and Attendo when you use it. Please re
 ## What Attendo is
 
 Attendo is a free web app that helps students track their attendance, timetable, tasks and grades.
-It is built and run by a student of the NIT Trichy MCA 2026-29 batch ("we" in these terms), not by
-NIT Trichy.
+It is built and run by its owner ("we" in these terms), independently of NIT Trichy.
 
 **Attendo is a personal tracker, not your college's official attendance record.** Its numbers come
 from what you enter. If they ever differ from the college's records, the college's records count.
@@ -23,7 +22,7 @@ Check with your college before you decide to miss a class.
 
 What you put into Attendo stays yours. You let us store it, sync it between your devices and show
 it to the people you choose, such as your friends or your class group, only so that Attendo works
-for you. You can export or delete it at any time, as the privacy policy explains.
+for you. You can take a copy of it or delete it, as the privacy policy explains.
 
 ## Using Attendo fairly
 

@@ -6,9 +6,9 @@ import path from 'node:path';
 // is built (both pages are static), so the text the Owner reviews is the text students read. The
 // templates use a small part of Markdown, which this file turns into blocks for the page: one "#"
 // title, "##" and "###" headings, paragraphs, "- " lists (a line indented by two spaces carries on
-// an item), **bold**, `code` and [links](/a-page, #a-heading, https: or mailto:). Anything else,
-// such as a table, a link elsewhere or an em dash (0.4.7), stops the build instead of showing
-// wrongly.
+// an item), **bold**, `code` and [links](/a-page, #a-heading, https: or mailto:). Anything else
+// stops the build instead of showing wrongly: a table, a numbered or nested list, a rule, HTML or
+// an entity, _underscores_ or ~~strikes~~, a link elsewhere, an em dash (0.4.7).
 
 export type LegalDocumentName = 'privacy' | 'terms';
 
@@ -29,10 +29,14 @@ export interface LegalDocument {
 }
 
 const INLINE = /\*\*([^*]+)\*\*|`([^`]+)`|\[([^\]]+)\]\(([^)\s]+)\)/g;
-const SAFE_HREF = /^(?:\/[a-z0-9/-]*(?:#[a-z0-9-]+)?|#[a-z0-9-]+|https:\/\/\S+|mailto:\S+@\S+)$/;
-// What only the supported syntax may use, so a typo can't reach the page as raw Markdown.
-const MARKUP = /[*`[\]]/;
-const UNSUPPORTED_LINE = /^(?:#{4,}\s|>|\||\d+\.\s|[*+]\s|```|<)/;
+// A page of this site ("//host" would be another site), an anchor, https: or mailto:.
+const SAFE_HREF =
+  /^(?:\/(?!\/)[a-z0-9/-]*(?:#[a-z0-9-]+)?|#[a-z0-9-]+|https:\/\/\S+|mailto:\S+@\S+)$/;
+// What only the supported syntax may use, so a typo or other Markdown can't reach the page as raw
+// text: HTML, entities, ~~strikes~~ and _emphasis_ (an underscore inside a word is fine).
+const MARKUP = /[*`[\]<>~]|&#?\w+;|(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])/u;
+// "#" here is never a heading: those are read first.
+const UNSUPPORTED_LINE = /^(?:#|>|\||\d+[.)]\s|[*+]\s|```|<|(?:-{3,}|={3,}|_{3,})\s*$)/;
 
 function fail(line: number, problem: string): never {
   throw new Error(`docs/legal, line ${String(line)}: ${problem}`);
@@ -117,7 +121,7 @@ export function parseLegalMarkdown(source: string): LegalDocument {
       const id = headingId(text);
       if (ids.has(id)) fail(line, `two headings make the anchor #${id}`);
       ids.add(id);
-      if (MARKUP.test(text)) fail(line, 'headings are plain text');
+      if (MARKUP.test(text) || text.includes('#')) fail(line, 'headings are plain text');
       blocks.push({ kind: 'heading', level: marks.length === 2 ? 2 : 3, id, text });
       return;
     }
@@ -131,6 +135,7 @@ export function parseLegalMarkdown(source: string): LegalDocument {
     }
     if (list) {
       const item = list.items.at(-1);
+      if (/^\s+(?:[-*+]|\d+[.)])\s/.test(raw)) fail(line, "lists don't nest");
       if (!raw.startsWith('  ') || item === undefined) {
         fail(
           line,
