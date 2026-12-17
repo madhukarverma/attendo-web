@@ -4,14 +4,14 @@ The handoff note between sessions. Read it at the start of every session and upd
 end of every task group: tick the box, then rewrite "Next action" and "Open issues". Never put
 secret values here.
 
-Last updated: 13 Dec 2026
+Last updated: 17 Dec 2026
 
 ## Stages
 
 | Stage | Name | State |
 |---|---|---|
 | 0 | Foundations | Awaiting the Owner's UAT: TG1 to TG19 merged; the drill, the LSP step and UAT are yours |
-| 1 | Identity, onboarding, college pack, public landing | In progress: TG1 to TG14 merged (plan, core rules, seed data, college pack tables, sync tables and RPCs, offline engine, auth server actions, auth screens, UI kit, app shell, onboarding, settings, public site, legal templates); TG15 (journeys and the Release workflow) next |
+| 1 | Identity, onboarding, college pack, public landing | In progress: TG1 to TG14 merged (plan, core rules, seed data, college pack tables, sync tables and RPCs, offline engine, auth server actions, auth screens, UI kit, app shell, onboarding, settings, public site, legal templates); TG15 parts 1 and 2 merged (the Release workflow, the journeys on a local Supabase, the visual baselines); TG15 part 3 (Lighthouse on `/app`) next |
 | 2 | Attendance core | Not started |
 | 3 | Timetable and calendar | Not started |
 | 4 | Class groups, roles, moderation | Not started |
@@ -81,10 +81,13 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 
 ## Next action
 
-Stage 1 TG15 (`docs/stages/stage-01-plan.md`): `scripts/seed-test-users.ts`, journeys 1 and 15
-with a seeded user, the shell and Settings › Academics checks on the real `/app` pages,
-Lighthouse on `/app`, `.github/workflows/release.yml` with a dry run, and the 14.1 visual
-baselines. Since TG14 `/privacy` and `/terms` show `docs/legal/privacy.md` and `terms.md`
+Stage 1 TG15 part 3 (`docs/stages/stage-01-plan.md`): Lighthouse on `/app` as a seeded student
+in the nightly job on the local stack (PERF-N-002, clarification e); then TG16, which ends with
+the 0.1.0 version PR. Since TG15 the Release workflow (`release.yml`, `scripts/release.mjs`,
+CONTRIBUTING.md) releases what a merged `chore(release): X.Y.Z` PR versioned (ADR-0031), after
+running `nightly.yml` on the commit; a dry run, the default, changes nothing. The journeys sign in
+to a local Supabase stack with the 14.3 test users (`.github/actions/local-supabase`), and the
+story checks compare screenshots in Playwright's container image. Since TG14 `/privacy` and `/terms` show `docs/legal/privacy.md` and `terms.md`
 (`public-site/legal-document.ts` reads their small Markdown subset when the page is built, and
 anything else fails the build) under the date of `TERMS_VERSION`, which a test keeps equal to the
 newest heading of `docs/legal/CHANGELOG.md`: a change to either document adds a heading there and
@@ -151,8 +154,9 @@ head commit. Since TG15 `nightly.yml` runs the full
 Playwright set on four browsers, Lighthouse and the audits at 02:00 IST. Since TG16
 `keep-alive.yml` queries both Supabase databases every 3 days. Locally: the app with `pnpm dev`
 (http://localhost:3000), Storybook with `pnpm storybook` (http://localhost:6006), the database
-with `pnpm exec supabase start` (see supabase/CLAUDE.md). Vercel deploys `main` to
-attendo-web-lovat.vercel.app from the root `vercel.json`.
+with `pnpm exec supabase start` (see supabase/CLAUDE.md). Vercel builds from the root
+`vercel.json`: `main` is staging, and attendo-web-lovat.vercel.app serves the `production` branch,
+which only a release moves (since 17 Dec 2026).
 
 ## Owner steps coming up
 
@@ -295,9 +299,12 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
   only their own origin today, and `lighthouserc.cjs` blocks Sentry's hosts, which only get
   traffic on an error. When `/sign-in` loads Turnstile (Stage 1), the header would reach
   Cloudflare too: switch to Vercel's bypass cookie or block that host then.
-- Lighthouse covers `/` and `/sign-in`; `/app` (90 or more, PERF-N-002) joins when Stage 1 can
-  sign a seeded test user in.
+- Lighthouse covers `/` and `/sign-in`; `/app` (90 or more, PERF-N-002) joins in TG15 part 3, as
+  a seeded student in the nightly job on the local stack.
 - Browser Sentry has no performance traces and misses errors from before it loads (ADR-0027).
+  Releases upload no source maps yet, so its browser stack frames are minified (ADR-0031); the
+  upload, with the Sentry token it needs in Vercel's Production environment (an Owner paste),
+  comes at the latest in Stage 10.
 - The guard hook is a guardrail, not a security boundary: it allows anything it can't parse, such
   as a file read inside `$(...)` in double quotes or a script run with `node -e`.
 - Since 11 Dec 2026 production's `/api/health` answers `db: "down"`: `attendo-prod` has no

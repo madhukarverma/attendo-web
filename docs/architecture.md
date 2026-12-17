@@ -59,9 +59,11 @@ flowchart LR
   VP -->|"repository_dispatch"| PV["preview.yml: headers<br/>and Lighthouse"]
   PV -->|"commit status"| PR
   CI --> M["Squash merge<br/>to main"]
-  M --> VD["Vercel deploys main"]
+  M --> VD["Vercel deploys main<br/>(staging)"]
   M --> DS["db-staging.yml:<br/>migrations to staging"]
   N["nightly.yml 02:00 IST"] -->|"checks"| M
+  M -->|"the Owner starts"| R["release.yml: nightly checks,<br/>migrations, production branch"]
+  R --> VR["Vercel deploys<br/>production"]
   K["keep-alive.yml<br/>every 3 days"] --> SB["Both Supabase<br/>projects"]
   B["attendo-backups (private)<br/>weekly"] -->|"calls backup-reusable.yml"| SB
 ```

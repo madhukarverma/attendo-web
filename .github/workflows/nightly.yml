@@ -7,13 +7,15 @@
 # GitHub emails a failed scheduled run to whoever last changed the cron line, and pauses schedules
 # after 60 days with no repository activity. A pull request that changes this file, the Playwright
 # projects, the local stack's action or the Lighthouse settings runs it too, so a change is proven
-# before it merges.
+# before it merges. The Release workflow calls it on the commit it releases, dry runs too, so these
+# checks pass before each release (14.1, 15.4).
 name: Nightly
 
 on:
   schedule:
     - cron: '30 20 * * *' # 02:00 IST
   workflow_dispatch:
+  workflow_call:
   pull_request:
     branches: [main]
     paths:
@@ -25,9 +27,11 @@ on:
 permissions:
   contents: read
 
-# A new push cancels a PR's older run; a manual dispatch never cancels a scheduled run.
+# A new push cancels a PR's older run; a manual dispatch never cancels a scheduled run. Called from
+# the Release workflow, github.* describes that run (github.workflow is "Release"), so a release's
+# checks never share a group with a manual Nightly run, or with the release's own group.
 concurrency:
-  group: nightly-${{ github.event_name }}-${{ github.ref }}
+  group: nightly-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # SEC-S-002: the build and the server check the variables 20.1 requires. Placeholders, not

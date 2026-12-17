@@ -84,8 +84,8 @@ Stop the harm first; the real fix comes in step 5. Pick the first option that wo
     takes the extra backup before a destructive one (16.4) and moves `production`. If you rolled
     back, promote the new production deployment with Manage. Never promote a `main` build to
     production: it would skip the migrations and the backup.
-  - Until that workflow exists (Stage 1 TG15), fast-forward `production` to the fixed commit on
-    `main` by hand, with the Owner's OK. Production has no tables before release 0.1.0, so no
+  - Before release 0.1.0, production has no tables and `main` has no version to release, so
+    fast-forward `production` to the fixed commit on `main` by hand, with the Owner's OK; no
     migration has to go first.
 - Then switch flags and paused jobs back on, and watch Sentry and `/api/health` for 30 minutes
   (15.7).

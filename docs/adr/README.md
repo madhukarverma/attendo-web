@@ -26,7 +26,7 @@ them. To change one, write a new ADR that supersedes it.
 | 0016 | [Attendance minimum 75% per subject, configurable; no leave or on-duty types](0016-attendance-minimum.md) | Accepted | 2026-12-10 |
 | 0017 | [Grades include SGPA and CGPA from credits and grade points](0017-grades-sgpa-cgpa.md) | Accepted | 2026-12-10 |
 | 0018 | [Every user-facing error carries a stable code](0018-stable-error-codes.md) | Accepted | 2026-12-10 |
-| 0019 | [Trunk-based development, Conventional Commits, SemVer and Changesets](0019-trunk-based-conventional-commits-semver.md) | Accepted | 2026-12-10 |
+| 0019 | [Trunk-based development, Conventional Commits, SemVer and Changesets](0019-trunk-based-conventional-commits-semver.md) | Accepted (the version step superseded by ADR-0031) | 2026-12-10 |
 | 0020 | [English only at launch, behind an i18n layer (next-intl)](0020-english-behind-i18n.md) | Accepted | 2026-12-10 |
 | 0021 | [Pinned versions of every tool and package](0021-pinned-versions.md) | Accepted | 2026-11-27 |
 | 0022 | [No load balancer or server management](0022-no-load-balancer.md) | Accepted | 2026-12-10 |
@@ -38,6 +38,7 @@ them. To change one, write a new ADR that supersedes it.
 | 0028 | [Simple state changes are CSS transitions timed from the motion registry](0028-css-transitions-from-registry.md) | Accepted | 2026-12-12 |
 | 0029 | [The Supabase session cookies stay readable by the browser client](0029-readable-session-cookies.md) | Accepted | 2026-12-12 |
 | 0030 | [Component tests render in jsdom](0030-jsdom-for-component-tests.md) | Accepted | 2026-12-12 |
+| 0031 | [Releases take their version from a version PR, and ship without source maps for now](0031-release-version-pr-no-source-maps-yet.md) | Accepted | 2026-12-17 |
 
 Living records: ADR-0021 gains a line in every pull request that adds or upgrades a package, and
 ADR-0014 lists every token lightness change made to pass the contrast test (A11Y-N-002). Both

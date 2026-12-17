@@ -779,7 +779,11 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
 - Proof: green CI runs and a dry run of the Release workflow; the Academics journey sees its
   changes read back from the server (TG12's proof).
 - Built in parts. Part 1 is the Release workflow (`release.yml`, `scripts/release.mjs`, the
-  migrate action that staging shares). Part 2, the test users and the journeys, as built:
+  migrate action that staging shares). Each run first runs `nightly.yml` on its commit (the full
+  Playwright set, Lighthouse and the audits, 14.1 and 15.4), dry runs too. ADR-0031 records two
+  steps that differ from 15.7: `changeset version` runs in a version PR before the workflow, and
+  source maps wait for the Owner's Sentry token. Part 2, the test users and the journeys, as
+  built:
   - CI's web job and the nightly e2e job start the local stack with
     `.github/actions/local-supabase` (no Storage, Realtime, Studio, Functions or logs; a fresh
     `supabase start` applies the migrations and the seed), build with its address and publishable
@@ -798,10 +802,13 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
   - The 14.1 Visual baselines, carried from TG9: `packages/ui/e2e/in-container.mjs` runs the
     story checks in Playwright's container image for the pinned version (by digest), CI calls it
     (`test:visual`), and each story's screenshot in both themes is compared with a baseline in
-    `packages/ui/e2e/__screenshots__/` (112 images, 1.9 MB), taken before axe so the 5-second
+    `packages/ui/e2e/__screenshots__/` (112 images, 1.6 MB), taken before axe so the 5-second
     toasts are still up. `test:stories` runs the rest where Docker isn't available.
-  - Carried: Lighthouse on `/app` with a seeded user on the preview waits for staging's
-    migrations (the database password, an Owner step).
+  - The test-user script reads `SUPABASE_SERVICE_ROLE_KEY`, the one file outside
+    `src/server/internal/` that SEC-S-011's Semgrep rule allows (your choice, 17 Dec 2026).
+- Part 3: Lighthouse on `/app` (clarification e, PERF-N-002) as a seeded student, in the nightly
+  Lighthouse job on the local stack. The preview can't sign anyone in until staging has its
+  migrations (the database password, an Owner step).
 
 **TG16 `docs/stage1-close`: evidence, traceability, threat model, release**
 - `docs/stages/stage-01-evidence.md`, the Stage 1 rows of `docs/traceability.md`, the threat
