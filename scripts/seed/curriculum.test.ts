@@ -32,6 +32,13 @@ test('20.3 topics: leading "and " or "along with " goes, in any case', () => {
   ]);
 });
 
+test('20.3 topics: a leading list dash goes, but not a dash that starts a word', () => {
+  assert.deepEqual(
+    splitTopics('Purposive Listening, - Familiarizing to different accents, \u2013 tones, -3 dB gain'),
+    ['Purposive Listening', 'Familiarizing to different accents', 'Tones', '-3 dB gain'],
+  );
+});
+
 test('20.3 topics: trims, drops empty parts and removes one trailing full stop', () => {
   assert.deepEqual(splitTopics('  first ,, second.  , , third.. '), ['First', 'Second', 'Third.']);
   assert.deepEqual(splitTopics(' , . ,'), []);

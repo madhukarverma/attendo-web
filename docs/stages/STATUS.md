@@ -4,7 +4,7 @@ The handoff note between sessions. Read it at the start of every session and upd
 end of every task group: tick the box, then rewrite "Next action" and "Open issues". Never put
 secret values here.
 
-Last updated: 17 Dec 2026
+Last updated: 13 Dec 2026
 
 ## Stages
 

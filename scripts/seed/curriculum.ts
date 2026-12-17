@@ -1,7 +1,9 @@
 // Curriculum import rules (spec 20.3): how the `topics` and `outcomes` text of
 // seed/nitt_mca_curriculum.csv becomes topic chips and outcome lines.
 
-const LEADING_JOINERS = /^(?:and|along with)\s+/i;
+// "and ", "along with ", or a list dash (hyphen or en dash, then a space), which the source's
+// dash-separated lists leave behind where they wrap a line.
+const LEADING_JOINERS = /^(?:and|along with|[-\u2013])\s+/i;
 
 function capitalise(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
@@ -28,7 +30,8 @@ function splitOutsideBrackets(text: string): string[] {
 
 /**
  * Topics (20.3): split on commas outside brackets; trim each part and remove a trailing full
- * stop; remove a leading "and " or "along with "; drop empty parts; capitalise the first letter.
+ * stop; remove a leading "and ", "along with " or list dash; drop empty parts; capitalise the
+ * first letter.
  * Lab experiments had their own commas turned into " / " in the seed, so each stays one topic.
  */
 export function splitTopics(text: string): string[] {
