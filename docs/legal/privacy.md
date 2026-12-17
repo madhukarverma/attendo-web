@@ -167,5 +167,5 @@ we will tell you in Attendo before the change applies.
 
 ## Contact and grievances
 
-For any question, request or complaint about your data, write to our grievance contact. The
-contact's email address is added here before Attendo opens to students.
+For any question, request or complaint about your data, write to our grievance contact at
+[attendo.app.noreply@gmail.com](mailto:attendo.app.noreply@gmail.com).

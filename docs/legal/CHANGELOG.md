@@ -11,5 +11,5 @@ it applies (both documents promise this).
 
 ## 2026-12-17
 
-- First version of the privacy policy and the terms of use, for the Owner's review before release
-  0.1.0 (Stage 1 decision D8). The grievance contact's email address is still to be added.
+- First version of the privacy policy and the terms of use, for release 0.1.0 (Stage 1 decision
+  D8), approved by the Owner as written. The grievance contact is the Attendo Gmail.

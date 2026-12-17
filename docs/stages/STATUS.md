@@ -189,14 +189,14 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
     the bypass secret to the preview, and a fork's code could read it from the request.
   - When you're back: ADR-0027 (Sentry in the browser loads lazily, without browser traces) was
     accepted under your "decide without me" instruction; say if you want browser traces back.
-- Before Stage 1 goes live: set Vercel's Production Branch to `production` (spec 15.4,
-  ADR-0025); and on its first production deploy, scan `/` and `/sign-in` on securityheaders.com
-  again (D6; done once on 12 Dec 2026 on the placeholder: A and A+). Until then `main` deploys placeholder pages to attendo-web-lovat.vercel.app.
-- Stage 1 TG14, before release 0.1.0 (19.3, D8): the grievance contact's email address for
-  `/privacy`, and your review of `docs/legal/privacy.md` and `docs/legal/terms.md` in the UAT.
-  Choices to confirm there: they call you only "its owner"; until Stage 8 a request by email gets
-  its account deleted by hand, but no copy made by staff (DATA-F-004, 7); Gmail keeps a copy of
-  each email Attendo sends.
+- Release 0.1.0: scan `/` and `/sign-in` on securityheaders.com on its production deploy (D6;
+  done once on 12 Dec 2026 on the placeholder: A and A+). Since 17 Dec 2026 Vercel's Production
+  Branch is `production` (spec 15.4), made at the commit production ran then (4c1228c): a merge
+  to `main` builds a preview, and only the Release workflow moves production.
+- Done 17 Dec 2026 (TG14, 19.3, D8): you approved `docs/legal/privacy.md` and `terms.md` as
+  written, with the choices in them (they call you only "its owner"; until Stage 8 a request by
+  email gets its account deleted by hand, never a copy made by staff, DATA-F-004; Gmail keeps a
+  copy of each email Attendo sends), and named the Attendo Gmail as the grievance contact.
 - TG16 (`docs/runbooks/restore.md`): install age 1.4.0, run `age-keygen` on your own computer and
   keep the private key on your USB drive; then the private `attendo-backups` repo with the variable
   `BACKUP_AGE_PUBLIC_KEY`, the secrets `PROD_SUPABASE_DB_URL` and `STAGING_SUPABASE_DB_URL`

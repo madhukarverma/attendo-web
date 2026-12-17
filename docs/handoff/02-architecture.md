@@ -73,9 +73,9 @@ the browser (ADR-0029).
 8. **Sentry names releases from Vercel.** The release is `VERCEL_GIT_COMMIT_SHA` and the
    environment is `VERCEL_ENV`, which need Vercel's "Automatically expose System Environment
    Variables" on.
-9. **Production follows `main` for now.** Every merge deploys production. Before Stage 1 goes live,
-   Vercel's Production Branch must become `production` (spec 15.4, ADR-0025) and the Release
-   workflow (TG15) takes over.
+9. **Production follows the `production` branch** (spec 15.4, ADR-0025), since 17 Dec 2026. A
+   merge to `main` builds a preview, the staging site; only the Release workflow (TG15) moves
+   `production`, and Vercel deploys it.
 10. **Scheduled jobs come from the database, not Vercel.** The plan (ADR-0010, spec 8.7) is
     Supabase `pg_cron` plus `pg_net` calling `POST /api/internal/tick` every minute with an
     `x-cron-secret` header; `CRON_SECRET` lives in Vercel and in Supabase Vault. Not wired yet: the
