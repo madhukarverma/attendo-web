@@ -1,8 +1,8 @@
 # Architecture
 
 Spec section 4, kept current with what is built (15.8). The spec is the target; this page says
-how far the code has got. Last updated: Stage 0, TG17 (12 Dec 2026). Decisions behind each choice
-are ADRs in `docs/adr/`.
+how far the code has got. Last updated: Stage 1, TG13 (17 Dec 2026). Decisions behind each
+choice are ADRs in `docs/adr/`.
 
 ## System overview (4.1)
 
@@ -35,17 +35,17 @@ flowchart LR
   GCal["Google Calendar<br/>or any calendar app"] -->|"subscribes"| API
 ```
 
-What exists after Stage 0:
+What exists after Stage 1 TG13:
 
 | Box | State |
 |---|---|
-| Next.js app | Every route in 4.3 as a placeholder page; fonts, strings, tokens, Sentry (loaded when the page is idle) |
+| Next.js app | The public site (landing, help with its search, about, a page per error code, 404 and 500, the SEO set: metadata, JSON-LD, sitemap, robots, manifest, `/llms.txt`, `/llms-full.txt`), the auth screens, welcome and onboarding, the app shell with Settings (appearance, account, academics); the other routes in 4.3 are placeholders. Fonts, strings, tokens, Sentry (loaded when the page is idle) |
 | Proxy (`apps/web/src/proxy.ts`) | Built: refreshes the Supabase session, sets the CSP nonce on dynamic pages, sends signed-out visitors to sign-in, guards `/welcome` and `/onboarding`, blocks `/console` without a platform role and an `aal2` session (MFA enrolment comes in Stage 4, so no one can open it yet) |
-| Route handlers | `/api/health` (queries the database), `/api/internal/{tick,daily,weekly}` (cron secret, placeholder jobs), `/api/ical/[file]` (404 until Stage 3) |
-| Postgres | The base migration: enums, `profiles` with its sign-up trigger, `platform_roles`, `audit_log`, `feature_flags`, `job_runs`, `health()`; RLS on every table, 133 pgTAP tests |
-| Auth | Configured (site URL, redirects). Since Stage 1 TG7 the email flows run as server actions in `apps/web/src/features/auth` with Turnstile, the Upstash limits and the Pwned Passwords check in front; the screens come in TG8 |
-| TanStack Query, Dexie, the sync RPCs | The RPCs and `packages/sync` built (Stage 1 TG5 and TG6, subjects and preferences); the app wires them in TG10; attendance in Stage 2 |
-| Service worker, manifest | Stage 2 |
+| Route handlers | `/api/health` (queries the database), `/auth/callback` (Google sign-in), `/api/internal/{tick,daily,weekly}` (cron secret, placeholder jobs), `/api/ical/[file]` (404 until Stage 3) |
+| Postgres | Three migrations: the base (enums, `profiles` with its sign-up trigger, `platform_roles`, `audit_log`, `feature_flags`, `job_runs`, `health()`), the college pack (institutions to courses, writable only by `is_pack_editor()`, with `set_academic_context` and `record_consent`), and sync (`subjects`, `user_preferences`, `sync_push`, `sync_pull`, `complete_onboarding`); RLS on every table, 315 pgTAP assertions. The college pack seed is generated from `seed/` |
+| Auth | Email and Google. The flows are server actions in `apps/web/src/features/auth` with Turnstile (sign-up, forgot password), the Upstash limits and the Pwned Passwords check in front |
+| TanStack Query, Dexie, the sync RPCs | `packages/sync` runs in the tab that holds the sync lock (`apps/web/src/lib/sync/`); screens write through `writeOnDevice`; subjects and preferences sync, attendance joins in Stage 2 |
+| Service worker, manifest | The manifest and icons are built (TG13); the service worker comes in Stage 2 |
 | pg_cron, pg_net, Web Push | Stage 5 (reminders) |
 | Storage | Stage 8 (avatars) |
 | Calendar feed | Stage 3 |
@@ -73,17 +73,18 @@ flowchart LR
 | Staging | Vercel's branch URL for `main` | `attendo-staging` | Migrations arrive once the Owner adds the `staging` environment's secrets (TG9) |
 | Production | Built from the `production` branch by the Release workflow (Stage 1) | `attendo-prod` | Until Stage 1, `main` deploys placeholders to attendo-web-lovat.vercel.app (ADR-0025); `attendo-prod` has no migrations yet |
 
-Required checks on `main`: `ci`, `security`, `db`, `web (build and smoke)` and
-`pr (title, IDs, changeset)`; `preview (headers and Lighthouse)` joins them once the Owner adds it
-(it reports since TG16). Linear
-history, no force pushes, admins included.
+Required checks on `main`: `ci`, `security`, `db`, `web (build and smoke)`,
+`pr (title, IDs, changeset)` and `preview (headers and Lighthouse)`. Linear history, no force
+pushes, admins included. The preview check runs `main`'s copy of its steps; a change to those
+steps proves itself through a manual run from its branch (`.github/workflows/preview.yml`).
 
 ## Repository layout (4.2)
 
 ```text
 attendo-web/
   apps/web/           Next.js app: routes in src/app, proxy, lib (env, logger, errors, security,
-                      Sentry, Supabase clients), server (health, internal jobs), e2e/ (Playwright)
+                      Sentry, Supabase clients, sync wiring), server (health, internal jobs),
+                      src/features/ (one folder per 4.5 module), e2e/ (Playwright)
   packages/core/      Pure domain logic: the Clock (14.3), row IDs (4.4.3), onboarding, password
                       and display-name rules, short names (Stage 1)
   packages/db/        Database types generated from the migrations; Zod schemas of synced rows
@@ -99,8 +100,8 @@ attendo-web/
   .github/            Workflows, PR template, CODEOWNERS, Dependabot
 ```
 
-Still to come: `apps/web/src/features/` (one folder per module, from Stage 1), `apps/web/src/sw/`
-(Stage 2).
+Feature modules so far: `auth`, `onboarding`, `settings`, `academics` and `public-site`; the
+rest arrive with their stages. Still to come: `apps/web/src/sw/` (Stage 2).
 
 ## Request path
 

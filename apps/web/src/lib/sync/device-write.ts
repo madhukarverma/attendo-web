@@ -9,15 +9,38 @@ import {
 } from '@attendo/sync';
 import { createSupabaseBrowserClient } from '../supabase/browser';
 
-// A screen's write to the device database (spec 4.4.4), such as a preference (SET-F-010) or a
-// subject (ONB-F-006): through an engine of its own, which validates the row and queues the
-// change, then stops at once, which also drops its push timer: the tab running sync pushes, when
-// the screen asks it to (useDeviceSync().sync). One write at a time on this page: each reads what
-// the one before it wrote, so two quick changes both stick. Loaded with the screens that write.
+// The user's device database with a sync engine over it (spec 4.4): sync_push and sync_pull
+// through the browser client with the user's session (4.6). openDevice is the one place they are
+// built, for the leading tab's engine (engine-runner.ts), sign-out and every write; closeDevice
+// ends one. A screen's write (4.4.4), such as a preference (SET-F-010) or a subject (ONB-F-006),
+// goes through writeOnDevice: an engine of its own, which validates the row and queues the change,
+// then stops at once, which also drops its push timer: the tab running sync pushes, when the screen
+// asks it to (useDeviceSync().sync), unless the write pushes itself (onboarding's step 3). One
+// write at a time on this page: each reads what the one before it wrote, so two quick changes both
+// stick. Loaded with the screens that write.
 
 export interface DeviceWriter {
   db: SyncDatabase;
   engine: SyncEngine;
+}
+
+/** The user's device database and an engine over it, not started. */
+export function openDevice(userId: string): DeviceWriter {
+  const db = openSyncDatabase(userId);
+  const engine = createSyncEngine({
+    db,
+    transport: createRpcTransport(createSupabaseBrowserClient()),
+    clock: systemClock,
+    environment: browserEnvironment(),
+  });
+  return { db, engine };
+}
+
+/** The packages/sync rule: stop, wait for a run in progress, then close. */
+export async function closeDevice({ db, engine }: DeviceWriter): Promise<void> {
+  engine.stop();
+  await engine.idle();
+  db.close();
 }
 
 let queue: Promise<unknown> = Promise.resolve();
@@ -33,19 +56,10 @@ export function writeOnDevice<T>(
 }
 
 async function writeNow<T>(userId: string, task: (writer: DeviceWriter) => Promise<T>): Promise<T> {
-  const db = openSyncDatabase(userId);
-  const engine = createSyncEngine({
-    db,
-    transport: createRpcTransport(createSupabaseBrowserClient()),
-    clock: systemClock,
-    environment: browserEnvironment(),
-  });
+  const device = openDevice(userId);
   try {
-    return await task({ db, engine });
+    return await task(device);
   } finally {
-    // The packages/sync rule: stop, wait for a run in progress, then close.
-    engine.stop();
-    await engine.idle();
-    db.close();
+    await closeDevice(device);
   }
 }

@@ -5,6 +5,13 @@ import type { SubjectRow } from './subject-store';
 // ONB-F-006, spec 4.4.4: a term's subjects on the device, followed and written through the sync
 // engine (the engine validates and queues each change; the running tab pushes it).
 
+vi.hoisted(() => {
+  // The onboarding module's entry (its subject rows) also brings its pages, which read the public
+  // variables.
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'http://127.0.0.1:54321');
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'ci-placeholder-anon-key-not-a-secret');
+});
+
 const USER = '0194f3a2-7c1e-7d3b-9a4f-0000000000aa';
 const TERM = '0194f3a2-7c1e-7d3b-9a4f-000000000020';
 

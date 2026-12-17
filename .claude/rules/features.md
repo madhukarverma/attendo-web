@@ -6,7 +6,8 @@ paths:
 # Feature modules (apps/web/src/features)
 
 - Shape (4.5): `components/`, `hooks/`, `server/` (server actions), `queries.ts`, `schemas.ts`,
-  and `index.ts`, the only public entry. Module names are the 4.5 list.
+  and `index.ts`, the only public entry. Module names are the 4.5 list. `index.ts` exports only
+  what routes or other modules use: knip fails on an export nobody imports.
 - Imports: `packages/*` and other features through their `index.ts` only (4.5). Route files in
   `app/` compose features and hold no business logic. Boundaries lint enforces it.
 - Data (4.6): the browser uses supabase-js with the user's session; RLS decides. Personal data

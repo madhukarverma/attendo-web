@@ -13,7 +13,7 @@ export type AuthErrorCode =
   | 'SYS-500'
   | 'SYS-900';
 
-export type AuthField =
+type AuthField =
   'email' | 'password' | 'displayName' | 'ageConfirmed' | 'termsAccepted' | 'turnstileToken';
 
 export type AuthResult =
