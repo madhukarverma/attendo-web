@@ -115,7 +115,7 @@ jobs:
         run: |
           node -e '
           const fs=require("fs");
-          for (const f of fs.readdirSync(".lighthouseci").filter(n=>n.startsWith("lhr-")).slice(0,6)) {
+          for (const f of fs.readdirSync(".lighthouseci").filter(n=>n.startsWith("lhr-")&&n.endsWith(".json")).slice(0,6)) {
             const r=JSON.parse(fs.readFileSync(".lighthouseci/"+f,"utf8"));
             console.log("=== "+new URL(r.finalDisplayedUrl).pathname+" lh "+r.lighthouseVersion+" chrome "+r.environment.hostUserAgent.match(/Chrome\/[0-9.]+/));
             for (const c of ["best-practices","seo","accessibility"]) {
