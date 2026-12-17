@@ -703,6 +703,28 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
   - For part 2: `/offline` and `/help/errors/[code]` still carry the site-wide description;
     give the error pages their own and mark `/offline` noindex. A root `global-error.tsx` with
     SYS-500 would cover an error in a layout itself (today Next's default page).
+  Part 2 as built:
+  - `/help`: 19 questions in five topics (getting started, attendance, class groups, offline and
+    install, data and privacy), written from 8.1, 8.2, 8.4, 8.6, 8.7, 8.12 and 8.13 and kept in
+    en.json (`publicSite.help.topics`, read by `help-content.ts`); a search box (`HelpCenter`,
+    the page's one client component: every word must match, case, accents and apostrophes
+    folded, a status line counts the matches); every error code in use with its message, each
+    linking to its page; FAQPage JSON-LD through `JsonLd`. First load 146.0 KB of 150 KB.
+  - `/llms-full.txt`: `/llms.txt`'s lines plus the questions by topic and the error codes, from
+    the same content; `/llms.txt` points to it under "Optional".
+  - `/about`: what Attendo is, who it's for, its promise and what it isn't (spec 1), with a
+    section that says the story is coming until the Owner's copy arrives (19.3).
+  - `/help/errors/<CODE>`: one page per code in en.json's `errors`, built at build time
+    (`dynamicParams` off, so any other code is a 404), with its message, its own title,
+    description and canonical; what happened and what to do arrive with TG16. `/offline` is
+    noindex.
+  - Left out: the root `global-error.tsx`. It renders outside every layout, so its words could
+    only come from shipping en.json to the browser; an error in the root layout keeps Next's
+    page until Stage 10's polish.
+  - Proof: unit tests (the questions and their anchors, the search, the FAQPage, llms-full.txt,
+    the about page, every error page's metadata and the 404 for an unknown code) and journey 15's
+    new checks (the search on a real page, the FAQPage, an error page, `/offline` noindex);
+    Lighthouse on `next start`: 100 in all four categories on `/help` and `/about`.
 
 **TG14 `docs/stage1-legal`: privacy policy and terms templates**
 - IDs: PRV-P-001 to PRV-P-010 (their text), PUB-F-002, AUTH-F-002 (`terms_version`); D8.

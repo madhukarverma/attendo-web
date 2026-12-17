@@ -6,7 +6,7 @@ import { getTranslations } from 'next-intl/server';
 type TitleKey = Extract<MessageKeys<Messages, NestedKeyOf<Messages>>, `${string}.title`>;
 
 /** The page body every Stage 0 placeholder shares: one h1 and a "coming soon" line. */
-export async function PlaceholderMain({ title }: { title: string }) {
+async function PlaceholderMain({ title }: { title: string }) {
   const t = await getTranslations('common');
   return (
     <main id="main" className="mx-auto max-w-prose px-4 py-16">

@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test';
 
 // Journey 15 (14.2, @smoke): the public pages' titles, descriptions, canonical links, share
-// images and JSON-LD (PUB-N-001 to PUB-N-005), real HTML in the page source (PUB-N-009), and the
-// crawler files (PUB-N-006 to PUB-N-008). The 404 and console checks are in smoke.spec.ts.
+// images and JSON-LD (PUB-N-001 to PUB-N-005), real HTML in the page source (PUB-N-009), the help
+// page's search box and error-code pages (PUB-F-002), and the crawler files (PUB-N-006 to
+// PUB-N-008). The 404 and console checks are in smoke.spec.ts.
 
 const PAGES = [
   { path: '/', title: 'Attendo · Attendance tracker for students', og: 'home' },
@@ -69,6 +70,43 @@ test.describe('14.2-15 public pages for search engines', { tag: '@smoke' }, () =
     expect(html).toContain('<html lang="en-IN"');
   });
 
+  test('PUB-F-002 PUB-N-009 the help page source holds the questions, not an empty shell', async ({
+    request,
+  }) => {
+    const html = await (await request.get('/help')).text();
+    expect(html).toContain('How do I delete my account?</h3>');
+  });
+
+  test('PUB-F-002 PUB-N-004 the help page searches its questions and carries a FAQPage', async ({
+    page,
+  }) => {
+    await page.goto('/help');
+    const questions = page.getByRole('heading', { level: 3 });
+    expect(await questions.count()).toBeGreaterThanOrEqual(12);
+    const text = await page.locator('script[type="application/ld+json"]').textContent();
+    const data = JSON.parse(text ?? '{}') as { '@type': string; mainEntity: unknown[] };
+    expect(data['@type']).toBe('FAQPage');
+    expect(data.mainEntity).toHaveLength(await questions.count());
+    // Typing before React has hydrated the box would be lost, so retry until the filter answers.
+    await expect(async () => {
+      await page.getByRole('searchbox', { name: 'Search help' }).fill('delete account');
+      await expect(questions).toHaveText(['How do I delete my account?'], { timeout: 1000 });
+    }).toPass();
+    await expect(page.getByRole('status')).toHaveText('1 answer matches');
+    await page.getByRole('link', { name: 'AUTH-101' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Error AUTH-101');
+    await expect(page.getByText('Email or password is wrong.')).toBeVisible();
+  });
+
+  test('PUB-F-002 an error code that is not in use is a 404, and /offline stays out of search', async ({
+    page,
+    request,
+  }) => {
+    expect((await request.get('/help/errors/ATT-999')).status()).toBe(404);
+    await page.goto('/offline');
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/u);
+  });
+
   test('PUB-N-006 PUB-N-007 PUB-N-008 robots.txt, sitemap.xml, llms.txt, the manifest and icons', async ({
     request,
   }) => {
@@ -83,6 +121,9 @@ test.describe('14.2-15 public pages for search engines', { tag: '@smoke' }, () =
     const llms = await request.get('/llms.txt');
     expect(llms.headers()['content-type']).toContain('text/plain');
     expect(await llms.text()).toMatch(/^# Attendo\n/u);
+    const full = await request.get('/llms-full.txt');
+    expect(full.headers()['content-type']).toContain('text/plain');
+    expect(await full.text()).toContain('\n## Help\n');
     const manifest = (await (await request.get('/manifest.webmanifest')).json()) as {
       icons: { src: string }[];
     };
