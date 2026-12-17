@@ -49,15 +49,19 @@ afterEach(() => {
   delete document.documentElement.dataset.motion;
 });
 
-function renderShell(pathname = '/app') {
-  route.pathname = pathname;
-  return render(
+function shell() {
+  return (
     <AppShell userId="user-1" copy={copy}>
       <main id="main">
         <h1>Page</h1>
       </main>
-    </AppShell>,
+    </AppShell>
   );
+}
+
+function renderShell(pathname = '/app') {
+  route.pathname = pathname;
+  return render(shell());
 }
 
 describe('9.6 the app shell', () => {
@@ -149,7 +153,19 @@ describe('9.6 the app shell', () => {
     }
   });
 
-  it('MOT-U-002 each page sits in its own fading wrapper; reduced motion turns motion off', () => {
+  it('MOT-U-002 PERF-N-002 a page fades in after a tab switch, never the first page shown', () => {
+    const { container, rerender } = renderShell('/app');
+    const wrapper = () => container.querySelector('.app-page');
+    expect(wrapper()?.textContent).toBe('Page');
+    expect(wrapper()?.classList.contains('app-page--fade')).toBe(false);
+    for (const pathname of ['/app/tasks', '/app']) {
+      route.pathname = pathname;
+      rerender(shell());
+      expect(wrapper()?.classList.contains('app-page--fade')).toBe(true);
+    }
+  });
+
+  it('MOT-U-002 each page sits in its own wrapper; reduced motion turns motion off', () => {
     const { container } = renderShell('/app/tasks');
     const root = container.querySelector('.ui-motion-root');
     expect(root?.getAttribute('data-motion')).toBe('apple');
