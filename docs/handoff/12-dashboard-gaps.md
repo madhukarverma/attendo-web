@@ -39,8 +39,8 @@ and where.
 ## Vercel
 
 - [x] Project `attendo-web` under the Owner's Hobby team; Git connected to this repository.
-- [x] Production Branch: `main` (must become `production` before Stage 1 goes live). Preview =
-  all other branches. No custom domains; production is the `vercel.app` address.
+- [x] Production Branch: `production` (switched from `main` on 17 Dec 2026). Preview = all
+  other branches, `main` included. No custom domains; production is the `vercel.app` address.
 - [x] Node.js 26.x. Framework preset "Other", Root Directory empty (repository root), build,
   output, install and dev commands not overridden in the dashboard (the root `vercel.json` sets
   them). "Include files outside the root directory" on; "skip deployments when there are no

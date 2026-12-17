@@ -8,8 +8,9 @@ ADR-0022, ADR-0025.
 - Hobby (free) plan, project `attendo-web`, imported 11 Dec 2026 with Root Directory `./`.
 - Production address: `https://attendo-web-lovat.vercel.app`. No custom domain (a free one from
   the GitHub Student Pack is an option for Stage 10).
-- Production Branch is `main` today. Before Stage 1 goes live it must become `production` (spec
-  15.4); see [01-current-work.md](01-current-work.md).
+- Production Branch is `production` (spec 15.4) since 17 Dec 2026, when it was made at the commit
+  production ran (4c1228c). A merge to `main` builds a preview; the Release workflow moves
+  `production`.
 - Preview deployments are protected (Vercel Authentication). CI opens them with "Protection Bypass
   for Automation"; its secret is the GitHub secret `VERCEL_AUTOMATION_BYPASS_SECRET`.
 - The Vercel GitHub app's `repository_dispatch` toggle is on; it starts `preview.yml`. Vercel sends

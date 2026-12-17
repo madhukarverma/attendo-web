@@ -80,7 +80,7 @@ evidence in `stage-NN-evidence.md`; the Owner runs UAT; release (15.7). One stag
 - E2E: `pnpm --filter @attendo/web test:smoke` (Chromium), `test:e2e` (all four projects).
 - Database: `pnpm exec supabase start`, `pnpm exec supabase db reset`, `pnpm exec supabase test db`,
   `pnpm db:types`. Never `link`, `db push`, `--linked` or `--remote`.
-- Deploy: a merge to `main` deploys Vercel and migrates staging; `pnpm changeset` per user-facing PR.
+- Deploy: `main` goes to staging, a release to production (15.7); `pnpm changeset` per user-facing PR.
 
 ## Common tasks (open in this order)
 

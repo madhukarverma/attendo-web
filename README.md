@@ -5,9 +5,9 @@ Trichy MCA students (batch 2026-29), built as an installable web app: attendance
 the 75% rule, timetable and calendar, class groups, tasks, a focus timer, grades (SGPA and CGPA),
 friends and push reminders.
 
-**Status:** Stage 0 (Foundations) is nearly done: the workspace, CI, the database base schema and
-the app skeleton exist, with placeholder pages and no features yet. Progress per stage and task
-group is in [docs/stages/STATUS.md](docs/stages/STATUS.md). Live (placeholders):
+**Status:** Stage 0 (Foundations) is built, and Stage 1 (accounts, onboarding, settings and the
+public site) is nearly done; it reaches students with release 0.1.0. Progress per stage and task
+group is in [docs/stages/STATUS.md](docs/stages/STATUS.md). Live, changing only at a release:
 https://attendo-web-lovat.vercel.app
 
 ## Run it locally

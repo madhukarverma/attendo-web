@@ -165,7 +165,16 @@ describe('PUB-F-002 the templates in docs/legal', () => {
     expect(rights).toMatch(/we will delete your account for you/u);
     expect(policy.get('children')).toMatch(/only for people aged 18 or older/u);
     expect(terms.get('who-can-use-it')).toMatch(/You must be 18 or older/u);
-    expect(policy.has('contact-and-grievances')).toBe(true);
+    // PRV-P-004: the grievance contact is an email address, the one the Owner gave (19.3), and
+    // its link writes to that same address.
+    const contact = 'attendo.app.noreply@gmail.com';
+    expect(policy.get('contact-and-grievances')).toContain(
+      `write to our grievance contact at ${contact}.`,
+    );
+    const links = (await readLegalDocument('privacy')).blocks
+      .flatMap((block) => (block.kind === 'paragraph' ? block.content : []))
+      .filter((part) => part.kind === 'link');
+    expect(links).toContainEqual({ kind: 'link', text: contact, href: `mailto:${contact}` });
   });
 
   it('PRV-P-006 PRV-P-007 the policy says where data is kept and for how long', async () => {
