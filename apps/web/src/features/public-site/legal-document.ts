@@ -8,7 +8,8 @@ import path from 'node:path';
 // title, "##" and "###" headings, paragraphs, "- " lists (a line indented by two spaces carries on
 // an item), **bold**, `code` and [links](/a-page, #a-heading, https: or mailto:). Anything else
 // stops the build instead of showing wrongly: a table, a numbered or nested list, a rule, HTML or
-// an entity, _underscores_ or ~~strikes~~, a link elsewhere, an em dash (0.4.7).
+// an entity, _underscores_ or ~~strikes~~, a link elsewhere or to a heading the page doesn't
+// have, a heading whose anchor can't spell it, an em dash (0.4.7).
 
 export type LegalDocumentName = 'privacy' | 'terms';
 
@@ -67,9 +68,14 @@ function inline(text: string, line: number): LegalInline[] {
   return parts;
 }
 
-/** A heading's anchor: lower case, words joined by hyphens ("Who runs Attendo": who-runs-attendo). */
+/**
+ * A heading's anchor: lower case, words joined by hyphens, accents dropped ("Who runs Attendo":
+ * who-runs-attendo; "Café hours": cafe-hours).
+ */
 export function headingId(text: string): string {
   return text
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
@@ -80,23 +86,25 @@ export function parseLegalMarkdown(source: string): LegalDocument {
   let title: string | undefined;
   const blocks: LegalBlock[] = [];
   const ids = new Set<string>();
+  // Links to a heading on this page, checked once every heading is known.
+  const anchors: { id: string; line: number }[] = [];
   // The block being read: a paragraph's lines, or a list's items with their lines.
   let paragraph: { lines: string[]; start: number } | undefined;
   let list: { items: { lines: string[]; start: number }[] } | undefined;
 
+  const read = ({ lines, start }: { lines: string[]; start: number }) => {
+    const content = inline(lines.join(' '), start);
+    for (const part of content) {
+      if (part.kind === 'link' && part.href.startsWith('#')) {
+        anchors.push({ id: part.href.slice(1), line: start });
+      }
+    }
+    return content;
+  };
+
   const close = () => {
-    if (paragraph) {
-      blocks.push({
-        kind: 'paragraph',
-        content: inline(paragraph.lines.join(' '), paragraph.start),
-      });
-    }
-    if (list) {
-      blocks.push({
-        kind: 'list',
-        items: list.items.map((item) => inline(item.lines.join(' '), item.start)),
-      });
-    }
+    if (paragraph) blocks.push({ kind: 'paragraph', content: read(paragraph) });
+    if (list) blocks.push({ kind: 'list', items: list.items.map(read) });
     paragraph = undefined;
     list = undefined;
   };
@@ -112,6 +120,7 @@ export function parseLegalMarkdown(source: string): LegalDocument {
     if (heading) {
       close();
       const [, marks = '', text = ''] = heading;
+      if (MARKUP.test(text) || text.includes('#')) fail(line, 'titles and headings are plain text');
       if (marks.length === 1) {
         if (title !== undefined || blocks.length > 0) fail(line, 'the "#" title comes first, once');
         title = text;
@@ -119,9 +128,13 @@ export function parseLegalMarkdown(source: string): LegalDocument {
       }
       if (title === undefined) fail(line, 'the document starts with a "#" title');
       const id = headingId(text);
+      // Every letter and digit reaches the anchor, so a link to it spells the heading.
+      const letters = text.normalize('NFKD').replace(/[^\p{L}\p{N}]/gu, '');
+      if (id === '' || id.replaceAll('-', '').length !== letters.length) {
+        fail(line, 'a heading is written in letters a to z and digits, which make its anchor');
+      }
       if (ids.has(id)) fail(line, `two headings make the anchor #${id}`);
       ids.add(id);
-      if (MARKUP.test(text) || text.includes('#')) fail(line, 'headings are plain text');
       blocks.push({ kind: 'heading', level: marks.length === 2 ? 2 : 3, id, text });
       return;
     }
@@ -151,6 +164,9 @@ export function parseLegalMarkdown(source: string): LegalDocument {
   });
   close();
   if (title === undefined) throw new Error('docs/legal: the document has no "#" title');
+  for (const { id, line } of anchors) {
+    if (!ids.has(id)) fail(line, `the link to #${id} names no heading on this page`);
+  }
   return { title, blocks };
 }
 

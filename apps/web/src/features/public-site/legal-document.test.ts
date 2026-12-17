@@ -48,7 +48,7 @@ describe('PUB-F-002 the legal templates as blocks', () => {
         '  a second line.',
         '- See [the terms](/terms), [cookies](#cookies) or [write](mailto:a@example.com).',
         '',
-        '### More',
+        '### Cookies',
       ].join('\n'),
     );
     expect(document.title).toBe('Privacy policy');
@@ -75,7 +75,7 @@ describe('PUB-F-002 the legal templates as blocks', () => {
           ],
         ],
       },
-      { kind: 'heading', level: 3, id: 'more', text: 'More' },
+      { kind: 'heading', level: 3, id: 'cookies', text: 'Cookies' },
     ]);
   });
 
@@ -101,6 +101,16 @@ describe('PUB-F-002 the legal templates as blocks', () => {
     expect(parse('Some ~~struck~~ words.')).toThrow(/unsupported or broken formatting/u);
     expect(parse('Half **bold.')).toThrow(/unsupported or broken formatting/u);
     expect(parse('## Closed ##')).toThrow(/headings are plain text/u);
+    expect(() => parseLegalMarkdown('# Privacy *policy*')).toThrow(/line 1: titles and headings/u);
+    // An anchor that couldn't spell its heading: nothing left, or letters outside a to z.
+    expect(parse('## ?!')).toThrow(/line 3: a heading is written in letters a to z/u);
+    expect(parse('## 日本語')).toThrow(/letters a to z and digits/u);
+    expect(parse('## Straße')).toThrow(/letters a to z and digits/u);
+    // A link to a heading must find it, before or after the link.
+    expect(parse('See [this](#nowhere).')).toThrow(
+      /line 3: the link to #nowhere names no heading/u,
+    );
+    expect(parse('- See [this](#later).', '', '## Later')).not.toThrow();
     expect(parse('An em dash \u2014 here.')).toThrow(/no em dashes/u);
     expect(parse('- item', 'not indented')).toThrow(/indent a list item/u);
     expect(parse('- item', '  - nested')).toThrow(/lists don't nest/u);
@@ -117,6 +127,7 @@ describe('PUB-F-002 the legal templates as blocks', () => {
       'cookies-and-storage-on-your-device',
     );
     expect(headingId('Who can see what, and why?')).toBe('who-can-see-what-and-why');
+    expect(headingId('Café hours')).toBe('cafe-hours');
   });
 });
 
