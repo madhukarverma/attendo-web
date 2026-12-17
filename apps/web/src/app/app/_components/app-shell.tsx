@@ -81,6 +81,7 @@ export function AppFrame({
   const [firstPath] = useState(pathname);
   const [switched, setSwitched] = useState(false);
   if (!switched && pathname !== firstPath) setSwitched(true);
+  const fade = switched ? ' app-page--fade' : '';
   const { primary, secondary } = navItems(copy);
   return (
     <SyncProvider userId={userId}>
@@ -102,7 +103,7 @@ export function AppFrame({
         {/* A new element per page, so each tab's page fades in (globals.css, MOT-U-002). */}
         <div
           key={pathname}
-          className={`app-page${switched ? ' app-page--fade' : ''} pb-[calc(64px+env(safe-area-inset-bottom))] lg:pb-0`}
+          className={`app-page${fade} pb-[calc(64px+env(safe-area-inset-bottom))] lg:pb-0`}
         >
           {children}
         </div>

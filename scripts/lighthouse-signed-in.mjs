@@ -9,6 +9,7 @@
 // Usage (nightly.yml): node scripts/lighthouse-signed-in.mjs <storage state> <command...>
 
 import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -62,6 +63,20 @@ function reportFiles() {
 }
 
 /**
+ * A JSON file's contents. The parser's message quotes the text it read, which for the storage
+ * state is the session's cookies, so a bad file is named and nothing more.
+ * @param {string} path
+ * @returns {unknown}
+ */
+export function readJson(path) {
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'));
+  } catch {
+    throw new Error(`${path} is missing or not JSON.`);
+  }
+}
+
+/**
  * @param {string} profile
  * @returns {Promise<number>}
  */
@@ -84,7 +99,8 @@ async function waitForPort(profile) {
  */
 async function measure(cookies, command) {
   const { chromium } = await import('@playwright/test');
-  // The flags Lighthouse CI gives its own Chrome (headless, no sandbox), from the one settings file.
+  // The flags Lighthouse CI gives its own Chrome (headless, no sandbox), from the one settings
+  // file.
   const { ci } = createRequire(import.meta.url)('../lighthouserc.cjs');
   const profile = mkdtempSync(join(tmpdir(), 'lighthouse-signed-in-'));
   const chrome = spawn(
@@ -113,12 +129,17 @@ async function measure(cookies, command) {
     if (run.status !== 0) return run.status ?? 1;
     const added = [...reportFiles()].filter((name) => !before.has(name));
     /** @type {Report[]} */
-    const reports = added.map((name) => JSON.parse(readFileSync(join(REPORTS, name), 'utf8')));
+    const reports = added.map((name) => /** @type {Report} */ (readJson(join(REPORTS, name))));
     const problems = reports.length === 0 ? ['No Lighthouse run finished.'] : strayRuns(reports);
     for (const line of problems) process.stdout.write(`${line}\n`);
     return problems.length === 0 ? 0 : 1;
   } finally {
-    chrome.kill();
+    // Chrome writes to its profile while it shuts down, so the profile goes once Chrome has gone.
+    if (chrome.exitCode === null && chrome.signalCode === null) {
+      const exited = once(chrome, 'exit');
+      chrome.kill();
+      await exited;
+    }
     rmSync(profile, { recursive: true, force: true });
   }
 }
@@ -131,6 +152,6 @@ if (import.meta.main) {
     );
     process.exit(2);
   }
-  const cookies = sessionCookies(JSON.parse(readFileSync(statePath, 'utf8')));
+  const cookies = sessionCookies(/** @type {{ cookies?: Cookie[] }} */ (readJson(statePath)));
   process.exit(await measure(cookies, command));
 }
