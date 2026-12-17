@@ -47,9 +47,9 @@ expose System Environment Variables" is on. Unset locally (the code falls back).
 | `VERCEL_AUTOMATION_BYPASS_SECRET` | secret | repository | set |
 | `SUPABASE_STAGING_URL`, `SUPABASE_STAGING_PUBLISHABLE_KEY` | variable | repository | set |
 | `SUPABASE_PRODUCTION_URL`, `SUPABASE_PRODUCTION_PUBLISHABLE_KEY` | variable | repository | set |
-| `SUPABASE_DB_URL` | secret | environment `staging` | needed (blocks staging migrations) |
-| `SUPABASE_ACCESS_TOKEN` | secret | environment `staging` | needed |
-| `SUPABASE_DB_URL`, `SUPABASE_ACCESS_TOKEN` | secret | environment `production` | later (Release workflow) |
+| `SUPABASE_DB_URL` | secret | environment `staging` | set 17 Dec; password refused, reset pending (blocks staging migrations) |
+| `SUPABASE_DB_URL` | secret | environment `production` | set 17 Dec (Release workflow) |
+| `BACKUPS_DISPATCH_TOKEN` | secret | environment `production` | later: before the first release with users (`docs/runbooks/restore.md`, step 5) |
 | `BACKUP_AGE_PUBLIC_KEY` | variable (not secret) | private `attendo-backups` repository | later |
 | `PROD_SUPABASE_DB_URL`, `STAGING_SUPABASE_DB_URL` | secret (session pooler addresses) | private `attendo-backups` repository | later |
 | `APP_URL` | plain value in `keep-alive.yml` | workflow file | set (production address) |

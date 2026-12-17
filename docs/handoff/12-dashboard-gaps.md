@@ -12,10 +12,11 @@ and where.
   Whether it still matches Vercel's bypass secret can only be proved by a passing preview check.
 - [x] Repository variables: `SUPABASE_STAGING_URL`, `SUPABASE_STAGING_PUBLISHABLE_KEY`,
   `SUPABASE_PRODUCTION_URL`, `SUPABASE_PRODUCTION_PUBLISHABLE_KEY`. All four exist.
-- [x] Environment `staging`: exists, but has **no secrets and no variables**, no required
-  reviewers or wait timer, no branch restriction. So `SUPABASE_DB_URL` and `SUPABASE_ACCESS_TOKEN`
-  are missing, and staging migrations still don't run (Owner step).
-- [x] Environment `production`: does not exist yet.
+- [x] Environment `staging`: no required reviewers or wait timer, no branch restriction. Since
+  17 Dec it holds `SUPABASE_DB_URL`, whose password staging refused: staging migrations still
+  don't run until the password is reset (Owner step). No Supabase access token is needed.
+- [x] Environment `production`: made 17 Dec 2026 (protected branches only), holds production's
+  `SUPABASE_DB_URL` for the Release workflow.
 - [x] Branch protection on `main`: 6 required checks (`ci`, `db`, `security`,
   `pr (title, IDs, changeset)`, `web (build and smoke)`, `preview (headers and Lighthouse)`), not
   strict (branch need not be up to date), 0 required approvals, linear history on, include

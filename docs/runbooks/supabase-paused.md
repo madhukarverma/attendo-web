@@ -65,7 +65,7 @@ Then point everything at the new project (`rotate-secrets.md` has each place):
 
 - Vercel: `NEXT_PUBLIC_SUPABASE_URL`, the publishable key, the secret key;
 - GitHub: the `SUPABASE_*_URL` and `SUPABASE_*_PUBLISHABLE_KEY` variables (Keep-alive), and the
-  environment's `SUPABASE_DB_URL` and `SUPABASE_ACCESS_TOKEN`;
+  environment's `SUPABASE_DB_URL`;
 - `attendo-backups`: `PROD_SUPABASE_DB_URL` or `STAGING_SUPABASE_DB_URL`;
 - the new project's Auth settings: Site URL and redirect URLs, the Google provider (and the new
   callback in Google Cloud), custom SMTP;

@@ -116,7 +116,8 @@ gitleaks runs both in CI and before each commit.
 | `NEXT_PUBLIC_*` (Supabase URL and anon key, Turnstile site key, Sentry DSN, VAPID public key, site URL) | Vercel environment variables |
 | `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, `VAPID_PRIVATE_KEY`, `UPSTASH_*`, `TURNSTILE_SECRET_KEY`, `ICAL_TOKEN_PEPPER`, `SMTP_*`, `OWNER_ALERT_EMAIL` | Vercel environment variables (never in code) |
 | Google client ID and secret, Gmail SMTP | Supabase Auth settings |
-| `SUPABASE_DB_URL`, `SUPABASE_ACCESS_TOKEN` | GitHub › repository Settings › Environments: `staging` and `production` each get their own values |
+| `SUPABASE_DB_URL` | GitHub › repository Settings › Environments: `staging` and `production` each get their own value |
+| `BACKUPS_DISPATCH_TOKEN` (`docs/runbooks/restore.md`, step 5) | GitHub › repository Settings › Environments: `production` |
 | `SENTRY_AUTH_TOKEN`, `BACKUP_AGE_PUBLIC_KEY`, `VERCEL_AUTOMATION_BYPASS_SECRET` | GitHub › repository Settings › Secrets and variables › Actions |
 | Production `SUPABASE_DB_URL` (backups), `BACKUP_AGE_PUBLIC_KEY` | Also in the private `attendo-backups` repository's Actions settings |
 

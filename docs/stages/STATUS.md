@@ -173,8 +173,10 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
   - the Google provider with `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET`, and in
     Google Cloud each project's `https://<ref>.supabase.co/auth/v1/callback` as an authorised
     redirect URI.
-- TG9: put `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_URL` in the GitHub `staging` environment, then
-  run `supabase login` and `supabase link` once in your own terminal.
+- TG9: the GitHub environments `staging` and `production` hold `SUPABASE_DB_URL` (17 Dec 2026),
+  but staging refused its password: reset each project's database password (Supabase › Database
+  settings) and paste the new connection string over the old secret. CI needs no Supabase access
+  token and no `supabase link`: the CLI reaches each database with `SUPABASE_DB_URL` alone.
 - TG14: the Vercel import, the Turnstile widget and every Vercel environment variable are done
   (11 Dec 2026: Supabase `attendo-prod` for Production, `attendo-staging` for Preview and
   Development, Turnstile, Upstash, `NEXT_PUBLIC_SENTRY_DSN`), and so are the Supabase Auth URLs in

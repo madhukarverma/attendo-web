@@ -1,0 +1,30 @@
+# Applies a hosted database's new migrations, then the college pack seed (Stage 1 D5: idempotent
+# upserts, each file in one transaction). Shared by db-staging.yml (staging, on every merge that
+# touches them) and release.yml (production, at a release). The caller checks out the repository
+# and runs `pnpm install` first: the Supabase CLI is a dev dependency.
+name: Migrate and seed a Supabase database
+description: supabase db push to the given database, then each supabase/seed file in one transaction
+
+inputs:
+  db-url:
+    description: The database's session pooler connection string (GitHub's runners have no IPv6)
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Apply new migrations
+      shell: bash
+      env:
+        SUPABASE_DB_URL: ${{ inputs.db-url }}
+        SUPABASE_TELEMETRY_DISABLED: 1
+      run: pnpm exec supabase db push --remote="$SUPABASE_DB_URL" --yes
+
+    - name: Apply the college pack seed
+      shell: bash
+      env:
+        SUPABASE_DB_URL: ${{ inputs.db-url }}
+      run: |
+        for file in supabase/seed/*.sql; do
+          psql "$SUPABASE_DB_URL" --no-psqlrc --quiet -v ON_ERROR_STOP=1 --single-transaction -f "$file"
+        done

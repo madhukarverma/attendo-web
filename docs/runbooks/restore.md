@@ -72,6 +72,14 @@ jobs:
       SUPABASE_DB_URL: ${{ secrets.STAGING_SUPABASE_DB_URL }}
 ```
 
+5. Before the first release after production has users (16.4): the Release workflow asks this
+   workflow for a production backup and waits for it, with a token that can do only that.
+   GitHub › Settings › Developer settings › Fine-grained tokens › Generate new token: resource
+   owner you, expiry one year, "Only select repositories" with `attendo-backups` alone, repository
+   permission Actions: Read and write. Save it in `attendo-web` › Settings › Environments ›
+   `production` as the secret `BACKUPS_DISPATCH_TOKEN` (`rotate-secrets.md`). A dry run of the
+   Release workflow checks it works.
+
 ## The restore drill (Stage 0 and Stage 10)
 
 Write down the start time; the target is under 4 hours from "decide to restore" to "checked".

@@ -83,9 +83,12 @@ Names only. Where each goes is in [09-env-vars.md](09-env-vars.md).
 - Repository secret: `VERCEL_AUTOMATION_BYPASS_SECRET` (set 12 Dec 2026).
 - Repository variables: `SUPABASE_STAGING_URL`, `SUPABASE_STAGING_PUBLISHABLE_KEY`,
   `SUPABASE_PRODUCTION_URL`, `SUPABASE_PRODUCTION_PUBLISHABLE_KEY` (set 12 Dec 2026).
-- Environment `staging`: should hold `SUPABASE_DB_URL` and `SUPABASE_ACCESS_TOKEN`. Not set yet.
-- Environment `production`: planned for the Release workflow, with its own `SUPABASE_DB_URL` and
-  `SUPABASE_ACCESS_TOKEN`.
+- Environment `staging`: holds `SUPABASE_DB_URL` (pasted 17 Dec 2026; its database password was
+  refused, so a reset and a new paste are pending).
+- Environment `production` (made 17 Dec 2026, protected branches only): holds `SUPABASE_DB_URL`
+  for the Release workflow; `BACKUPS_DISPATCH_TOKEN` joins it before the first release with users
+  (`docs/runbooks/restore.md`, step 5). No Supabase access token is needed: the CLI reaches each
+  database with `SUPABASE_DB_URL` alone.
 - Planned: `SENTRY_AUTH_TOKEN` (once releases upload source maps), `BACKUP_AGE_PUBLIC_KEY`.
 
 ## How Claude reaches GitHub

@@ -106,10 +106,19 @@ projects every 3 days.
 
 - SemVer: each accepted stage is a minor release (Stage 1 = 0.1.0); fixes are patches; Stage 10
   ends with 1.0.0. Stage 0 has no release.
-- The Release workflow (written in Stage 1, started by the Owner): check `main` is green,
-  `changeset version`, tag, back up and migrate production, fast-forward the `production` branch
-  to the tag (Vercel deploys it), upload source maps to Sentry, smoke-test production, publish the
-  GitHub Release, update `/changelog`.
+- `changeset version` comes first, in a pull request of its own titled
+  `chore(release): X.Y.Z`: run `pnpm changeset version`, which uses up every changeset, sets
+  `apps/web`'s version and writes `apps/web/CHANGELOG.md` (the `/changelog` page). `main` takes
+  changes only through pull requests, so the workflow can't commit this itself.
+- Then the Owner starts Actions › Release › Run workflow on `main` (`release.yml`). Left as a dry
+  run, it only checks: `main` is green, no changeset is left, the version has no tag yet,
+  production's pending migrations (listed in the log) and, once production has users, that
+  `attendo-backups` can back it up. Unticked, it also asks `attendo-backups` for a production
+  backup and waits for it (16.4), tags `vX.Y.Z`, migrates and seeds production, fast-forwards the
+  `production` branch (Vercel deploys it), waits until `/api/health` reports the release, checks
+  production's security headers and publishes the GitHub Release with the changelog's notes. No
+  source maps are built yet (ADR-0027), so none are served or uploaded. A run that fails part way
+  can be started again: it finds its own tag and goes on.
 - Rollback: Vercel's instant rollback for the web; forward-fix migrations for the database. A
   destructive migration needs a written rollback plan and a backup right before
   (`docs/runbooks/restore.md`).
