@@ -70,6 +70,13 @@ test.describe('14.2-15 public pages for search engines', { tag: '@smoke' }, () =
     expect(html).toContain('<html lang="en-IN"');
   });
 
+  test('PUB-F-002 PUB-N-009 the help page source holds the questions, not an empty shell', async ({
+    request,
+  }) => {
+    const html = await (await request.get('/help')).text();
+    expect(html).toContain('How do I delete my account?</h3>');
+  });
+
   test('PUB-F-002 PUB-N-004 the help page searches its questions and carries a FAQPage', async ({
     page,
   }) => {

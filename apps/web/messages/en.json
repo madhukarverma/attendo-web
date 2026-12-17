@@ -94,7 +94,7 @@
       "lead": "Attendo is a free web app that tells you, in plain numbers, how many classes of each subject you can still miss, or must attend, to stay at or above 75%.",
       "who": {
         "title": "Who it's for",
-        "text": "For now, one batch: NIT Trichy MCA 2026-29, through Semester I and into Semester II from 4 January 2027. Other batches and colleges can follow later."
+        "text": "For now, one batch: NIT Trichy MCA 2026-29, through Semester I and into Semester II from 4 Jan 2027. Other batches and colleges can follow later."
       },
       "promise": {
         "title": "What it promises",
@@ -124,9 +124,7 @@
       "lead": "Answers to common questions about Attendo. Search, or browse by topic.",
       "search": {
         "label": "Search help",
-        "one": "1 answer matches",
-        "other": "{count} answers match",
-        "none": "No answers match. Try other words, or look through the error codes below."
+        "matches": "{count, plural, =0 {No answers match. Try other words, or look through the error codes below.} one {# answer matches} other {# answers match}}"
       },
       "topics": {
         "start": {
@@ -134,7 +132,7 @@
           "questions": {
             "who": {
               "question": "Who is Attendo for?",
-              "answer": "Students of the NIT Trichy MCA 2026-29 batch, in Semester I and then Semester II, which starts on 4 January 2027. It's free, with no ads. Other batches and colleges may follow later."
+              "answer": "Students of the NIT Trichy MCA 2026-29 batch, in Semester I and then Semester II, which starts on 4 Jan 2027. It's free, with no ads. Other batches and colleges may follow later."
             },
             "signUp": {
               "question": "How do I sign up?",

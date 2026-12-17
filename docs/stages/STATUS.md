@@ -216,7 +216,11 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
   2026): it ignores `x-vercel-skip-toolbar` on pre-rendered pages, and the CSP blocks its script
   there. When the preview check fails, its log names the audits
   (`scripts/lighthouse-failures.mjs`). `/about`'s story section says the story is coming until the
-  Owner supplies it (19.3).
+  Owner supplies it (19.3). `/help`'s answers describe the whole app (8.x), so some name features
+  of later stages: check them against what is live before each release. A root
+  `global-error.tsx` waits for Stage 10's polish (it renders outside every layout, so its words
+  would mean shipping en.json to the browser); until then an error in the root layout shows
+  Next's own page.
 - Stage 1 TG12: Settings › Academics adds a subject by hand (name, code, type); "Add from my
   programme's courses" (course-linked, with hours and credits) comes with the subject sheet in
   Stage 2 (8.4). Changing the semester keeps each semester's subjects (nothing is archived);

@@ -27,10 +27,10 @@ export async function HelpPage() {
         topics={content.topics}
         copy={{
           label: t('search.label'),
-          one: t('search.one'),
-          // Raw, with {count} left in: the browser fills it in as the matches change.
-          other: t.raw('search.other') as string,
-          none: t('search.none'),
+          // The ICU plural resolved here for every possible number of matches (spec 4.7).
+          matches: Array.from({ length: helpQuestions(content).length + 1 }, (_, count) =>
+            t('search.matches', { count }),
+          ),
         }}
       />
       <section aria-labelledby="help-errors" className="mt-16">

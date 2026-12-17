@@ -4,10 +4,12 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { ERROR_CODES, isErrorCode, type ErrorCode } from '../../../lib/errors';
+import { pageMetadata } from '../metadata';
 
 // `/help/errors/<CODE>` (spec 17): one page per code in use, built at build time from en.json's
-// errors (any other address is a 404). Each shows its code and message and has its own title and
-// description; what happened and what to do arrive with TG16's error-code pages.
+// errors (any other address is a 404). Each shows its code and message and has its own title,
+// description and canonical, with the help page's share image (PUB-N-003); what happened and what
+// to do arrive with TG16's error-code pages.
 
 /** The codes to build a page for. */
 export function helpErrorParams(): { code: ErrorCode }[] {
@@ -22,11 +24,12 @@ function knownCode(code: string): ErrorCode {
 export async function helpErrorMetadata(code: string): Promise<Metadata> {
   const known = knownCode(code);
   const t = await getTranslations('publicSite.helpError');
-  return {
+  return pageMetadata({
     title: t('title', { code: known }),
     description: t('description', { code: known }),
-    alternates: { canonical: `/help/errors/${known}` },
-  };
+    path: `/help/errors/${known}`,
+    image: 'help',
+  });
 }
 
 export async function HelpErrorPage({ code }: { code: string }) {

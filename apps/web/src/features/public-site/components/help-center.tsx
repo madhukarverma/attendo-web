@@ -21,18 +21,12 @@ export interface HelpTopicView {
 
 export interface HelpSearchCopy {
   label: string;
-  /** "1 answer matches". */
-  one: string;
-  /** "{count} answers match". */
-  other: string;
-  none: string;
+  /** "No answers match...", "1 answer matches", "2 answers match" and on, by the number of matches. */
+  matches: readonly string[];
 }
 
 function statusText(copy: HelpSearchCopy, searching: boolean, count: number): string {
-  if (!searching) return '';
-  if (count === 0) return copy.none;
-  if (count === 1) return copy.one;
-  return copy.other.replace('{count}', String(count));
+  return searching ? (copy.matches[count] ?? '') : '';
 }
 
 export function HelpCenter({ topics, copy }: { topics: HelpTopicView[]; copy: HelpSearchCopy }) {

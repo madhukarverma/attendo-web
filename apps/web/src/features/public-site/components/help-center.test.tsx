@@ -13,9 +13,10 @@ afterEach(cleanup);
 
 const copy: HelpSearchCopy = {
   label: 'Search help',
-  one: '1 answer matches',
-  other: '{count} answers match',
-  none: 'No answers match.',
+  matches: Array.from({ length: 30 }, (_, count) => {
+    if (count === 0) return 'No answers match.';
+    return count === 1 ? '1 answer matches' : `${String(count)} answers match`;
+  }),
 };
 
 async function renderCenter() {

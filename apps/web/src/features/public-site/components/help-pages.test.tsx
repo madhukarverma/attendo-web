@@ -75,7 +75,7 @@ describe('17 the error-code pages', () => {
     await expect(HelpErrorPage({ code: 'nope' })).rejects.toThrow();
   });
 
-  it('PUB-N-002 each has its own title, a 120 to 160 character description and a canonical', async () => {
+  it('PUB-N-002 PUB-N-003 each has its own title, description, canonical and share tags', async () => {
     for (const code of ERROR_CODES) {
       const metadata = await helpErrorMetadata(code);
       expect(metadata.title).toBe(`Error ${code}`);
@@ -83,7 +83,16 @@ describe('17 the error-code pages', () => {
       expect(description).toContain(code);
       expect(description.length).toBeGreaterThanOrEqual(120);
       expect(description.length).toBeLessThanOrEqual(160);
-      expect(metadata.alternates?.canonical).toBe(`/help/errors/${code}`);
+      const path = `/help/errors/${code}`;
+      expect(metadata.alternates?.canonical).toBe(path);
+      const image = {
+        url: '/og/help.png',
+        width: 1200,
+        height: 630,
+        alt: `Error ${code} · Attendo`,
+      };
+      expect(metadata.openGraph).toMatchObject({ url: path, images: [image] });
+      expect(metadata.twitter).toMatchObject({ card: 'summary_large_image', images: [image] });
     }
   });
 

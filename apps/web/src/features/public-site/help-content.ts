@@ -1,13 +1,13 @@
 import 'server-only';
-import { getTranslations } from 'next-intl/server';
-import messages from '../../../messages/en.json';
+import { getMessages, getTranslations } from 'next-intl/server';
 import { ERROR_CODES, type ErrorCode } from '../../lib/errors';
 import type { HelpTopicView } from './components/help-center';
 
-// The help page's content (PUB-F-002), from en.json on the server: the questions by topic
-// (publicSite.help.topics, read as they stand, since next-intl's typed keys can't hand over a whole
-// branch; they are plain text, with no placeholders) and every error code in use with its message
-// (spec 17). The page, its FAQPage JSON-LD and /llms-full.txt all read this, so they never drift.
+// The help page's content (PUB-F-002), from en.json through next-intl on the server: the questions
+// by topic (publicSite.help.topics, the whole branch from getMessages, since typed keys can't hand
+// one over; they are plain text, with no placeholders) and every error code in use with its
+// message (spec 17). The page, its FAQPage JSON-LD and /llms-full.txt all read this, so they never
+// drift.
 
 interface HelpErrorEntry {
   code: ErrorCode;
@@ -25,7 +25,8 @@ function kebab(key: string): string {
 }
 
 export async function helpContent(): Promise<HelpContent> {
-  const [t, errors] = await Promise.all([
+  const [messages, t, errors] = await Promise.all([
+    getMessages(),
     getTranslations('publicSite.help'),
     getTranslations('errors'),
   ]);
