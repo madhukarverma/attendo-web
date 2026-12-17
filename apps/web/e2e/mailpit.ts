@@ -1,0 +1,35 @@
+import { expect } from '@playwright/test';
+
+// The local stack's mail catcher: `supabase start` runs Mailpit (14.2), which keeps every mail
+// Supabase Auth sends. Its API finds the newest one to an address, so a journey opens the link
+// in it as a student would.
+
+const MAILPIT = process.env.MAILPIT_URL ?? 'http://127.0.0.1:54324';
+
+interface Found {
+  messages: { ID: string }[];
+}
+
+/**
+ * The Supabase Auth link in the newest mail to `address` with this subject, once it arrives.
+ * @param address the recipient, an example.com address the test made
+ */
+export async function mailedLink(address: string, subject: string): Promise<string> {
+  const query = encodeURIComponent(`to:"${address}" subject:"${subject}"`);
+  let link = '';
+  await expect
+    .poll(
+      async () => {
+        const search = await fetch(`${MAILPIT}/api/v1/search?query=${query}`);
+        const newest = ((await search.json()) as Found).messages.at(0);
+        if (!newest) return '';
+        const message = await fetch(`${MAILPIT}/api/v1/message/${newest.ID}`);
+        const { Text } = (await message.json()) as { Text: string };
+        link = /https?:\/\/\S+?\/auth\/v1\/verify\?[^\s)]+/u.exec(Text)?.[0] ?? '';
+        return link;
+      },
+      { message: `a "${subject}" mail to ${address}`, timeout: 15_000 },
+    )
+    .not.toBe('');
+  return link;
+}

@@ -21,7 +21,7 @@ and their Storybook stories.
 | `components.css` | The components' styles: plain CSS on the tokens, `ui-` classes, motion through the `--motion-*` variables | A component looks wrong; a size or state changes |
 | `src/motion/css.ts` | The registry as CSS: each spring as the `linear()` curve Motion plays, `motionVariables` and `motionStyle` (what `MotionRoot` sets) | A CSS transition's timing; MOT-U-009 |
 | `src/theme/resolve-theme.ts` | SET-F-010: Light, Dark or Match device to the `data-theme` attribute, and `watchTheme` for live device changes | Theme switching |
-| `e2e/`, `playwright.config.js` | Story checks on the built Storybook: every story in Light and Dark through axe, a screenshot each, the 9.6 sizes and the 9.8 motion rules (`stories.spec.ts`); `serve-storybook.mjs` serves the built Storybook | A story check fails; adding a component's size check |
+| `e2e/`, `playwright.config.js` | Story checks on the built Storybook: every story in Light and Dark through axe and against its screenshot baseline in `e2e/__screenshots__/` (14.1 Visual), the 9.6 sizes and the 9.8 motion rules (`stories.spec.ts`); `serve-storybook.mjs` serves the built Storybook; `in-container.mjs` runs them in Playwright's container image, where the baselines come from | A story check fails or a component's look changes on purpose; adding a component's size check |
 
 ## Rules
 
@@ -49,9 +49,13 @@ and their Storybook stories.
   Motion for React arrives with gestures (Stage 2).
 - Storybook: `pnpm --filter @attendo/ui storybook` serves http://localhost:6006. CI builds it
   when this package or one it depends on changes (`turbo run build-storybook --affected`), then
-  runs the story checks: `pnpm --filter @attendo/ui build-storybook && pnpm --filter
-  @attendo/ui test:stories` (set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` where the browser download is
-  blocked). Every new story is checked automatically; any axe violation fails.
+  runs the story checks in Playwright's container image: `pnpm --filter @attendo/ui
+  build-storybook && pnpm --filter @attendo/ui test:visual` (Docker). Every new story is checked
+  automatically; any axe violation or changed pixel fails. A new story, or a look changed on
+  purpose, needs its baselines: run `test:visual --update-snapshots`, look at each new image and
+  commit them with the change, so the pull request shows the image diffs. Without Docker,
+  `test:stories` runs the same checks without comparing screenshots (set
+  `PLAYWRIGHT_CHROMIUM_EXECUTABLE` where the browser download is blocked).
 - Coverage gate: 80% (spec 14.1), over `src/**/*.{ts,tsx}`: the components count, stories and
   `src/foundations/` don't. Component tests render to HTML with `react-dom/server` (no DOM
   library). Tests that prove a spec item name its ID.

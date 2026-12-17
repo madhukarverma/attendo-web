@@ -41,19 +41,20 @@ and spec 15.
   "None: reason". A PR that touches user-facing paths (`apps/web/src`, `apps/web/messages`,
   `apps/web/public`, `packages/ui/src`, `packages/core/src`, tests excluded) needs a
   `.changeset/*.md` or a "No changeset: reason" line. `scripts/check-pr-meta.mjs` enforces both.
-- Planned, not done: a `production` branch that Vercel deploys to production, fed by the Release
-  workflow (spec 15.4 and 15.7, Stage 1 TG15).
+- Since 17 Dec 2026 Vercel deploys the `production` branch to production, and only the Release
+  workflow moves it (spec 15.4 and 15.7, Stage 1 TG15, `release.yml`).
 
 ## Workflows (`.github/workflows/`)
 
 | File | Runs on | What it does |
 |---|---|---|
-| `ci.yml` | PRs to `main`, pushes to `main` | Job `ci`: Prettier check, lint, typecheck, tests with coverage, `seed:check`, `check:map`, `check:traceability`, Storybook build and story checks, knip, `pnpm audit --audit-level=high`. Job `security`: gitleaks 8.30.1, Semgrep 1.189.0 (rules in `tools/semgrep/`), OSV-Scanner v2.7.1. Job `db`: local Supabase (database and Auth only), `db reset` (migrations and seed), seed applied a second time, pgTAP, type drift. Job `web (build and smoke)`: build with placeholder env, the public-env leak check, bundle budgets, Playwright smoke on Chromium. Turbo uses `--affected` on PRs and `--force` on `main`. |
+| `ci.yml` | PRs to `main`, pushes to `main` | Job `ci`: Prettier check, lint, typecheck, tests with coverage, `seed:check`, `check:map`, `check:traceability`, Storybook build and story checks, knip, `pnpm audit --audit-level=high`. Job `security`: gitleaks 8.30.1, Semgrep 1.189.0 (rules in `tools/semgrep/`), OSV-Scanner v2.7.1. Job `db`: local Supabase (database and Auth only), `db reset` (migrations and seed), seed applied a second time, pgTAP, type drift. Job `web (build and smoke)`: the local Supabase stack with the 14.3 test users (`.github/actions/local-supabase`), a build against it (placeholders for Upstash and Turnstile), the public-env leak check, bundle budgets, Playwright smoke on Chromium. Turbo uses `--affected` on PRs and `--force` on `main`. |
 | `pr.yml` | PRs to `main` (also on body edits) | Job `pr (title, IDs, changeset)`: commitlint on the title, then `check-pr-meta.mjs`. |
 | `preview.yml` | `repository_dispatch` from Vercel, or by hand | Job `preview (headers and Lighthouse)`: security headers and Lighthouse (mobile, 95 or more; 100 on `/` for A11y, Best Practices, SEO) on the Vercel preview, through the bypass secret. Reports as a commit status on the PR's head. |
-| `nightly.yml` | 02:00 IST daily, by hand, PRs that change it | Playwright on Chromium, WebKit, Pixel 7 and iPhone 14; Lighthouse on a local production build; `pnpm audit` and OSV. |
+| `nightly.yml` | 02:00 IST daily, by hand, PRs that change it, called by `release.yml` | Playwright on Chromium, WebKit, Pixel 7 and iPhone 14 against the local Supabase stack with the 14.3 test users; Lighthouse on a local production build; `pnpm audit` and OSV. |
+| `release.yml` | By hand from `main` (the Owner) | Spec 15.7: runs `nightly.yml` on the commit, then checks `main`'s CI, the version a version PR set (ADR-0031), production's pending migrations and the backup; a dry run (the default) stops there. A real run tags, migrates and seeds production, fast-forwards `production` and checks its health and headers, then publishes the GitHub Release. |
 | `keep-alive.yml` | Every third day at 09:47 IST, by hand, PRs that change it | `scripts/keep-alive.mjs` queries both Supabase projects so the free tier doesn't pause them, and reads production's `/api/health`. |
-| `db-staging.yml` | Pushes to `main`, by hand | In environment `staging`: applies migrations, then the seed, to `attendo-staging`. Skips quietly while the environment has no secrets (the case today). |
+| `db-staging.yml` | Pushes to `main`, by hand | In environment `staging`: applies migrations, then the seed, to `attendo-staging`, through `.github/actions/supabase-migrate` (shared with `release.yml`). Fails while staging's database password is refused (see Secrets below). |
 | `backup-reusable.yml` | Called from another repository | Encrypted weekly `pg_dump` with age. Meant to be called from a private `attendo-backups` repository that does not exist yet (Owner step, `docs/runbooks/restore.md`). |
 
 Required checks on `main` (verified 14 Dec 2026): `ci`, `security`, `db`, `web (build and smoke)`,
@@ -83,9 +84,12 @@ Names only. Where each goes is in [09-env-vars.md](09-env-vars.md).
 - Repository secret: `VERCEL_AUTOMATION_BYPASS_SECRET` (set 12 Dec 2026).
 - Repository variables: `SUPABASE_STAGING_URL`, `SUPABASE_STAGING_PUBLISHABLE_KEY`,
   `SUPABASE_PRODUCTION_URL`, `SUPABASE_PRODUCTION_PUBLISHABLE_KEY` (set 12 Dec 2026).
-- Environment `staging`: should hold `SUPABASE_DB_URL` and `SUPABASE_ACCESS_TOKEN`. Not set yet.
-- Environment `production`: planned for the Release workflow, with its own `SUPABASE_DB_URL` and
-  `SUPABASE_ACCESS_TOKEN`.
+- Environment `staging`: holds `SUPABASE_DB_URL` (pasted 17 Dec 2026; its database password was
+  refused, so a reset and a new paste are pending).
+- Environment `production` (made 17 Dec 2026, protected branches only): holds `SUPABASE_DB_URL`
+  for the Release workflow; `BACKUPS_DISPATCH_TOKEN` joins it before the first release with users
+  (`docs/runbooks/restore.md`, step 5). No Supabase access token is needed: the CLI reaches each
+  database with `SUPABASE_DB_URL` alone.
 - Planned: `SENTRY_AUTH_TOKEN` (once releases upload source maps), `BACKUP_AGE_PUBLIC_KEY`.
 
 ## How Claude reaches GitHub

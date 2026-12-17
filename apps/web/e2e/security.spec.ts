@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { watchConsole } from './page-checks';
 import { signedInPages } from './routes';
 import { standInTurnstile } from './turnstile';
 
@@ -51,23 +52,17 @@ test.describe('security headers and the proxy', { tag: '@smoke' }, () => {
   });
 
   test('SEC-S-028 the nonce policy lets the page run with no violations', async ({ page }) => {
-    const errors: string[] = [];
-    page.on('console', (message) => {
-      if (message.type() === 'error') errors.push(message.text());
-    });
+    const problems = watchConsole(page);
     await page.goto('/sign-in');
     await expect(page.locator('h1')).toHaveCount(1);
-    expect(errors).toEqual([]);
+    expect(problems).toEqual([]);
   });
 
   test('PERF-N-015 Turnstile loads only on sign-up and reset, and runs under the nonce policy', async ({
     page,
   }) => {
     await standInTurnstile(page);
-    const errors: string[] = [];
-    page.on('console', (message) => {
-      if (message.type() === 'error') errors.push(message.text());
-    });
+    const problems = watchConsole(page);
     const loads: string[] = [];
     page.on('request', (request) => {
       if (request.url().startsWith('https://challenges.cloudflare.com/')) loads.push(request.url());
@@ -78,7 +73,7 @@ test.describe('security headers and the proxy', { tag: '@smoke' }, () => {
     await page.goto('/sign-up');
     await expect(page.getByText('Security check stand-in')).toBeVisible();
     expect(loads).toHaveLength(1);
-    expect(errors).toEqual([]);
+    expect(problems).toEqual([]);
   });
 
   test('4.3 /app sends a signed-out visitor to /sign-in?next=%2Fapp', async ({ request }) => {

@@ -12,4 +12,8 @@ rules:
         - apps/web/src/lib/env-schema.ts
         - '*.test.ts'
         - '*.test.mjs'
+        # The Owner's one exception (17 Dec 2026): the 14.3 test users are made through Auth's
+        # admin API, which needs this key. The script refuses production (SEC-S-020), and CI
+        # gives it only the throwaway local stack's key.
+        - scripts/seed-test-users.ts
     pattern-regex: \bSUPABASE_SERVICE_ROLE_KEY\b

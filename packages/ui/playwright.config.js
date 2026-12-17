@@ -1,7 +1,9 @@
 // The story checks (Stage 1 TG9, spec 9.6, 14.1): Playwright opens every story of the built
-// Storybook in Light and Dark, runs axe and measures the 9.6 sizes. Plain JavaScript, like
-// vitest.config.js. Build first (`pnpm build-storybook`), then `pnpm test:stories`. Where the
-// browser download is blocked, PLAYWRIGHT_CHROMIUM_EXECUTABLE points at a Chromium installed.
+// Storybook in Light and Dark, runs axe, compares a screenshot with its baseline and measures
+// the 9.6 sizes. Plain JavaScript, like vitest.config.js. Build first (`pnpm build-storybook`),
+// then `pnpm test:visual` (in Playwright's container image, as CI runs it) or, without Docker,
+// `pnpm test:stories` (no screenshot comparison: another machine renders fonts differently).
+// Where the browser download is blocked, PLAYWRIGHT_CHROMIUM_EXECUTABLE points at a Chromium.
 import { playwrightReporter } from '@attendo/config/reporters';
 import { defineConfig, devices } from '@playwright/test';
 
@@ -18,6 +20,8 @@ export default defineConfig({
   workers: 4,
   reporter: playwrightReporter,
   use: { baseURL, trace: 'retain-on-failure' },
+  // One baseline per story and theme, made in the container image (e2e/in-container.mjs).
+  snapshotPathTemplate: '{testDir}/__screenshots__/{arg}{ext}',
   projects: [
     {
       name: 'chromium',

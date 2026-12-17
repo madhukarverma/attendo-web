@@ -80,12 +80,14 @@ Stop the harm first; the real fix comes in step 5. Pick the first option that wo
 - Database changes only as a new migration; never edit an applied one (rule 6).
 - Getting the fix to production: since 17 Dec 2026 `main` reaches only staging, because Vercel's
   Production Branch is `production`.
-  - Run the Release workflow as a patch release (15.7): it applies production migrations first,
-    takes the extra backup before a destructive one (16.4) and moves `production`. If you rolled
-    back, promote the new production deployment with Manage. Never promote a `main` build to
-    production: it would skip the migrations and the backup.
-  - Until that workflow exists (Stage 1 TG15), fast-forward `production` to the fixed commit on
-    `main` by hand, with the Owner's OK. Production has no tables before release 0.1.0, so no
+  - Merge a version PR for the patch (`chore(release): X.Y.Z`, ADR-0031), then run the Release
+    workflow (15.7). It first spends about 40 minutes on the nightly checks, so start it early.
+    It applies production migrations first, takes the extra backup before a destructive one
+    (16.4) and moves `production`. If you rolled back, promote the new production deployment with
+    Manage. Never promote a `main` build to production: it would skip the migrations and the
+    backup.
+  - Before release 0.1.0, production has no tables and `main` has no version to release, so
+    fast-forward `production` to the fixed commit on `main` by hand, with the Owner's OK; no
     migration has to go first.
 - Then switch flags and paused jobs back on, and watch Sentry and `/api/health` for 30 minutes
   (15.7).

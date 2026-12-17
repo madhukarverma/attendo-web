@@ -68,6 +68,14 @@ describe('AUTH-F-004 reset password', () => {
     expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: 'others' });
   });
 
+  it('4.3 a student not yet onboarded goes on to /onboarding; without the profile, /app', async () => {
+    const { deps, supabase } = fakeDeps();
+    supabase.profile.onboarded_at = null;
+    expect(await resetPassword(password, deps)).toEqual({ ok: true, redirectTo: '/onboarding' });
+    supabase.maybeSingle.mockResolvedValueOnce({ data: null, error: { message: 'fake down' } });
+    expect(await resetPassword(password, deps)).toEqual({ ok: true, redirectTo: '/app' });
+  });
+
   it('AUTH-F-004 the new password gets the AUTH-F-001 rules and the breach check', async () => {
     const { deps, breaches, supabase } = fakeDeps();
     expect(await resetPassword({ password: 'short' }, deps)).toMatchObject({ code: 'AUTH-104' });

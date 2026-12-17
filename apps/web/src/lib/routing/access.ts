@@ -44,6 +44,25 @@ export interface Viewer {
   mfa: boolean;
 }
 
+/** The profile columns a Viewer is read from. */
+export interface ViewerProfile {
+  age_confirmed_at: string | null;
+  onboarded_at: string | null;
+}
+
+/** A signed-in visitor from their profile (no row yet counts as neither) and their roles. */
+export function viewerOf(
+  profile: ViewerProfile | null,
+  { staff, mfa }: Pick<Viewer, 'staff' | 'mfa'>,
+): Viewer {
+  return {
+    consented: Boolean(profile?.age_confirmed_at),
+    onboarded: Boolean(profile?.onboarded_at),
+    staff,
+    mfa,
+  };
+}
+
 export type Decision = { kind: 'next' } | { kind: 'redirect'; to: string } | { kind: 'notFound' };
 
 const NEXT: Decision = { kind: 'next' };
@@ -87,4 +106,15 @@ export function decide(access: Access, pathWithQuery: string, viewer: Viewer | n
       if (!viewer.staff || !viewer.mfa) return { kind: 'notFound' };
       return NEXT;
   }
+}
+
+/**
+ * Where a signed-in visitor who asks for `path` lands: the page the proxy sends them to first,
+ * else `path` itself (a 404 keeps its address too). A server action redirects here, not to
+ * `path`: Next.js fetches an action's redirect target for the action's own answer and follows the
+ * proxy's redirect there, so the proxy's page would show under `path`'s address.
+ */
+export function landingFor(path: string, viewer: Viewer): string {
+  const decision = decide(accessFor(new URL(path, 'http://localhost').pathname), path, viewer);
+  return decision.kind === 'redirect' ? decision.to : path;
 }

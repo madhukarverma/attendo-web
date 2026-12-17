@@ -4,7 +4,9 @@
 # web job: production build of apps/web and the Playwright smoke set. TG13 adds the security job
 # (gitleaks, Semgrep, OSV-Scanner), the public-env leak check and bundle budgets in the web job,
 # coverage gates, Turbo's cache and --affected, and pr.yml (PR title, requirement IDs, changeset).
-# TG14 adds Lighthouse CI on the Vercel preview. Stage 1 TG9 adds the story checks in the ci job.
+# TG14 adds Lighthouse CI on the Vercel preview. Stage 1 TG9 adds the story checks in the ci job,
+# TG15 runs them in Playwright's image with screenshot baselines, and gives the web job the local
+# Supabase stack and the test users, so the smoke set signs in.
 name: CI
 
 on:
@@ -91,21 +93,20 @@ jobs:
       - name: Storybook builds (packages/ui, spec 9.6)
         run: pnpm turbo run build-storybook $TURBO_FLAGS --output-logs=errors-only
 
-      # Runs when the step above built Storybook: every story in Light and Dark through axe, the
-      # 9.6 sizes and the 9.8 motion rules (packages/ui/e2e/stories.spec.ts, Stage 1 TG9).
-      - name: Install Chromium for the story checks
+      # Runs when the step above built Storybook: every story in Light and Dark through axe and
+      # against its screenshot baseline, the 9.6 sizes and the 9.8 motion rules
+      # (packages/ui/e2e/stories.spec.ts, Stage 1 TG9). Inside Playwright's container image, where
+      # the baselines were made (14.1 Visual, TG15; packages/ui/e2e/in-container.mjs).
+      - name: Story checks in Playwright's image (axe, screenshots, 9.6 sizes, 9.8 motion)
         if: hashFiles('packages/ui/storybook-static/index.json') != ''
-        run: pnpm --filter @attendo/ui exec playwright install --with-deps chromium
+        run: pnpm --filter @attendo/ui test:visual
 
-      - name: Story checks (axe in both themes, 9.6 sizes, 9.8 motion; A11Y-N-001)
-        if: hashFiles('packages/ui/storybook-static/index.json') != ''
-        run: pnpm --filter @attendo/ui test:stories
-
-      - name: Keep the story screenshots
-        if: always() && hashFiles('packages/ui/storybook-static/index.json') != ''
+      # The expected, actual and diff images of each failed comparison.
+      - name: Keep the screenshot diffs of failed story checks
+        if: failure() && hashFiles('packages/ui/storybook-static/index.json') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: story-screenshots
+          name: story-screenshot-diffs
           path: packages/ui/test-results/
           retention-days: 7
           if-no-files-found: ignore
@@ -222,14 +223,15 @@ jobs:
   web:
     name: web (build and smoke)
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    # SEC-S-002: the build checks the public variables. Placeholders, not secrets: the smoke set
-    # never signs in, so nothing calls Supabase (local address, never reached). The Turnstile site
-    # key is Cloudflare's documented test key; the tests serve a stand-in widget anyway.
+    timeout-minutes: 25
+    # SEC-S-002: the build checks the public variables. The Supabase pair comes from the local
+    # stack (.github/actions/local-supabase), which the smoke set signs in to (14.1). The Turnstile
+    # site key is Cloudflare's documented test key; the tests serve a stand-in widget anyway.
+    # TEST_USER_PASSWORD is not a secret: it signs in throwaway users (14.3) on a stack that lives
+    # and dies with this job.
     env:
-      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key-not-a-secret
       NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+      TEST_USER_PASSWORD: ci-local-test-users-only
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -244,6 +246,10 @@ jobs:
 
       - name: Install (frozen lockfile)
         run: pnpm install --frozen-lockfile
+
+      # Before the build: the app is built with the stack's address and publishable key.
+      - name: Local Supabase with the test users (14.1, 14.3)
+        uses: ./.github/actions/local-supabase
 
       # Builds apps/web (next build, 14.1) with a unique dummy value for every server-only
       # variable, then fails if any of them reached a file the browser can download (SEC-S-001).

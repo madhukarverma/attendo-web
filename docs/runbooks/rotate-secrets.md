@@ -11,7 +11,7 @@ dashboards by the Owner, never pasted into a chat, a file, an issue or a commit 
   dashboard shows a sign-in you don't recognise.
 - **Soon:** someone who had dashboard access no longer needs it.
 - **Yearly** (each January, before Semester II): the database passwords and the access tokens
-  (`SUPABASE_DB_URL`, `SUPABASE_ACCESS_TOKEN`, `SENTRY_AUTH_TOKEN`). The rest only on a leak,
+  (`SUPABASE_DB_URL`, `BACKUPS_DISPATCH_TOKEN`, `SENTRY_AUTH_TOKEN`). The rest only on a leak,
   because rotating them costs students something (see the notes in the table).
 
 ## The order, every time
@@ -37,9 +37,9 @@ variables › Actions, or › Environments (`staging`, `production`) where noted
 |---|---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | Not a secret | Vercel; GitHub variables `SUPABASE_{STAGING,PRODUCTION}_URL` | Changes only if a project is recreated |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` (a `sb_publishable_...` key) | Supabase › the project › Settings › API Keys › create a publishable key | Vercel (Production gets attendo-prod's, Preview and Development get attendo-staging's); GitHub variables `SUPABASE_{STAGING,PRODUCTION}_PUBLISHABLE_KEY` | Public by design (RLS applies); rotate only if abused. Delete the old key after the redeploy |
-| `SUPABASE_SERVICE_ROLE_KEY` (a `sb_secret_...` key, Stage 1) | Supabase › Settings › API Keys › create a secret key | Vercel Production (attendo-prod's) and Preview (attendo-staging's) | Bypasses RLS: on a leak, rotate first, then `data-breach.md`. Delete the old key, which revokes it at once. The legacy `service_role` JWT is a second way in while legacy keys are enabled: disable them (Settings › API Keys › Legacy API keys) once nothing uses them, and if it leaked, disable them at once |
+| `SUPABASE_SERVICE_ROLE_KEY` (a `sb_secret_...` key, Stage 1) | Supabase › Settings › API Keys › create a secret key | Vercel Production (attendo-prod's) and Preview (attendo-staging's); staging's also sits in the shell of whoever runs `pnpm seed:test-users` against staging (14.3), for that run only, never in a file. The local stack's key is no secret | Bypasses RLS: on a leak, rotate first, then `data-breach.md`. Delete the old key, which revokes it at once. The legacy `service_role` JWT is a second way in while legacy keys are enabled: disable them (Settings › API Keys › Legacy API keys) once nothing uses them, and if it leaked, disable them at once |
 | `SUPABASE_DB_URL` (TG9) | Supabase › the project › Database settings › Reset database password | GitHub › Environments `staging` and `production`; `attendo-backups` secrets `STAGING_SUPABASE_DB_URL` and `PROD_SUPABASE_DB_URL` (Session pooler string) | Resetting the password revokes the old one at once |
-| `SUPABASE_ACCESS_TOKEN` (TG9) | supabase.com › Account › Access Tokens › Generate | GitHub › Environments `staging` and `production` | Revoke the old token in the same page |
+| `BACKUPS_DISPATCH_TOKEN` (Stage 1) | GitHub › Settings › Developer settings › Fine-grained tokens: `attendo-backups` only, Actions read and write (`restore.md`, step 5) | GitHub › Environments `production` | Delete the old token in the same page. The CI workflows need no Supabase access token: the CLI reaches each database with `SUPABASE_DB_URL` alone |
 | `CRON_SECRET` (Stage 5) | Your computer: `openssl rand -base64 48` (the guard needs at least 32 bytes) | Vercel (all environments); Supabase Vault in each project, for `pg_cron` | Set both places before the next minute tick, or jobs fail closed until they match |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (Stage 5) | Your computer, with the `web-push` version pinned in ADR-0021 (`pnpm --filter @attendo/web exec web-push generate-vapid-keys` once Stage 5 adds it), never an unpinned download | Vercel | Every push subscription breaks: students must turn reminders on again. Only on a leak |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Upstash › the database › reset the credentials | Vercel (all environments) | The old token stops at once; rate limits fail open or closed as the route decides |

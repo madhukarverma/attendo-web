@@ -1,0 +1,196 @@
+# Spec 15.7 (Stage 1 TG15, D5): the Release workflow, which the Owner starts by hand from main
+# (Actions › Release › Run workflow). A dry run, the default, makes every check a release needs and
+# lists the migrations production would get, then stops before any change: no tag, no migration,
+# no deploy. A real run releases main's head under the version that a merged `pnpm changeset
+# version` PR gave apps/web (CONTRIBUTING.md, Releases; ADR-0031):
+#   1. main is green: the CI jobs for the commit passed (scripts/release.mjs green), and the nightly
+#      checks (the full Playwright set on four browsers, Lighthouse, the audits) passed on it in
+#      this run, before the release job starts (14.1, 15.4);
+#   2. the version: apps/web/package.json, with no changeset left and no tag elsewhere (the version
+#      PR ran `changeset version`, ADR-0031); a dry run only warns when none is ready;
+#   3. tag vX.Y.Z on the commit (a re-run after a failure finds its own tag and goes on);
+#      the tag and the production branch are set through GitHub's API, so the checkout keeps no
+#      credentials for install scripts to find;
+#   4. migrate production, then the college pack seed (D5), through the action db-staging.yml uses;
+#      once production has users, the private attendo-backups repository backs it up first (16.4,
+#      docs/runbooks/restore.md), and the release waits for that backup to pass;
+#   5. fast-forward the production branch to the commit (GitHub refuses any other move), which
+#      Vercel deploys, then wait until /api/health reports the release with its database up;
+#   6. source maps: none are built or uploaded yet (ADR-0031), so none are served (PUB-N-011,
+#      SEC-S-026); browser errors reach Sentry with minified frames;
+#   7. post-release check: the security headers on production (check-headers.mjs, as on previews);
+#   8. the GitHub Release, with the version's part of apps/web/CHANGELOG.md;
+#   9. /changelog: the version PR already updated apps/web/CHANGELOG.md, which the page shows
+#      from Stage 1 TG16 on (PUB-F-002).
+# Afterwards (15.7): watch Sentry and the uptime monitor for 30 minutes, then record the release in
+# docs/releases/vX.Y.Z.md. Rollback: Vercel's instant rollback; forward-fix migrations only.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Check everything and stop before any change
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  main-only:
+    name: start from main
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Start from main only
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Start the Release workflow from main."
+          exit 1
+
+  checks:
+    name: nightly checks
+    needs: main-only
+    permissions:
+      contents: read
+    uses: ./.github/workflows/nightly.yml
+
+  release:
+    name: release
+    needs: checks
+    runs-on: ubuntu-24.04
+    # The backup may take 30 minutes and the deployment 15 (scripts/release.mjs).
+    timeout-minutes: 60
+    # Holds production's SUPABASE_DB_URL and BACKUPS_DISPATCH_TOKEN, and admits only protected
+    # branches.
+    environment: production
+    permissions:
+      contents: write # the tag, the production branch and the GitHub Release
+      checks: read # main is green
+    env:
+      APP_URL: https://attendo-web-lovat.vercel.app
+      SUPABASE_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: main is green (step 1)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/release.mjs green "$GITHUB_SHA"
+
+      - name: The version (step 2)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry-run }}
+        run: |
+          # The reason is in the log above; a dry run goes on to its other checks.
+          if ! version=$(node scripts/release.mjs version); then
+            [ "$DRY_RUN" = true ] || exit 1
+            echo "::warning::No version is ready to release: merge a version PR first (ADR-0031)."
+            exit 0
+          fi
+          # A lightweight tag names its commit. A missing tag answers 404, and gh then fails and
+          # prints the error body, so only a lookup that succeeds names a tagged commit.
+          if tagged=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$version" --jq .object.sha 2> /dev/null) \
+            && [ "$tagged" != "$GITHUB_SHA" ]; then
+            echo "::error::v$version already tags $tagged: merge a changeset version PR first."
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "Release $version of ${GITHUB_SHA:0:7}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: The migrations production would get
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: pnpm exec supabase db push --remote="$SUPABASE_DB_URL" --dry-run
+
+      - name: Count production's users
+        id: users
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          # auth.users exists in every Supabase project, migrated or not.
+          count=$(psql "$SUPABASE_DB_URL" --no-psqlrc -tA -c 'select count(*) from auth.users')
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+
+      - name: Once there are users, attendo-backups can back production up (16.4)
+        if: steps.users.outputs.count != '0'
+        env:
+          BACKUPS_TOKEN: ${{ secrets.BACKUPS_DISPATCH_TOKEN }}
+        run: node scripts/release.mjs backup "$GITHUB_REPOSITORY_OWNER/attendo-backups" --check
+
+      - name: A dry run stops here
+        if: inputs.dry-run
+        run: |
+          echo "Dry run: every check passed and nothing changed." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Back up production (16.4)
+        if: ${{ !inputs.dry-run && steps.users.outputs.count != '0' }}
+        env:
+          BACKUPS_TOKEN: ${{ secrets.BACKUPS_DISPATCH_TOKEN }}
+        run: node scripts/release.mjs backup "$GITHUB_REPOSITORY_OWNER/attendo-backups"
+
+      - name: Tag (step 3)
+        if: ${{ !inputs.dry-run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$VERSION" > /dev/null 2>&1; then
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/v$VERSION" -f sha="$GITHUB_SHA" > /dev/null
+          fi
+
+      - name: Migrate and seed production (step 4)
+        if: ${{ !inputs.dry-run }}
+        uses: ./.github/actions/supabase-migrate
+        with:
+          db-url: ${{ secrets.SUPABASE_DB_URL }}
+
+      - name: Fast-forward production (step 5)
+        if: ${{ !inputs.dry-run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/production" > /dev/null 2>&1; then
+            # force=false: GitHub refuses any move that isn't a fast-forward.
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/production" \
+              -f sha="$GITHUB_SHA" -F force=false > /dev/null
+          else
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref=refs/heads/production -f sha="$GITHUB_SHA" > /dev/null
+          fi
+
+      - name: Wait for Vercel's production deployment
+        if: ${{ !inputs.dry-run }}
+        run: node scripts/release.mjs live "$APP_URL" "$VERSION+${GITHUB_SHA:0:7}"
+
+      - name: Security headers on production (step 7)
+        if: ${{ !inputs.dry-run }}
+        run: node scripts/check-headers.mjs "$APP_URL"
+
+      - name: GitHub Release (step 8)
+        if: ${{ !inputs.dry-run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$VERSION" > /dev/null 2>&1; then
+            node scripts/release.mjs notes "$VERSION" > "$RUNNER_TEMP/notes.md"
+            gh api "repos/$GITHUB_REPOSITORY/releases" -f tag_name="v$VERSION" \
+              -f name="Attendo $VERSION" -F body=@"$RUNNER_TEMP/notes.md" > /dev/null
+          fi
+          echo "Released $VERSION: $APP_URL" >> "$GITHUB_STEP_SUMMARY"

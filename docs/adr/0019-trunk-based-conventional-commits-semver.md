@@ -1,6 +1,7 @@
 # ADR-0019: Trunk-based development, Conventional Commits, SemVer and Changesets
 
-- Status: Accepted
+- Status: Accepted; where the version is set (`changeset version` in the Release workflow) is
+  superseded by [ADR-0031](0031-release-version-pr-no-source-maps-yet.md)
 - Date: 2026-12-10
 
 ## Context

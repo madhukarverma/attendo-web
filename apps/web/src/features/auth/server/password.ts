@@ -1,4 +1,5 @@
 import 'server-only';
+import { landingFor, viewerOf } from '../../../lib/routing/access';
 import { forgotPasswordSchema, resetPasswordSchema } from '../schemas';
 import type { AuthDeps } from './deps';
 import {
@@ -62,7 +63,7 @@ export async function resetPassword(input: unknown, deps: AuthDeps): Promise<Aut
   const { password } = parsed.data;
 
   // The recovery link signed the visitor in; without that session the link has expired.
-  const { error: userError } = await deps.supabase.auth.getUser();
+  const { data: signedIn, error: userError } = await deps.supabase.auth.getUser();
   if (userError) return fail('AUTH-103');
 
   const breached = await checkBreached(password, '/reset-password', deps);
@@ -88,5 +89,17 @@ export async function resetPassword(input: unknown, deps: AuthDeps): Promise<Aut
   // AUTH-F-004: every other session ends; this one stays signed in.
   const { error: signOutError } = await deps.supabase.auth.signOut({ scope: 'others' });
   if (signOutError) deps.report(signOutError, 'SYS-500');
-  return { ok: true, redirectTo: '/app' };
+
+  // Home, or /welcome or /onboarding first, as after sign-in. Without the profile, /app and the
+  // proxy's own redirect, as the page would anyway.
+  const { data: profile, error: profileError } = await deps.supabase
+    .from('profiles')
+    .select('age_confirmed_at, onboarded_at')
+    .eq('id', signedIn.user.id)
+    .maybeSingle();
+  if (profileError) return { ok: true, redirectTo: '/app' };
+  return {
+    ok: true,
+    redirectTo: landingFor('/app', viewerOf(profile, { staff: false, mfa: false })),
+  };
 }

@@ -182,7 +182,11 @@ Versions checked with `pnpm view` on 12 Dec 2026.
 `@playwright/test` 1.66.0, `@axe-core/playwright` 4.14.1 and `@types/node` 26.6.11 (above) are
 now also dev dependencies of `packages/ui`, for the story checks (`packages/ui/e2e/`).
 Since Stage 1 TG13 `@playwright/test` 1.66.0 is also a dev dependency of `scripts`, for
-`scripts/brand-images.mjs` (the icons and share images).
+`scripts/brand-images.mjs` (the icons and share images). Since Stage 1 TG15 the story checks run
+in Playwright's own container image for that version, `mcr.microsoft.com/playwright:v1.66.0-noble`,
+pinned by digest in `packages/ui/e2e/in-container.mjs` (TG9's plan: the screenshot baselines come
+from one fixed machine, 14.1). Upgrade the image with `@playwright/test`, then remake and review
+the baselines.
 
 ### Installed in Stage 1 TG8
 

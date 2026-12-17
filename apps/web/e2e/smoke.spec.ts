@@ -1,21 +1,12 @@
-import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
-import { openPages } from './routes';
+import { expect, test } from '@playwright/test';
+import { NO_CONSENT, SIGNED_IN } from './journeys';
+import { expectSoundPage, watchConsole } from './page-checks';
+import { openPages, signedInPages } from './routes';
 import { standInTurnstile } from './turnstile';
-
-/** Collects console errors and uncaught exceptions while a test runs. */
-function watchErrors(page: Page) {
-  const errors: string[] = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(message.text());
-  });
-  page.on('pageerror', (error) => errors.push(error.message));
-  return errors;
-}
 
 test.describe('public pages', { tag: '@smoke' }, () => {
   test('14.2-15 the home page renders with exactly one h1', async ({ page }) => {
-    const errors = watchErrors(page);
+    const problems = watchConsole(page);
     const response = await page.goto('/');
     expect(response?.status()).toBe(200);
     await expect(page).toHaveTitle('Attendo · Attendance tracker for students');
@@ -23,7 +14,7 @@ test.describe('public pages', { tag: '@smoke' }, () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
       'Know exactly how many classes you can miss.',
     );
-    expect(errors).toEqual([]);
+    expect(problems).toEqual([]);
   });
 
   test('14.2-15 an unknown path shows the 404 page', async ({ page }) => {
@@ -51,21 +42,39 @@ for (const colorScheme of ['light', 'dark'] as const) {
     });
 
     for (const path of openPages) {
-      test(`A11Y-N-001 PUB-N-012 ${path} has one h1, no console errors and no serious axe issues`, async ({
+      test(`A11Y-N-001 PUB-N-012 ${path} has one h1, no console errors or warnings and no serious axe issues`, async ({
         page,
       }) => {
-        const errors = watchErrors(page);
-        const response = await page.goto(path);
-        expect(response?.status()).toBe(200);
-        await expect(page.locator('h1')).toHaveCount(1);
-
-        const { violations } = await new AxeBuilder({ page }).analyze();
-        const blocking = violations
-          .filter(({ impact }) => impact === 'serious' || impact === 'critical')
-          .map(({ id, help, nodes }) => `${id}: ${help} (${String(nodes.length)})`);
-        expect(blocking).toEqual([]);
-        expect(errors).toEqual([]);
+        await expectSoundPage(page, path);
       });
     }
+  });
+
+  // The signed-in pages, with the sessions signed-in.setup.ts keeps (TG15): every page under
+  // /app as an onboarded student, and /welcome as the account with no consent yet. Journey 1
+  // checks /onboarding (a new student's); the console needs staff with MFA (Stage 4).
+  test.describe(`every app page for a student (${colorScheme})`, { tag: '@smoke' }, () => {
+    test.use({ colorScheme, storageState: SIGNED_IN });
+
+    for (const path of signedInPages.filter((page) => page.startsWith('/app'))) {
+      test(`A11Y-N-001 PUB-N-012 ${path} has one h1, no console errors or warnings and no serious axe issues`, async ({
+        page,
+      }) => {
+        // The sync chip settles first (the student's first pull on this page).
+        await expectSoundPage(page, path, () =>
+          expect(page.getByRole('status', { name: 'Sync status' })).not.toBeEmpty(),
+        );
+      });
+    }
+  });
+
+  test.describe(`the welcome page before consent (${colorScheme})`, { tag: '@smoke' }, () => {
+    test.use({ colorScheme, storageState: NO_CONSENT });
+
+    test('A11Y-N-001 PUB-N-012 /welcome has one h1, no console errors or warnings and no serious axe issues', async ({
+      page,
+    }) => {
+      await expectSoundPage(page, '/welcome');
+    });
   });
 }

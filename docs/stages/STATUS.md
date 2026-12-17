@@ -4,14 +4,14 @@ The handoff note between sessions. Read it at the start of every session and upd
 end of every task group: tick the box, then rewrite "Next action" and "Open issues". Never put
 secret values here.
 
-Last updated: 13 Dec 2026
+Last updated: 17 Dec 2026
 
 ## Stages
 
 | Stage | Name | State |
 |---|---|---|
 | 0 | Foundations | Awaiting the Owner's UAT: TG1 to TG19 merged; the drill, the LSP step and UAT are yours |
-| 1 | Identity, onboarding, college pack, public landing | In progress: TG1 to TG14 merged (plan, core rules, seed data, college pack tables, sync tables and RPCs, offline engine, auth server actions, auth screens, UI kit, app shell, onboarding, settings, public site, legal templates); TG15 (journeys and the Release workflow) next |
+| 1 | Identity, onboarding, college pack, public landing | In progress: TG1 to TG14 merged (plan, core rules, seed data, college pack tables, sync tables and RPCs, offline engine, auth server actions, auth screens, UI kit, app shell, onboarding, settings, public site, legal templates); TG15 parts 1 and 2 merged (the Release workflow, the journeys on a local Supabase, the visual baselines); TG15 part 3 (Lighthouse on `/app`) next |
 | 2 | Attendance core | Not started |
 | 3 | Timetable and calendar | Not started |
 | 4 | Class groups, roles, moderation | Not started |
@@ -81,10 +81,14 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 
 ## Next action
 
-Stage 1 TG15 (`docs/stages/stage-01-plan.md`): `scripts/seed-test-users.ts`, journeys 1 and 15
-with a seeded user, the shell and Settings › Academics checks on the real `/app` pages,
-Lighthouse on `/app`, `.github/workflows/release.yml` with a dry run, and the 14.1 visual
-baselines. Since TG14 `/privacy` and `/terms` show `docs/legal/privacy.md` and `terms.md`
+Stage 1 TG15 part 3 (`docs/stages/stage-01-plan.md`): Lighthouse on `/app` as a seeded student
+in the nightly job on the local stack (PERF-N-002, clarification e), and the public-page checks
+against production in the release's step 7; then TG16, which builds `/changelog` and ends with
+the 0.1.0 version PR. Since TG15 the Release workflow (`release.yml`, `scripts/release.mjs`,
+CONTRIBUTING.md) releases what a merged `chore(release): X.Y.Z` PR versioned (ADR-0031), after
+running `nightly.yml` on the commit; a dry run, the default, changes nothing. The journeys sign in
+to a local Supabase stack with the 14.3 test users (`.github/actions/local-supabase`), and the
+story checks compare screenshots in Playwright's container image. Since TG14 `/privacy` and `/terms` show `docs/legal/privacy.md` and `terms.md`
 (`public-site/legal-document.ts` reads their small Markdown subset when the page is built, and
 anything else fails the build) under the date of `TERMS_VERSION`, which a test keeps equal to the
 newest heading of `docs/legal/CHANGELOG.md`: a change to either document adds a heading there and
@@ -151,8 +155,9 @@ head commit. Since TG15 `nightly.yml` runs the full
 Playwright set on four browsers, Lighthouse and the audits at 02:00 IST. Since TG16
 `keep-alive.yml` queries both Supabase databases every 3 days. Locally: the app with `pnpm dev`
 (http://localhost:3000), Storybook with `pnpm storybook` (http://localhost:6006), the database
-with `pnpm exec supabase start` (see supabase/CLAUDE.md). Vercel deploys `main` to
-attendo-web-lovat.vercel.app from the root `vercel.json`.
+with `pnpm exec supabase start` (see supabase/CLAUDE.md). Vercel builds from the root
+`vercel.json`: `main` is staging, and attendo-web-lovat.vercel.app serves the `production` branch,
+which only a release moves (since 17 Dec 2026).
 
 ## Owner steps coming up
 
@@ -173,8 +178,10 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
   - the Google provider with `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET`, and in
     Google Cloud each project's `https://<ref>.supabase.co/auth/v1/callback` as an authorised
     redirect URI.
-- TG9: put `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_URL` in the GitHub `staging` environment, then
-  run `supabase login` and `supabase link` once in your own terminal.
+- TG9: the GitHub environments `staging` and `production` hold `SUPABASE_DB_URL` (17 Dec 2026),
+  but staging refused its password: reset each project's database password (Supabase › Database
+  settings) and paste the new connection string over the old secret. CI needs no Supabase access
+  token and no `supabase link`: the CLI reaches each database with `SUPABASE_DB_URL` alone.
 - TG14: the Vercel import, the Turnstile widget and every Vercel environment variable are done
   (11 Dec 2026: Supabase `attendo-prod` for Production, `attendo-staging` for Preview and
   Development, Turnstile, Upstash, `NEXT_PUBLIC_SENTRY_DSN`), and so are the Supabase Auth URLs in
@@ -242,19 +249,23 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
   programme's courses" (course-linked, with hours and credits) comes with the subject sheet in
   Stage 2 (8.4). Changing the semester keeps each semester's subjects (nothing is archived);
   archiving the old term's subjects is ACAD-F-002's move (Stage 3). "Academics changes reach the
-  server" is proved by TG15's journeys (seeded user, real Supabase). When the server has subjects
+  server" is proved by TG15's `journey-academics.spec.ts` (a seeded student, the local Supabase,
+  a second browser reading back). When the server has subjects
   the device hasn't pulled yet, the list waits for the pull with no end of its own (the header
   chip says offline or error, and the note after 10 seconds says to check the connection).
 - Stage 1 TG8: until the Google provider is on in Supabase Auth (TG7 Owner step), "Continue with
   Google" opens Supabase's own error page instead of Google.
-- Stage 1 (14.1 Visual): since TG9 the story checks run axe, measure sizes and keep screenshots,
-  but don't compare them with baselines yet; TG15 adds baselines made in the Playwright container
-  image in CI, so diffs are reviewed from then on.
+- Stage 1 (14.1 Visual): since TG15 the story checks compare every story in both themes with a
+  baseline made in Playwright's container image (`packages/ui/e2e/__screenshots__/`), in CI too;
+  a look changed on purpose remakes its baselines (`packages/ui/CLAUDE.md`), so the pull request
+  shows the image diffs. Upgrading `@playwright/test` means upgrading that image with it.
 - Quiet output: every `vitest.config` imports `vitestReporters` and every `playwright.config`
   `playwrightReporter` from `@attendo/config/reporters` (apps/web does since TG10).
-- Since TG11 the proxy sends signed-out visitors from `/app`, `/console`, `/welcome` and
-  `/onboarding` to sign in, so axe checks only the open pages; the signed-in placeholders come back
-  under axe once Stage 1 signs a test user in (`apps/web/e2e/routes.ts`, `signedInPages`).
+- Since TG15 every `/app` page runs under axe in both themes as a seeded student, and so do
+  `/welcome` (student6 has no consent yet) and `/onboarding` (journey 1); `/console` waits for
+  staff with MFA (Stage 4). The journeys need the local Supabase with the test users
+  (`.github/actions/local-supabase`, `pnpm seed:test-users`; how to run them locally is in
+  `apps/web/CLAUDE.md`).
 - The console needs a platform role and an `aal2` session (SEC-S-005), so no one can open it
   until MFA enrolment exists (Stage 4).
 - Stage 1 (AUTH-F-005): since TG7 every Supabase client sets the cookie options (30 days, Lax,
@@ -289,9 +300,16 @@ attendo-web-lovat.vercel.app from the root `vercel.json`.
   only their own origin today, and `lighthouserc.cjs` blocks Sentry's hosts, which only get
   traffic on an error. When `/sign-in` loads Turnstile (Stage 1), the header would reach
   Cloudflare too: switch to Vercel's bypass cookie or block that host then.
-- Lighthouse covers `/` and `/sign-in`; `/app` (90 or more, PERF-N-002) joins when Stage 1 can
-  sign a seeded test user in.
+- Lighthouse covers `/` and `/sign-in`; `/app` (90 or more, PERF-N-002) joins in TG15 part 3, as
+  a seeded student in the nightly job on the local stack.
+- Since TG15 the page checks fail on console warnings too (PUB-N-012), except WebKit's notice
+  that the pages aren't cross-origin isolated: SEC-S-028's opener policy without an embedder
+  policy, which Turnstile's frame rules out (ADR-0032). The WebKit runs see it after a second
+  page load in a tab.
 - Browser Sentry has no performance traces and misses errors from before it loads (ADR-0027).
+  Releases upload no source maps yet, so its browser stack frames are minified (ADR-0031); the
+  upload, with the Sentry token it needs in Vercel's Production environment (an Owner paste),
+  comes at the latest in Stage 10.
 - The guard hook is a guardrail, not a security boundary: it allows anything it can't parse, such
   as a file read inside `$(...)` in double quotes or a script run with `node -e`.
 - Since 11 Dec 2026 production's `/api/health` answers `db: "down"`: `attendo-prod` has no

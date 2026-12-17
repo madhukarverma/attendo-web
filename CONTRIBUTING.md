@@ -68,8 +68,8 @@ pnpm knip                  # no unused files, exports or dependencies
 pnpm audit --audit-level=high
 node scripts/check-public-env-leak.mjs   # builds apps/web; no server-only value reaches the browser
 node scripts/check-bundle-budgets.mjs    # after that build (PERF-N-003)
-pnpm --filter @attendo/web test:smoke
 pnpm exec supabase start && pnpm exec supabase db reset && pnpm exec supabase test db
+pnpm --filter @attendo/web test:smoke    # on that stack with the test users: apps/web/CLAUDE.md
 pnpm db:types && git diff --exit-code -- packages/db/src/types.gen.ts
 ```
 
@@ -81,7 +81,7 @@ gitleaks on each commit.
 | `ci` | Frozen install, format, lint, types, unit tests with coverage, tooling tests, map and traceability checks, Storybook build, knip, `pnpm audit --audit-level=high` |
 | `security` | gitleaks over the whole history, Semgrep (`tools/semgrep/`), OSV-Scanner |
 | `db` | A fresh local database with every migration, pgTAP, the RLS coverage check, generated types up to date |
-| `web (build and smoke)` | Production build, bundle budgets, the public-env leak check, Playwright smoke set with axe |
+| `web (build and smoke)` | The local Supabase stack with the 14.3 test users, production build, bundle budgets, the public-env leak check, Playwright smoke set with axe and the journeys |
 | `pr (title, IDs, changeset)` | Conventional title, requirement IDs listed, changeset or a reason |
 | `preview (headers and Lighthouse)` | On the Vercel preview: security headers grade A, Lighthouse mobile 95+ on public pages (a commit status from `preview.yml`; required once the Owner adds it) |
 
@@ -106,10 +106,23 @@ projects every 3 days.
 
 - SemVer: each accepted stage is a minor release (Stage 1 = 0.1.0); fixes are patches; Stage 10
   ends with 1.0.0. Stage 0 has no release.
-- The Release workflow (written in Stage 1, started by the Owner): check `main` is green,
-  `changeset version`, tag, back up and migrate production, fast-forward the `production` branch
-  to the tag (Vercel deploys it), upload source maps to Sentry, smoke-test production, publish the
-  GitHub Release, update `/changelog`.
+- `changeset version` comes first, in a pull request of its own titled
+  `chore(release): X.Y.Z`: run `pnpm changeset version`, which uses up every changeset, sets
+  `apps/web`'s version and writes `apps/web/CHANGELOG.md` (which `/changelog` shows from Stage 1
+  TG16 on). `main` takes
+  changes only through pull requests, so the workflow can't commit this itself (ADR-0031).
+- Then the Owner starts Actions › Release › Run workflow on `main` (`release.yml`). Every run
+  first runs the nightly checks on the commit (`nightly.yml`: the full Playwright set on four
+  browsers, Lighthouse and the audits, about 40 minutes). Left as a dry run, it then only checks:
+  `main`'s CI is green, a version is ready (no changeset left, not 0.0.0, no tag on another
+  commit; a dry run warns and goes on when it isn't), production's pending migrations (listed in
+  the log) and, once production has users, that `attendo-backups` can back it up. Unticked, it
+  also asks `attendo-backups` for a production backup and waits for it (16.4), tags `vX.Y.Z`,
+  migrates and seeds production, fast-forwards the `production` branch (Vercel deploys it), waits
+  until `/api/health` reports the release, checks production's security headers and publishes
+  the GitHub Release with the changelog's notes. No source maps are built or uploaded yet
+  (ADR-0031), so none are served. A run that fails part way can be started again: it finds its
+  own tag and goes on.
 - Rollback: Vercel's instant rollback for the web; forward-fix migrations for the database. A
   destructive migration needs a written rollback plan and a backup right before
   (`docs/runbooks/restore.md`).

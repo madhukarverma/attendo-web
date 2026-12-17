@@ -4,6 +4,7 @@ import {
   accessFor,
   decide,
   isDynamicAccess,
+  viewerOf,
   type Decision,
   type Viewer,
 } from './lib/routing/access';
@@ -43,12 +44,10 @@ async function readViewer(
       : Promise.resolve(null),
   ]);
   if (profile.error) return 'unknown';
-  return {
-    consented: Boolean(profile.data?.age_confirmed_at),
-    onboarded: Boolean(profile.data?.onboarded_at),
+  return viewerOf(profile.data, {
     staff: Boolean(roles?.data?.length),
     mfa: data.claims.aal === 'aal2',
-  };
+  });
 }
 
 export async function proxy(request: NextRequest) {

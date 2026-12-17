@@ -16,7 +16,7 @@ describe('PERF-N-003 bundle budgets', () => {
     assert.ok(isAppRoute('/app'));
     assert.ok(isAppRoute('/app/classes/[subjectId]'));
     assert.ok(isAppRoute('/console'));
-    assert.ok(isAppRoute('/e2e/shell'));
+    assert.ok(isAppRoute('/e2e/settings'));
     assert.ok(!isAppRoute('/e2e-notes'));
     assert.ok(!isAppRoute('/'));
     assert.ok(!isAppRoute('/apps'));

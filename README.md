@@ -43,7 +43,8 @@ Where each environment value comes from, and which free accounts the project use
 |---|---|
 | `pnpm lint`, `pnpm typecheck`, `pnpm test` | ESLint (zero warnings), TypeScript, unit and tooling tests |
 | `pnpm build` | Builds every package and the app |
-| `pnpm --filter @attendo/web test:smoke` | The Playwright smoke set (`test:e2e` for all four browsers) |
+| `pnpm --filter @attendo/web test:smoke` | The Playwright smoke set on the local Supabase with the test users (`test:e2e` for all four browsers; setup in `apps/web/CLAUDE.md`) |
+| `pnpm seed:test-users` | Creates the 14.3 test users on the local stack or staging, never production |
 | `pnpm check:map`, `pnpm check:traceability`, `pnpm knip` | Repository checks CI also runs |
 | `pnpm db:types` | Regenerates the database types after a migration |
 | `pnpm changeset` | Records a user-facing change for the next release |

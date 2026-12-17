@@ -778,12 +778,45 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
     image in CI, and `toHaveScreenshot` compares each story state with a committed baseline.
 - Proof: green CI runs and a dry run of the Release workflow; the Academics journey sees its
   changes read back from the server (TG12's proof).
+- Built in parts. Part 1 is the Release workflow (`release.yml`, `scripts/release.mjs`, the
+  migrate action that staging shares). Each run first runs `nightly.yml` on its commit (the full
+  Playwright set, Lighthouse and the audits, 14.1 and 15.4), dry runs too. ADR-0031 records two
+  steps that differ from 15.7: `changeset version` runs in a version PR before the workflow, and
+  source maps wait for the Owner's Sentry token. Part 2, the test users and the journeys, as
+  built:
+  - CI's web job and the nightly e2e job start the local stack with
+    `.github/actions/local-supabase` (no Storage, Realtime, Studio, Functions or logs; a fresh
+    `supabase start` applies the migrations and the seed), build with its address and publishable
+    key, and seed the users. Auth there confirms emails and accepts the Playwright server's
+    address for its links, as both hosted projects do.
+  - The `setup` project signs a seeded student in once (`signed-in.setup.ts`): the shell's checks
+    and axe on every `/app` page in both themes run as that student, so `/e2e/shell` is gone.
+    student6 is seeded without consent, so `/welcome` gets its axe run too (TG8's carried
+    check), and journey 1 runs axe on `/onboarding`. Each Playwright project's academics journey
+    has a student of its own.
+  - Found by the academics journey: a server action's `redirect()` to a page the proxy redirects
+    (a student not yet onboarded sent to `/app`) showed the proxy's target under the action's
+    address, because Next.js 16.5.1 renders the target within the action's request. Sign-in and
+    the password reset now pick the final page with the proxy's rules (`landingFor` in
+    `apps/web/src/lib/routing/access.ts`).
+  - The 14.1 Visual baselines, carried from TG9: `packages/ui/e2e/in-container.mjs` runs the
+    story checks in Playwright's container image for the pinned version (by digest), CI calls it
+    (`test:visual`), and each story's screenshot in both themes is compared with a baseline in
+    `packages/ui/e2e/__screenshots__/` (112 images, 1.6 MB), taken before axe so the 5-second
+    toasts are still up. `test:stories` runs the rest where Docker isn't available.
+  - The test-user script reads `SUPABASE_SERVICE_ROLE_KEY`, the one file outside
+    `src/server/internal/` that SEC-S-011's Semgrep rule allows (your choice, 17 Dec 2026).
+- Part 3: Lighthouse on `/app` (clarification e, PERF-N-002) as a seeded student, in the nightly
+  Lighthouse job on the local stack. The preview can't sign anyone in until staging has its
+  migrations (the database password, an Owner step). The release's step 7 also runs the smoke
+  set's public-page checks against production (15.7), beside today's health and header checks.
 
 **TG16 `docs/stage1-close`: evidence, traceability, threat model, release**
 - `docs/stages/stage-01-evidence.md`, the Stage 1 rows of `docs/traceability.md`, the threat
   model for auth, onboarding, sync and the public site (with the D2 limit),
-  `docs/error-codes.md` and the help pages for the codes in use, a changeset that makes 0.1.0,
-  STATUS.md.
+  `docs/error-codes.md` and the help pages for the codes in use, `/changelog` from
+  `apps/web/CHANGELOG.md` newest first (PUB-F-002, 15.7 step 9), the version PR that makes 0.1.0
+  (ADR-0031), STATUS.md.
 - UAT (you): sign up with Google and with email, onboard, switch theme and motion (you approved
   the legal templates as written on 17 Dec 2026). On "accepted": run the Release workflow for
   0.1.0, then run the securityheaders.com scan on production (Stage 0 D6).
