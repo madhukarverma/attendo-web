@@ -3,7 +3,8 @@ import { expect, test } from '@playwright/test';
 // Journey 15 (14.2, @smoke): the public pages' titles, descriptions, canonical links, share
 // images and JSON-LD (PUB-N-001 to PUB-N-005), real HTML in the page source (PUB-N-009), the help
 // page's search box and error-code pages (PUB-F-002), and the crawler files (PUB-N-006 to
-// PUB-N-008). The 404 and console checks are in smoke.spec.ts.
+// PUB-N-008). The 404 and console checks are in smoke.spec.ts. All read-only, so the Release
+// workflow runs them against production too (@production, 15.7 step 7).
 
 const PAGES = [
   { path: '/', title: 'Attendo · Attendance tracker for students', og: 'home' },
@@ -14,7 +15,7 @@ const PAGES = [
   { path: '/changelog', title: "What's new · Attendo", og: 'changelog' },
 ] as const;
 
-test.describe('14.2-15 public pages for search engines', { tag: '@smoke' }, () => {
+test.describe('14.2-15 public pages for search engines', { tag: ['@smoke', '@production'] }, () => {
   for (const { path, title, og } of PAGES) {
     test(`PUB-N-001 PUB-N-002 PUB-N-003 PUB-N-005 ${path} has its title, description, image and canonical`, async ({
       page,
