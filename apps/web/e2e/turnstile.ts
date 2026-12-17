@@ -4,13 +4,17 @@ import type { Page } from '@playwright/test';
 // never reaches Cloudflare (blocked in some sandboxes, and a real challenge can't be scripted).
 // The browser still loads it from challenges.cloudflare.com, so the content security policy is
 // tested as it is in production. Its widget hands out a token at once. The server checks it with
-// Cloudflare under the test secret key (playwright.config.ts), which accepts only the documented
-// dummy token: the default, so sign-up goes through. Any other token is refused (AUTH-108).
+// Cloudflare under the always-pass test secret key (playwright.config.ts), so Cloudflare's dummy
+// token, the default, lets sign-up go through.
 
-/** Cloudflare's documented dummy token, the only one its test secret key accepts. */
+/** Cloudflare's documented dummy token, which its test secret key passes. */
 const DUMMY_TOKEN = 'XXXX.DUMMY.TOKEN.XXXX';
-/** A token the test secret key refuses, for the server's AUTH-108. */
-export const REFUSED_TOKEN = 'XXXX.REFUSED.TOKEN.XXXX';
+/**
+ * An empty token, as a bot that skipped the check would send: the server refuses it (AUTH-108)
+ * before asking Cloudflare. Cloudflare can't stand in for a refusal here, since in CI its test
+ * secret key passed a made-up token too.
+ */
+export const REFUSED_TOKEN = '';
 
 function standIn(token: string): string {
   return `
