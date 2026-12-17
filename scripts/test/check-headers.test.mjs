@@ -1,4 +1,4 @@
-// Proves the security header check (SEC-S-028, Stage 0 decision D6).
+// Proves the security header check (SEC-S-028, Stage 0 decision D6, SEC-S-017).
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { checkHeaders, parseCsp, PAGES } from '../check-headers.mjs';
@@ -63,6 +63,17 @@ describe('SEC-S-028 security header check', () => {
     assert.equal(problems.length, 6);
     assert.match(problems.join('\n'), /strict-transport-security needs/);
     assert.match(problems.join('\n'), /x-content-type-options is missing/);
+  });
+
+  test('SEC-S-017 a page that lets every origin read it fails', () => {
+    const own = { 'access-control-allow-origin': 'https://attendo.example' };
+    assert.deepEqual(checkHeaders(headers(staticCsp, own), { nonce: false }), []);
+    for (const value of ['*', '*, https://attendo.example']) {
+      const open = { 'access-control-allow-origin': value };
+      assert.deepEqual(checkHeaders(headers(staticCsp, open), { nonce: false }), [
+        `access-control-allow-origin allows every origin: ${value}`,
+      ]);
+    }
   });
 
   test('SEC-S-028 a missing policy, a broad source or eval fails', () => {

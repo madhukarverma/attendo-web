@@ -1,7 +1,8 @@
 // SEC-S-028 and Stage 0 decision D6: proves a deployment's security headers would grade A on
 // securityheaders.com, which can't get past Vercel's preview protection. Fetches each page (with
 // the protection bypass header when VERCEL_AUTOMATION_BYPASS_SECRET is set) and checks the six
-// graded headers and the content security policy rules of ADR-0023.
+// graded headers, the content security policy rules of ADR-0023, and that no page lets every
+// origin read it (SEC-S-017: Vercel's CDN adds that to pre-rendered pages, `next start` doesn't).
 // Usage: node scripts/check-headers.mjs <base URL>, for example the Vercel preview or
 // http://127.0.0.1:3100 after `next start`.
 
@@ -58,6 +59,9 @@ export function checkHeaders(headers, { nonce }) {
   );
   need('cross-origin-opener-policy', (v) => v === 'same-origin', 'must be same-origin');
   need('x-frame-options', (v) => v.toUpperCase() === 'DENY', 'must be DENY');
+  const cors = headers.get('access-control-allow-origin');
+  if (cors?.split(',').some((origin) => origin.trim() === '*'))
+    problems.push(`access-control-allow-origin allows every origin: ${cors}`);
 
   const policy = get('content-security-policy');
   if (!policy) {

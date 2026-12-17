@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { siteHref, siteUrlFrom } from './site-url';
+import { siteUrlFrom } from './site-origin';
+import { siteHref } from './site-url';
 
 // The site address reads the public environment, which needs Supabase's two public values.
 vi.hoisted(() => {

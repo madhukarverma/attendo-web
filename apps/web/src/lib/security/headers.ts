@@ -9,3 +9,16 @@ export const securityHeaders = [
   // Older browsers ignore frame-ancestors; this says the same to them.
   { key: 'X-Frame-Options', value: 'DENY' },
 ] as const;
+
+/**
+ * SEC-S-017: no other site may read a page. Vercel's CDN answers pre-rendered pages and static
+ * files with `Access-Control-Allow-Origin: *` unless the app names an origin, so pages and files
+ * name the site's own. Route handlers are left out: the API sends none (same-origin only), and
+ * the calendar feed, the spec's one exception, will answer any origin itself (Stage 3).
+ */
+export function corsRule(siteOrigin: string) {
+  return {
+    source: '/:path((?!api/).*)',
+    headers: [{ key: 'Access-Control-Allow-Origin', value: siteOrigin }],
+  };
+}

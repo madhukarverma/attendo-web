@@ -2,7 +2,8 @@ import type { NextConfig } from 'next';
 import { PHASE_PRODUCTION_BUILD } from 'next/constants';
 import createNextIntlPlugin from 'next-intl/plugin';
 import { parsePublicEnv, parseServerEnv } from './src/lib/env-schema';
-import { securityHeaders } from './src/lib/security/headers';
+import { corsRule, securityHeaders } from './src/lib/security/headers';
+import { siteUrlFrom } from './src/lib/site-origin';
 
 // next-intl reads the single locale and its messages from this file (spec 4.7).
 const withNextIntl = createNextIntlPlugin('./src/lib/i18n/request.ts');
@@ -20,9 +21,18 @@ const nextConfig: NextConfig = {
   productionBrowserSourceMaps: false,
   // Workspace packages ship TypeScript and CSS source, compiled by Next.js.
   transpilePackages: ['@attendo/core', '@attendo/ui'],
-  // SEC-S-028: on every response. The content security policy comes from the proxy.
+  // SEC-S-028: on every response. The content security policy comes from the proxy. SEC-S-017:
+  // the site's own origin, the only one allowed to read a response (headers.ts says why).
   headers() {
-    return Promise.resolve([{ source: '/:path*', headers: [...securityHeaders] }]);
+    return Promise.resolve([
+      { source: '/:path*', headers: [...securityHeaders] },
+      corsRule(
+        siteUrlFrom({
+          NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
+          VERCEL_PROJECT_PRODUCTION_URL: process.env.VERCEL_PROJECT_PRODUCTION_URL,
+        }).origin,
+      ),
+    ]);
   },
 };
 
