@@ -113,6 +113,13 @@ describe('PUB-F-002 the changelog as releases', () => {
     expect(parse('## 0.1.0', '', '### Patch Changes', '', '- [A](javascript:alert(1))')).toThrow(
       /line 7: links may go/u,
     );
+    // Their line rules too, on every line of an entry: no em dash, no Markdown beyond the subset.
+    const entry = (...lines: string[]) => parse('## 0.1.0', '', '### Patch Changes', '', ...lines);
+    expect(entry('- An em dash \u2014 here.')).toThrow(/line 7: no em dashes/u);
+    expect(entry('- 1a2b3c4: # A heading')).toThrow(/line 7: unsupported Markdown/u);
+    for (const markdown of ['1. numbered', '| a | b |', '---', '> quoted']) {
+      expect(entry('- A change', `  ${markdown}`)).toThrow(/line 8: unsupported Markdown/u);
+    }
   });
 });
 

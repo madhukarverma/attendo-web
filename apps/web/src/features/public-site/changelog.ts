@@ -1,14 +1,21 @@
 import 'server-only';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fail, parseInline, type LegalInline } from './legal-document';
+import {
+  checkNoEmDash,
+  checkSupportedLine,
+  fail,
+  parseInline,
+  type LegalInline,
+} from './legal-document';
 
 // PUB-F-002, spec 15.7 step 9: /changelog shows apps/web/CHANGELOG.md, which each release's
 // version PR writes with `changeset version` (ADR-0031), newest release first as the file keeps
 // them, read when the page is built. Under each version the changes stay grouped by kind. The
 // commit each change came with and the "Updated dependencies" entries are for developers, so they
-// are left out. An entry is one paragraph and may use the legal pages' inline Markdown (bold,
-// code, links); anything else in the file stops the build instead of showing wrongly.
+// are left out. An entry is plain text that may use the legal pages' inline Markdown (bold, code,
+// links) under their line rules (no em dash, no other Markdown); anything else in the file stops
+// the build instead of showing wrongly.
 
 type ChangeKind = 'major' | 'minor' | 'patch';
 
@@ -39,6 +46,7 @@ export function parseChangelog(source: string): Release[] {
 
   source.split(/\r?\n/).forEach((raw, index) => {
     const line = index + 1;
+    checkNoEmDash(raw, line, FILE);
     // Blank lines only separate: an entry runs on to the next item or heading, so a change written
     // in two paragraphs (changesets indents both) stays one entry.
     if (raw.trim() === '') return;
@@ -65,13 +73,19 @@ export function parseChangelog(source: string): Release[] {
       if (releases.at(-1)?.groups.at(-1) === undefined) {
         fail(line, 'a change comes before its version and kind', FILE);
       }
-      entry = text.startsWith('Updated dependencies') ? null : { lines: [text], start: line };
+      if (text.startsWith('Updated dependencies')) {
+        entry = null;
+        return;
+      }
+      checkSupportedLine(text, line, FILE);
+      entry = { lines: [text], start: line };
       return;
     }
     // An entry's next line or paragraph, or a package under "Updated dependencies".
     if (raw.startsWith('  ') && entry !== undefined) {
       if (entry === null) return;
       if (/^\s+[-*+]\s/.test(raw)) fail(line, "a change's text doesn't hold a list", FILE);
+      checkSupportedLine(raw.trim(), line, FILE);
       entry.lines.push(raw.trim());
       return;
     }

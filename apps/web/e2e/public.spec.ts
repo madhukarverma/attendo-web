@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { expect, test } from '@playwright/test';
 
 // Journey 15 (14.2, @smoke): the public pages' titles, descriptions, canonical links, share
@@ -5,6 +7,13 @@ import { expect, test } from '@playwright/test';
 // page's search box and error-code pages (PUB-F-002), and the crawler files (PUB-N-006 to
 // PUB-N-008). The 404 and console checks are in smoke.spec.ts. All read-only, so the Release
 // workflow runs them against production too (@production, 15.7 step 7).
+
+/** The app's version: each version PR adds it to CHANGELOG.md, which /changelog shows. */
+const VERSION = (
+  JSON.parse(readFileSync(path.join(import.meta.dirname, '..', 'package.json'), 'utf8')) as {
+    version: string;
+  }
+).version;
 
 const PAGES = [
   { path: '/', title: 'Attendo · Attendance tracker for students', og: 'home' },
@@ -118,8 +127,10 @@ test.describe('14.2-15 public pages for search engines', { tag: ['@smoke', '@pro
     request,
   }) => {
     const html = await (await request.get('/changelog')).text();
-    // Built from apps/web/CHANGELOG.md: each release's version, or the note before the first.
-    expect(html).toMatch(/Version \d+\.\d+\.\d+<\/h2>|The first release is on its way/u);
+    // Built from apps/web/CHANGELOG.md: this version's release, or the note before the first.
+    expect(html).toContain(
+      VERSION === '0.0.0' ? 'The first release is on its way' : `Version ${VERSION}</h2>`,
+    );
   });
 
   test('PUB-F-002 an error code that is not in use is a 404, and /offline stays out of search', async ({

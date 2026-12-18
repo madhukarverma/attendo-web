@@ -261,7 +261,7 @@
           "next": "Ask for a new link and use the newest email you get. For a new password, choose \"Forgot your password?\" on the sign-in page. To verify your email address, sign in, and Attendo sends a fresh link."
         },
         "AUTH-104": {
-          "happened": "A password needs at least 10 characters and at most 72 bytes (72 plain letters, fewer with accents or emoji). It also can't be one that has turned up in a known data breach, since attackers try those first. Attendo checks that without your password leaving its server.",
+          "happened": "A password needs at least 10 characters and at most 72 bytes (72 plain letters, fewer with accents or emoji). It also can't be one that has turned up in a known data breach, since attackers try those first. Attendo checks that without your password leaving its server. A new password also has to differ from your current one.",
           "next": "Pick a longer password that you don't use anywhere else. A few unrelated words together are easy to remember and hard to guess, and the meter under the field shows how strong it is."
         },
         "AUTH-105": {
@@ -269,7 +269,7 @@
           "next": "Wait 10 minutes, then sign in once more. Not sure of your password? Choose \"Forgot your password?\" instead of guessing."
         },
         "AUTH-106": {
-          "happened": "The Google window was closed, or access was refused, before sign-in finished, so Attendo never received your account.",
+          "happened": "Sign-in stopped on Google's page, for example because you chose Cancel there, so Attendo never received your account.",
           "next": "Choose Continue with Google again and pick your account, or sign in with your email address and password."
         },
         "AUTH-107": {
@@ -294,7 +294,7 @@
         },
         "SYS-503": {
           "happened": "Attendo is being updated, or a service it runs on is briefly unavailable.",
-          "next": "Try again in a few minutes. Your data is safe: anything you changed on this device stays there and syncs once Attendo is back."
+          "next": "Try again in a few minutes. Your data is safe: changes saved on this device, such as your subjects, wait there and sync once Attendo is back."
         },
         "SYS-900": {
           "happened": "Something happened that Attendo didn't expect, such as the connection dropping while a form was being sent, or this device's storage refusing a change. What you were doing may not have finished.",
@@ -302,15 +302,15 @@
         },
         "SYNC-201": {
           "happened": "Your device couldn't reach Attendo's server, perhaps because you're offline or the connection dropped, or the server didn't answer.",
-          "next": "Nothing to do: your changes are saved on this device, and Attendo sends them as soon as it reaches the server again. Keep using it as usual."
+          "next": "Your changes are saved on this device. While setting up Attendo, choose Continue again once you're back online. In the app itself, Attendo sends them by itself as soon as it reaches the server, so keep using it as usual."
         },
         "SYNC-202": {
           "happened": "Your sign-in has ended, for example after a long time away, or because you chose to sign out everywhere on another device. Your changes are still on this device.",
-          "next": "Sign in again with the same account, and the waiting changes sync by themselves."
+          "next": "Sign in again with the same account. If you were setting up Attendo, choose Continue again on the subjects step; in the app itself, the waiting changes sync by themselves."
         },
         "SYNC-203": {
           "happened": "The server refused one of your changes because it broke one of the rules the server checks. The change is still on this device.",
-          "next": "Nothing to do yet: Attendo sends it again by itself, up to five times in all. If the server keeps refusing it, the change is set aside, and you see SYNC-204."
+          "next": "Attendo sends it again, up to five times in all: by itself in the app, or each time you choose Continue while setting up. If the server keeps refusing it, the change is set aside, and you see SYNC-204."
         },
         "SYNC-204": {
           "happened": "Some of your changes were refused five times, so Attendo set them aside on this device instead of trying forever.",
@@ -318,7 +318,7 @@
         },
         "SYNC-205": {
           "happened": "Some of your changes haven't reached the server yet, and signing out removes everything Attendo keeps on this device, those changes included.",
-          "next": "Go online and wait until the sync chip in the header says Saved, then sign out. Sign out anyway only if you don't need those changes."
+          "next": "Go online and wait until the sync chip in the header says Saved, then sign out. If it shows a sync problem instead, see SYNC-204 first. Sign out anyway only if you don't need those changes."
         }
       }
     },

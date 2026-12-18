@@ -11,7 +11,7 @@ codes later stages add (ATT, TT, CAL, GRP, NTF, GRD, FRN, DATA, FDB, CON).
 |---|---|---|
 | AUTH-101 | Sign in | `features/auth/server/sign-in.ts` |
 | AUTH-102 | Sign in (a new link is sent) | `features/auth/server/sign-in.ts` |
-| AUTH-103 | Reset password, email verification | `features/auth/server/callback.ts`, `features/auth/server/password.ts` |
+| AUTH-103 | Sign in (an email link used or too old), reset password | `features/auth/server/callback.ts`, `features/auth/server/password.ts` |
 | AUTH-104 | Sign up, reset password (the rules or a known breach) | `features/auth/schemas.ts`, `features/auth/server/password.ts`, `features/auth/server/sign-up.ts` |
 | AUTH-105 | Sign in (5 in 10 minutes) | `features/auth/server/sign-in.ts` |
 | AUTH-106 | Sign in with Google, cancelled | `features/auth/server/callback.ts` |
@@ -22,7 +22,7 @@ codes later stages add (ATT, TT, CAL, GRP, NTF, GRD, FRN, DATA, FDB, CON).
 | SYS-500 | Any server failure; the 500 page | The auth, onboarding, settings and academics screens and actions, `features/public-site/components/public-error.tsx` |
 | SYS-503 | Maintenance | Reserved: nothing raises it yet |
 | SYS-900 | Anything unexpected: a form whose request failed, the device database, a request no page would send, an internal job | Each screen's catch-all (`reportError`), `features/auth/server/result.ts`, `server/internal/job.ts`; Sentry tags any uncaught error with it (`lib/sentry/options.ts`) |
-| SYNC-201 | Onboarding's subjects step (the server out of reach; the sync chip says Offline) | `packages/sync/src/transport.ts` |
+| SYNC-201 | Onboarding's subjects step (the server out of reach) | `packages/sync/src/transport.ts` |
 | SYNC-202 | Onboarding's subjects step (the session ended) | `packages/sync/src/transport.ts` |
 | SYNC-203 | Onboarding's subjects step (a refused change, retried up to five times) | `packages/sync/src/push.ts`, `features/onboarding/subject-store.ts` |
 | SYNC-204 | The sync chip; onboarding's subjects step, where Continue gives five more tries | `packages/sync/src/status.ts`, `features/onboarding/subject-store.ts` |

@@ -57,9 +57,7 @@ describe('17 the codes in use', () => {
     expect(isErrorCode('ATT-999')).toBe(false);
     expect(isErrorCode('toString')).toBe(false);
   });
-});
 
-describe('17 the codes in use', () => {
   it('17 docs/error-codes.md lists exactly the codes with a message, each with its help text', () => {
     // Vitest runs in apps/web; the list is in the root's docs.
     const doc = readFileSync(

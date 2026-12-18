@@ -44,6 +44,16 @@ export function fail(line: number, problem: string, file = 'docs/legal'): never 
   throw new Error(`${file}, line ${String(line)}: ${problem}`);
 }
 
+/** Spec 0.4.7: no line a page shows holds an em dash. changelog.ts checks its file with it too. */
+export function checkNoEmDash(raw: string, line: number, file?: string): void {
+  if (raw.includes('\u2014')) fail(line, 'no em dashes (spec 0.4.7)', file);
+}
+
+/** Refuses a line that starts Markdown outside the subset (a quote, table, numbered list...). */
+export function checkSupportedLine(text: string, line: number, file?: string): void {
+  if (UNSUPPORTED_LINE.test(text)) fail(line, `unsupported Markdown: "${text.trim()}"`, file);
+}
+
 /** One block's text with its **bold**, `code` and [links]; changelog.ts reads entries with it. */
 export function parseInline(text: string, line: number, file?: string): LegalInline[] {
   const parts: LegalInline[] = [];
@@ -115,7 +125,7 @@ export function parseLegalMarkdown(source: string): LegalDocument {
 
   source.split(/\r?\n/).forEach((raw, index) => {
     const line = index + 1;
-    if (raw.includes('\u2014')) fail(line, 'no em dashes (spec 0.4.7)');
+    checkNoEmDash(raw, line);
     if (raw.trim() === '') {
       close();
       return;
@@ -142,7 +152,7 @@ export function parseLegalMarkdown(source: string): LegalDocument {
       blocks.push({ kind: 'heading', level: marks.length === 2 ? 2 : 3, id, text });
       return;
     }
-    if (UNSUPPORTED_LINE.test(raw)) fail(line, `unsupported Markdown: "${raw.trim()}"`);
+    checkSupportedLine(raw, line);
     if (title === undefined) fail(line, 'the document starts with a "#" title');
     if (raw.startsWith('- ')) {
       if (paragraph) fail(line, 'leave a blank line between a paragraph and a list');

@@ -107,7 +107,7 @@ describe('17 the error-code pages', () => {
       'What to do',
     ]);
     expect(screen.getByText(/Your device couldn't reach Attendo's server/u)).toBeTruthy();
-    expect(screen.getByText(/Attendo sends them as soon as it reaches the server/u)).toBeTruthy();
+    expect(screen.getByText(/choose Continue again once you're back online/u)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'All help topics' }).getAttribute('href')).toBe(
       '/help',
     );
