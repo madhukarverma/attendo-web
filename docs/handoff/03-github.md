@@ -5,26 +5,14 @@ and spec 15.
 
 ## Repository
 
-- `madhukarverma/attendo-web`. It was **public** from 25 Nov to 14 Dec 2026 on purpose: GitHub's
-  free plan gives branch protection, unlimited Actions minutes, and free secret scanning with push
-  protection only to public repositories (`docs/ACCOUNTS_SETUP.md` 1). On 14 Dec the Owner asked
-  to make it **private** for the account move. While it is private on the free plan:
-  - the `main` protection rules below are kept but **not enforced** (nothing stops a direct push
-    or a merge with red checks, so follow the rules by hand);
-  - Actions get 2,000 free minutes a month (the nightly four-browser run and the keep-alive use
-    the most; turn the nightly off or make the repository public again before building in
-    earnest);
-  - GitHub's secret scanning and push protection stop (gitleaks still runs before each commit and
-    in CI);
-  - Vercel's Hobby plan documents that, for a private repository, it deploys only commits whose
-    author is the Vercel account's owner. In practice, after the switch on 14 Dec, a commit
-    authored as Claude on PR #57 (`c1768bd`) still got a successful preview. If a preview is ever
-    refused for this reason, author commits as the Owner's GitHub identity or make the repository
-    public again.
-  Making it public again restores all of this at once (`docs/ACCOUNTS_SETUP.md` 1 explains why it
-  was public). No secret is ever committed; gitleaks runs before each commit and in CI.
+- `madhukarverma/attendo-web` is **public**, on purpose: GitHub's free plan gives branch
+  protection, unlimited Actions minutes, and free secret scanning with push protection only to
+  public repositories (`docs/ACCOUNTS_SETUP.md` 1). It was private for the account move from 14
+  Dec 2026 and public again by 17 Dec; on 18 Dec the Owner settled that it stays public. No secret
+  is ever committed; gitleaks runs before each commit and in CI.
 - Default branch `main`, protected: the six required checks below, linear history, rules apply to
-  admins too (enforced only while public, or on a paid plan). PRs are squash-merged (commits on
+  admins too (enforced because the repository is public; a private one would need a paid plan).
+  The protection was lost in the private and public switch and re-added on 17 Dec 2026. PRs are squash-merged (commits on
   `main` end in `(#NN)`).
 - CODEOWNERS names the Owner for everything (spec 15.1).
 

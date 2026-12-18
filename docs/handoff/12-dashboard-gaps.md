@@ -12,9 +12,9 @@ and where.
   Whether it still matches Vercel's bypass secret can only be proved by a passing preview check.
 - [x] Repository variables: `SUPABASE_STAGING_URL`, `SUPABASE_STAGING_PUBLISHABLE_KEY`,
   `SUPABASE_PRODUCTION_URL`, `SUPABASE_PRODUCTION_PUBLISHABLE_KEY`. All four exist.
-- [x] Environment `staging`: no required reviewers or wait timer, no branch restriction. Since
-  17 Dec it holds `SUPABASE_DB_URL`, whose password staging refused: staging migrations still
-  don't run until the password is reset (Owner step). No Supabase access token is needed.
+- [x] Environment `staging`: no required reviewers or wait timer, no branch restriction. It holds
+  `SUPABASE_DB_URL` (the Owner reset both database passwords on 18 Dec 2026), so staging gets its
+  migrations on each merge. No Supabase access token is needed.
 - [x] Environment `production`: made 17 Dec 2026 (protected branches only), holds production's
   `SUPABASE_DB_URL` for the Release workflow.
 - [x] Branch protection on `main`: 6 required checks (`ci`, `db`, `security`,
@@ -34,14 +34,15 @@ and where.
 - [x] Collaborators: none. Only the owner account can push, merge or trigger
   `repository_dispatch`.
 - [x] The private `attendo-backups` repository: not created yet.
-- [x] Repository visibility: public until the account move, then switched to private on the
-  Owner's request (14 Dec). What that changes, and how to undo it: [03-github.md](03-github.md).
+- [x] Repository visibility: public, on purpose (private only during the account move, from
+  14 Dec; the Owner settled on 18 Dec 2026 that it stays public): [03-github.md](03-github.md).
 
 ## Vercel
 
 - [x] Project `attendo-web` under the Owner's Hobby team; Git connected to this repository.
 - [x] Production Branch: `production` (switched from `main` on 17 Dec 2026). Preview = all
-  other branches, `main` included. No custom domains; production is the `vercel.app` address.
+  other branches, `main` included. No custom domains; production is the `vercel.app` address,
+  and since 23 Dec 2026 `attendo-staging.vercel.app` serves `main`'s newest preview (ADR-0033).
 - [x] Node.js 26.x. Framework preset "Other", Root Directory empty (repository root), build,
   output, install and dev commands not overridden in the dashboard (the root `vercel.json` sets
   them). "Include files outside the root directory" on; "skip deployments when there are no
@@ -82,12 +83,15 @@ and where.
 
 - [x] Both projects active (not paused) on 14 Dec. Region ap-south-1 (Mumbai), Nano compute.
 - [x] Both: Site URL = the production `vercel.app` address; redirect URLs = only
-  `http://localhost:3000/**`. Preview hosts are not allowed yet (needed for preview sign-ups).
+  `http://localhost:3000/**`. Since 23 Dec 2026 staging's Site URL is
+  `https://attendo-staging.vercel.app`, and its redirect list adds every preview and that address
+  (ADR-0033).
 - [x] Both: Email provider on, "Confirm email" on, sign-ups allowed, anonymous sign-ins off,
   manual linking off. **Google provider is ON in both** (earlier notes said off). Both use the same
   Google client, "Attendo Supabase", with a client secret saved; "skip nonce checks" and "allow
   users without an email" are off. See Google Cloud below for where that client lives.
-- [x] SMTP: custom SMTP off (Supabase's default sender, with its low hourly email limit).
+- [x] SMTP: custom SMTP on in both since 17 Dec 2026 (the Attendo Gmail; production sends up to
+  100 emails an hour).
 - [x] MFA: TOTP (authenticator app) enabled for enrol and verify; SMS MFA off (paid only).
 - [x] JWT signing keys: **current key is ECC (P-256), asymmetric**; the old HS256 shared secret
   is kept as "previous" to verify older tokens. Staging also has a standby key. (Earlier notes
@@ -101,8 +105,8 @@ and where.
   The Vault integration is installed on prod.
 - [x] Database (prod): SSL enforcement **off**; no network restrictions (all IPs allowed);
   connection logging off.
-- [x] Migrations: staging shows "Run your first migration" (no migrations applied). Production
-  likewise has none (from `/api/health`).
+- [x] Migrations: staging has the three migrations and the college pack since 18 Dec 2026
+  (`db-staging.yml`). Production has none until release 0.1.0 (from `/api/health`).
 - [x] Integrations: neither project is connected to a GitHub repository or to Vercel, although
   the Supabase GitHub App is installed on this repository (unused).
 - [ ] Auth details not opened: OTP and link expiry, refresh-token rotation, "Secure password

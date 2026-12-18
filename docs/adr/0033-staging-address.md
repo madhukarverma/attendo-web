@@ -1,0 +1,53 @@
+# ADR-0033: Staging lives at attendo-staging.vercel.app and signs up with Turnstile's test keys
+
+- Status: Accepted
+- Date: 2026-12-23
+
+## Context
+
+Spec 15.4 makes staging "Vercel's stable branch URL for `main`"
+(`attendo-web-git-main-madhukarvermas-projects.vercel.app`), a protected preview on the
+`attendo-staging` database. Since Vercel's Production Branch became `production` on 17 Dec 2026,
+that generated alias has answered 404 `DEPLOYMENT_NOT_FOUND`, though every `main` deployment is
+Ready on its own address; a new address per merge is no place for the Owner's acceptance test.
+
+Staging also couldn't take a sign-up. Turnstile's real sitekey allows only production's hostname,
+so its widget gave previews no token, and Supabase's redirect list for `attendo-staging` held only
+`http://localhost:3000/**`, so an email link or Google's return couldn't come back to a preview.
+
+The Owner chose on 18 Dec 2026 to run the Stage 1 UAT on staging rather than production. The Owner
+has asked the Agent to decide technical matters without approval questions, so this ADR is
+Accepted on that instruction, as ADR-0027 was.
+
+## Decision
+
+- Staging's address is `https://attendo-staging.vercel.app`: a free Vercel domain on the project,
+  bound to the `main` branch of the Preview environment, so it always serves the newest `main`
+  deployment. It stays behind Vercel Authentication like every preview. It replaces the generated
+  alias in spec 15.4; the database, data and trigger in that row are unchanged.
+- Previews check the bot widget against Cloudflare's always-pass test secret
+  (`TURNSTILE_SECRET_KEY`, Preview), and `main`'s builds show the always-pass test sitekey
+  (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`, Preview, branch `main` only, beside the All Environments row
+  that keeps the real key). Production and Development keep the real keys.
+- In `attendo-staging`'s Auth URL settings the Site URL is the staging address, and the redirect
+  list allows `http://localhost:3000/**`, every preview
+  (`https://*-madhukarvermas-projects.vercel.app/**`) and the staging address.
+
+## Consequences
+
+- The Owner tests at one address that follows `main`; a merge reaches it as soon as its build is
+  Ready.
+- Staging and other previews never stop a bot: anyone who passes Vercel Authentication can sign
+  up there. Only the Owner can, and the data is test data on the staging database. The widget
+  there says it is for testing only, which is expected.
+- A fork's preview is never authorised (STATUS), so the test secret never meets outside code.
+- If Vercel's generated alias for `main` comes back, the domain can stay: both point at the same
+  deployment.
+
+## Alternatives considered
+
+- The UAT on production: rejected by the Owner on 18 Dec 2026; production gets its first
+  migrations only from release 0.1.0, after the UAT.
+- Real Turnstile keys with the preview hostnames added in Cloudflare: Turnstile matches hostnames
+  exactly, and every preview has a new one.
+- A new address for each merge: the Owner would need a fresh link after every pull request.
