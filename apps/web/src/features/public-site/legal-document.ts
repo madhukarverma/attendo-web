@@ -39,14 +39,28 @@ const MARKUP = /[*`[\]<>~]|&#?\w+;|(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])/u;
 // "#" here is never a heading: those are read first.
 const UNSUPPORTED_LINE = /^(?:#|>|\||\d+[.)]\s|[*+]\s|```|<|(?:-{3,}|={3,}|_{3,})\s*$)/;
 
-function fail(line: number, problem: string): never {
-  throw new Error(`docs/legal, line ${String(line)}: ${problem}`);
+/** Stops the build, naming the file and line (changelog.ts reads apps/web/CHANGELOG.md too). */
+export function fail(line: number, problem: string, file = 'docs/legal'): never {
+  throw new Error(`${file}, line ${String(line)}: ${problem}`);
 }
 
-function inline(text: string, line: number): LegalInline[] {
+/** Spec 0.4.7: no line a page shows holds an em dash. changelog.ts checks its file with it too. */
+export function checkNoEmDash(raw: string, line: number, file?: string): void {
+  if (raw.includes('\u2014')) fail(line, 'no em dashes (spec 0.4.7)', file);
+}
+
+/** Refuses a line that starts Markdown outside the subset (a quote, table, numbered list...). */
+export function checkSupportedLine(text: string, line: number, file?: string): void {
+  if (UNSUPPORTED_LINE.test(text)) fail(line, `unsupported Markdown: "${text.trim()}"`, file);
+}
+
+/** One block's text with its **bold**, `code` and [links]; changelog.ts reads entries with it. */
+export function parseInline(text: string, line: number, file?: string): LegalInline[] {
   const parts: LegalInline[] = [];
   const plain = (value: string) => {
-    if (MARKUP.test(value)) fail(line, `unsupported or broken formatting in "${value.trim()}"`);
+    if (MARKUP.test(value)) {
+      fail(line, `unsupported or broken formatting in "${value.trim()}"`, file);
+    }
     if (value !== '') parts.push({ kind: 'text', text: value });
   };
   let last = 0;
@@ -54,12 +68,12 @@ function inline(text: string, line: number): LegalInline[] {
     plain(text.slice(last, match.index));
     const [, strong, code, linkText, href] = match;
     if (MARKUP.test(strong ?? linkText ?? ''))
-      fail(line, 'bold text and links hold plain text only');
+      fail(line, 'bold text and links hold plain text only', file);
     if (strong !== undefined) parts.push({ kind: 'strong', text: strong });
     else if (code !== undefined) parts.push({ kind: 'code', text: code });
     else if (linkText !== undefined && href !== undefined) {
       if (!SAFE_HREF.test(href))
-        fail(line, `links may go to a page, https: or mailto:, not ${href}`);
+        fail(line, `links may go to a page, https: or mailto:, not ${href}`, file);
       parts.push({ kind: 'link', text: linkText, href });
     }
     last = match.index + match[0].length;
@@ -93,7 +107,7 @@ export function parseLegalMarkdown(source: string): LegalDocument {
   let list: { items: { lines: string[]; start: number }[] } | undefined;
 
   const read = ({ lines, start }: { lines: string[]; start: number }) => {
-    const content = inline(lines.join(' '), start);
+    const content = parseInline(lines.join(' '), start);
     for (const part of content) {
       if (part.kind === 'link' && part.href.startsWith('#')) {
         anchors.push({ id: part.href.slice(1), line: start });
@@ -111,7 +125,7 @@ export function parseLegalMarkdown(source: string): LegalDocument {
 
   source.split(/\r?\n/).forEach((raw, index) => {
     const line = index + 1;
-    if (raw.includes('\u2014')) fail(line, 'no em dashes (spec 0.4.7)');
+    checkNoEmDash(raw, line);
     if (raw.trim() === '') {
       close();
       return;
@@ -138,7 +152,7 @@ export function parseLegalMarkdown(source: string): LegalDocument {
       blocks.push({ kind: 'heading', level: marks.length === 2 ? 2 : 3, id, text });
       return;
     }
-    if (UNSUPPORTED_LINE.test(raw)) fail(line, `unsupported Markdown: "${raw.trim()}"`);
+    checkSupportedLine(raw, line);
     if (title === undefined) fail(line, 'the document starts with a "#" title');
     if (raw.startsWith('- ')) {
       if (paragraph) fail(line, 'leave a blank line between a paragraph and a list');

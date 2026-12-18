@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import messages from '../../messages/en.json';
 import { ERROR_CODES, errorBody, errorResponse, isErrorCode, type SystemErrorCode } from './errors';
@@ -54,5 +56,16 @@ describe('17 the codes in use', () => {
     expect(isErrorCode('SYNC-204')).toBe(true);
     expect(isErrorCode('ATT-999')).toBe(false);
     expect(isErrorCode('toString')).toBe(false);
+  });
+
+  it('17 docs/error-codes.md lists exactly the codes with a message, each with its help text', () => {
+    // Vitest runs in apps/web; the list is in the root's docs.
+    const doc = readFileSync(
+      path.join(process.cwd(), '..', '..', 'docs', 'error-codes.md'),
+      'utf8',
+    );
+    const listed = [...doc.matchAll(/^\| ([A-Z]+-\d{3}) \|/gmu)].map(([, code]) => code);
+    expect(listed).toEqual(ERROR_CODES);
+    expect(Object.keys(messages.publicSite.helpError.codes)).toEqual(ERROR_CODES);
   });
 });

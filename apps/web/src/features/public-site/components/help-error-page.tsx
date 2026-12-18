@@ -7,9 +7,14 @@ import { ERROR_CODES, isErrorCode, type ErrorCode } from '../../../lib/errors';
 import { pageMetadata } from '../metadata';
 
 // `/help/errors/<CODE>` (spec 17): one page per code in use, built at build time from en.json's
-// errors (any other address is a 404). Each shows its code and message and has its own title,
-// description and canonical, with the help page's share image (PUB-N-003); what happened and what
-// to do arrive with TG16's error-code pages.
+// errors (any other address is a 404). Each shows its code and message, then what happened and
+// what to do (`publicSite.helpError.codes`), and has its own title, description and canonical,
+// with the help page's share image (PUB-N-003). "Report this problem" beside an error leads here,
+// so a code that may need us links to the privacy policy's contact.
+
+/** The privacy policy's contact section (docs/legal/privacy.md, "Contact and grievances"). */
+const CONTACT = '/privacy#contact-and-grievances';
+const LINK = 'font-semibold underline underline-offset-4';
 
 /** The codes to build a page for. */
 export function helpErrorParams(): { code: ErrorCode }[] {
@@ -45,9 +50,20 @@ export async function HelpErrorPage({ code }: { code: string }) {
       <p className="mt-4 max-w-[60ch] text-body-strong">
         {errors(known, { date: help('errors.date') })}
       </p>
-      <p className="mt-3 max-w-[60ch] text-ink-2">{t('more')}</p>
+      <h2 className="mt-12 font-display text-h2">{t('happened')}</h2>
+      <p className="mt-3 max-w-[60ch] text-ink-2">{t(`codes.${known}.happened`)}</p>
+      <h2 className="mt-12 font-display text-h2">{t('next')}</h2>
+      <p className="mt-3 max-w-[60ch] text-ink-2">
+        {t.rich(`codes.${known}.next`, {
+          privacy: (chunks) => (
+            <a href={CONTACT} className={LINK}>
+              {chunks}
+            </a>
+          ),
+        })}
+      </p>
       <p className="mt-8">
-        <Link href="/help" className="font-semibold underline underline-offset-4">
+        <Link href="/help" className={LINK}>
           {t('back')}
         </Link>
       </p>

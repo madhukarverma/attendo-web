@@ -12,7 +12,7 @@ Supabase (Postgres, RLS, Auth); Dexie offline sync; Upstash, Turnstile, Sentry (
 | Folder or file | What's inside | Open it when |
 |---|---|---|
 | `docs/ATTENDO_WEB_SPEC.md` | The single source of truth: rules (0), stack, architecture, formulas, data model, features, design, security, process, stages (18) | Always, before planning any work |
-| `docs/architecture.md`, `docs/traceability.md` | Section 4 as built, with diagrams; every requirement ID with its tests and stage (`pnpm check:traceability`) | How the pieces fit; adding a requirement ID or its test |
+| `docs/architecture.md`, `docs/traceability.md`, `docs/error-codes.md` | Section 4 as built, with diagrams; every requirement ID with its tests and stage (`pnpm check:traceability`); every error code in use, where it shows and what raises it | How the pieces fit; adding a requirement ID or its test; adding an error code |
 | `README.md`, `CONTRIBUTING.md` | Local setup and commands; branches, commits, PRs, gates, releases | Setup questions, process questions |
 | `docs/stages/` | `STATUS.md` (the handoff note), `stage-00-plan.md` (D1 to D7, TG1 to TG19), `stage-00-evidence.md` (proof per task group), `evidence/` (its screenshots), `stage-01-plan.md` (D1 to D9, TG1 to TG16) | Start and end of every session, any stage task |
 | `docs/adr/` | Decision records; `README.md` indexes them, `0021-pinned-versions.md` lists every pinned version | Choosing or upgrading a dependency, before re-deciding anything |
@@ -88,7 +88,7 @@ evidence in `stage-NN-evidence.md`; the Owner runs UAT; release (15.7). One stag
 - Table: spec 6 and 6.7, `.claude/rules/migrations.md`, `pnpm exec supabase migration new`, pgTAP in `supabase/tests/` (and `050_role_matrix.test.sql`), `pnpm db:types`, `supabase/CLAUDE.md`.
 - RPC: spec 4.6, `.claude/rules/migrations.md`, a migration with `SECURITY DEFINER`, a permission check first and `SET search_path`, pgTAP, `pnpm db:types`, the feature's `server/` or `queries.ts`.
 - Page: spec 4.3, a route file in `apps/web/src/app` that only composes features, `src/lib/routing/access.ts`, `e2e/routes.ts`, `messages/en.json`.
-- Error code: spec 17, `docs/error-codes.md` (from Stage 1), `errors.<CODE>` in `messages/en.json`, `errorResponse()` in `src/lib/errors.ts`.
+- Error code: spec 17, `docs/error-codes.md`, `errors.<CODE>` and its help texts (`publicSite.helpError.codes.<CODE>`) in `messages/en.json`, `errorResponse()` in `src/lib/errors.ts`.
 - Notification kind: spec 8.7 and 5, `.claude/rules/internal-jobs.md`, a migration, `packages/core/src/notifications/`, the minute job in `apps/web/src/server/internal/`, settings strings.
 - Design token: spec 9.2 to 9.5, `packages/ui/CLAUDE.md`, `packages/ui/tokens.css`, the contrast test, the Foundations stories.
 

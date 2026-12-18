@@ -2,12 +2,14 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ERROR_CODES } from '../../../lib/errors';
+import { readLegalDocument } from '../legal-document';
 import { AboutPage } from './about-page';
 import { HelpErrorPage, helpErrorMetadata, helpErrorParams } from './help-error-page';
 import { HelpPage } from './help-page';
 
 // PUB-F-002: /help (questions, search box, error codes, FAQPage JSON-LD), /about (what Attendo is
-// until the Owner's story arrives) and one page per error code in use (spec 17).
+// until the Owner's story arrives) and one page per error code in use, with what happened and
+// what to do (spec 17).
 
 vi.hoisted(() => {
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'http://127.0.0.1:54321');
@@ -96,12 +98,40 @@ describe('17 the error-code pages', () => {
     }
   });
 
-  it('17 shows the code, its message and the way back to help', async () => {
+  it('17 shows the code, its message, what happened, what to do and the way back', async () => {
     render(await HelpErrorPage({ code: 'SYNC-201' }));
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Error SYNC-201');
     expect(screen.getByText(/Your changes are kept on this device/u)).toBeTruthy();
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+      'What happened',
+      'What to do',
+    ]);
+    expect(screen.getByText(/Your device couldn't reach Attendo's server/u)).toBeTruthy();
+    expect(screen.getByText(/choose Continue again once you're back online/u)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'All help topics' }).getAttribute('href')).toBe(
       '/help',
+    );
+  });
+
+  it('17 every code in use says what happened and what to do', async () => {
+    for (const code of ERROR_CODES) {
+      const { container } = render(await HelpErrorPage({ code }));
+      const texts = [...container.querySelectorAll('h2 + p')].map((p) => p.textContent);
+      expect(texts, code).toHaveLength(2);
+      for (const text of texts) expect(text.length, code).toBeGreaterThanOrEqual(60);
+      cleanup();
+    }
+  });
+
+  it("17 a code that may need us links to the privacy policy's contact section", async () => {
+    render(await HelpErrorPage({ code: 'SYS-500' }));
+    expect(screen.getByRole('link', { name: 'write to us' }).getAttribute('href')).toBe(
+      '/privacy#contact-and-grievances',
+    );
+    // The anchor is the policy's own heading.
+    const { blocks } = await readLegalDocument('privacy');
+    expect(blocks).toContainEqual(
+      expect.objectContaining({ kind: 'heading', id: 'contact-and-grievances' }),
     );
   });
 });
