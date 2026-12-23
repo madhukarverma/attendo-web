@@ -4,14 +4,14 @@ The handoff note between sessions. Read it at the start of every session and upd
 end of every task group: tick the box, then rewrite "Next action" and "Open issues". Never put
 secret values here.
 
-Last updated: 23 Dec 2026
+Last updated: 24 Dec 2026
 
 ## Stages
 
 | Stage | Name | State |
 |---|---|---|
 | 0 | Foundations | Awaiting the Owner's UAT: TG1 to TG19 merged; the drill, the LSP step and UAT are yours |
-| 1 | Identity, onboarding, college pack, public landing | Awaiting the Owner's UAT: TG1 to TG16 merged (plan, core rules, seed data, college pack tables, sync tables and RPCs, offline engine, auth server actions, auth screens, UI kit, app shell, onboarding, settings, public site, legal templates, release CI, the close); SEC-S-017 fixed; 0.1.0 versioned (#69); the UAT on staging went to the Owner on 23 Dec 2026 |
+| 1 | Identity, onboarding, college pack, public landing | Accepted 23 Dec 2026: TG1 to TG16 merged, live as release 0.1.0 since the same day |
 | 2 | Attendance core | Not started |
 | 3 | Timetable and calendar | Not started |
 | 4 | Class groups, roles, moderation | Not started |
@@ -77,21 +77,24 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 - [x] TG13 `feat/stage1-public-site`: landing, public pages and the SEO set
 - [x] TG14 `docs/stage1-legal`: privacy policy and terms templates
 - [x] TG15 `ci/stage1-release`: journeys, Lighthouse and the Release workflow
-- [ ] TG16 `docs/stage1-close`: evidence, traceability, threat model, release (its pull requests
-  are merged and #69 versioned 0.1.0; ticked after the UAT and the release, as Stage 0's TG19
-  waits for its UAT)
+- [x] TG16 `docs/stage1-close`: evidence, traceability, threat model, release 0.1.0 (live since
+  23 Dec 2026)
 
 ## Next action
 
-Waiting on the Owner: "accepted" for Stage 1 (every sign-in step of the UAT was done on
-https://attendo-staging.vercel.app on 23 Dec 2026, [stage-01-evidence.md](stage-01-evidence.md)),
-then the Release workflow for 0.1.0 (Actions › Release › Run workflow, "dry run" unticked), which
-runs the nightly checks first. After it come the Dependabot pull requests, and Stage 2 when the
-Owner says so (17 Dec 2026).
+Release 0.1.0 is live. Next comes 0.1.1, with Next.js 16.5.3 (its makers' security fixes of 15 Dec
+2026; [v0.1.0.md](../releases/v0.1.0.md), "Left open") and 26 more updates from Dependabot's #70: it
+needs the Owner's word, as every release does. After it the first sign-up on production and the
+backups wait on the Owner (both under "Owner steps"), and Stage 2 starts when the Owner says so (17
+Dec 2026).
 
 ## How things work now
 
 What earlier task groups left in place, newest first; read it before changing any of it.
+
+Since release 0.1.0 (23 Dec 2026, [v0.1.0.md](../releases/v0.1.0.md)) production runs Stage 1: its
+database has the migrations and the college pack, `/api/health` answers `db: "ok"`, and Google
+sign-in is open to every Google account.
 
 Since Stage 1 TG16 `/changelog` shows `apps/web/CHANGELOG.md` as `changeset version` writes it
 (`public-site/changelog.ts`, with the legal pages' Markdown subset and line rules: anything else
@@ -187,37 +190,27 @@ Dec 2026).
 
 ## Owner steps coming up
 
-- Stage 1 UAT on staging, https://attendo-staging.vercel.app: you did its sign-in steps on 23 Dec
-  2026 (the list at the end of [stage-01-evidence.md](stage-01-evidence.md)); say "accepted", then
-  run the Release workflow for 0.1.0.
+- Say yes to release 0.1.1 (the card in the project's thread, 23 Dec 2026). It is simplest before
+  the first sign-up: from then on a release needs the backups below.
+- Be the first student on https://attendo-web-lovat.vercel.app: sign up with your email address
+  and open the link in the mail, sign out, then continue with Google on the same address. It proves
+  production's Turnstile secret, emails and Google secret, which nothing has used yet. Then Claude
+  disables the old Google client secret.
+- Backups, before the first release after that sign-up: the TG16 step below. Production has
+  students' data from then on, and the Release workflow stops until it can back that up (16.4).
 - ADR-0034: 60 students an hour may sign up from one network, not the spec's 3. It was accepted
   under your "decide without me" instruction (23 Dec 2026); say if you want 3 back.
-- TG14: the Vercel import, the Turnstile widget and every Vercel environment variable are done
-  (11 Dec 2026: Supabase `attendo-prod` for Production, `attendo-staging` for Preview and
-  Development, Turnstile, Upstash, `NEXT_PUBLIC_SENTRY_DSN`), and so are the Supabase Auth URLs in
-  both projects.
-  - Done 12 Dec 2026 in your browser: the Vercel "Protection Bypass for Automation" secret, saved
-    as the GitHub secret `VERCEL_AUTOMATION_BYPASS_SECRET`; the `preview` check passes on a real
-    preview. Since TG16 it reports to the PR's commit, so it becomes a required check after TG17
-    (see Next action).
-  - The Google OAuth origin, the UptimeRobot sign-up.
-  - Together, on the first preview that builds: read its build log for leaked values (SEC-S-027).
-  - Never authorise a preview for a fork's pull request in Vercel: the `preview` workflow sends
-    the bypass secret to the preview, and a fork's code could read it from the request.
-  - When you're back: ADR-0027 (Sentry in the browser loads lazily, without browser traces) was
-    accepted under your "decide without me" instruction; say if you want browser traces back.
-- Release 0.1.0: scan `/` and `/sign-in` on securityheaders.com on its production deploy (D6;
-  done once on 12 Dec 2026 on the placeholder: A and A+). Since 17 Dec 2026 Vercel's Production
-  Branch is `production` (spec 15.4), made at the commit production ran then (4c1228c): a merge
-  to `main` builds a preview, and only the Release workflow moves production.
-- Done 17 Dec 2026 (TG14, 19.3, D8): you approved `docs/legal/privacy.md` and `terms.md` as
-  written, with the choices in them (they call you only "its owner"; until Stage 8 a request by
-  email gets its account deleted by hand, never a copy made by staff, DATA-F-004; Gmail keeps a
-  copy of each email Attendo sends), and named the Attendo Gmail as the grievance contact.
+- ADR-0027: Sentry in the browser loads lazily, without browser traces. It was accepted under the
+  same instruction; say if you want browser traces back.
+- TG14: the UptimeRobot sign-up (`docs/ACCOUNTS_SETUP.md` 9).
+- Never authorise a preview for a fork's pull request in Vercel: the `preview` workflow sends the
+  bypass secret to the preview, and a fork's code could read it from the request.
 - TG16 (`docs/runbooks/restore.md`): install age 1.4.0, run `age-keygen` on your own computer and
   keep the private key on your USB drive; then the private `attendo-backups` repo with the variable
   `BACKUP_AGE_PUBLIC_KEY`, the secrets `PROD_SUPABASE_DB_URL` and `STAGING_SUPABASE_DB_URL`
-  (session pooler addresses) and the caller workflow from the runbook; then the drill together.
+  (session pooler addresses) and the caller workflow from the runbook; the token
+  `BACKUPS_DISPATCH_TOKEN` in this repository's `production` environment (step 5 there); then the
+  drill together.
 - TG19: install the TypeScript language server, then run the UAT.
 
 ## Open issues
@@ -244,14 +237,14 @@ Dec 2026).
 - Stage 1 TG13: the footer's Status link waits for the UptimeRobot status page (an Owner step,
   `docs/ACCOUNTS_SETUP.md` 9). The landing page shows the mascots where 10.1 wants real
   screenshots; they are taken at the end of Stage 2 and swapped in (18). On previews Lighthouse
-  skips "is crawlable" (Vercel marks previews noindex); production's `/` should be checked once
-  Stage 1 is live. The preview check has Vercel keep the bypass in a cookie, which Lighthouse's
-  own robots.txt fetch needs, and Vercel's toolbar is Off for pre-production deployments (17 Dec
-  2026): it ignores `x-vercel-skip-toolbar` on pre-rendered pages, and the CSP blocks its script
-  there. When the preview check fails, its log names the audits
-  (`scripts/lighthouse-failures.mjs`). `/about`'s story section says the story is coming until the
-  Owner supplies it (19.3). `/help`'s answers describe the whole app (8.x), so some name features
-  of later stages: check them against what is live before each release. A root
+  skips "is crawlable" (Vercel marks previews noindex); on production's `/` PageSpeed Insights
+  passes it (100 in all four categories, 23 Dec 2026). The preview check has Vercel keep the
+  bypass in a cookie, which Lighthouse's own robots.txt fetch needs, and Vercel's toolbar is Off
+  for pre-production deployments (17 Dec 2026): it ignores `x-vercel-skip-toolbar` on pre-rendered
+  pages, and the CSP blocks its script there. When the preview check fails, its log names the
+  audits (`scripts/lighthouse-failures.mjs`). `/about`'s story section says the story is coming
+  until the Owner supplies it (19.3). `/help`'s answers describe the whole app (8.x), so some name
+  features of later stages: check them against what is live before each release. A root
   `global-error.tsx` waits for Stage 10's polish (it renders outside every layout, so its words
   would mean shipping en.json to the browser); until then an error in the root layout shows
   Next's own page.
@@ -263,11 +256,12 @@ Dec 2026).
   a second browser reading back). When the server has subjects
   the device hasn't pulled yet, the list waits for the pull with no end of its own (the header
   chip says offline or error, and the note after 10 seconds says to check the connection).
-- Stage 1 TG8: Google's sign-in screen for the "Attendo Supabase" client is still in Testing, so
-  only its test users (the Owner's accounts) can continue with Google until its Branding page is
-  finished and the app is published (`docs/handoff/12-dashboard-gaps.md`, Google Cloud). Publish
-  it once release 0.1.0 has put `/privacy` and `/terms` on production, before students sign up
-  (the Attendo Gmail is signed in to the Owner's Chrome since 23 Dec 2026).
+- Stage 1 TG8: Google's sign-in screen names `<project ref>.supabase.co` instead of "Attendo".
+  Google shows an app's name only once its branding is verified, which needs proof of owning every
+  authorized domain, Supabase's too (`docs/handoff/12-dashboard-gaps.md`, Google Cloud). A custom
+  domain on Supabase costs money (0.5). A free way would be Attendo's own OAuth callback with
+  Supabase's `signInWithIdToken`: a change to AUTH-F-009, so the Owner's call if students mistrust
+  the address.
 - Stage 1 UAT (23 Dec 2026): Gmail filed the first confirmation email under Spam (Supabase's
   default text, from a new address, with a link to supabase.co). Both emails are Attendo's own
   since then, linking to the site itself, and the next one landed in the Owner's inbox, after
@@ -282,9 +276,6 @@ Dec 2026).
 - Stage 1 TG7 (AUTH-109): only email sign-in checks `suspended_until`; a suspended student who
   signs in with Google gets in. Close the gap with suspension itself (CON-F-002, CON-F-004, Stage
   4): the Google callback checks the same column before it lands.
-- Stage 1 UAT: a fix found in the UAT, before release 0.1.0, adds no changeset (its PR says "No
-  changeset: part of the unreleased 0.1.0") and edits the 0.1.0 notes in `apps/web/CHANGELOG.md`
-  by hand; a changeset would make `scripts/release.mjs version` refuse to release 0.1.0.
 - Stage 1 (14.1 Visual): since TG15 the story checks compare every story in both themes with a
   baseline made in Playwright's container image (`packages/ui/e2e/__screenshots__/`), in CI too;
   a look changed on purpose remakes its baselines (`packages/ui/CLAUDE.md`), so the pull request
@@ -347,10 +338,6 @@ Dec 2026).
   comes at the latest in Stage 10.
 - The guard hook is a guardrail, not a security boundary: it allows anything it can't parse, such
   as a file read inside `$(...)` in double quotes or a script run with `node -e`.
-- Since 11 Dec 2026 production's `/api/health` answers `db: "down"`: `attendo-prod` has no
-  migrations yet, so the `public.health` RPC is missing. Expected until the first release applies
-  the migrations to production (spec 15.4); staging has had them since 18 Dec 2026, from
-  `db-staging.yml` on each merge.
 - Dependabot security updates (on since 12 Dec 2026) can't fix the 3 advisories left in minimatch
   (2 moderate, 1 low): the fixed majors are outside what their parents (dev tools) allow, so those
   runs end in "update not possible". `pnpm audit --audit-level=high` and OSV stay green.

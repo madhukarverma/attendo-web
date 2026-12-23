@@ -73,7 +73,7 @@ flowchart LR
 | Local | `pnpm dev` (http://localhost:3000) | `pnpm exec supabase start` (Docker) | Works |
 | Preview | Vercel preview per PR, behind Vercel's protection | `attendo-staging` | Works; `preview.yml` checks headers and Lighthouse with the bypass secret |
 | Staging | https://attendo-staging.vercel.app, a Vercel domain bound to `main`'s previews (ADR-0033) | `attendo-staging` | Works; `db-staging.yml` applies a merge's new migrations and seed |
-| Production | Built from the `production` branch, which the Release workflow (Stage 1 TG15) moves | `attendo-prod` | Vercel's Production Branch is `production` since 17 Dec 2026 (ADR-0025), so a merge to `main` reaches only staging; `attendo-prod` has no migrations yet |
+| Production | Built from the `production` branch, which the Release workflow (Stage 1 TG15) moves | `attendo-prod` | Vercel's Production Branch is `production` since 17 Dec 2026 (ADR-0025), so a merge to `main` reaches only staging; `attendo-prod` has the migrations and the college pack since release 0.1.0 (23 Dec 2026) |
 
 Required checks on `main`: `ci`, `security`, `db`, `web (build and smoke)`,
 `pr (title, IDs, changeset)` and `preview (headers and Lighthouse)`. Linear history, no force

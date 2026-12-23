@@ -88,8 +88,8 @@ the browser (ADR-0029).
 12. **Google sign-in.** A Google Cloud OAuth client feeds Supabase's Google provider in each
     project, with each project's `https://<ref>.supabase.co/auth/v1/callback` as a redirect URI.
     The provider is on in both projects (14 Dec check), using the "Attendo Supabase" client in
-    the Attendo Gmail account's Cloud project. That client's sign-in screen is still in
-    "Testing", so only its test users can finish "Continue with Google" until it is published.
+    the Attendo Gmail account's Cloud project. That client's sign-in screen is open to every
+    Google account since release 0.1.0 (23 Dec 2026).
 13. **The canonical URL.** `SITE_URL` (`apps/web/src/lib/site-url.ts`) is `NEXT_PUBLIC_SITE_URL`, else
     Vercel's `VERCEL_PROJECT_PRODUCTION_URL`, else localhost. It feeds canonical links, the
     sitemap, robots and the Origin check planned for route handlers (SEC-S-010).

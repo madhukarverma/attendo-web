@@ -30,10 +30,9 @@ Where an incident shows up first:
   (OPS-N-004).
 
 First checks, in this order: `https://attendo-web-lovat.vercel.app/api/health` (it says `db: "down"`
-when Supabase is unreachable or paused, and also until production has its first migrations, so
-check the Keep-alive log too); Vercel › attendo-web › Deployments (did a deployment
-just go live?); Supabase › the project › Logs; Sentry › Issues; <https://www.vercel-status.com> and
-<https://status.supabase.com>.
+when Supabase is unreachable or paused; the Keep-alive log says more); Vercel › attendo-web ›
+Deployments (did a deployment just go live?); Supabase › the project › Logs; Sentry › Issues;
+<https://www.vercel-status.com> and <https://status.supabase.com>.
 
 ## 2. Assess
 
@@ -81,14 +80,13 @@ Stop the harm first; the real fix comes in step 5. Pick the first option that wo
 - Getting the fix to production: since 17 Dec 2026 `main` reaches only staging, because Vercel's
   Production Branch is `production`.
   - Merge a version PR for the patch (`chore(release): X.Y.Z`, ADR-0031), then run the Release
-    workflow (15.7). It first spends about 40 minutes on the nightly checks, so start it early.
-    It applies production migrations first, takes the extra backup before a destructive one
-    (16.4) and moves `production`. If you rolled back, promote the new production deployment with
-    Manage. Never promote a `main` build to production: it would skip the migrations and the
-    backup.
-  - Before release 0.1.0, production has no tables and `main` has no version to release, so
-    fast-forward `production` to the fixed commit on `main` by hand, with the Owner's OK; no
-    migration has to go first.
+    workflow (15.7). It first spends about 8 minutes on the nightly checks. Then it backs up
+    production (16.4), applies its migrations and moves `production`. If you rolled back, promote
+    the new production deployment with Manage. Never promote a `main` build to production: it
+    would skip the migrations and the backup.
+  - Once production has a user (sign-up is open since release 0.1.0), the workflow stops when it
+    can't back production up: `attendo-backups` and its token (`restore.md`, One-time setup) have
+    to be in place before the first patch after that.
 - Then switch flags and paused jobs back on, and watch Sentry and `/api/health` for 30 minutes
   (15.7).
 

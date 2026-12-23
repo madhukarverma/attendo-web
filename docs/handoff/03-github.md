@@ -75,9 +75,9 @@ Names only. Where each goes is in [09-env-vars.md](09-env-vars.md).
 - Environment `staging`: holds `SUPABASE_DB_URL` (its password reset and the address pasted again
   on 18 Dec 2026).
 - Environment `production` (made 17 Dec 2026, protected branches only): holds `SUPABASE_DB_URL`
-  for the Release workflow; `BACKUPS_DISPATCH_TOKEN` joins it before the first release with users
-  (`docs/runbooks/restore.md`, step 5). No Supabase access token is needed: the CLI reaches each
-  database with `SUPABASE_DB_URL` alone.
+  for the Release workflow; `BACKUPS_DISPATCH_TOKEN` joins it before the first release after
+  production has a user (sign-up is open since 0.1.0; `docs/runbooks/restore.md`, step 5). No
+  Supabase access token is needed: the CLI reaches each database with `SUPABASE_DB_URL` alone.
 - Planned: `SENTRY_AUTH_TOKEN` (once releases upload source maps), `BACKUP_AGE_PUBLIC_KEY`.
 
 ## How Claude reaches GitHub
