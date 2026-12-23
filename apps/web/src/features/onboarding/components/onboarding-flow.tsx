@@ -8,9 +8,9 @@ import { CollegeStep } from './college-step';
 import type { OnboardingCopy } from './copy';
 import { GroupStep } from './group-step';
 import { SemesterStep } from './semester-step';
-import { StepError } from './step-error';
+import { LoadError } from './step-error';
 import type { SubjectsStepProps } from './subjects-step';
-import { StepHostContext, type StepHost } from './use-step';
+import { reportUnexpected, StepHostContext, type StepHost } from './use-step';
 
 // The four onboarding steps (spec 8.2), one screen each under the 4-dot indicator. The step
 // comes from what is saved (D4); after each save the page reloads its data from the server and
@@ -18,7 +18,7 @@ import { StepHostContext, type StepHost } from './use-step';
 // continues there. Focus moves to the new step's heading, so a screen reader hears it.
 
 // Step 3, the largest, is a chunk of its own (PERF-N-003). The flow asks for it once it is on
-// screen, so it is there when step 2 is saved. If it can't load, the step shows SYS-500.
+// screen, so it is there when step 2 is saved. If it can't load, the step offers to try again.
 function loadSubjectsStep() {
   return import('./subjects-step');
 }
@@ -30,12 +30,15 @@ function preloadSubjectsStep(): void {
 const SubjectsStep = lazy(() =>
   loadSubjectsStep().then(
     (module) => ({ default: module.SubjectsStep }),
-    () => ({ default: SubjectsStepMissing }),
+    (error: unknown) => {
+      reportUnexpected(error);
+      return { default: SubjectsStepMissing };
+    },
   ),
 );
 
 function SubjectsStepMissing({ copy }: SubjectsStepProps) {
-  return <StepError copy={copy} code="SYS-500" />;
+  return <LoadError copy={copy} code="SYS-900" />;
 }
 
 export interface OnboardingFlowProps {
@@ -121,7 +124,7 @@ export function OnboardingFlow({ data, copy }: OnboardingFlowProps) {
           )}
           {step === 3 &&
             (data.subjects === null ? (
-              <StepError copy={copy} code="SYS-500" />
+              <LoadError copy={copy} code="SYS-500" />
             ) : (
               <SubjectsStep
                 copy={copy}

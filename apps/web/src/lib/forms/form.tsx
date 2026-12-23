@@ -12,17 +12,15 @@ interface FormProps extends Omit<ComponentProps<'form'>, 'action' | 'method' | '
   ref?: RefObject<HTMLFormElement | null>;
 }
 
-export function Form({ ref, ...props }: FormProps) {
+export function Form({ ref, onSubmit, ...props }: FormProps) {
   const own = useRef<HTMLFormElement>(null);
   const form = ref ?? own;
-  const answered = useRef(false);
+  const submitted = useRef(false);
   useEarlyInput(form);
 
-  /** React calls it for each press it held; a later press ends in onSubmit. */
+  /** React calls it for each press it held. They count as one, or none if a later press was first. */
   function submitHeldPress(): void {
-    if (answered.current) return;
-    answered.current = true;
-    form.current?.requestSubmit();
+    if (!submitted.current) form.current?.requestSubmit();
   }
 
   return (
@@ -31,6 +29,10 @@ export function Form({ ref, ...props }: FormProps) {
       {...props}
       ref={form}
       action={submitHeldPress}
+      onSubmit={(event) => {
+        submitted.current = true;
+        onSubmit?.(event);
+      }}
       // React resets a form after its action; this one still shows what was typed.
       onReset={(event) => {
         event.preventDefault();

@@ -27,9 +27,9 @@ is Accepted on that instruction, as ADR-0034 was. The Owner was told of the faul
   raw `<form>`.
 - Its `action` is a function. For such a form React's server HTML carries an inline script, with
   the request's nonce (SEC-S-028), that holds a press until the form works and then calls the
-  action, which submits the form, once. A later press ends in `onSubmit`, as before. React resets
-  a form after its action; `Form` stops that, since it would untick boxes the form still counts as
-  ticked.
+  action, which submits the form. However often the student pressed by then, it is sent once. A
+  later press ends in `onSubmit`, as before. React resets a form after its action; `Form` stops
+  that, since it would untick boxes the form still counts as ticked.
 - `useEarlyInput` (`use-early-input.ts`, beside it) looks at the fields once, as React takes them
   over, and tells the `onChange` of each one that no longer holds what the server rendered. The
   help search, which is no form, uses it alone.
@@ -43,7 +43,8 @@ is Accepted on that instruction, as ADR-0034 was. The Owner was told of the faul
   the field's last value (`_valueTracker`), which is private. If a React update changes it,
   `form.test.tsx` and the browser tests in `auth.spec.ts` and `public.spec.ts` fail.
 - 0.5 KB more JavaScript, gzipped, on each page with a form. `/onboarding` had 0.1 KB of its
-  150 KB left (PERF-N-003), so its step 3 became a chunk of its own: 145.5 KB now.
+  150 KB left (PERF-N-003), so its step 3 became a chunk of its own: 145.7 KB now. If that chunk
+  can't load, the step shows SYS-900 and offers to try again.
 - Onboarding's subjects step doesn't count what comes before its scripts: a reload starts its
   ticks again from the ones saved on the device (D4), so an early tick is undone, on the screen
   too, and an early press saves nothing.

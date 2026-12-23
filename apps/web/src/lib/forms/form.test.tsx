@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup } from '@testing-library/react';
-import { Activity, useState, type ReactElement } from 'react';
+import { Activity, useLayoutEffect, useState, type ReactElement } from 'react';
 import { hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -112,6 +112,14 @@ function Sample({
   );
 }
 
+/** Presses the button once React has the form, before it replays the press it held. */
+function PressAgain() {
+  useLayoutEffect(() => {
+    queueMicrotask(() => document.querySelector('button')?.click());
+  }, []);
+  return null;
+}
+
 function held(box: HTMLElement): Draft {
   return JSON.parse(box.querySelector('output')?.textContent ?? '') as Draft;
 }
@@ -206,5 +214,21 @@ describe('AUTH-F-001 a form used before its scripts load', () => {
     expect(field(box, 'email').value).toBe('asha@example.com');
     expect(field(box, 'terms').checked).toBe(true);
     expect(form?.isConnected).toBe(true);
+  });
+
+  it('SEC-S-024 sends it once when a second press comes as React takes over', async () => {
+    const onSend = vi.fn();
+    const page = (
+      <>
+        <Sample onSend={onSend} />
+        <PressAgain />
+      </>
+    );
+    const box = serve(page);
+    field(box, 'email').value = 'asha@example.com';
+    box.querySelector('button')?.click();
+    await start(box, page);
+    expect(onSend).toHaveBeenCalledTimes(1);
+    expect(onSend).toHaveBeenCalledWith({ ...EMPTY, email: 'asha@example.com' });
   });
 });

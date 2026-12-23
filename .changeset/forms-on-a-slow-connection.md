@@ -2,4 +2,4 @@
 '@attendo/web': patch
 ---
 
-Forms now work on a slow connection. What you type, tick or press before a page has fully loaded is kept, and your email and password never show up in the address bar.
+On a slow connection, what you type or tick before a page has fully loaded is now kept when you sign in, sign up or search the help. Your email and password never show up in the address bar.
