@@ -1,9 +1,10 @@
-# Threat model (v1, Stage 0)
+# Threat model (v2, Stage 1)
 
 SEC-S-030: STRIDE for each module, written in Stage 0 and updated at the end of every stage. This
-version covers in detail what exists after Stage 0: the proxy, the headers, the health and internal
-routes, the base schema, secrets, and CI/CD. Each planned module has one row, which its stage
-expands into a full section. Mitigations name their requirement IDs; where a test proves one,
+version covers in detail what exists after Stage 0 (the proxy, the headers, the health and internal
+routes, the base schema, secrets, and CI/CD) and after Stage 1 (auth, onboarding and the college
+pack, sync, the public site). Each planned module has one row, which its stage expands into a full
+section. Mitigations name their requirement IDs; where a test proves one,
 `docs/traceability.md` lists it.
 
 STRIDE: **S**poofing, **T**ampering, **R**epudiation, **I**nformation disclosure, **D**enial of
@@ -133,13 +134,53 @@ flowchart LR
 | Sentry | Scrubbed errors | Personal data outside India | Scrubber and no replay (SEC-S-024, PRV-P-006) |
 | Upstash, Cloudflare Turnstile | Rate-limit counters, bot checks (Stage 1) | Keys leaked | Server-only keys, rotation runbook |
 
+## Stage 1 surface in detail
+
+### Auth (`apps/web/src/features/auth/`, `src/server/`, `src/lib/supabase/`)
+
+| | Threat | Mitigation | Proof |
+|---|---|---|---|
+| S | Credential stuffing, password guessing | Upstash limits per IP and email under keyed hashes (sign-in 5 in 10 minutes, AUTH-105; SEC-S-018), failing open after 1 second with Supabase's own limits behind them. The key is the environment's own Turnstile secret, never Cloudflare's published test secret on a deployed environment (ADR-0033) | `rate-limit.test.ts`, `sign-in.test.ts` |
+| S | Bots creating accounts or sending reset mail | Turnstile on sign-up and "Forgot password", checked on the server; anything but a clear pass fails closed (AUTH-108) | `turnstile.test.ts`, `sign-up.test.ts`, `password.test.ts` |
+| S | Passwords known from breaches | The Pwned Passwords range check (D1): only 5 characters of the password's SHA-1 leave the server, padded (AUTH-104) | `pwned-passwords.test.ts`, `sign-up.test.ts` |
+| I | Finding out who has an account | The same answer for a new and an existing email on sign-up, reset and resend, Supabase's mail limit included; AUTH-101 never says which half was wrong (AUTH-F-008) | `sign-up.test.ts`, `password.test.ts`, `verification.test.ts`, `auth.spec.ts` |
+| T | A reset or verification link used twice | Links work once, for an hour (a Supabase setting, SEC-S-014); a reset signs other sessions out (SEC-S-015) | `callback.test.ts`, `password.test.ts` |
+| T | An open redirect after sign-in | `next` must be a relative path with one leading `/` (`safeNextPath`), in the callback too | `safe-next.test.ts`, `callback.test.ts` |
+| I | A script reading the session cookie | The cookies stay readable by the browser client (the Owner's choice, ADR-0029), `Secure` off localhost, `SameSite=Lax`, 30 days and written again on each refresh (D2); the nonce CSP covers signed-in pages; Turnstile is the only third-party script, on two pages (PERF-N-015) | `cookies.test.ts`, `proxy.test.ts`, `csp.test.ts`, `security.spec.ts` |
+| R | Consent disputed later | `record_consent` stores the age confirmation, the time and the terms version once (AUTH-F-002, PRV-P-002) | `consent.test.ts`, `010_profiles.test.sql`, `060_academics.test.sql` |
+| E | A suspended account signing in | Email sign-in signs it out again with AUTH-109 and the end date; the other ways in are an accepted risk below | `sign-in.test.ts` |
+
+### Onboarding and the college pack (`features/onboarding/`, `features/academics/`, the pack tables)
+
+| | Threat | Mitigation | Proof |
+|---|---|---|---|
+| T | Tampered pack data | Pack tables are writable only through `is_pack_editor()` (a staff role in an `aal2` session, Stage 9 console) or by the seed SQL generated from the CSVs; students only read them | `060_academics.test.sql`, `070_seed.test.sql` |
+| T, E | Another programme's term or course chosen, or a step skipped | `set_academic_context` and `complete_onboarding` (`SECURITY DEFINER`, `search_path` set) check the caller and every choice against the pack (SEC-S-004), and finishing needs a term with a live subject; the actions take only UUIDs through Zod (SEC-S-007) | `060_academics.test.sql`, `080_sync.test.sql`, `steps.test.ts` |
+| E | Consent or onboarding skipped | The proxy sends a user without consent to `/welcome` and one not onboarded to `/onboarding`; the RPCs check again | `access.test.ts`, `060_academics.test.sql` |
+
+### Sync and personal data (`packages/sync/`, `src/lib/sync/`, `sync_push`, `sync_pull`)
+
+| | Threat | Mitigation | Proof |
+|---|---|---|---|
+| T, E | Writing another user's rows through a known row ID, or a forged outbox op | Personal tables are select-only for their owner under RLS, with no write grant, so `sync_push` is the only writer; it checks every row's owner, refuses another user's row ID or op ID (SEC-S-023) and checks new pack links against the caller's programme | `080_sync.test.sql`, `060_academics.test.sql` |
+| T | Replayed ops, a clock set ahead to win every conflict | Op IDs are deduplicated; a time more than 5 minutes ahead is clamped to the server's | `080_sync.test.sql` |
+| T | Values the database would refuse | Strict Zod schemas before a row is queued (SEC-S-007), then the tables' own checks | `local-write.test.ts`, `080_sync.test.sql` |
+| D | Very large pushes or pulls | At most 100 ops a push and 500 rows a pull (SEC-S-018) | `080_sync.test.sql`, `push.test.ts` |
+| I | Personal data left on a shared device | One device database per user; sign-out pushes first, warns about changes not synced, refused ones included (SYNC-205), then deletes that database (4.4.9) | `db.test.ts`, `sign-out.test.ts`, `settings.spec.ts` |
+| I | Rows passing between tabs | The Web Lock and the BroadcastChannel are same-origin and carry only the chip's state and sync requests, never rows | `coordinate.test.ts` |
+
+### Public site (`features/public-site/`, `src/app/(public)/`)
+
+| | Threat | Mitigation | Proof |
+|---|---|---|---|
+| T | Defacement or a script injected through page content | Static pages built from `messages/en.json` and repository files only, no user content; React escaping; the one `dangerouslySetInnerHTML` is the JSON-LD block (SEC-S-009's reviewed exception), built in code | `structured-data.test.ts`, `eslint.test.js`, `security.spec.ts` |
+| T | Unsafe links or markup in `docs/legal/` or the changelog | Both are read when the page is built, by a parser that accepts a small Markdown subset: links only to a page of this site, `https:` or `mailto:`; anything else, an em dash included, stops the build and names the line | `legal-document.test.ts`, `changelog.test.ts` |
+| I | What a visitor types into help search | The search runs in the browser over the page's own text: nothing typed leaves the device | `help-search.test.ts`, `help-center.test.tsx` |
+
 ## Planned modules (one row each until their stage)
 
 | Module (stage) | Main threats | Planned mitigations |
 |---|---|---|
-| Auth (1) | Credential stuffing, account enumeration, reset-link abuse, bots, a script reading the session cookie | Built in TG7: Upstash limits per IP and email under keyed hashes (SEC-S-018; fail open after 1 second, Supabase's limits behind them), Turnstile on sign-up and reset (fails closed), the same answer for a new and an existing email, Supabase's mail limit included (AUTH-F-008), single-use 1-hour links (SEC-S-014, a Supabase setting), the Pwned Passwords range check with only 5 hash characters sent, other sessions signed out after a reset (SEC-S-015). The session cookies stay readable by the browser client, the Owner's choice (ADR-0029): the nonce CSP (SEC-S-028) covers signed-in pages; pre-rendered public pages allow inline scripts but carry no user content. TG8's screens: Turnstile, the only third-party script, loads only on sign-up and "Forgot password" (PERF-N-015, `security.spec.ts`), under the nonce policy's `'strict-dynamic'`; the forms show only section 17 codes, and a code in the sign-in address shows only if it's one of the callback's three; the sign-up address waits for "Resend email" in that tab's sessionStorage, never in a URL |
-| Onboarding, college pack (1) | Tampered pack data, consent skipped | Packs writable only by maintainers and above in an `aal2` session (`is_pack_editor()`, Stage 9 console) or by the seed files the CSVs generate; consent recorded once with the terms version (AUTH-F-002, `record_consent`) |
-| Sync and personal data (1, 2) | IDOR through row IDs, replayed or forged outbox ops, future-dated marks | Select-only RLS on the owner's rows and no write grant, so `sync_push` is the only writer; it checks every row's owner and refuses another user's row ID or op ID (SEC-S-023), checks new pack links against the caller's programme, deduplicates op IDs, clamps clocks more than 5 minutes ahead, caps a push at 100 ops and a pull at 500 rows (SEC-S-018), and table checks validate values (SEC-S-007) |
 | Attendance (2) | Auto-marking, tampered history | Marks only from the student's own action (rule 0.4.8); undo within limits |
 | Timetable, calendar feed (3) | Guessable or leaked feed tokens | HMAC-hashed tokens with a pepper, revocable, rate-limited, `GET` without credentials (SEC-S-017) |
 | Class groups (4) | Join-code brute force, rep abuse, harassment in announcements | Rate limits, rep limits, moderation and reports, links rendered as text (SEC-S-009) |
@@ -153,7 +194,6 @@ flowchart LR
 | Feedback (8) | Spam, personal data in free text | Rate limits, contact field hidden from developers |
 | Settings (2, 9) | Changing another user's settings, unsafe values in synced settings | Owner-only RLS on settings rows; Zod on every value before it is stored or applied |
 | Service worker and offline data (1, 2) | Personal data left in IndexedDB or the cache on a shared device; a stale or hijacked service worker | Sign-out clears Dexie and the query cache (4.4.9); `/api/*`, `/auth/*`, `/console/*` and Supabase requests are never cached, and cached `/app` pages carry no personal data, which lives in IndexedDB (4.8); a new service worker waits for the user's reload |
-| Public site (1, 10) | Defacement through content injection | Static pages, CSP, no user content |
 
 ## Accepted risks (Stage 0)
 
@@ -173,8 +213,23 @@ flowchart LR
   start a manual run only from a branch whose code has been reviewed.
 - One Owner account holds every service: losing its 2FA device would lock the project out.
   Recovery codes must be stored offline (`docs/runbooks/rotate-secrets.md`).
-- Dependabot can't fix 7 moderate advisories deep in dev tooling; none is high or critical, none
-  ships to the browser (STATUS open issues).
+- Dependabot can't fix 3 advisories below high (minimatch) deep in dev tooling; none ships to the
+  browser. Two high ones in Storybook's builder (`domutils`) are lifted by pnpm `overrides` since
+  #73 (ADR-0021; STATUS open issues).
+
+## Accepted risks (Stage 1)
+
+- D2's limit: the session cookies end after 30 idle days, but a refresh token copied off a device
+  stays valid until "Sign out everywhere" (Supabase's inactivity timeout is a paid feature).
+- The session cookies are readable by scripts on the site's pages (ADR-0029): signed-in pages carry
+  the nonce CSP, and pre-rendered public pages, which allow inline scripts, hold no user content
+  and no third-party script.
+- The rate limits fail open when Upstash doesn't answer within 1 second (Supabase's own limits
+  stay behind them), and the breach check lets a password through when Pwned Passwords doesn't
+  answer within 2 seconds; both log a counter.
+- Only email sign-in reads `suspended_until` (AUTH-109). Google sign-in, an email link and a
+  session already open don't. Nothing can suspend an account before the console's reports and
+  users pages (CON-F-002, CON-F-004), and that stage closes the gap in the callback and the proxy.
 
 ## Review log
 
@@ -199,3 +254,5 @@ flowchart LR
 | 17 Dec 2026 | 1 | TG15 part 2: the journeys sign in to a local Supabase in CI (`.github/actions/local-supabase`), with the 14.3 test users (row above); the stack holds only the seed and made-up users and ends with its job. `/e2e/shell` is gone: the shell's checks run on the real pages as a seeded student. Sign-in and the password reset now pick the landing page with the proxy's own rules (`landingFor`), reading the student's own profile through RLS: a server action's redirect showed the page the proxy redirected to under the address the action named. No new secret, host or table; one new reader of the service-role key, the test-user script (row above) |
 | 18 Dec 2026 | 1 | TG15 part 3: the nightly Lighthouse job measures `/app` with a seeded student's session on the job's own local stack (row above): the session's cookies reach Chrome over the DevTools protocol, never Lighthouse's settings, so the reports the job keeps hold no session, and the script prints only addresses (a storage state it can't read is named, never quoted). The Release workflow's step 7 now runs a browser against production under the `production` environment: it only loads the public pages, skips the setup project and signs no one in, so production needs no test users (SEC-S-020) and the step holds no secret. No new secret, host or table |
 | 18 Dec 2026 | 1 | SEC-S-017: Vercel's CDN answered pre-rendered pages and static files with `Access-Control-Allow-Origin: *`. `next.config.ts` now names the site's own origin (`SITE_URL`, production's on a preview) on every route but the calendar feed, which replaces it; for the API that means same-origin only, and the feed can answer any origin itself in Stage 3. No credentials are allowed anywhere. `scripts/check-headers.mjs` fails on `*` on the two pages, a file and the 404 page (also under `/api/`), so the preview check catches its return. No new secret, host or table |
+| 18 Dec 2026 | 1 | TG16: v2. Auth, onboarding and the college pack, sync and the public site get their STRIDE tables with proof (their planned rows are gone), and Stage 1's accepted risks: D2's limit, the readable cookies, the limits that fail open, and suspension read only at email sign-in until the console can suspend. `/changelog` renders `apps/web/CHANGELOG.md` at build time under the legal pages' parser rules |
+| 23 Dec 2026 | 1 | TG16 part 2: staging is `attendo-staging.vercel.app`, with a Turnstile widget of its own (ADR-0033). From 18 Dec previews used Cloudflare's always-pass test keys so that staging could take sign-ups, but `TURNSTILE_SECRET_KEY` also keys the rate-limit hashes, so staging's IP and email keys could be reversed. The new widget's secret is private, and production's stays out of preview builds. pnpm overrides lift two high `domutils` advisories in Storybook's builder (#73). No new host (the widget loads from `challenges.cloudflare.com`, already in the CSP), table or data path |

@@ -12,9 +12,9 @@ and where.
   Whether it still matches Vercel's bypass secret can only be proved by a passing preview check.
 - [x] Repository variables: `SUPABASE_STAGING_URL`, `SUPABASE_STAGING_PUBLISHABLE_KEY`,
   `SUPABASE_PRODUCTION_URL`, `SUPABASE_PRODUCTION_PUBLISHABLE_KEY`. All four exist.
-- [x] Environment `staging`: no required reviewers or wait timer, no branch restriction. Since
-  17 Dec it holds `SUPABASE_DB_URL`, whose password staging refused: staging migrations still
-  don't run until the password is reset (Owner step). No Supabase access token is needed.
+- [x] Environment `staging`: no required reviewers or wait timer, no branch restriction. It holds
+  `SUPABASE_DB_URL` (the Owner reset both database passwords on 18 Dec 2026), so staging gets its
+  migrations on each merge. No Supabase access token is needed.
 - [x] Environment `production`: made 17 Dec 2026 (protected branches only), holds production's
   `SUPABASE_DB_URL` for the Release workflow.
 - [x] Branch protection on `main`: 6 required checks (`ci`, `db`, `security`,
@@ -34,14 +34,15 @@ and where.
 - [x] Collaborators: none. Only the owner account can push, merge or trigger
   `repository_dispatch`.
 - [x] The private `attendo-backups` repository: not created yet.
-- [x] Repository visibility: public until the account move, then switched to private on the
-  Owner's request (14 Dec). What that changes, and how to undo it: [03-github.md](03-github.md).
+- [x] Repository visibility: public, on purpose (private only during the account move, from
+  14 Dec; the Owner settled on 18 Dec 2026 that it stays public): [03-github.md](03-github.md).
 
 ## Vercel
 
 - [x] Project `attendo-web` under the Owner's Hobby team; Git connected to this repository.
 - [x] Production Branch: `production` (switched from `main` on 17 Dec 2026). Preview = all
-  other branches, `main` included. No custom domains; production is the `vercel.app` address.
+  other branches, `main` included. No custom domains; production is the `vercel.app` address,
+  and since 23 Dec 2026 `attendo-staging.vercel.app` serves `main`'s newest preview (ADR-0033).
 - [x] Node.js 26.x. Framework preset "Other", Root Directory empty (repository root), build,
   output, install and dev commands not overridden in the dashboard (the root `vercel.json` sets
   them). "Include files outside the root directory" on; "skip deployments when there are no
@@ -59,8 +60,10 @@ and where.
   `NEXT_PUBLIC_SUPABASE_ANON_KEY` once for Production (prod project) and once for all
   pre-production (staging project); `NEXT_PUBLIC_SENTRY_DSN` and `NEXT_PUBLIC_TURNSTILE_SITE_KEY`
   for all environments; `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` and
-  `TURNSTILE_SECRET_KEY` set separately for Production, Preview and Development. Not set:
-  `NEXT_PUBLIC_SITE_URL`, `CRON_SECRET`, any service-role key. Matches
+  `TURNSTILE_SECRET_KEY` set separately for Production, Preview and Development. Since 23 Dec
+  2026 Preview's `TURNSTILE_SECRET_KEY` is the "Attendo staging" widget's, and a
+  `NEXT_PUBLIC_TURNSTILE_SITE_KEY` row for Preview, branch `main`, holds its sitekey (ADR-0033).
+  Not set: `NEXT_PUBLIC_SITE_URL`, `CRON_SECRET`, any service-role key. Matches
   [04-vercel.md](04-vercel.md).
 - [x] Web Analytics off (the dashboard offers "Enable"). Speed Insights: not confirmed.
 - [x] Functions: Fluid compute on; CPU Standard. The dashboard region shows `iad1` marked
@@ -71,10 +74,11 @@ and where.
 
 ## Cloudflare
 
-- [x] Turnstile: one widget, "Attendo", in the Owner's main account; Managed mode, no
+- [x] Turnstile: the widget "Attendo", in the Owner's main account; Managed mode, no
   pre-clearance, 2 hostnames (believed the production `vercel.app` address and `localhost`; the
-  names weren't listed on the overview). Cloudflare notes siteverify hasn't been called yet: no
-  real sign-up has happened (the production database has no tables).
+  names weren't listed on the overview). Since 23 Dec 2026 also "Attendo staging": Managed, no
+  pre-clearance, `attendo-staging.vercel.app` only (ADR-0033). "Attendo" hasn't checked a real
+  sign-up yet: production's database has no tables until release 0.1.0.
 - [x] Nothing else: no domains (the account home offers "Add a domain"), so no DNS, WAF, cache
   rules or Workers for Attendo.
 
@@ -82,12 +86,17 @@ and where.
 
 - [x] Both projects active (not paused) on 14 Dec. Region ap-south-1 (Mumbai), Nano compute.
 - [x] Both: Site URL = the production `vercel.app` address; redirect URLs = only
-  `http://localhost:3000/**`. Preview hosts are not allowed yet (needed for preview sign-ups).
+  `http://localhost:3000/**`. Since 23 Dec 2026 staging's Site URL is
+  `https://attendo-staging.vercel.app`, and its redirect list adds every preview and that address
+  (ADR-0033).
 - [x] Both: Email provider on, "Confirm email" on, sign-ups allowed, anonymous sign-ins off,
   manual linking off. **Google provider is ON in both** (earlier notes said off). Both use the same
-  Google client, "Attendo Supabase", with a client secret saved; "skip nonce checks" and "allow
-  users without an email" are off. See Google Cloud below for where that client lives.
-- [x] SMTP: custom SMTP off (Supabase's default sender, with its low hourly email limit).
+  Google client, "Attendo Supabase"; the client secret saved at first was wrong ("invalid_client"),
+  so the Owner saved a new one in both on 23 Dec 2026. "Skip nonce checks" and "allow users
+  without an email" are off. See Google Cloud below for where that client lives.
+- [x] SMTP: custom SMTP on in both since 17 Dec 2026 (the Attendo Gmail, port 465; production
+  sends up to 100 emails an hour). Gmail refused the password saved then (it wasn't an App
+  password), so no email went out until the Owner saved one in both on 23 Dec 2026.
 - [x] MFA: TOTP (authenticator app) enabled for enrol and verify; SMS MFA off (paid only).
 - [x] JWT signing keys: **current key is ECC (P-256), asymmetric**; the old HS256 shared secret
   is kept as "previous" to verify older tokens. Staging also has a standby key. (Earlier notes
@@ -101,13 +110,17 @@ and where.
   The Vault integration is installed on prod.
 - [x] Database (prod): SSL enforcement **off**; no network restrictions (all IPs allowed);
   connection logging off.
-- [x] Migrations: staging shows "Run your first migration" (no migrations applied). Production
-  likewise has none (from `/api/health`).
+- [x] Migrations: staging has the three migrations and the college pack since 18 Dec 2026
+  (`db-staging.yml`). Production has none until release 0.1.0 (from `/api/health`).
 - [x] Integrations: neither project is connected to a GitHub repository or to Vercel, although
   the Supabase GitHub App is installed on this repository (unused).
-- [ ] Auth details not opened: OTP and link expiry, refresh-token rotation, "Secure password
-  change", auth rate limits, email templates (believed defaults); Vault, `pg_cron`, `pg_net`,
-  storage buckets (believed none); hosted Postgres version.
+- [x] Auth details, both (17 Dec 2026): email OTP and links expire after 3600 seconds (8-digit
+  codes); refresh-token rotation on (10-second reuse interval); access tokens last 3600 seconds;
+  "Secure password change" off; minimum password length 6 (the app's own rules are stricter);
+  CAPTCHA off (the app runs Turnstile itself); sign-ins and sign-ups 30 per 5 minutes per IP.
+  The rest of TG7 (STATUS, "Owner steps") changes some of these before release 0.1.0.
+- [ ] Not opened: email templates (believed defaults); Vault, `pg_cron`, `pg_net`, storage buckets
+  (believed none); hosted Postgres version.
 - [ ] The database passwords are in the Owner's password manager (only the Owner can confirm).
 
 ## Upstash
@@ -139,14 +152,15 @@ and where.
   (`attendo-515800`), owned by the Attendo Gmail account (the second Google account signed in to
   the Owner's Chrome). Its redirect URIs are the two Supabase callbacks
   (`https://<project ref>.supabase.co/auth/v1/callback` for prod and staging); its only JavaScript
-  origin is `http://localhost:3000`. One client secret, enabled.
-- [ ] That project's Google sign-in screen is still in **"Testing"**, External, with one test user
-  (the Owner's main account). Until the Branding page is finished (app name, support email, home
-  page, privacy policy) and the app is published, only test users can sign in with Google. The
-  sign-in and sign-up pages already offer "Continue with Google" (TG8), so do this before students
-  use the site.
-- [ ] The Attendo Gmail account's app password for Supabase SMTP (believed created, not entered
-  in Supabase; custom SMTP is off).
+  origin is `http://localhost:3000`. Two client secrets, both enabled: the one Supabase uses in
+  both projects since 23 Dec 2026, and the old one, to disable once sign-in works with the new.
+- [ ] That project's Google sign-in screen is still in **"Testing"**, External, with two test
+  users (the Owner's two personal accounts, since 23 Dec 2026). Until the Branding page is
+  finished (app name, support email, home page, privacy policy) and the app is published, only
+  test users can sign in with Google. The sign-in and sign-up pages already offer "Continue with
+  Google" (TG8), so do this before students use the site.
+- [x] The Attendo Gmail account's app password for Supabase SMTP: the Owner entered it in both
+  projects on 23 Dec 2026 (Supabase, SMTP above).
 
 ## Not set up yet
 

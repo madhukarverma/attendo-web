@@ -9,13 +9,19 @@ proxy, cache, WAF, rate-limit rule, Worker, R2 bucket or Pages project: the site
 domain and is served straight from Vercel. Rate limits are done in the app with Upstash
 ([07-upstash.md](07-upstash.md)).
 
-## The widget
+## The widgets
 
-- One widget, created 12 Dec 2026 in the Owner's main Cloudflare account (an earlier widget in a
+- "Attendo", created 12 Dec 2026 in the Owner's main Cloudflare account (an earlier widget in a
   second account was deleted that day). Its hostnames: the production `vercel.app` host and
-  `localhost`. Preview hosts are not listed, so the widget won't render on a PR preview.
-- Its site key is `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and its secret is `TURNSTILE_SECRET_KEY`, both in
-  Vercel for every environment.
+  `localhost`. Its site key is `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and its secret is
+  `TURNSTILE_SECRET_KEY`, in Vercel for Production and Development.
+- "Attendo staging", created 23 Dec 2026 in the same account (ADR-0033): Managed, for
+  `attendo-staging.vercel.app` only. Its site key is `NEXT_PUBLIC_TURNSTILE_SITE_KEY` for Preview,
+  branch `main` only; its secret is Preview's `TURNSTILE_SECRET_KEY`.
+- Other preview hosts are new for every deployment and on neither widget, so the widget won't
+  render on a PR preview.
+- Never give a deployed environment Cloudflare's always-pass test secret: the secret also keys the
+  rate-limit hashes (below), which it would make reversible.
 
 ## How the app uses it
 

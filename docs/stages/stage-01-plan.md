@@ -826,6 +826,16 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
 - UAT (you): sign up with Google and with email, onboard, switch theme and motion (you approved
   the legal templates as written on 17 Dec 2026). On "accepted": run the Release workflow for
   0.1.0, then run the securityheaders.com scan on production (Stage 0 D6).
+- As built (17 to 23 Dec 2026): part 1 (#68) shows `/changelog` from `apps/web/CHANGELOG.md`
+  (`public-site/changelog.ts`, the legal pages' Markdown subset and line rules) and gives every
+  `/help/errors/<CODE>` page what happened and what to do, with `docs/error-codes.md` kept equal
+  to the messages by `errors.test.ts`. The version PR (#69) used up the twelve changesets: the app
+  is 0.1.0, with first-release notes edited by hand (ADR-0031). Part 2 writes
+  `stage-01-evidence.md` and the threat model's Stage 1 tables. The UAT runs on staging, which got
+  a stable address and a Turnstile widget of its own (ADR-0033), since the preview alias of `main`
+  answers 404. The Stage 1 rows of `docs/traceability.md` were kept current by each task group;
+  part 2 added only AUTH-F-007, a manual check (53 Stage 1 rows of the table's 86; the evidence
+  lists the 7 IDs the plan only mentions).
 
 ---
 

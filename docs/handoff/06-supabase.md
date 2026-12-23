@@ -9,8 +9,8 @@ Part of [MIGRATION_HANDOFF.md](../../MIGRATION_HANDOFF.md). Rules for any change
   `attendo-staging` (Vercel Preview and Development) and `attendo-prod` (Vercel Production).
 - Created with: no GitHub integration, Data API on, "Grant API access to new tables automatically"
   off (migrations grant access explicitly), "Enable RLS on new tables automatically" on.
-- **Neither hosted project has any migrations yet.** Staging waits for the GitHub `staging`
-  environment's secrets; production waits for Stage 1's first release.
+- Staging has Stage 1's migrations and the college pack since 18 Dec 2026 (`db-staging.yml`).
+  **Production has no migrations yet:** it gets them from release 0.1.0.
 - Free projects pause after 7 days idle. `keep-alive.yml` queries both every third day.
   `docs/runbooks/supabase-paused.md` covers a pause.
 
@@ -52,11 +52,13 @@ Part of [MIGRATION_HANDOFF.md](../../MIGRATION_HANDOFF.md). Rules for any change
   Supabase" client from the Attendo Gmail account's Cloud project, whose sign-in screen is still in
   "Testing" (only test users get through). Publish it before real users arrive
   ([12-dashboard-gaps.md](12-dashboard-gaps.md)).
-- URL configuration in both projects: Site URL is the production `vercel.app` address; redirect
-  allow-list `http://localhost:3000/**` (add the production `/**` pattern and, for previews, their
-  hosts).
-- Still Owner steps (STATUS.md "Owner steps"): custom SMTP, confirm email on, OTP and link expiry
-  3600 s, refresh-token rotation, "Secure password change", raised auth rate limits (they count
+- URL configuration: production's Site URL is the production `vercel.app` address, and its
+  redirect allow-list is still `http://localhost:3000/**` (it becomes the production `/**` pattern
+  alone before the release). Staging's Site URL is `https://attendo-staging.vercel.app`, and its
+  list also has that address and every preview (ADR-0033).
+- On in both since 17 Dec 2026: custom SMTP through the Attendo Gmail (its App password since 23
+  Dec), confirm email, OTP and link expiry of 3600 s, refresh-token rotation. Still to set
+  (STATUS.md, "Owner steps", TG7): "Secure password change", raised auth rate limits (they count
   per IP and every server action reaches Supabase from Vercel's addresses), email templates that
   link to `/auth/callback?token_hash=...`.
 - Session cookies: 30 days, `SameSite=Lax`, `Secure` off localhost, readable by the browser

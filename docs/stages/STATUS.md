@@ -4,14 +4,14 @@ The handoff note between sessions. Read it at the start of every session and upd
 end of every task group: tick the box, then rewrite "Next action" and "Open issues". Never put
 secret values here.
 
-Last updated: 17 Dec 2026
+Last updated: 23 Dec 2026
 
 ## Stages
 
 | Stage | Name | State |
 |---|---|---|
 | 0 | Foundations | Awaiting the Owner's UAT: TG1 to TG19 merged; the drill, the LSP step and UAT are yours |
-| 1 | Identity, onboarding, college pack, public landing | In progress: TG1 to TG14 merged (plan, core rules, seed data, college pack tables, sync tables and RPCs, offline engine, auth server actions, auth screens, UI kit, app shell, onboarding, settings, public site, legal templates); TG15 merged (the Release workflow, the journeys on a local Supabase, the visual baselines, Lighthouse on `/app` as a seeded student, the public-page checks after a release); SEC-S-017 fixed (no page lets every origin read it); TG16 next |
+| 1 | Identity, onboarding, college pack, public landing | Awaiting the Owner's UAT: TG1 to TG16 merged (plan, core rules, seed data, college pack tables, sync tables and RPCs, offline engine, auth server actions, auth screens, UI kit, app shell, onboarding, settings, public site, legal templates, release CI, the close); SEC-S-017 fixed; 0.1.0 versioned (#69); the UAT on staging went to the Owner on 23 Dec 2026 |
 | 2 | Attendance core | Not started |
 | 3 | Timetable and calendar | Not started |
 | 4 | Class groups, roles, moderation | Not started |
@@ -77,15 +77,40 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 - [x] TG13 `feat/stage1-public-site`: landing, public pages and the SEO set
 - [x] TG14 `docs/stage1-legal`: privacy policy and terms templates
 - [x] TG15 `ci/stage1-release`: journeys, Lighthouse and the Release workflow
-- [ ] TG16 `docs/stage1-close`: evidence, traceability, threat model, release
+- [ ] TG16 `docs/stage1-close`: evidence, traceability, threat model, release (its pull requests
+  are merged and #69 versioned 0.1.0; ticked after the UAT and the release, as Stage 0's TG19
+  waits for its UAT)
 
 ## Next action
 
-Stage 1: TG16 (`docs/stages/stage-01-plan.md`), which builds `/changelog`, records the evidence and
-ends with the 0.1.0 version PR. Since the SEC-S-017 fix, every route but the calendar feed names the
-site's own origin in `Access-Control-Allow-Origin` (`next.config.ts`), over the `*` Vercel's CDN
-would add, and the preview check fails on `*`. Since TG15 the Release
-workflow (`release.yml`, `scripts/release.mjs`, CONTRIBUTING.md) releases what a merged
+Waiting on the Owner: the rest of the Stage 1 UAT on https://attendo-staging.vercel.app (the list
+at the end of [stage-01-evidence.md](stage-01-evidence.md), begun 23 Dec 2026), then the Release
+workflow for 0.1.0 (Actions › Release › Run workflow, "dry run" unticked). Meanwhile: the auth
+emails the UAT found in Spam, `/app` passing the nightly Lighthouse check every night (it runs
+before each release), Supabase Auth's TG7 settings, then the Dependabot pull requests; Stage 2
+starts when the Owner says so (17 Dec 2026).
+
+## How things work now
+
+What earlier task groups left in place, newest first; read it before changing any of it.
+
+Since Stage 1 TG16 `/changelog` shows `apps/web/CHANGELOG.md` as `changeset version` writes it
+(`public-site/changelog.ts`, with the legal pages' Markdown subset and line rules: anything else
+fails the build), and each `/help/errors/<CODE>` page says what happened and what to do
+(`publicSite.helpError.codes` in en.json), which `errors.test.ts` keeps equal to
+`docs/error-codes.md`. Since 18 Dec 2026 staging's database has the migrations and the college
+pack (`db-staging.yml`). Since 23 Dec 2026 staging has a stable address,
+https://attendo-staging.vercel.app: a Vercel domain bound to `main`'s previews (the generated
+`-git-main-` alias has answered 404 since the production switch). Staging has a Turnstile widget
+of its own, "Attendo staging" (its sitekey on `main`'s builds, its secret as Preview's
+`TURNSTILE_SECRET_KEY`), so it takes sign-ups. That secret also keys staging's rate-limit
+hashes, so no deployed environment may use Cloudflare's test secret (ADR-0033). Staging's
+Supabase Site URL is that address, and its redirect list allows it and every preview. pnpm
+`overrides` (ADR-0021) keep Storybook's builder off two high `domutils` advisories (#73). Since
+the SEC-S-017 fix, every route but the calendar feed names the site's own origin in
+`Access-Control-Allow-Origin` (`next.config.ts`), over the `*` Vercel's CDN would add, and the
+preview check fails on `*`. Since TG15 the Release workflow (`release.yml`,
+`scripts/release.mjs`, CONTRIBUTING.md) releases what a merged
 `chore(release): X.Y.Z` PR versioned (ADR-0031), after running `nightly.yml` on the commit; a dry
 run, the default, changes nothing, and a real one ends with the read-only public-page checks (tagged
 `@production`) against production. The journeys sign in to a local Supabase stack with the 14.3 test
@@ -162,27 +187,20 @@ Dec 2026).
 
 ## Owner steps coming up
 
-- TG7 (before anyone signs up for real; the screens arrive in TG8), in Supabase Auth for both
-  `attendo-staging` and `attendo-prod`:
-  - custom SMTP with the Gmail app password (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`,
-    `SMTP_FROM`), then raise the email rate limit that applies once custom SMTP is on;
-  - confirm email on; email OTP and link expiry 3600 seconds; refresh-token rotation on;
-    "Secure password change" on;
-  - Rate Limits: raise "sign-ups and sign-ins" and "token refreshes" (they count per IP, and
-    every server action reaches Supabase from Vercel's addresses; Upstash keeps the per-student
-    limits);
-  - redirect URLs: add `https://attendo-web-lovat.vercel.app/**` next to
-    `http://localhost:3000/**`;
-  - recommended: the confirm-signup and reset-password email templates link to
-    `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=signup` (`type=recovery` for
-    the reset), so a link opened in another browser still works;
-  - the Google provider with `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET`, and in
-    Google Cloud each project's `https://<ref>.supabase.co/auth/v1/callback` as an authorised
-    redirect URI.
-- TG9: the GitHub environments `staging` and `production` hold `SUPABASE_DB_URL` (17 Dec 2026),
-  but staging refused its password: reset each project's database password (Supabase › Database
-  settings) and paste the new connection string over the old secret. CI needs no Supabase access
-  token and no `supabase link`: the CLI reaches each database with `SUPABASE_DB_URL` alone.
+- Stage 1 UAT on staging, https://attendo-staging.vercel.app (begun 23 Dec 2026): the list at the
+  end of [stage-01-evidence.md](stage-01-evidence.md); then say "accepted" and run the Release
+  workflow for 0.1.0.
+- TG7, Supabase Auth in both projects: done are custom SMTP with the Attendo Gmail's App password
+  and the Google provider with its client secret (both saved again on 23 Dec 2026, the first ones
+  being wrong; production sends up to 100 emails an hour), confirm email, OTP and link expiry of
+  3600 seconds, and refresh-token rotation. Claude sets the rest in your browser
+  before release 0.1.0 (no secret needed): "Secure password change", higher per-IP limits for
+  sign-ups, sign-ins and token refreshes (every server action reaches Supabase from Vercel's
+  addresses; Upstash keeps the per-student limits), production's redirect list as
+  `https://attendo-web-lovat.vercel.app/**` alone (spec 15.4 allows only `SITE_URL`, so
+  `http://localhost:3000/**` goes), and confirm-signup and reset-password templates that
+  link to `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=signup` (`type=recovery`
+  for the reset), so a link opened in another browser still works.
 - TG14: the Vercel import, the Turnstile widget and every Vercel environment variable are done
   (11 Dec 2026: Supabase `attendo-prod` for Production, `attendo-staging` for Preview and
   Development, Turnstile, Upstash, `NEXT_PUBLIC_SENTRY_DSN`), and so are the Supabase Auth URLs in
@@ -254,8 +272,25 @@ Dec 2026).
   a second browser reading back). When the server has subjects
   the device hasn't pulled yet, the list waits for the pull with no end of its own (the header
   chip says offline or error, and the note after 10 seconds says to check the connection).
-- Stage 1 TG8: until the Google provider is on in Supabase Auth (TG7 Owner step), "Continue with
-  Google" opens Supabase's own error page instead of Google.
+- Stage 1 TG8: Google's sign-in screen for the "Attendo Supabase" client is still in Testing, so
+  only its test users (the Owner's accounts) can continue with Google until its Branding page is
+  finished and the app is published (`docs/handoff/12-dashboard-gaps.md`, Google Cloud). Publish
+  it once release 0.1.0 has put `/privacy` and `/terms` on production, before students sign up
+  (the Attendo Gmail is signed in to the Owner's Chrome since 23 Dec 2026).
+- Stage 1 UAT (23 Dec 2026): Gmail filed the confirmation email under Spam. It is Supabase's
+  default text, sent by a new address, with a link to supabase.co. Next: emails of Attendo's own
+  that link to the site itself (TG7's `token_hash` templates), and `/verify-email` naming the
+  spam folder first.
+- ADR-0033's rule that no deployed environment uses Cloudflare's test secret isn't enforced yet:
+  `env-schema.ts` takes any text for `TURNSTILE_SECRET_KEY`. Staging has its own secret since 23
+  Dec 2026, so a start-up check can now refuse Cloudflare's published test secrets when
+  `VERCEL_ENV` is `preview` or `production`.
+- Stage 1 TG7 (AUTH-109): only email sign-in checks `suspended_until`; a suspended student who
+  signs in with Google gets in. Close the gap with suspension itself (CON-F-002, CON-F-004, Stage
+  4): the Google callback checks the same column before it lands.
+- Stage 1 UAT: a fix found in the UAT, before release 0.1.0, adds no changeset (its PR says "No
+  changeset: part of the unreleased 0.1.0") and edits the 0.1.0 notes in `apps/web/CHANGELOG.md`
+  by hand; a changeset would make `scripts/release.mjs version` refuse to release 0.1.0.
 - Stage 1 (14.1 Visual): since TG15 the story checks compare every story in both themes with a
   baseline made in Playwright's container image (`packages/ui/e2e/__screenshots__/`), in CI too;
   a look changed on purpose remakes its baselines (`packages/ui/CLAUDE.md`), so the pull request
@@ -271,22 +306,19 @@ Dec 2026).
   until MFA enrolment exists (Stage 4).
 - Stage 1 (AUTH-F-005): since TG7 every Supabase client sets the cookie options (30 days, Lax,
   `Secure` off localhost). You chose on 12 Dec 2026 to keep them readable by the browser client
-  (ADR-0029), so TG10 wires sync through the browser client as planned.
-  Still to do: turn on asymmetric JWT keys so `getClaims` verifies locally instead of calling
-  Supabase on every private page.
+  (ADR-0029), so TG10 wires sync through the browser client as planned. Both projects sign with
+  an asymmetric key, so `getClaims` can verify locally.
 - Since TG13 the `security` job runs OSV-Scanner online in CI. The cloud sessions can't reach
   api.osv.dev; there, `osv-scanner scan source -L pnpm-lock.yaml --offline-vulnerabilities
-  --download-offline-databases` works (the database comes from storage.googleapis.com). On 11 Dec
-  2026 it found 7 medium advisories (css-what, glob, minimatch: dev tools only), none blocking.
+  --download-offline-databases` works (the database comes from storage.googleapis.com). Since #73
+  (23 Dec 2026) it finds 3 advisories below high (minimatch, in Storybook's and ESLint's tools
+  only), none blocking.
 - PERF-N-003: public pages are at 137.3 KB of their 150 KB budget (ADR-0026) before any Attendo
   code. Stage 1's landing page has about 12 KB to spend; split anything bigger.
 - Turbo `--affected` and cached results apply only to pull requests; `main` runs every task with
   `--force`, so an input Turbo doesn't hash (the Node 26 patch release CI picks, the runner image)
   shows up on `main` at the latest. `turbo.json` hashes `.nvmrc`, `.npmrc` and
   `pnpm-workspace.yaml` for every task.
-- Stage 1: `apps/web` runs only `src/**/*.test.ts` under Node. The first component or hook tests
-  need `*.test.tsx`, jsdom and Testing Library in `vitest.config.ts`, or `src/features/**` misses
-  its 70% gate.
 - Semgrep (CI) is pinned, its PyPI dependencies are not. Pin them with a hashed requirements file
   if a Semgrep run ever changes without a version bump.
 - Since TG12 the internal job routes are guarded placeholders. Each job's stage adds its work, the
@@ -302,10 +334,12 @@ Dec 2026).
   traffic on an error. When `/sign-in` loads Turnstile (Stage 1), the header would reach
   Cloudflare too: switch to Vercel's bypass cookie or block that host then.
 - Since TG15 the nightly Lighthouse job measures `/app` as a seeded student (90 or more,
-  PERF-N-002) on its own local stack, beside `/` and `/sign-in`; the preview check can't until
-  staging has its tables. Building it showed the shell's tab fade (MOT-U-002) also ran on the
-  first page of a visit and held back its largest paint (82 to 88); it now follows a tab switch
-  only (93 to 97 locally).
+  PERF-N-002) on its own local stack, beside `/` and `/sign-in`; the preview check can't, because
+  staging (tables since 18 Dec 2026) has no test users. Of the five nightly runs from 19 to 23
+  Dec 2026 (IST), `/app` failed that check on 21 and 23 Dec, on Total Blocking Time (a median of
+  0.84).
+  Building it showed the shell's tab fade (MOT-U-002) also ran on the first page of a visit and
+  held back its largest paint (82 to 88); it now follows a tab switch only (93 to 97 locally).
 - Since TG15 the page checks fail on console warnings too (PUB-N-012), except WebKit's notice
   that the pages aren't cross-origin isolated: SEC-S-028's opener policy without an embedder
   policy, which Turnstile's frame rules out (ADR-0032). The WebKit runs see it after a second
@@ -318,11 +352,11 @@ Dec 2026).
   as a file read inside `$(...)` in double quotes or a script run with `node -e`.
 - Since 11 Dec 2026 production's `/api/health` answers `db: "down"`: `attendo-prod` has no
   migrations yet, so the `public.health` RPC is missing. Expected until the first release applies
-  the migrations to production (spec 15.4); staging gets them from `db-staging.yml` on merge once
-  its secrets are in the `staging` environment (TG9 Owner step).
-- Dependabot security updates (on since 12 Dec 2026) can't fix the 7 moderate advisories in
-  css-what, glob and minimatch: the fixed majors are outside what their parents (dev tools) allow,
-  so those runs end in "update not possible". `pnpm audit --audit-level=high` and OSV stay green.
+  the migrations to production (spec 15.4); staging has had them since 18 Dec 2026, from
+  `db-staging.yml` on each merge.
+- Dependabot security updates (on since 12 Dec 2026) can't fix the 3 advisories left in minimatch
+  (2 moderate, 1 low): the fixed majors are outside what their parents (dev tools) allow, so those
+  runs end in "update not possible". `pnpm audit --audit-level=high` and OSV stay green.
 - Since Stage 1 TG4, `profiles.display_name` written straight through the API (the column grant
   of Stage 0) skips the control-character rule that `record_consent` and the core rule apply. Add
   the check in a later migration once `handle_new_user` cleans metadata names the same way, so a

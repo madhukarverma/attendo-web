@@ -40,6 +40,7 @@ them. To change one, write a new ADR that supersedes it.
 | 0030 | [Component tests render in jsdom](0030-jsdom-for-component-tests.md) | Accepted | 2026-12-12 |
 | 0031 | [Releases take their version from a version PR, and ship without source maps for now](0031-release-version-pr-no-source-maps-yet.md) | Accepted | 2026-12-17 |
 | 0032 | [Pages are not cross-origin isolated, and WebKit's notice about it is expected](0032-no-cross-origin-isolation.md) | Accepted | 2026-12-17 |
+| 0033 | [Staging lives at attendo-staging.vercel.app, with a Turnstile widget of its own](0033-staging-address.md) | Accepted | 2026-12-23 |
 
 Living records: ADR-0021 gains a line in every pull request that adds or upgrades a package, and
 ADR-0014 lists every token lightness change made to pass the contrast test (A11Y-N-002). Both

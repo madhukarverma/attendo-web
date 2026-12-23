@@ -44,13 +44,14 @@ the browser (ADR-0029).
 
 1. **Vercel environment picks the database.** Production uses Supabase `attendo-prod`; Preview and
    Development use `attendo-staging`. A PR preview therefore needs staging's migrations, which
-   come only from `db-staging.yml`, which needs the GitHub `staging` environment's secrets
-   (still missing).
+   come only from `db-staging.yml` when its pull request merges: a preview of a pull request that
+   adds a table runs without it.
 2. **Auth redirects.** Supabase Auth sends email links and OAuth back to `/auth/callback`. Each host
-   must be in that project's redirect allow-list: today only the Site URL (production) and
-   `http://localhost:3000/**`. Preview hosts are not listed, so sign-up from a preview fails.
-3. **Turnstile hostnames.** The widget only renders on hostnames listed on the Turnstile widget
-   (production and `localhost` today). A preview host must be added there too.
+   must be in that project's redirect allow-list. Staging's has localhost, its own address and
+   every preview; production's has its Site URL and, until the release, localhost (ADR-0033).
+3. **Turnstile hostnames.** A widget only renders on the hostnames listed on it: "Attendo" has
+   production and `localhost`, "Attendo staging" has `attendo-staging.vercel.app` (ADR-0033). So
+   a pull request's own preview can't pass the check, and sign-up is tried on staging.
 4. **Rate-limit keys use the Turnstile secret.** Upstash keys are an HMAC of the IP or email keyed
    with `TURNSTILE_SECRET_KEY`. Rotating that secret silently restarts every rate-limit window
    (harmless, but surprising). Keys are prefixed `attendo:<VERCEL_ENV>:<limit name>`, because
@@ -80,9 +81,9 @@ the browser (ADR-0029).
     Supabase `pg_cron` plus `pg_net` calling `POST /api/internal/tick` every minute with an
     `x-cron-secret` header; `CRON_SECRET` lives in Vercel and in Supabase Vault. Not wired yet: the
     routes are guarded placeholders until Stage 5. There are no Vercel cron jobs.
-11. **Email.** Supabase Auth sends the confirmation and reset mails. Custom SMTP (a Gmail app
-    password) is still an Owner step; until then Supabase's built-in sender and its low hourly
-    limit apply.
+11. **Email.** Supabase Auth sends the confirmation and reset mails, through the Attendo Gmail as
+    custom SMTP in both projects. When Gmail refuses a mail, Supabase keeps no account for that
+    sign-up, `/sign-up` answers as always (AUTH-F-008), and Sentry gets the error.
 12. **Google sign-in.** A Google Cloud OAuth client feeds Supabase's Google provider in each
     project, with each project's `https://<ref>.supabase.co/auth/v1/callback` as a redirect URI.
     The provider is on in both projects (14 Dec check), using the "Attendo Supabase" client in
