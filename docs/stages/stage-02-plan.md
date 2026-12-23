@@ -81,13 +81,15 @@ else needs an ADR the Owner approves, 0.4 rule 5)
 3. The owner check only, as 4.4.5 has it.
 
 **D3. What opens without a connection** (4.8: the page's copy "from the last online visit")
-1. **Home, Classes and the subject page are kept as soon as the worker runs, once per release;
-   every other `/app` page after its first visit. The three carry the student's ID and no data:
-   marks come from the device database, and the student's name, the term with its dates and the
-   college's rules from the shared data kept on the device (clarification t). One copy of the
-   subject page serves every subject, because it reads its subject from the address.
-   Recommended.** A student can mark and look at any subject offline from the first day, and a
-   kept page can't show last semester's subjects.
+1. **The worker keeps only pages on a list, whose HTML holds the student's ID and nothing else of
+   theirs: Home, Classes and the subject page as soon as it runs, once per release, and the other
+   tabs and Settings › Appearance after their first visit. Marks come from the device database,
+   and the student's name, the term with its dates and the college's rules from the shared data
+   kept on the device (clarification t). One copy of the subject page serves every subject,
+   because it reads its subject from the address. Recommended.** A student can mark and look at any
+   subject offline from the first day, and a kept page can't show last semester's subjects.
+   Settings › Account and Academics hold the email address and the term, so they aren't kept and
+   need a connection, as changing them does.
 2. Only pages opened before, as 4.8 says. A subject not opened online yet shows "You're offline".
 
 **D4. Background Sync** (4.4.7, 4.8: the tag `attendo-sync`, where the browser supports it)
@@ -160,29 +162,33 @@ Stage 3)
   never shown for "not fetched yet".
 - o. 4.8, updates: the toast "A new version is ready · Reload" stays until it is pressed or
   closed, not 5 seconds. "Reload" lets the new worker take over and reloads that tab only.
-- p. 4.4.9 and 4.8: signing out also deletes the worker's kept pages (they carry the student's
-  ID). A kept page that opens under another student's session shows nothing of the first: it
-  deletes the kept pages and loads again from the network.
+- p. 4.4.9 and 4.8: signing out also deletes the worker's kept pages, which carry the student's
+  ID.
 - q. The dates that matter are the college's: "today" comes from the device's clock in the
   college's time zone, never the phone's own zone, and moves on at midnight with the app open.
-- r. 14.3: the journeys of this stage get eight more test students, `student7@example.com` to
-  `student14@example.com`: four for marking (journeys 2 and 3 run one after the other) and four
-  for the offline journey, one per browser the nightly run uses, since journeys run side by side.
-  The browser's clock is fixed at 15 Sep 2026; the server's is real.
+- r. 14.3: this stage gets twelve more test students, `student7@example.com` to
+  `student18@example.com`. For each browser of the nightly run: one for marking (journeys 2 and 3
+  run one after the other), one for the offline journey and one for the offline pages (TG11),
+  since the files run side by side. The browser's clock is fixed at 15 Sep 2026; the server's is
+  real.
 - s. 10.1 asks for landing screenshots "from staging with seed data". Staging has no test
   students, so they come from the same app on the local stack with made-up marks. Features of
   later stages keep their mascots until they exist.
 - t. 3.3, 4.6 and ADR-0008: the student's name and current term (with its dates), the college's
   rules and the courses' short names (5.2) are shared data. The browser reads them through
-  TanStack Query, fresh for 60 seconds, the college's own rows for 24 hours (PERF-N-008), and
-  keeps the last copy in the student's device database with
-  `@tanstack/react-query-persist-client`, which Stage 1 didn't need yet.
+  TanStack Query, the student's own part fresh for 60 seconds and the college's rows for 24 hours
+  (PERF-N-008). `@tanstack/react-query-persist-client`, which Stage 1 didn't need yet, keeps the
+  last copy in the student's device database until they sign out.
 - u. 4.4.9: a session can end without a sign-out, and another student can then sign in on the same
-  browser. The app opens a student's data on the device only while the browser holds that
-  student's session, and the engine checks the same before each push and pull.
-- v. 4.4.5 and 17: a newer change of a row takes the place of its refused ones, so clearing or
-  correcting a mark the server won't take also ends the SYNC-204 banner. The same banner says
-  "Your session expired. Sign in again to sync. (SYNC-202)", with "Sign in", when it has.
+  browser. So before a page under `/app` opens the device's data, it compares its student with the
+  one in the session cookie, expired or not, which needs no connection. If the cookie is another
+  student's, the page deletes the kept pages and loads again; if there is none, it opens
+  `/sign-in`. The engine compares them before each push and pull, and refuses pulled rows of
+  anyone else. A tab whose session ends while it is open goes on saving on the device.
+- v. 4.4.5 and 17: once the server accepts a newer change of a row, its older refused ones are
+  dropped, so clearing or correcting a mark the server won't take also ends the SYNC-204 banner.
+  The same banner says "Your session expired. Sign in again to sync. (SYNC-202)", with "Sign in",
+  when it has.
 - w. 9.7: the onboarding finish (the three shapes slide together once, in 600 ms), which Stage 1
   left out, plays on Home's welcome card.
 
@@ -198,7 +204,7 @@ request.
 | `@serwist/next`, `serwist` | 9.6.0 | `apps/web` | 3.3, the service worker |
 | `@serwist/cli`, `esbuild` | 9.6.0, 0.28.2 | `apps/web`, build only | D1, ADR-0036 |
 | `@tanstack/react-query-persist-client` | 5.108.9 | `apps/web` | 3.3 and ADR-0008, shared data kept on the device; the same version as `@tanstack/react-query` |
-| `motion` | 15.0.3 | `apps/web` | 3.3 names major 12, which has had no release since 13.0 (5 Aug 2026), so 3.1 takes the newest major. It still has `LazyMotion`, `domAnimation` and `m`. ADR-0013 and ADR-0021 say 14.x; TG8 updates both |
+| `motion` | 15.0.3 | `packages/ui` (the sheet, TG6), `apps/web` (the cards, TG8) | 3.3 names major 12, which has had no release since 13.0 (5 Aug 2026), so 3.1 takes the newest major. It still has `LazyMotion`, `domAnimation` and `m`. ADR-0013 and ADR-0021 say 14.x; TG6 updates both |
 | `@radix-ui/react-dialog`, `@radix-ui/react-dropdown-menu` | 1.3.6, 2.3.1 | `packages/ui` | 3.3, the sheet and the avatar menu |
 
 ---
@@ -245,7 +251,7 @@ production changes only with the release.
   - a push applied twice changes one row; the later of two edits wins; clearing and marking
     again keeps the same row;
   - someone else's subject, a wrong ID, the day after tomorrow and "No class" ×2 are refused with
-    their codes; tomorrow and an archived subject are accepted;
+    their codes; tomorrow, an archived subject and clearing a mark of a later day are accepted;
   - the IDs equal core's `attendanceMarkId` for the same vectors;
   - a pull pages through all three tables in order, deleted rows included;
   - deleting an account still removes everything it owns.
@@ -257,8 +263,8 @@ production changes only with the release.
 - Files:
   - `packages/db/src/schemas/attendance-marks.ts`: the strict row schema;
   - `packages/sync`: marks in the tables, the schemas, the watchers (by day and by subject) and
-    the fake server with D2's refusals; "a first pull has finished"; the session check of
-    clarification u; a newer change that takes the place of refused ones;
+    the fake server with D2's refusals; "a first pull has finished"; the engine's half of
+    clarification u; dropping refused changes that a newer one replaced (clarification v);
   - version 2 of the device database, with a pull cursor of its own. A tab still on 0.1.1 skips
     marks but moves the old cursor past them; with one cursor for both, 0.2.0 would never fetch
     those marks.
@@ -268,26 +274,30 @@ production changes only with the release.
     (tried once with the real 0.1.1 build in a second tab, and after a rollback to it);
   - a day cleared and marked again is one row; a newer local mark survives a pull; two devices
     that marked offline end up equal;
-  - with another student's session nothing is sent and nothing is stored;
-  - clearing a refused mark leaves nothing waiting.
+  - with another student's session nothing is sent, and rows of another student are never stored;
+  - a mark the server refuses, then cleared, leaves nothing waiting, both when it was cleared
+    before the first push and after the fifth.
 
 **TG5 `feat/stage2-device-data`: what every screen reads and writes on the device**
 - Needs: TG4.
 - IDs: 4.4.4, 4.4.5, 4.4.7 to 4.4.9, 4.6, PERF-N-008, SYNC-202, SYNC-204; clarifications t, u, v.
 - Files:
   - `apps/web/src/lib/sync/`: one helper that opens the device database, follows rows and closes
-    it, only for the student whose session the browser holds. Preferences and subjects each have
-    their own copy today, and marks would be the third;
+    it, after the check of clarification u. Preferences and subjects each have their own copy
+    today, and marks would be the third;
   - a write asks for a push 2 seconds after the last change (4.4.4), where today's screens ask at
-    once;
-  - shared data kept on the device (clarification t): the persist client in the shell, and its
-    small persister in `packages/sync` (3.3), so signing out deletes that copy with the rest;
+    once; a tab of a newer release takes over syncing from an older one (Web Locks can), so marks
+    from other devices don't wait until the old tab closes;
+  - shared data kept on the device (clarification t): the persist client in the shell, set to keep
+    it until signing out rather than its usual 24 hours, and its small persister in
+    `packages/sync` (3.3), so signing out deletes that copy with the rest;
   - the shell: a banner, "Some changes couldn't sync after several tries. (SYNC-204)" with
     "Retry" (4.4.5; the engine's half exists since Stage 1), and the one for SYNC-202.
-- Proof: unit tests with a held clock: ten quick changes make one push; shared data comes back
-  after a reload without a connection, and is gone after signing out; "Retry" puts the refused
-  changes back in order; a second student on the same browser never sees the first one's rows,
-  and the first one's waiting changes are still there when they sign in again.
+- Proof: unit tests with a held clock: ten quick changes make one push; shared data from a week
+  ago comes back without a connection, and is gone after signing out; "Retry" puts the refused
+  changes back in order; the cookie check with an expired session, another student's and none; an
+  open tab whose session ended still saves; a second student on the same browser never sees the
+  first one's rows, and the first one's waiting changes are still there when they sign in again.
 
 **TG6 `feat/stage2-ui-kit`: moving mascots and the components still missing**
 - IDs: 9.6 (Sheet, ProgressBar), 9.7, 13.4, MOT-U-002 (marking), MOT-U-005 (mascots), MOT-U-008,
@@ -312,15 +322,15 @@ production changes only with the release.
   clarifications a, e, f, g, h, q, r, t.
 - Files:
   - `apps/web/src/features/academics/`: the student's name, term, college rules and courses' short
-    names as one shared-data query (clarification t), which Home reads too; changing the semester
-    in Settings refreshes it;
+    names as two shared-data queries (clarification t), which Home reads too; changing the
+    semester in Settings refreshes them;
   - `apps/web/src/features/attendance/`: `mark-store.ts` (reads and writes on the device),
     `hooks/`, `components/` (the screen, the strip, a subject's row, the marks);
   - `src/app/app/classes/page.tsx`; the day and the mode live in the address and change without a
     trip to the server, so they work offline;
   - the toasts in the shell, loaded with the first one; `attendance.*`, `errors.ATT-301` and
     `errors.ATT-302` with their help texts and `docs/error-codes.md`;
-  - the eight test students; `e2e/journey-attendance.spec.ts`.
+  - the twelve test students; `e2e/journey-attendance.spec.ts`.
 - Proof: component and hook tests (70%), with every state of 9.12; journey 2 (`@smoke`): mark,
   see the percent and the line change, undo with the toast; the keyboard; axe in both themes.
 
@@ -369,7 +379,7 @@ production changes only with the release.
 
 **TG11 `feat/stage2-pwa`: the service worker, offline pages and install**
 - Needs: TG9, TG10.
-- IDs: 4.8, 4.4.7, 4.4.9, PERF-N-008, SEC-S-028, 9.12; D1, D3, D4, D7; clarifications o, p.
+- IDs: 4.8, 4.4.7, 4.4.9, PERF-N-008, SEC-S-028, 9.12; D1, D3, D4, D7; clarifications o, p, u.
 - Files:
   - ADR-0036; `serwist.config.js` and `src/sw/`: the worker, and as pure functions what it
     keeps, for how long and under which name:
@@ -377,7 +387,8 @@ production changes only with the release.
     | Request | What the worker does |
     |---|---|
     | The build's scripts, styles, fonts and icons, `/offline` | Kept when it installs (share images left out; the tool's own list forgets fonts) |
-    | `/app` and everything under it | The network, for up to 3 seconds; then the kept copy; then `/offline` |
+    | `/app` pages on D3's list | The network, for up to 3 seconds; then the kept copy; then `/offline` |
+    | Other pages under `/app` | The network; `/offline` without one |
     | Public pages | The kept copy at once, and a fresh one for next time |
     | Sign-in screens, `/welcome`, `/onboarding` | The network; `/offline` without one |
     | `/api`, `/auth`, `/console`, Supabase, anything that isn't a plain read | Never touched |
@@ -387,7 +398,7 @@ production changes only with the release.
   - `src/lib/pwa/`: starts the worker once `/app` is idle (public pages never load it), has it
     keep D3's pages, shows the update toast, offers the install, and once installed asks the
     browser not to clear the device's data; it deletes the kept pages at sign-out and under
-    another student's session (clarification p);
+    another student's session (clarifications p and u);
   - the real `/offline` page; the iPhone help answer; `docs/runbooks/incident.md`: how to take a
     broken worker away (a worker that deletes its copies and removes itself).
 - `pnpm --filter @attendo/web build` runs both steps, so Vercel, CI, the nightly run and the
@@ -396,7 +407,8 @@ production changes only with the release.
   - `/app/classes` and a subject never opened both open offline, also after the semester was
     changed in Settings (with the new one's subjects), and while an update waits;
   - two students on one browser, the first's session ended without a sign-out and the second on a
-    slow connection: nothing of the first shows. Sign-out leaves no copy;
+    slow connection: nothing of the first shows. No kept copy holds the email address, the name or
+    the term, also after a visit to Settings › Account, and sign-out leaves none;
   - `/console` and `/api` never enter the cache, a page not kept shows `/offline`, and a new
     version shows the toast and doesn't reload.
 
