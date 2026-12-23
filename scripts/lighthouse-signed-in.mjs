@@ -2,21 +2,25 @@
 // in the browser's default context, so this starts Chrome on a debugging port with the session
 // that apps/web/e2e/signed-in.setup.ts saved: Playwright adds its cookies over the DevTools
 // protocol and lets go (a page Playwright stays attached to never paints for Lighthouse). Then it
-// runs the command it is given, `lhci collect`, with LHCI_SIGNED_IN_PORT set, so lighthouserc.cjs
-// measures /app in that Chrome. Lighthouse empties the cache and the service workers before each
-// run and keeps cookies. Every run must end on the page it asked for: a lost session would land on
-// /sign-in, and Lighthouse would measure that page instead.
+// runs the command it is given, `lhci collect --additive`, with LHCI_SIGNED_IN_PORT set, so
+// lighthouserc.cjs measures /app once in that Chrome.
+//
+// It does so RUNS times, each in a new Chrome from Lighthouse's own launcher, as Lighthouse CI
+// does for the public pages. In a Chrome that has loaded /app before, the page's process is used
+// again, and Lighthouse's debugger walks everything left on its heap just as the next load starts:
+// a tenth of a second of work that isn't the page's, and 10 points off its score.
+//
+// Every run must end on the page it asked for: a lost session would land on /sign-in, and
+// Lighthouse would measure that page instead.
 // Usage (nightly.yml): node scripts/lighthouse-signed-in.mjs <storage state> <command...>
 
-import { spawn, spawnSync } from 'node:child_process';
-import { once } from 'node:events';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const REPORTS = '.lighthouseci';
-const PORT_WAIT_MS = 15_000;
+const RUNS = 12;
 
 /**
  * @typedef {{ name: string, value: string, domain: string, path: string, expires: number,
@@ -33,16 +37,6 @@ export function sessionCookies(state) {
   const cookies = state.cookies ?? [];
   if (cookies.length === 0) throw new Error('The storage state has no cookies: sign in first.');
   return cookies;
-}
-
-/**
- * The port Chrome chose, from the first line of the DevToolsActivePort file it writes.
- * @param {string} text
- * @returns {number | null}
- */
-export function devtoolsPort(text) {
-  const port = Number(text.split('\n')[0]);
-  return Number.isInteger(port) && port > 0 ? port : null;
 }
 
 /**
@@ -77,71 +71,47 @@ export function readJson(path) {
 }
 
 /**
- * @param {string} profile
- * @returns {Promise<number>}
- */
-async function waitForPort(profile) {
-  const file = join(profile, 'DevToolsActivePort');
-  for (let waited = 0; waited < PORT_WAIT_MS; waited += 100) {
-    const port = existsSync(file) ? devtoolsPort(readFileSync(file, 'utf8')) : null;
-    if (port !== null) return port;
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-  throw new Error('Chrome opened no debugging port.');
-}
-
-/**
- * Runs the command against a Chrome that holds the session, and returns its exit code, or 1 when
- * a run ended away from its page.
+ * Runs the command RUNS times, each against a new Chrome that holds the session, and returns its
+ * exit code, or 1 when a run ended away from its page.
  * @param {Cookie[]} cookies
  * @param {string[]} command
  * @returns {Promise<number>}
  */
 async function measure(cookies, command) {
+  const require = createRequire(import.meta.url);
   const { chromium } = await import('@playwright/test');
-  // The flags Lighthouse CI gives its own Chrome (headless, no sandbox), from the one settings
-  // file.
-  const { ci } = createRequire(import.meta.url)('../lighthouserc.cjs');
-  const profile = mkdtempSync(join(tmpdir(), 'lighthouse-signed-in-'));
-  const chrome = spawn(
-    // The Chromium the Playwright config uses: its own, or PLAYWRIGHT_CHROMIUM_EXECUTABLE.
-    process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ?? chromium.executablePath(),
-    [
-      ...ci.collect.settings.chromeFlags.split(' '),
-      '--remote-debugging-port=0',
-      `--user-data-dir=${profile}`,
-      'about:blank',
-    ],
-    { stdio: 'ignore' },
-  );
-  try {
-    const port = await waitForPort(profile);
-    const browser = await chromium.connectOverCDP(`http://127.0.0.1:${String(port)}`);
-    await browser.contexts()[0]?.addCookies(cookies);
-    await browser.close();
-
-    const before = reportFiles();
-    const [program = '', ...args] = command;
-    const run = spawnSync(program, args, {
-      stdio: 'inherit',
-      env: { ...process.env, LHCI_SIGNED_IN_PORT: String(port) },
+  // Lighthouse CI's own launcher and flags (headless, no sandbox), from the one settings file.
+  /** @type {{ launch: (options: { chromePath: string, chromeFlags: string[] }) =>
+   *   Promise<{ port: number, kill: () => void }> }} */
+  const { launch } = createRequire(require.resolve('@lhci/cli/package.json'))('chrome-launcher');
+  const { ci } = require('../lighthouserc.cjs');
+  const [program = '', ...args] = command;
+  const before = reportFiles();
+  for (let run = 0; run < RUNS; run += 1) {
+    const chrome = await launch({
+      // The Chromium the Playwright config uses: its own, or PLAYWRIGHT_CHROMIUM_EXECUTABLE.
+      chromePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ?? chromium.executablePath(),
+      chromeFlags: ci.collect.settings.chromeFlags.split(' '),
     });
-    if (run.status !== 0) return run.status ?? 1;
-    const added = [...reportFiles()].filter((name) => !before.has(name));
-    /** @type {Report[]} */
-    const reports = added.map((name) => /** @type {Report} */ (readJson(join(REPORTS, name))));
-    const problems = reports.length === 0 ? ['No Lighthouse run finished.'] : strayRuns(reports);
-    for (const line of problems) process.stdout.write(`${line}\n`);
-    return problems.length === 0 ? 0 : 1;
-  } finally {
-    // Chrome writes to its profile while it shuts down, so the profile goes once Chrome has gone.
-    if (chrome.exitCode === null && chrome.signalCode === null) {
-      const exited = once(chrome, 'exit');
+    try {
+      const browser = await chromium.connectOverCDP(`http://127.0.0.1:${String(chrome.port)}`);
+      await browser.contexts()[0]?.addCookies(cookies);
+      await browser.close();
+      const { status } = spawnSync(program, args, {
+        stdio: 'inherit',
+        env: { ...process.env, LHCI_SIGNED_IN_PORT: String(chrome.port) },
+      });
+      if (status !== 0) return status ?? 1;
+    } finally {
       chrome.kill();
-      await exited;
     }
-    rmSync(profile, { recursive: true, force: true });
   }
+  const added = [...reportFiles()].filter((name) => !before.has(name));
+  /** @type {Report[]} */
+  const reports = added.map((name) => /** @type {Report} */ (readJson(join(REPORTS, name))));
+  const problems = reports.length === RUNS ? strayRuns(reports) : ['A Lighthouse run is missing.'];
+  for (const line of problems) process.stdout.write(`${line}\n`);
+  return problems.length === 0 ? 0 : 1;
 }
 
 if (import.meta.main) {

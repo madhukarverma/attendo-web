@@ -3,7 +3,8 @@
 // header; locally it runs against `next start` (port 3100). The nightly run also measures /app as
 // a seeded student (Stage 1 TG15): scripts/lighthouse-signed-in.mjs starts Chrome with the
 // student's session on the debugging port it puts in LHCI_SIGNED_IN_PORT, and Lighthouse opens
-// /app there, on localhost, the host of the session's cookies (apps/web/playwright.config.ts).
+// /app there, on localhost, the host of the session's cookies (apps/web/playwright.config.ts). It
+// does so 5 times, each time in a new Chrome.
 const preview = process.env.LHCI_BASE_URL;
 const base = preview ?? 'http://127.0.0.1:3100';
 const signedInPort = process.env.LHCI_SIGNED_IN_PORT;
@@ -22,9 +23,7 @@ module.exports = {
   ci: {
     collect: {
       url: signedInPort ? ['http://localhost:3100/app'] : [`${base}/`, `${base}/sign-in`],
-      // Now and then a run stalls on the CI machine for a tenth of a second, which costs it 10
-      // points or more. /app starts the most work, so it gets 5 runs.
-      numberOfRuns: signedInPort ? 5 : 3,
+      numberOfRuns: signedInPort ? 1 : 3,
       settings: {
         // Lighthouse's default is mobile: a mid-range phone on a throttled 4G connection.
         chromeFlags: '--headless --no-sandbox --disable-gpu --disable-dev-shm-usage',

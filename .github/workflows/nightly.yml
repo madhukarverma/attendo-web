@@ -142,13 +142,19 @@ jobs:
       - name: A seeded student signs in (14.3)
         run: pnpm --filter @attendo/web exec playwright test --project=setup
 
-      # Playwright's Chromium with that session; Lighthouse connects to it (the script's header).
+      # Playwright's Chromium with that session, new for each run; Lighthouse connects to it (the
+      # script's header). The app stays up from one run to the next.
       - name: Lighthouse CI on /app as the student, mobile (PERF-N-002)
-        run: >-
-          node scripts/lighthouse-signed-in.mjs apps/web/e2e/.auth/student.json
-          pnpm exec lhci collect --additive
-          --start-server-command="pnpm --filter @attendo/web start --port 3100"
-          --start-server-ready-pattern="Ready in"
+        run: |
+          pnpm --filter @attendo/web start --port 3100 > "$RUNNER_TEMP/next-start.log" 2>&1 &
+          curl --silent --show-error --output /dev/null --retry 30 --retry-delay 1 \
+            --retry-connrefused http://localhost:3100/sign-in
+          node scripts/lighthouse-signed-in.mjs apps/web/e2e/.auth/student.json \
+            pnpm exec lhci collect --additive --settings.saveAssets=true
+
+      # Temporary (this pull request only): what the longest tasks did.
+      - name: Trace of the /app loads
+        run: node scripts/trace-app.mjs
 
       - name: Performance 95 or more on the public pages, 90 on /app (PERF-N-002, PUB-N-013)
         run: pnpm exec lhci assert
