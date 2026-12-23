@@ -15,7 +15,7 @@ const WEBKIT_ISOLATION_NOTICE =
 
 /**
  * Collects console errors and warnings, and uncaught exceptions, while a test runs: PUB-N-012
- * allows none on a public page or a main app screen, and a CSP violation is a console error
+ * allows none on a public page or a main app screen, and most CSP violations are console errors
  * (SEC-S-028).
  */
 export function watchConsole(page: Page): string[] {
@@ -41,7 +41,8 @@ export async function seriousAxeIssues(page: Page): Promise<string[]> {
 
 /**
  * Opens `path` and checks the page: a 200 that stays at that address, one h1, no serious axe
- * issues and no console errors or warnings. `ready` waits for whatever the page settles first.
+ * issues, no console errors or warnings and nothing the CSP blocked. `ready` waits for whatever
+ * the page settles first.
  */
 export async function expectSoundPage(
   page: Page,
@@ -49,6 +50,12 @@ export async function expectSoundPage(
   ready?: () => Promise<void>,
 ): Promise<void> {
   const problems = watchConsole(page);
+  // A blocked `new Function` that its caller catches logs nothing, but the browser fires this.
+  await page.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', ({ effectiveDirective, blockedURI }) => {
+      throw new Error(`the CSP's ${effectiveDirective} blocked ${blockedURI}`);
+    });
+  });
   const response = await page.goto(path);
   expect(response?.status()).toBe(200);
   await expect(page).toHaveURL(path);

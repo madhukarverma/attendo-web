@@ -20,8 +20,7 @@ domain and is served straight from Vercel. Rate limits are done in the app with 
   branch `main` only; its secret is Preview's `TURNSTILE_SECRET_KEY`.
 - Other preview hosts are new for every deployment and on neither widget, so the widget won't
   render on a PR preview.
-- Never give a deployed environment Cloudflare's always-pass test secret: the secret also keys the
-  rate-limit hashes (below), which it would make reversible.
+- A preview or production build refuses Cloudflare's test secrets (ADR-0033).
 
 ## How the app uses it
 

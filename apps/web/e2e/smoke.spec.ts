@@ -44,7 +44,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     });
 
     for (const path of openPages) {
-      test(`A11Y-N-001 PUB-N-012 ${path} has one h1, no console errors or warnings and no serious axe issues`, async ({
+      test(`A11Y-N-001 PUB-N-012 SEC-S-028 ${path} has one h1, no console errors or warnings, nothing the CSP blocked and no serious axe issues`, async ({
         page,
       }) => {
         await expectSoundPage(page, path);
@@ -59,7 +59,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     test.use({ colorScheme, storageState: SIGNED_IN });
 
     for (const path of signedInPages.filter((page) => page.startsWith('/app'))) {
-      test(`A11Y-N-001 PUB-N-012 ${path} has one h1, no console errors or warnings and no serious axe issues`, async ({
+      test(`A11Y-N-001 PUB-N-012 SEC-S-028 ${path} has one h1, no console errors or warnings, nothing the CSP blocked and no serious axe issues`, async ({
         page,
       }) => {
         // The sync chip settles first (the student's first pull on this page).
@@ -73,7 +73,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(`the welcome page before consent (${colorScheme})`, { tag: '@smoke' }, () => {
     test.use({ colorScheme, storageState: NO_CONSENT });
 
-    test('A11Y-N-001 PUB-N-012 /welcome has one h1, no console errors or warnings and no serious axe issues', async ({
+    test('A11Y-N-001 PUB-N-012 SEC-S-028 /welcome has one h1, no console errors or warnings, nothing the CSP blocked and no serious axe issues', async ({
       page,
     }) => {
       await expectSoundPage(page, '/welcome');

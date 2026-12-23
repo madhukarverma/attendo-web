@@ -87,6 +87,21 @@ describe('SEC-S-002 server environment', () => {
     expect(message).not.toContain('pw@');
   });
 
+  it("SEC-S-002 SEC-S-018 a deployed site refuses Cloudflare's published test secrets", () => {
+    for (const kind of ['1x', '2x', '3x']) {
+      const env = { ...serverOk, TURNSTILE_SECRET_KEY: `${kind}${'0'.repeat(31)}AA` };
+      for (const VERCEL_ENV of ['preview', 'production']) {
+        expect(() => parseServerEnv({ ...env, VERCEL_ENV })).toThrow(
+          "TURNSTILE_SECRET_KEY is Cloudflare's published test secret",
+        );
+      }
+      // The end-to-end tests' server and local development, where no real address is counted.
+      expect(parseServerEnv(env)).toEqual(env);
+      expect(parseServerEnv({ ...env, VERCEL_ENV: 'development' })).toMatchObject(env);
+    }
+    expect(parseServerEnv({ ...serverOk, VERCEL_ENV: 'production' })).toMatchObject(serverOk);
+  });
+
   it('SEC-S-005 a cron secret shorter than 32 characters is never used', () => {
     const warnings: string[] = [];
     const env = parseServerEnv({ ...serverOk, CRON_SECRET: 'short' }, (message) =>

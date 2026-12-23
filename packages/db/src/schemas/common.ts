@@ -3,6 +3,11 @@
 import { codePointLength } from '@attendo/core';
 import { z } from 'zod';
 
+// Zod checks an object with code it writes through `new Function` where that is allowed. The app's
+// CSP blocks it (SEC-S-028), and the browser would report that on every page that reads a row. Zod
+// falls back to the parser this setting starts with.
+z.config({ jitless: true });
+
 /** Any UUID in its 8-4-4-4-12 form: seeded pack IDs need not be RFC 9562 versions. */
 export const idSchema = z.guid();
 

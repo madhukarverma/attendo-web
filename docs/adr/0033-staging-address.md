@@ -35,7 +35,8 @@ Accepted on that instruction, as ADR-0027 was. The Owner can revisit it at the S
   `NEXT_PUBLIC_TURNSTILE_SITE_KEY` for Preview, branch `main` only, beside the All Environments
   row that keeps the first widget's; its secret is Preview's `TURNSTILE_SECRET_KEY`, which the
   Owner pastes. Production and Development keep the first widget's keys.
-- No deployed environment uses Cloudflare's test secret while it keys the rate-limit HMACs.
+- No deployed environment uses Cloudflare's test secret while it keys the rate-limit HMACs: a
+  preview or production build that has it fails (`apps/web/src/lib/env-schema.ts`).
 - In `attendo-staging`'s Auth URL settings the Site URL is the staging address, and the redirect
   list allows `http://localhost:3000/**`, every preview
   (`https://*-madhukarvermas-projects.vercel.app/**`) and the staging address.
