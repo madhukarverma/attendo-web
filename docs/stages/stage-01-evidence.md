@@ -34,7 +34,7 @@ after a `reviewer` pass in a fresh context; the "as built" notes in
 | E2E journeys 1 and 15 pass | Pass | [CI on `main` at 55888fe](https://github.com/madhukarverma/attendo-web/actions/runs/50232092935): `web (build and smoke)` passed 151 Chromium tests against the local Supabase with the test users, among them journey 1 (`journey-sign-up.spec.ts`: sign up with email, verify through Mailpit, onboard with a reload on step 3, reach Home) and journey 15 (`public.spec.ts`, `smoke.spec.ts`). [Nightly](https://github.com/madhukarverma/attendo-web/actions/runs/50185586329) at b12f686 (PR #67): 594 tests on Chromium, WebKit, Pixel 7 and iPhone 14, all passed |
 | Lighthouse on `/` meets PUB-N-013 | Pass | The same nightly run's Lighthouse job: `/`, `/sign-in` and `/app` as a seeded student, 3 runs each, every assertion in `lighthouserc.cjs` passed. The [preview check](https://github.com/madhukarverma/attendo-web/actions/runs/50232171085) on main's Vercel preview at 55888fe passed too: every header rule, then Lighthouse |
 | pgTAP covers profiles and academics RLS | Pass | The `db` job at 55888fe: 9 files, 315 tests, "Result: PASS" (`010_profiles`, `050_role_matrix`, `060_academics`, `070_seed` and `080_sync` among them) |
-| UAT: sign up with Google and email, onboard, switch theme and motion | After your UAT | The list at the end of this file |
+| UAT: sign up with Google and email, onboard, switch theme and motion | Done on staging, 23 Dec 2026; your "accepted" is left | The staging section below: two accounts in `profiles`, each with its age, terms and onboarding times and 7 subjects, and the theme you picked saved in `user_preferences` (18:44 IST) |
 
 The end-of-stage run (plan, Verification) is CI on `main` at 55888fe, each job on a fresh checkout
 with `pnpm install --frozen-lockfile`: format, lint, typecheck, every package's tests, the seed
@@ -86,6 +86,12 @@ row yet: ACAD-F-002, DATA-F-004, FDB-F-001, MOT-U-007, MOT-U-008, PERF-N-008 and
   in both hosted projects): their link leads to the site itself and works for its whole hour in
   any browser, which journey 1's second test proves with both links. The reset email you then
   asked for on staging (18:49 IST) landed in your inbox, and its link set a new password.
+- Your other Google account then got an account of its own (19:01 IST): you confirmed your age and
+  the terms on `/welcome` 15 seconds later and finished onboarding at 19:02 (`profiles`).
+- Supabase Auth's last TG7 settings are in both hosted projects since 23 Dec 2026: "Secure password
+  change", the higher limits per IP address and the redirect lists
+  ([06-supabase.md](../handoff/06-supabase.md)). Sign-up allows 60 an hour from one network, so
+  that a class can sign up together (ADR-0034).
 - Two high advisories in `domutils` (22 Dec 2026), inside a Storybook build tool, turned the audit
   gate red on every pull request and in the nightly run;
   [#73](https://github.com/madhukarverma/attendo-web/pull/73) lifted it with pnpm overrides
@@ -100,14 +106,17 @@ row yet: ACAD-F-002, DATA-F-004, FDB-F-001, MOT-U-007, MOT-U-008, PERF-N-008 and
 
 `docs/security/threat-model.md` is at v2: STRIDE tables for Stage 1's auth, onboarding and college
 pack, sync and public site, and its accepted risks (the D2 refresh-token limit, readable session
-cookies under ADR-0029, limits that fail open after their timeouts, and suspension that only
-email sign-in checks until the console stage), with a review-log line for TG16 (SEC-S-030).
+cookies under ADR-0029, limits that fail open after their timeouts, 60 sign-ups an hour from one
+network under ADR-0034, emailed links that work in any browser, and suspension that only email
+sign-in checks until the console stage), with review-log lines for TG16 and the UAT (SEC-S-030).
 
 ## Still to do (your steps)
 
 - UAT on staging, https://attendo-staging.vercel.app (`main`'s newest build on the staging
-  database, ADR-0033; begun on 23 Dec 2026). Google's sign-in screen is in Testing, so it lets in
-  only its two test users, your two Google accounts.
+  database, ADR-0033). You did steps 1, 2, 4 and 5 on 23 Dec 2026, and at least the theme half of
+  step 3. Step 1 found the two email faults above; you haven't opened a sign-up email with the new
+  text yet, but journey 1 opens one in every CI run. Google's sign-in screen is in Testing, so it
+  lets in only its two test users, your two Google accounts.
   1. Sign up with email, using your main Google account's address, and confirm the mail from the
      Attendo Gmail (look in Spam too).
   2. Onboard through all four steps and reach Home with its welcome card.
@@ -116,7 +125,8 @@ email sign-in checks until the console stage), with a review-log line for TG16 (
      Home in the same account, without the age and terms page (AUTH-F-007).
   5. Sign out and continue with Google on your other account: as a new account it asks for your
      age and the terms (`/welcome`), then onboards.
-  6. Read `/privacy`, `/terms` and `/changelog`. Then say "accepted".
+  6. Look at `/changelog` (you approved `/privacy` and `/terms` on 17 Dec 2026). Then say
+     "accepted".
 - On "accepted": run the Release workflow for 0.1.0 with "dry run" unticked (Actions › Release ›
   Run workflow), which applies production's first migrations and the seed, moves `production`,
   and checks the live headers and public pages. Then scan `/` and `/sign-in` on

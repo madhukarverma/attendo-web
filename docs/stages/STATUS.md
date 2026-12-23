@@ -83,12 +83,11 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 
 ## Next action
 
-Waiting on the Owner: the rest of the Stage 1 UAT on https://attendo-staging.vercel.app (the list
-at the end of [stage-01-evidence.md](stage-01-evidence.md), begun 23 Dec 2026), then the Release
-workflow for 0.1.0 (Actions › Release › Run workflow, "dry run" unticked). Meanwhile: the auth
-emails the UAT found in Spam, `/app` passing the nightly Lighthouse check every night (it runs
-before each release), Supabase Auth's TG7 settings, then the Dependabot pull requests; Stage 2
-starts when the Owner says so (17 Dec 2026).
+Waiting on the Owner: "accepted" for Stage 1 (every sign-in step of the UAT was done on
+https://attendo-staging.vercel.app on 23 Dec 2026, [stage-01-evidence.md](stage-01-evidence.md)),
+then the Release workflow for 0.1.0 (Actions › Release › Run workflow, "dry run" unticked). Before
+that release `/app` must pass the nightly Lighthouse check every night, since the release runs it
+first; then the Dependabot pull requests, and Stage 2 when the Owner says so (17 Dec 2026).
 
 ## How things work now
 
@@ -187,19 +186,11 @@ Dec 2026).
 
 ## Owner steps coming up
 
-- Stage 1 UAT on staging, https://attendo-staging.vercel.app (begun 23 Dec 2026): the list at the
-  end of [stage-01-evidence.md](stage-01-evidence.md); then say "accepted" and run the Release
-  workflow for 0.1.0.
-- TG7, Supabase Auth in both projects: done are custom SMTP with the Attendo Gmail's App password
-  and the Google provider with its client secret (both saved again on 23 Dec 2026, the first ones
-  being wrong; production sends up to 100 emails an hour), confirm email, OTP and link expiry of
-  3600 seconds, refresh-token rotation, and Attendo's own sign-up and reset emails
-  (`supabase/templates/`, 23 Dec 2026). Claude sets the rest in your browser before release 0.1.0
-  (no secret needed): "Secure password change", higher per-IP limits for sign-ups, sign-ins and
-  token refreshes (every server action reaches Supabase from Vercel's addresses; Upstash keeps the
-  per-student limits), and production's redirect list as
-  `https://attendo-web-lovat.vercel.app/**` alone (spec 15.4 allows only `SITE_URL`, so
-  `http://localhost:3000/**` goes).
+- Stage 1 UAT on staging, https://attendo-staging.vercel.app: you did its sign-in steps on 23 Dec
+  2026 (the list at the end of [stage-01-evidence.md](stage-01-evidence.md)); say "accepted", then
+  run the Release workflow for 0.1.0.
+- ADR-0034: 60 students an hour may sign up from one network, not the spec's 3. It was accepted
+  under your "decide without me" instruction (23 Dec 2026); say if you want 3 back.
 - TG14: the Vercel import, the Turnstile widget and every Vercel environment variable are done
   (11 Dec 2026: Supabase `attendo-prod` for Production, `attendo-staging` for Preview and
   Development, Turnstile, Upstash, `NEXT_PUBLIC_SENTRY_DSN`), and so are the Supabase Auth URLs in

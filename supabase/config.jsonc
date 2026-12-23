@@ -268,7 +268,8 @@
       // both hosted projects; journey 1 reads the mail from Mailpit (TG15).
       "enable_confirmations": true,
       // If enabled, users will need to reauthenticate or have logged in recently to change their password.
-      "secure_password_change": false,
+      // Attendo: on, as in both hosted projects (TG7); a reset link has just signed the visitor in.
+      "secure_password_change": true,
       // If enabled, users will need to provide their current password to change their password, unless
       // they signed in with a one-time password, magic link, or recovery link.
       // "require_current_password": true,
