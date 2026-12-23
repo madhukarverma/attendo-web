@@ -102,10 +102,11 @@ pack (`db-staging.yml`). Since 23 Dec 2026 staging has a stable address,
 https://attendo-staging.vercel.app: a Vercel domain bound to `main`'s previews (the generated
 `-git-main-` alias has answered 404 since the production switch). Staging has a Turnstile widget
 of its own, "Attendo staging" (its sitekey on `main`'s builds, its secret as Preview's
-`TURNSTILE_SECRET_KEY`), so it takes sign-ups. That secret also keys staging's rate-limit
-hashes, so no deployed environment may use Cloudflare's test secret (ADR-0033). Staging's
-Supabase Site URL is that address, and its redirect list allows it and every preview. pnpm
-`overrides` (ADR-0021) keep Storybook's builder off two high `domutils` advisories (#73). Since
+`TURNSTILE_SECRET_KEY`), so it takes sign-ups. That secret also keys the rate-limit hashes, so a
+preview or production build with Cloudflare's published test secret fails (`env-schema.ts`,
+ADR-0033). Staging's Supabase Site URL is that address, and its redirect list allows it and every
+preview. pnpm `overrides` (ADR-0021) keep Storybook's builder off two high `domutils` advisories
+(#73). Since
 the SEC-S-017 fix, every route but the calendar feed names the site's own origin in
 `Access-Control-Allow-Origin` (`next.config.ts`), over the `*` Vercel's CDN would add, and the
 preview check fails on `*`. Since TG15 the Release workflow (`release.yml`,
@@ -278,10 +279,6 @@ Dec 2026).
   emails an hour. If that ever happens, turn on Supabase's own CAPTCHA check (Authentication ›
   Attack Protection) and pass it the Turnstile token; `/sign-in` and "Resend email" then need the
   widget too, and "sign up again" on `/verify-email` stays as it is.
-- ADR-0033's rule that no deployed environment uses Cloudflare's test secret isn't enforced yet:
-  `env-schema.ts` takes any text for `TURNSTILE_SECRET_KEY`. Staging has its own secret since 23
-  Dec 2026, so a start-up check can now refuse Cloudflare's published test secrets when
-  `VERCEL_ENV` is `preview` or `production`.
 - Stage 1 TG7 (AUTH-109): only email sign-in checks `suspended_until`; a suspended student who
   signs in with Google gets in. Close the gap with suspension itself (CON-F-002, CON-F-004, Stage
   4): the Google callback checks the same column before it lands.
@@ -341,7 +338,9 @@ Dec 2026).
 - Since TG15 the page checks fail on console warnings too (PUB-N-012), except WebKit's notice
   that the pages aren't cross-origin isolated: SEC-S-028's opener policy without an embedder
   policy, which Turnstile's frame rules out (ADR-0032). The WebKit runs see it after a second
-  page load in a tab.
+  page load in a tab. They also fail on anything the CSP blocks, even when the code catches it: a
+  new library that writes code at run time (`new Function`) needs that turned off, as
+  `packages/db` does for Zod.
 - Browser Sentry has no performance traces and misses errors from before it loads (ADR-0027).
   Releases upload no source maps yet, so its browser stack frames are minified (ADR-0031); the
   upload, with the Sentry token it needs in Vercel's Production environment (an Owner paste),

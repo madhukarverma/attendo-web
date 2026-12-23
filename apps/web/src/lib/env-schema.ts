@@ -51,6 +51,8 @@ const text = z.string().trim().min(1);
 const strongSecret = z.string().min(32);
 const commitSha = z.string().regex(/^[0-9a-f]{7,40}$/);
 const vercelEnv = z.enum(['production', 'preview', 'development']);
+/** The secrets Cloudflare publishes for tests: always pass, always fail, token already spent. */
+const TURNSTILE_TEST_SECRET = /^[123]x0+AA$/;
 
 const publicEnvSchema = z.object({
   NEXT_PUBLIC_SITE_URL: optional(webUrl),
@@ -64,7 +66,7 @@ const publicEnvSchema = z.object({
   NEXT_PUBLIC_VERCEL_ENV: optional(vercelEnv),
 });
 
-const serverEnvSchema = z.object({
+const serverEnvFields = z.object({
   SUPABASE_SERVICE_ROLE_KEY: optional(z.string().trim().min(20)),
   CRON_SECRET: optional(strongSecret),
   VAPID_PRIVATE_KEY: optional(text),
@@ -91,6 +93,15 @@ const serverEnvSchema = z.object({
   // Vercel or .env files.
   ATTENDO_E2E: optional(z.literal('on')),
 });
+
+// The secret also keys the rate limits' hashes of IP addresses and emails (rate-limit.ts), so a
+// published one on a deployed site would let anyone who reads those keys work them back.
+const serverEnvSchema = serverEnvFields.refine(
+  ({ VERCEL_ENV, TURNSTILE_SECRET_KEY }) =>
+    (VERCEL_ENV !== 'production' && VERCEL_ENV !== 'preview') ||
+    !TURNSTILE_TEST_SECRET.test(TURNSTILE_SECRET_KEY),
+  { path: ['TURNSTILE_SECRET_KEY'], error: "is Cloudflare's published test secret (ADR-0033)" },
+);
 
 export type PublicEnv = z.infer<typeof publicEnvSchema>;
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
