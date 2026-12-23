@@ -3,7 +3,8 @@
 // header; locally it runs against `next start` (port 3100). The nightly run also measures /app as
 // a seeded student (Stage 1 TG15): scripts/lighthouse-signed-in.mjs starts Chrome with the
 // student's session on the debugging port it puts in LHCI_SIGNED_IN_PORT, and Lighthouse opens
-// /app there, on localhost, the host of the session's cookies (apps/web/playwright.config.ts).
+// /app there, on localhost, the host of the session's cookies (apps/web/playwright.config.ts), once
+// in each new Chrome.
 const preview = process.env.LHCI_BASE_URL;
 const base = preview ?? 'http://127.0.0.1:3100';
 const signedInPort = process.env.LHCI_SIGNED_IN_PORT;
@@ -22,7 +23,7 @@ module.exports = {
   ci: {
     collect: {
       url: signedInPort ? ['http://localhost:3100/app'] : [`${base}/`, `${base}/sign-in`],
-      numberOfRuns: 3,
+      numberOfRuns: signedInPort ? 1 : 3,
       settings: {
         // Lighthouse's default is mobile: a mid-range phone on a throttled 4G connection.
         chromeFlags: '--headless --no-sandbox --disable-gpu --disable-dev-shm-usage',
@@ -37,34 +38,31 @@ module.exports = {
         ...(signedInPort ? { port: Number(signedInPort) } : {}),
       },
     },
+    // Each score is the median of the page's runs, so one stalled run can't fail it. LHCI's other
+    // median, "median-run", takes every score from the single run whose first paint and time to
+    // interactive are the most typical, and that can be the stalled one.
     assert: {
       assertMatrix: [
         {
           // PERF-N-002: Performance 95 or more on every public page, 90 or more on /app below.
           matchingUrlPattern: '^(?!.*/app$)',
           assertions: {
-            'categories:performance': [
-              'error',
-              { minScore: 0.95, aggregationMethod: 'median-run' },
-            ],
+            'categories:performance': ['error', { minScore: 0.95, aggregationMethod: 'median' }],
           },
         },
         {
           matchingUrlPattern: '/app$',
           assertions: {
-            'categories:performance': ['error', { minScore: 0.9, aggregationMethod: 'median-run' }],
+            'categories:performance': ['error', { minScore: 0.9, aggregationMethod: 'median' }],
           },
         },
         {
           // PUB-N-013 on `/`: Accessibility, Best Practices and SEO 100 (Performance 95+ above).
           matchingUrlPattern: '/$',
           assertions: {
-            'categories:accessibility': ['error', { minScore: 1, aggregationMethod: 'median-run' }],
-            'categories:best-practices': [
-              'error',
-              { minScore: 1, aggregationMethod: 'median-run' },
-            ],
-            'categories:seo': ['error', { minScore: 1, aggregationMethod: 'median-run' }],
+            'categories:accessibility': ['error', { minScore: 1, aggregationMethod: 'median' }],
+            'categories:best-practices': ['error', { minScore: 1, aggregationMethod: 'median' }],
+            'categories:seo': ['error', { minScore: 1, aggregationMethod: 'median' }],
           },
         },
       ],

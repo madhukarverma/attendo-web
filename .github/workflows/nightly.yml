@@ -142,28 +142,33 @@ jobs:
       - name: A seeded student signs in (14.3)
         run: pnpm --filter @attendo/web exec playwright test --project=setup
 
-      # Playwright's Chromium with that session; Lighthouse connects to it (the script's header).
+      # Playwright's Chromium with that session, new for each run; Lighthouse connects to it (the
+      # script's header). The app stays up from one run to the next.
       - name: Lighthouse CI on /app as the student, mobile (PERF-N-002)
-        run: >-
-          node scripts/lighthouse-signed-in.mjs apps/web/e2e/.auth/student.json
-          pnpm exec lhci collect --additive
-          --start-server-command="pnpm --filter @attendo/web start --port 3100"
-          --start-server-ready-pattern="Ready in"
+        run: |
+          pnpm --filter @attendo/web start --port 3100 > "$RUNNER_TEMP/next-start.log" 2>&1 &
+          curl --silent --show-error --output /dev/null --retry 30 --retry-delay 1 \
+            --retry-connrefused http://localhost:3100/sign-in ||
+            { cat "$RUNNER_TEMP/next-start.log"; exit 1; }
+          node scripts/lighthouse-signed-in.mjs apps/web/e2e/.auth/student.json \
+            pnpm exec lhci collect --additive
 
       - name: Performance 95 or more on the public pages, 90 on /app (PERF-N-002, PUB-N-013)
         run: pnpm exec lhci assert
 
-      - name: Name the audits behind a failure
-        if: failure()
+      - name: What each run measured, and the audits that cost it points
+        if: ${{ !cancelled() }}
         run: node scripts/lighthouse-failures.mjs .lighthouseci
 
-      # Safe to keep here, unlike the preview reports: no bypass secret is sent on this run.
+      # Safe to keep here, unlike the preview reports: no bypass secret is sent on this run. The
+      # action skips a folder whose name starts with a dot unless it is told not to.
       - name: Keep the Lighthouse reports of a failed run
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: nightly-lighthouse-reports
           path: .lighthouseci/
+          include-hidden-files: true
           retention-days: 7
           if-no-files-found: ignore
 

@@ -25,7 +25,7 @@ vi.mock('../../../lib/sync/coordinate', () => ({
     };
   },
 }));
-vi.mock('../../../lib/appearance/device-preferences', () => ({
+vi.mock('../../../lib/appearance/watch-preferences', () => ({
   watchPreferences: () => () => undefined,
 }));
 

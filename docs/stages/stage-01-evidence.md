@@ -105,7 +105,13 @@ row yet: ACAD-F-002, DATA-F-004, FDB-F-001, MOT-U-007, MOT-U-008, PERF-N-008 and
   failed on [21 Dec](https://github.com/madhukarverma/attendo-web/actions/runs/50696359241) and
   [23 Dec](https://github.com/madhukarverma/attendo-web/actions/runs/51209731109) (dates in IST)
   on Total Blocking Time (a median of 0.84). The Release workflow runs the nightly checks first,
-  so it is fixed in its own pull request before the release.
+  so [#76](https://github.com/madhukarverma/attendo-web/pull/76) fixed it before the release. Most
+  of the lost time was the check's own: its runs shared one Chrome, and Lighthouse's debugger
+  walked what earlier loads had left on the page's heap, which took 0.1 off
+  [3 of 5 runs](https://github.com/madhukarverma/attendo-web/actions/runs/51383464579/job/158759228296).
+  With a new Chrome for each,
+  [12 of 12 traced runs](https://github.com/madhukarverma/attendo-web/actions/runs/51385574953/job/158766364141)
+  scored 0.99 or 1.00. `/app` also starts in shorter spells of work, and the median score decides.
 
 ## Threat model
 

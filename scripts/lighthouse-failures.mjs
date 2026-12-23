@@ -1,9 +1,9 @@
-// PERF-N-002 (spec 14.1): names the Lighthouse audits that cost a page its points after a
-// Lighthouse CI run fails. LHCI's assertions name only the categories, and the preview workflow
-// can't keep the reports, because each one records the request headers, the Vercel bypass secret
-// included. So this prints each failing audit's ID, title and explanation, and a few fields of its
-// first items, and never the report's settings or the request headers.
-// Usage (preview.yml and nightly.yml, when Lighthouse fails):
+// PERF-N-002 (spec 14.1): what each Lighthouse run measured, and the audits that cost a page its
+// points. LHCI's assertions name only the categories, and the preview workflow can't keep the
+// reports, because each one records the request headers, the Vercel bypass secret included. So this
+// prints each run's speed, then each failing audit's ID, title and explanation, and a few fields of
+// its first items, and never the report's settings or the request headers.
+// Usage (preview.yml when Lighthouse fails, nightly.yml after every run):
 //   node scripts/lighthouse-failures.mjs [.lighthouseci]
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -16,11 +16,37 @@ const MAX_LINE = 400;
 
 /**
  * @typedef {{ id: string, title: string, score: number | null, explanation?: string,
- *   details?: { items?: Record<string, unknown>[] } }} Audit
+ *   numericValue?: number, details?: { items?: Record<string, unknown>[] } }} Audit
  * @typedef {{ score: number | null, auditRefs: { id: string, weight: number }[] }} Category
  * @typedef {{ finalDisplayedUrl: string, categories: Record<string, Category>,
- *   audits: Record<string, Audit>, runtimeError?: { code: string, message: string } }} Report
+ *   audits: Record<string, Audit>, environment: { benchmarkIndex: number },
+ *   runtimeError?: { code: string, message: string } }} Report
  */
+
+/**
+ * What one run measured, when it has a score: how long the page was blocked, its longest task (on
+ * the slowed-down phone Lighthouse plays), and the machine's speed as Lighthouse reads it, its
+ * benchmark index. A task that is long in one run alone, or a low index, points at the runner.
+ * @param {Report} report
+ * @returns {string[]}
+ */
+export function measured(report) {
+  const score = report.categories['performance']?.score;
+  if (typeof score !== 'number') return [];
+  const page = new URL(report.finalDisplayedUrl).pathname;
+  const blocked = Math.round(report.audits['total-blocking-time']?.numericValue ?? 0);
+  const longest = report.audits['long-tasks']?.details?.items?.[0];
+  const task = longest
+    ? ` (longest task ${String(Math.round(Number(longest['duration'])))} ms, ${String(longest['url'])})`
+    : '';
+  const index = Math.round(report.environment.benchmarkIndex);
+  return [
+    `${page} performance ${String(score)}: blocked ${String(blocked)} ms${task}, benchmark index ${String(index)}`.slice(
+      0,
+      MAX_LINE,
+    ),
+  ];
+}
 
 /**
  * The fields of one item that say what went wrong: a console message, an issue's URLs, a link.
@@ -71,7 +97,8 @@ export function failingAudits(report) {
 }
 
 /**
- * Every report in the folder, each failure printed once however many runs repeat it.
+ * What every run in the folder measured, then each failure, printed once however many runs repeat
+ * it.
  * @param {string} folder
  * @returns {string[]}
  */
@@ -79,10 +106,10 @@ export function summarise(folder) {
   const reports = readdirSync(folder)
     .filter((name) => name.startsWith('lhr-') && name.endsWith('.json'))
     .sort();
-  /** @type {Set<string>} */
-  const seen = new Set();
   /** @type {string[]} */
-  const lines = [];
+  const runs = [];
+  /** @type {Set<string>} */
+  const failures = new Set();
   for (const name of reports) {
     /** @type {Report} */
     let report;
@@ -90,23 +117,19 @@ export function summarise(folder) {
       report = JSON.parse(readFileSync(join(folder, name), 'utf8'));
     } catch {
       // The parser's message quotes the file's text, so only the name is printed.
-      lines.push(`${name} is not a readable report`);
+      failures.add(`${name} is not a readable report`);
       continue;
     }
-    const block = failingAudits(report).join('\n');
-    if (block !== '' && !seen.has(block)) {
-      seen.add(block);
-      lines.push(block);
-    }
+    runs.push(...measured(report));
+    const failed = failingAudits(report);
+    if (failed.length > 0) failures.add(failed.join('\n'));
   }
-  return lines;
+  return [...runs, ...failures];
 }
 
 if (import.meta.main) {
   const folder = process.argv[2] ?? '.lighthouseci';
   // An earlier step can fail before Lighthouse runs, leaving no reports.
-  const lines = existsSync(folder) ? summarise(folder) : [`No Lighthouse reports in ${folder}.`];
-  process.stdout.write(
-    lines.length > 0 ? `${lines.join('\n')}\n` : 'No category below 1 in the reports.\n',
-  );
+  const lines = existsSync(folder) ? summarise(folder) : [];
+  process.stdout.write(`${lines.join('\n') || `No Lighthouse reports in ${folder}.`}\n`);
 }
