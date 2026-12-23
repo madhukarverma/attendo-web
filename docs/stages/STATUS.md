@@ -77,13 +77,15 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 - [x] TG13 `feat/stage1-public-site`: landing, public pages and the SEO set
 - [x] TG14 `docs/stage1-legal`: privacy policy and terms templates
 - [x] TG15 `ci/stage1-release`: journeys, Lighthouse and the Release workflow
-- [x] TG16 `docs/stage1-close`: evidence, traceability, threat model, release (the version PR is
-  #69; the release itself follows your UAT)
+- [ ] TG16 `docs/stage1-close`: evidence, traceability, threat model, release (its pull requests
+  are merged and #69 versioned 0.1.0; ticked after the UAT and the release, as Stage 0's TG19
+  waits for its UAT)
 
 ## Next action
 
-Waiting on the Owner: the Stage 1 UAT on staging, https://attendo-staging.vercel.app (the list at
-the end of [stage-01-evidence.md](stage-01-evidence.md)), then the Release workflow for 0.1.0
+Waiting on the Owner: one paste for staging's bot check, then the Stage 1 UAT on staging,
+https://attendo-staging.vercel.app (both in the list at the end of
+[stage-01-evidence.md](stage-01-evidence.md)), then the Release workflow for 0.1.0
 (Actions › Release › Run workflow, "dry run" unticked). Meanwhile: make `/app` pass the nightly
 Lighthouse check every night (it runs before each release), finish Supabase Auth's TG7 settings
 for production, then the Dependabot pull requests; Stage 2 starts when the Owner says so (17 Dec
@@ -100,11 +102,13 @@ fails the build), and each `/help/errors/<CODE>` page says what happened and wha
 `docs/error-codes.md`. Since 18 Dec 2026 staging's database has the migrations and the college
 pack (`db-staging.yml`). Since 23 Dec 2026 staging has a stable address,
 https://attendo-staging.vercel.app: a Vercel domain bound to `main`'s previews (the generated
-`-git-main-` alias has answered 404 since the production switch). Previews check the bot widget
-with Cloudflare's always-pass test secret and `main`'s builds show its test sitekey, so staging
-takes sign-ups; staging's Supabase Site URL is that address, and its redirect list allows it and
-every preview. pnpm `overrides` (ADR-0021) keep Storybook's builder off two high `domutils`
-advisories (#73). Since the SEC-S-017 fix, every route but the calendar feed names the
+`-git-main-` alias has answered 404 since the production switch). Staging has a Turnstile widget
+of its own, "Attendo staging" (its sitekey on `main`'s builds, its secret as Preview's
+`TURNSTILE_SECRET_KEY`), so it takes sign-ups. That secret also keys staging's rate-limit
+hashes, so no deployed environment may use Cloudflare's test secret (ADR-0033). Staging's
+Supabase Site URL is that address, and its redirect list allows it and every preview. pnpm
+`overrides` (ADR-0021) keep Storybook's builder off two high `domutils` advisories (#73). Since
+the SEC-S-017 fix, every route but the calendar feed names the
 site's own origin in `Access-Control-Allow-Origin` (`next.config.ts`), over the `*` Vercel's CDN
 would add, and the preview check fails on `*`. Since TG15 the Release
 workflow (`release.yml`, `scripts/release.mjs`, CONTRIBUTING.md) releases what a merged
@@ -184,6 +188,9 @@ Dec 2026).
 
 ## Owner steps coming up
 
+- Before the UAT (asked 23 Dec 2026): copy the "Attendo staging" widget's secret (Cloudflare ›
+  Turnstile › Attendo staging › View Turnstile Keys) into Vercel's Preview `TURNSTILE_SECRET_KEY`
+  (Settings › Environment Variables › Edit). Claude then redeploys staging.
 - Stage 1 UAT on staging, https://attendo-staging.vercel.app (sent 23 Dec 2026): the list at the
   end of [stage-01-evidence.md](stage-01-evidence.md); then say "accepted" and run the Release
   workflow for 0.1.0.
@@ -192,8 +199,9 @@ Dec 2026).
   seconds, refresh-token rotation and the Google provider. Claude sets the rest in your browser
   before release 0.1.0 (no secret needed): "Secure password change", higher per-IP limits for
   sign-ups, sign-ins and token refreshes (every server action reaches Supabase from Vercel's
-  addresses; Upstash keeps the per-student limits), production's redirect URL
-  `https://attendo-web-lovat.vercel.app/**`, and confirm-signup and reset-password templates that
+  addresses; Upstash keeps the per-student limits), production's redirect list as
+  `https://attendo-web-lovat.vercel.app/**` alone (spec 15.4 allows only `SITE_URL`, so
+  `http://localhost:3000/**` goes), and confirm-signup and reset-password templates that
   link to `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=signup` (`type=recovery`
   for the reset), so a link opened in another browser still works.
 - TG14: the Vercel import, the Turnstile widget and every Vercel environment variable are done
@@ -324,10 +332,10 @@ Dec 2026).
   Cloudflare too: switch to Vercel's bypass cookie or block that host then.
 - Since TG15 the nightly Lighthouse job measures `/app` as a seeded student (90 or more,
   PERF-N-002) on its own local stack, beside `/` and `/sign-in`; the preview check can't, because
-  staging (tables since 18 Dec 2026) has no test users. From 20 Dec 2026 `/app` failed that check
-  on two nights of four, on Total Blocking Time (a median of 0.84). Building it showed the shell's
-  tab fade (MOT-U-002) also ran on the first page of a visit and held back its largest paint (82
-  to 88); it now follows a tab switch only (93 to 97 locally).
+  staging (tables since 18 Dec 2026) has no test users. Since the pause `/app` failed that check
+  on two nights of five (21 and 23 Dec 2026, IST), on Total Blocking Time (a median of 0.84).
+  Building it showed the shell's tab fade (MOT-U-002) also ran on the first page of a visit and
+  held back its largest paint (82 to 88); it now follows a tab switch only (93 to 97 locally).
 - Since TG15 the page checks fail on console warnings too (PUB-N-012), except WebKit's notice
   that the pages aren't cross-origin isolated: SEC-S-028's opener policy without an embedder
   policy, which Turnstile's frame rules out (ADR-0032). The WebKit runs see it after a second

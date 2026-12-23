@@ -9,8 +9,9 @@ ADR-0022, ADR-0025.
 - Production address: `https://attendo-web-lovat.vercel.app`. No custom domain (a free one from
   the GitHub Student Pack is an option for Stage 10).
 - Staging address: `https://attendo-staging.vercel.app` since 23 Dec 2026, a Vercel domain bound
-  to `main`'s previews (ADR-0033), because the generated `-git-main-` alias answers 404. Preview
-  uses Turnstile's always-pass test secret, and `main`'s builds its test sitekey.
+  to `main`'s previews (ADR-0033), because the generated `-git-main-` alias answers 404. It has a
+  Turnstile widget of its own: Preview's `TURNSTILE_SECRET_KEY` is that widget's secret, and
+  `main`'s builds get its sitekey from a `NEXT_PUBLIC_TURNSTILE_SITE_KEY` row for branch `main`.
 - Production Branch is `production` (spec 15.4) since 17 Dec 2026, when it was made at the commit
   production ran (4c1228c). A merge to `main` builds a preview; the Release workflow moves
   `production`.

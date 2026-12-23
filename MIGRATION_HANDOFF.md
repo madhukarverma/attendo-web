@@ -14,14 +14,14 @@ Archive this file and `docs/handoff/` once the new account is up to speed (see
 1. If the private pack is available, read its `READ_ME_FIRST_TIMELINE.md`: the whole history in
    small chunks, oldest first.
 2. Read `CLAUDE.md`, then `docs/stages/STATUS.md` (or run `/status`).
-3. Read [01-current-work.md](docs/handoff/01-current-work.md). **The build is paused** at the
-   Owner's request: confirm before doing anything.
+3. Read [01-current-work.md](docs/handoff/01-current-work.md): the work as it stood at the move.
+   The build was paused for the move and resumed on 17 Dec 2026; STATUS.md says where it is now.
 4. The repository was private for the move from 14 Dec and is public again, on purpose: on the
    free plan only a public repository gets enforced branch protection, unlimited Actions minutes
    and secret scanning (settled by the Owner on 18 Dec 2026;
    [03-github.md](docs/handoff/03-github.md)).
-5. When the Owner resumes: Stage 1 TG13 part 2 is finished but unreviewed on the branch
-   `wip/account-migration`. Open its PR, review, merge, then TG14.
+5. Stage 1 TG13 part 2, left unreviewed on `wip/account-migration` at the move, was reviewed and
+   merged on 17 Dec 2026 (#60), and TG14 to TG16 followed.
 6. Go through the open items in the [dashboard-only gaps](docs/handoff/12-dashboard-gaps.md)
    (most were checked on 14 Dec).
 

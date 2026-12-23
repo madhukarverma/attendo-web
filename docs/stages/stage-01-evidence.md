@@ -44,9 +44,11 @@ migrations, the seed and `supabase test db` (`db`); the build, the page budgets,
 leak check and the smoke set (`web`). Run again locally on 18 Dec 2026: 1,152 unit and tooling
 tests pass (core 108, ui 168, db 25, sync 87, web 513, config 39, scripts 49, tooling 163).
 
-Traceability: every Stage 1 ID the plan builds has a row with its tests. Eight IDs the plan only
-mentions belong to later stages or point at rules defined elsewhere, so they have no row yet:
-ACAD-F-002, AUTH-F-007, DATA-F-004, FDB-F-001, MOT-U-007, MOT-U-008, PERF-N-008 and SEC-S-013.
+Traceability: every Stage 1 ID has a row (86 IDs on 23 Dec 2026), each with its tests but one:
+AUTH-F-007, Google joining an email account with the same verified address, is Supabase Auth's
+own linking, so its row is a manual check that the UAT makes. Seven IDs the plan only mentions
+belong to later stages or point at rules defined elsewhere, so they have no row yet: ACAD-F-002,
+DATA-F-004, FDB-F-001, MOT-U-007, MOT-U-008, PERF-N-008 and SEC-S-013.
 
 ## Staging and the release dry run
 
@@ -64,15 +66,19 @@ ACAD-F-002, AUTH-F-007, DATA-F-004, FDB-F-001, MOT-U-007, MOT-U-008, PERF-N-008 
   ([#69](https://github.com/madhukarverma/attendo-web/pull/69)) then made
   `node scripts/release.mjs version` print `0.1.0`.
 - On 23 Dec 2026 staging got a stable address, https://attendo-staging.vercel.app (ADR-0033): its
-  `/api/health` answered `"version":"0.1.0+617cb88"` with `"db":"ok"`, and `/sign-up` showed
-  Turnstile's test widget, so the UAT can create accounts there.
+  `/api/health` answered `"version":"0.1.0+617cb88"` with `"db":"ok"`. The same day staging got
+  a Turnstile widget of its own, "Attendo staging": Cloudflare's always-pass test keys, which let
+  staging take sign-ups from 18 Dec, also keyed its rate-limit hashes and made them reversible.
+  `main`'s builds show the new widget, and its secret replaces the test secret in Vercel's
+  Preview `TURNSTILE_SECRET_KEY` (your paste).
 - Two high advisories in `domutils` (22 Dec 2026), inside a Storybook build tool, turned the audit
   gate red on every pull request and in the nightly run;
   [#73](https://github.com/madhukarverma/attendo-web/pull/73) lifted it with pnpm overrides
   (ADR-0021).
-- The nightly Lighthouse check of `/app` (PERF-N-002, 0.90) passed on 19 and 22 Dec 2026 and
-  failed on 20 and 23 Dec on Total Blocking Time (a median of 0.84). The Release workflow runs
-  the nightly checks first, so it is fixed in its own pull request before the release.
+- The nightly Lighthouse check of `/app` (PERF-N-002, 0.90) passed on 19, 20 and 22 Dec 2026 and
+  failed on 21 and 23 Dec (dates in IST) on Total Blocking Time (a median of 0.84). The Release
+  workflow runs the nightly checks first, so it is fixed in its own pull request before the
+  release.
 
 ## Threat model
 
@@ -83,12 +89,17 @@ email sign-in checks until the console stage), with a review-log line for TG16 (
 
 ## Still to do (your steps)
 
+- Before the UAT: copy the "Attendo staging" widget's secret (Cloudflare › Turnstile › Attendo
+  staging › View Turnstile Keys) into Vercel's Preview `TURNSTILE_SECRET_KEY` (Settings ›
+  Environment Variables › Edit); Claude then redeploys staging.
 - UAT on staging, https://attendo-staging.vercel.app (`main`'s newest build on the staging
-  database, ADR-0033; sent on 23 Dec 2026): sign up with email and confirm the mail from the
-  Attendo Gmail; sign out and continue with Google (only the Owner's Google account works while
-  Google's sign-in screen is in Testing); onboard through all four steps and reach Home with its
-  welcome card; in Settings › Appearance switch the theme and the motion, reload, and see both
-  kept; read `/privacy`, `/terms` and `/changelog`. Then say "accepted".
+  database, ADR-0033; sent on 23 Dec 2026): sign up with email, using your Google account's
+  address, and confirm the mail from the Attendo Gmail; sign out and continue with Google on that
+  account (the only one allowed while Google's sign-in screen is in Testing), which lands in the
+  same account without the age and terms page (AUTH-F-007; that page, `/welcome`, shows when a
+  Google address has no email account yet); onboard through all four steps and reach Home with
+  its welcome card; in Settings › Appearance switch the theme and the motion, reload, and see
+  both kept; read `/privacy`, `/terms` and `/changelog`. Then say "accepted".
 - On "accepted": run the Release workflow for 0.1.0 with "dry run" unticked (Actions › Release ›
   Run workflow), which applies production's first migrations and the seed, moves `production`,
   and checks the live headers and public pages. Then scan `/` and `/sign-in` on

@@ -832,9 +832,10 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
   to the messages by `errors.test.ts`. The version PR (#69) used up the twelve changesets: the app
   is 0.1.0, with first-release notes edited by hand (ADR-0031). Part 2 writes
   `stage-01-evidence.md` and the threat model's Stage 1 tables. The UAT runs on staging, which got
-  a stable address and Turnstile's test keys for it (ADR-0033), since the preview alias of `main`
-  answers 404. Not done here: the Stage 1 rows of `docs/traceability.md` were kept current by each
-  task group, so part 2 only checked them (85 IDs; the evidence lists the 8 without tests yet).
+  a stable address and a Turnstile widget of its own (ADR-0033), since the preview alias of `main`
+  answers 404. The Stage 1 rows of `docs/traceability.md` were kept current by each task group;
+  part 2 added only AUTH-F-007, a manual check (86 IDs; the evidence lists the 7 the plan only
+  mentions).
 
 ---
 

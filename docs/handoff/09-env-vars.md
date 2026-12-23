@@ -22,8 +22,8 @@ made-up value. **-** = not used there.
 | `CRON_SECRET` | app, internal jobs | optional (routes fail closed) | later (S5) | later (S5) | placeholder (Playwright's test-only secret) | Vault, later (S5) |
 | `UPSTASH_REDIS_REST_URL` | Upstash | required | set | set | placeholder | - |
 | `UPSTASH_REDIS_REST_TOKEN` | Upstash | required | set | set | placeholder | - |
-| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Cloudflare | required (Cloudflare's test key works) | set | set | Cloudflare's test key | - |
-| `TURNSTILE_SECRET_KEY` | Cloudflare | required (Cloudflare's test secret works) | set | set | placeholder | - |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Cloudflare | required (Cloudflare's test key works) | set (branch `main`: the staging widget's, ADR-0033) | set | Cloudflare's test key | - |
+| `TURNSTILE_SECRET_KEY` | Cloudflare | required (Cloudflare's test secret works) | set (the staging widget's; never Cloudflare's test secret, which would unkey the rate-limit hashes) | set | placeholder | - |
 | `NEXT_PUBLIC_SENTRY_DSN` | Sentry | leave empty | set | set | - | - |
 | `SENTRY_AUTH_TOKEN` | Sentry | - | later | later | later | - |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | Web Push | - | later (S5) | later (S5) | - | - |

@@ -60,8 +60,10 @@ and where.
   `NEXT_PUBLIC_SUPABASE_ANON_KEY` once for Production (prod project) and once for all
   pre-production (staging project); `NEXT_PUBLIC_SENTRY_DSN` and `NEXT_PUBLIC_TURNSTILE_SITE_KEY`
   for all environments; `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` and
-  `TURNSTILE_SECRET_KEY` set separately for Production, Preview and Development. Not set:
-  `NEXT_PUBLIC_SITE_URL`, `CRON_SECRET`, any service-role key. Matches
+  `TURNSTILE_SECRET_KEY` set separately for Production, Preview and Development. Since 23 Dec
+  2026 Preview's `TURNSTILE_SECRET_KEY` is the "Attendo staging" widget's, and a
+  `NEXT_PUBLIC_TURNSTILE_SITE_KEY` row for Preview, branch `main`, holds its sitekey (ADR-0033).
+  Not set: `NEXT_PUBLIC_SITE_URL`, `CRON_SECRET`, any service-role key. Matches
   [04-vercel.md](04-vercel.md).
 - [x] Web Analytics off (the dashboard offers "Enable"). Speed Insights: not confirmed.
 - [x] Functions: Fluid compute on; CPU Standard. The dashboard region shows `iad1` marked
@@ -72,10 +74,11 @@ and where.
 
 ## Cloudflare
 
-- [x] Turnstile: one widget, "Attendo", in the Owner's main account; Managed mode, no
+- [x] Turnstile: the widget "Attendo", in the Owner's main account; Managed mode, no
   pre-clearance, 2 hostnames (believed the production `vercel.app` address and `localhost`; the
-  names weren't listed on the overview). Cloudflare notes siteverify hasn't been called yet: no
-  real sign-up has happened (the production database has no tables).
+  names weren't listed on the overview). Since 23 Dec 2026 also "Attendo staging": Managed, no
+  pre-clearance, `attendo-staging.vercel.app` only (ADR-0033). Cloudflare notes siteverify hasn't
+  been called yet: no real sign-up has happened (the production database has no tables).
 - [x] Nothing else: no domains (the account home offers "Add a domain"), so no DNS, WAF, cache
   rules or Workers for Attendo.
 
@@ -109,9 +112,13 @@ and where.
   (`db-staging.yml`). Production has none until release 0.1.0 (from `/api/health`).
 - [x] Integrations: neither project is connected to a GitHub repository or to Vercel, although
   the Supabase GitHub App is installed on this repository (unused).
-- [ ] Auth details not opened: OTP and link expiry, refresh-token rotation, "Secure password
-  change", auth rate limits, email templates (believed defaults); Vault, `pg_cron`, `pg_net`,
-  storage buckets (believed none); hosted Postgres version.
+- [x] Auth details, both (17 Dec 2026): email OTP and links expire after 3600 seconds (8-digit
+  codes); refresh-token rotation on (10-second reuse interval); access tokens last 3600 seconds;
+  "Secure password change" off; minimum password length 6 (the app's own rules are stricter);
+  CAPTCHA off (the app runs Turnstile itself); sign-ins and sign-ups 30 per 5 minutes per IP.
+  The rest of TG7 (STATUS, "Owner steps") changes some of these before release 0.1.0.
+- [ ] Not opened: email templates (believed defaults); Vault, `pg_cron`, `pg_net`, storage buckets
+  (believed none); hosted Postgres version.
 - [ ] The database passwords are in the Owner's password manager (only the Owner can confirm).
 
 ## Upstash
@@ -149,8 +156,8 @@ and where.
   page, privacy policy) and the app is published, only test users can sign in with Google. The
   sign-in and sign-up pages already offer "Continue with Google" (TG8), so do this before students
   use the site.
-- [ ] The Attendo Gmail account's app password for Supabase SMTP (believed created, not entered
-  in Supabase; custom SMTP is off).
+- [x] The Attendo Gmail account's app password for Supabase SMTP: the Owner entered it in both
+  projects on 17 Dec 2026 (Supabase, SMTP above).
 
 ## Not set up yet
 
