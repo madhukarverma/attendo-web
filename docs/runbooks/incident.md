@@ -50,7 +50,10 @@ Stop the harm first; the real fix comes in step 5. Pick the first option that wo
 1. **Roll back the app.** Vercel › attendo-web › the Production Deployment tile › Instant Rollback.
    On the Hobby plan only the deployment just before the current one is offered. After a rollback
    Vercel stops moving production to new pushes until you promote a deployment (step 5). A
-   rollback doesn't undo a migration.
+   rollback doesn't undo a migration, and it brings the older version's faults back: read that
+   version's record in `docs/releases/` first. Until 0.1.2 it means 0.1.0, which can put an email
+   and password in the address on a slow connection (SEC-S-024, ADR-0035), so go forward again
+   as soon as you can.
 2. **Turn a feature off.** Each risky feature sits behind a row in `public.feature_flags`
    (`enabled = false`). The console's flag switch arrives with the console; until then, ask Claude
    for the one-line update and run it in Supabase › SQL Editor of that project.

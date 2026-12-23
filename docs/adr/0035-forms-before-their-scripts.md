@@ -6,7 +6,7 @@
 ## Context
 
 A page shows its forms before its scripts arrive: a moment on a fast connection, several seconds
-on a crowded hostel network. Until release 0.1.0, every form was a `<form onSubmit>` with
+on a crowded hostel network. Until release 0.1.1, every form was a `<form onSubmit>` with
 controlled fields, and in that time it had two faults (found on 23 Dec 2026, before anyone had an
 account on production):
 

@@ -2,7 +2,7 @@
 
 A free PWA for NIT Trichy MCA 2026-29 students: attendance per subject (75% rule), timetable,
 calendar, class groups, tasks, focus timer, grades, friends, push reminders. Built stage by stage
-from the spec; Stage 1 is live (release 0.1.0), Stage 0 awaits the Owner's UAT. Status: `docs/stages/STATUS.md`.
+from the spec; Stage 1 is live since release 0.1.0, Stage 0 awaits the Owner's UAT. Status: `docs/stages/STATUS.md`.
 Audience: one batch, MCA Semester I, then Semester II from 4 Jan 2027 (spec 1.2). Stack: pnpm and
 Turborepo on Node 26; Next.js 16 (React 19, React Compiler, Tailwind 4, next-intl) on Vercel;
 Supabase (Postgres, RLS, Auth); Dexie offline sync; Upstash, Turnstile, Sentry (all free tiers).
