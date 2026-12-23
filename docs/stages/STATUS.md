@@ -87,16 +87,17 @@ The plan is in [stage-02-plan.md](stage-02-plan.md). The Owner started the stage
 - [ ] TG1 `docs/stage2-plan`: save the plan
 - [ ] TG2 `feat/stage2-core-attendance`: the 5.1 rules, marking, undo and the college's dates
 - [ ] TG3 `feat/stage2-marks-db`: the marks table and the sync functions
-- [ ] TG4 `feat/stage2-marks-sync`: marks in the offline engine, and the sync problem banner
-- [ ] TG5 `feat/stage2-ui-kit`: moving mascots and the components still missing
-- [ ] TG6 `feat/stage2-classes`: Classes, list mode
-- [ ] TG7 `feat/stage2-swipe`: swipe mode
-- [ ] TG8 `feat/stage2-subject-page`: a page per subject, and adding subjects
-- [ ] TG9 `feat/stage2-home`: Home and the avatar menu
-- [ ] TG10 `feat/stage2-pwa`: the service worker, offline pages and install
-- [ ] TG11 `test/stage2-offline`: journey 4 on every engine, and the speed checks
-- [ ] TG12 `feat/stage2-landing`: real screenshots on the landing page
-- [ ] TG13 `docs/stage2-close`: evidence, version 0.2.0 and the Owner's test
+- [ ] TG4 `feat/stage2-marks-sync`: marks in the offline engine
+- [ ] TG5 `feat/stage2-device-data`: what every screen reads and writes on the device
+- [ ] TG6 `feat/stage2-ui-kit`: moving mascots and the components still missing
+- [ ] TG7 `feat/stage2-classes`: Classes, list mode
+- [ ] TG8 `feat/stage2-swipe`: swipe mode
+- [ ] TG9 `feat/stage2-subject-page`: a page per subject, and adding subjects
+- [ ] TG10 `feat/stage2-home`: Home and the avatar menu
+- [ ] TG11 `feat/stage2-pwa`: the service worker, offline pages and install
+- [ ] TG12 `test/stage2-offline`: journey 4 on every engine, and the speed checks
+- [ ] TG13 `feat/stage2-landing`: real screenshots on the landing page
+- [ ] TG14 `docs/stage2-close`: evidence, version 0.2.0 and the Owner's test
 
 ## Next action
 
@@ -374,7 +375,7 @@ Dec 2026).
   one small row per synced change.
 - The 6.6 preference shapes (`notification_prefs`, `focus_settings`, `home_layout`) are checked
   in SQL only as JSON objects of at most 2,000 bytes (Stage 1 TG5). The stages that edit them
-  (5, 6 and 2) add field checks, such as `minutes_before` in 5, 10 or 15, to `sync_push` or the
+  (5, 6 and 3) add field checks, such as `minutes_before` in 5, 10 or 15, to `sync_push` or the
   table (4.6, SEC-S-007).
 - Synced row IDs share one primary key per table. A student can't overwrite another's row
   (`sync_push` rejects it), but one could take a predictable UUID v5 first, so its owner's op is
