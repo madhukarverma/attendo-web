@@ -1,5 +1,6 @@
 'use client';
 import { Button } from '@attendo/ui/components/button';
+import { Form } from '../../../lib/forms/form';
 import { finishOnboardingAction } from '../server/actions';
 import type { OnboardingCopy } from './copy';
 import { StepError } from './step-error';
@@ -13,7 +14,7 @@ import { useStep } from './use-step';
 export function GroupStep({ copy }: { copy: OnboardingCopy }) {
   const { pending, failure, run } = useStep(() => undefined);
   return (
-    <form
+    <Form
       className="flex flex-col gap-6"
       onSubmit={(event) => {
         event.preventDefault();
@@ -25,6 +26,6 @@ export function GroupStep({ copy }: { copy: OnboardingCopy }) {
       <Button type="submit" className="w-full" loading={pending}>
         {copy.group.finish}
       </Button>
-    </form>
+    </Form>
   );
 }

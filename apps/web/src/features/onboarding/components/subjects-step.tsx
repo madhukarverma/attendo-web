@@ -13,6 +13,7 @@ import { Button } from '@attendo/ui/components/button';
 import { SegmentedControl } from '@attendo/ui/components/segmented-control';
 import { TextField } from '@attendo/ui/components/text-field';
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type SubmitEvent } from 'react';
+import { Form } from '../../../lib/forms/form';
 import type { SubjectsData } from '../queries';
 import { ChoiceList } from './choice-list';
 import { fill, type OnboardingCopy } from './copy';
@@ -265,7 +266,7 @@ function SubjectsForm({
   const problems = [...new Set(errors.map((error) => copy.subjects.problems[error.problem]))];
 
   return (
-    <form ref={form} className="flex flex-col gap-6" onSubmit={onSubmit} noValidate>
+    <Form ref={form} className="flex flex-col gap-6" onSubmit={onSubmit} noValidate>
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-small font-semibold">{copy.subjects.courses}</legend>
         {choices.courses.length === 0 && <p className="text-ink-2">{copy.subjects.noCourses}</p>}
@@ -421,6 +422,6 @@ function SubjectsForm({
           {submitLabel ?? copy.continue}
         </Button>
       </div>
-    </form>
+    </Form>
   );
 }

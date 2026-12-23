@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { watchConsole } from './page-checks';
+import { hold, openWithoutScripts } from './slow-network';
 import { REFUSED_TOKEN, standInTurnstile } from './turnstile';
 
 // The auth screens in a real browser (TG8), against the local Supabase (14.1): the forms' own
@@ -46,14 +47,58 @@ test.describe('auth screens', { tag: '@smoke' }, () => {
     expect(problems).toEqual([]);
   });
 
-  test('AUTH-F-001 sign-in runs the server action and shows its code', async ({ page }) => {
+  test('AUTH-F-001 SEC-S-024 sign-in typed and sent before the scripts load reaches the server, never the address', async ({
+    page,
+  }) => {
     const problems = watchConsole(page);
-    await page.goto('/sign-in');
+    const addresses: string[] = [];
+    page.on('request', (request) => addresses.push(request.url()));
+    const letScriptsGo = await openWithoutScripts(page, '/sign-in');
     await page.getByLabel('Email').fill('nobody@example.com');
     await page.getByLabel('Password').fill('a long password');
-    await page.getByRole('button', { name: 'Sign in' }).click();
+    const sent = page.waitForRequest((request) => request.method() === 'POST');
+    // As a phone keyboard's Go key does. The next test presses the button.
+    await page.getByLabel('Password').press('Enter');
+    letScriptsGo();
+    // An empty form would get the same code without asking the server.
+    expect((await sent).postData()).toContain('nobody@example.com');
     await expect(note(page)).toContainText('Email or password is wrong. (AUTH-101)');
     await expect(page).toHaveURL('/sign-in');
+    expect(addresses.filter((address) => /nobody|long/u.test(address))).toEqual([]);
+    expect(problems).toEqual([]);
+  });
+
+  test('AUTH-F-001 SEC-S-024 sign-up keeps what was typed, ticked and sent before the scripts load', async ({
+    page,
+  }) => {
+    const problems = watchConsole(page);
+    await standInTurnstile(page, REFUSED_TOKEN);
+    const letBotCheckGo = await hold(page, 'https://challenges.cloudflare.com/**');
+    const letScriptsGo = await openWithoutScripts(page, '/sign-up');
+    await page.getByLabel('Your name').fill('Asha Rao');
+    await page.getByLabel('Email').fill('asha@example.com');
+    await page.getByLabel('Password', { exact: true }).fill('Correct-Horse-Battery-9');
+    const age = page.getByLabel("I'm 18 or older");
+    const terms = page.getByRole('checkbox', { name: /I accept the terms/u });
+    await age.check();
+    await terms.check();
+    const create = page.getByRole('button', { name: 'Create account' });
+    await create.click();
+    letScriptsGo();
+    // The early press counts, though the bot check isn't there yet.
+    await expect(note(page)).toContainText('(AUTH-108)');
+    await expect(page.getByText('Password strength: strong')).toBeVisible();
+    await expect(age).toBeChecked();
+    await expect(terms).toBeChecked();
+
+    letBotCheckGo();
+    await expect(page.getByText('Security check stand-in')).toBeVisible();
+    // A form that had lost a field or a tick would stop here with SYS-900.
+    const sent = page.waitForRequest((request) => request.method() === 'POST');
+    await create.click();
+    expect((await sent).postData()).toContain('asha@example.com');
+    await expect(note(page)).toContainText('(AUTH-108)');
+    await expect(page).toHaveURL('/sign-up');
     expect(problems).toEqual([]);
   });
 

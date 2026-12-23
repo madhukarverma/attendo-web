@@ -2,6 +2,7 @@
 import { Button } from '@attendo/ui/components/button';
 import { EmptyState } from '@attendo/ui/components/empty-state';
 import { useEffect, useState, type SubmitEvent } from 'react';
+import { Form } from '../../../lib/forms/form';
 import type { Choice } from '../queries';
 import { chooseCollegeAction } from '../server/actions';
 import { ChoiceList } from './choice-list';
@@ -58,7 +59,7 @@ export function CollegeStep(props: CollegeStepProps) {
   }
 
   return (
-    <form className="flex flex-col gap-6" onSubmit={onSubmit}>
+    <Form className="flex flex-col gap-6" onSubmit={onSubmit}>
       <ChoiceList
         legend={copy.college.legend}
         name="institution"
@@ -86,6 +87,6 @@ export function CollegeStep(props: CollegeStepProps) {
           </Button>
         </div>
       )}
-    </form>
+    </Form>
   );
 }

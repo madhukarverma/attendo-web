@@ -1,6 +1,7 @@
 'use client';
 import { Button } from '@attendo/ui/components/button';
 import { useState, type SubmitEvent } from 'react';
+import { Form } from '../../../lib/forms/form';
 import { loadSchemas, useAuthSubmit } from '../hooks/use-auth-submit';
 import { recordConsentAction } from '../server/actions';
 import { invalidInput } from '../server/result';
@@ -38,7 +39,7 @@ export function WelcomeForm({ copy, consent, submitLabel, suggestedName }: Welco
   }
 
   return (
-    <form className="flex flex-col gap-4" onSubmit={onSubmit}>
+    <Form className="flex flex-col gap-4" onSubmit={onSubmit}>
       <NameField copy={copy} value={displayName} onChange={setDisplayName} />
       <ConsentFields
         copy={consent}
@@ -51,6 +52,6 @@ export function WelcomeForm({ copy, consent, submitLabel, suggestedName }: Welco
       <Button type="submit" className="w-full" loading={pending}>
         {submitLabel}
       </Button>
-    </form>
+    </Form>
   );
 }

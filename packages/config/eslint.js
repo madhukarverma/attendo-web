@@ -137,6 +137,11 @@ export function defineAttendoConfig({ tsconfigRootDir, boundariesRoot = repoRoot
             message:
               'dangerouslySetInnerHTML is banned (SEC-S-009). JSON-LD is the one reviewed exception.',
           },
+          {
+            selector: "JSXOpeningElement[name.name='form']",
+            message:
+              'Use Form (apps/web/src/lib/forms/form.tsx). Before the scripts load, the browser sends a raw form by itself, with what was typed in the address (SEC-S-024).',
+          },
         ],
       },
     },

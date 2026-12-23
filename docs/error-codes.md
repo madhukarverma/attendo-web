@@ -21,7 +21,7 @@ codes later stages add (ATT, TT, CAL, GRP, NTF, GRD, FRN, DATA, FDB, CON).
 | SYS-429 | Any rate limit but sign-in's (`server/rate-limit.ts`) | `features/auth/server/sign-up.ts`, `features/auth/server/password.ts`, `features/auth/server/verification.ts` |
 | SYS-500 | Any server failure; the 500 page | The auth, onboarding, settings and academics screens and actions, `features/public-site/components/public-error.tsx` |
 | SYS-503 | Maintenance | Reserved: nothing raises it yet |
-| SYS-900 | Anything unexpected: a form whose request failed, the device database, a request no page would send, an internal job | Each screen's catch-all (`reportError`), `features/auth/server/result.ts`, `server/internal/job.ts`; Sentry tags any uncaught error with it (`lib/sentry/options.ts`) |
+| SYS-900 | Anything unexpected: a form whose request failed, an onboarding step that couldn't load, the device database, a request no page would send, an internal job | Each screen's catch-all (`reportError`), `features/auth/server/result.ts`, `server/internal/job.ts`; Sentry tags any uncaught error with it (`lib/sentry/options.ts`) |
 | SYNC-201 | Onboarding's subjects step (the server out of reach) | `packages/sync/src/transport.ts` |
 | SYNC-202 | Onboarding's subjects step (the session ended) | `packages/sync/src/transport.ts` |
 | SYNC-203 | Onboarding's subjects step (a refused change, retried up to five times) | `packages/sync/src/push.ts`, `features/onboarding/subject-store.ts` |

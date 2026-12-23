@@ -34,7 +34,7 @@ export function preloadSchemas(): void {
   loadSchemas().catch(() => undefined);
 }
 
-function reportUnexpected(error: unknown): void {
+export function reportUnexpected(error: unknown): void {
   void import('../../../lib/sentry/report')
     .then(({ reportError }) => {
       reportError(error, 'SYS-900');

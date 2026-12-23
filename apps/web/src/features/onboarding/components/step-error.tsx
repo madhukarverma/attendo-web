@@ -13,3 +13,15 @@ export function StepError({ copy, code }: { copy: OnboardingCopy; code: ShownCod
     />
   );
 }
+
+/** What couldn't load, so has no button of its own: the error, and the way to try again (9.12). */
+export function LoadError({ copy, code }: { copy: OnboardingCopy; code: ShownCode }) {
+  return (
+    <>
+      <StepError copy={copy} code={code} />
+      <a href="/onboarding" className="ui-button ui-button--secondary">
+        {copy.retry}
+      </a>
+    </>
+  );
+}

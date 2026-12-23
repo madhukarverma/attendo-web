@@ -2,6 +2,7 @@
 import { Button } from '@attendo/ui/components/button';
 import Link from 'next/link';
 import { useState, type SubmitEvent } from 'react';
+import { Form } from '../../../lib/forms/form';
 import { loadSchemas, useAuthSubmit } from '../hooks/use-auth-submit';
 import { resetPasswordAction } from '../server/actions';
 import { invalidInput } from '../server/result';
@@ -35,7 +36,7 @@ export function ResetPasswordForm({ copy, submitLabel, newLinkLabel }: ResetPass
   }
 
   return (
-    <form className="flex flex-col gap-4" onSubmit={onSubmit}>
+    <Form className="flex flex-col gap-4" onSubmit={onSubmit}>
       <PasswordField
         copy={copy}
         label={copy.newPassword}
@@ -57,6 +58,6 @@ export function ResetPasswordForm({ copy, submitLabel, newLinkLabel }: ResetPass
       <Button type="submit" className="w-full" loading={pending}>
         {submitLabel}
       </Button>
-    </form>
+    </Form>
   );
 }

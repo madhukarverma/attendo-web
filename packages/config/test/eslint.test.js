@@ -1,4 +1,5 @@
-// Proves the shared ESLint preset enforces spec 4.5, SEC-S-009 and rule 0.4.11.
+// Proves the shared ESLint preset enforces spec 4.5, SEC-S-009, SEC-S-024's form rule and rule
+// 0.4.11.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -127,6 +128,10 @@ describe('4.5 module boundaries for @attendo/* imports by package name', () => {
 describe('SEC-S-009 and accessibility', () => {
   test('SEC-S-009 dangerouslySetInnerHTML is reported', () => {
     assert.equal(count('apps/web/src/features/home/markup.tsx', 'no-restricted-syntax'), 1);
+  });
+
+  test('SEC-S-024 a raw form is reported: every form is the shared Form', () => {
+    assert.equal(count('apps/web/src/features/home/raw-form.tsx', 'no-restricted-syntax'), 1);
   });
 
   test('jsx-a11y runs on the pinned ESLint major (an image without alt is reported)', () => {
