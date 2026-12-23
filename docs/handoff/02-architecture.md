@@ -80,9 +80,9 @@ the browser (ADR-0029).
     Supabase `pg_cron` plus `pg_net` calling `POST /api/internal/tick` every minute with an
     `x-cron-secret` header; `CRON_SECRET` lives in Vercel and in Supabase Vault. Not wired yet: the
     routes are guarded placeholders until Stage 5. There are no Vercel cron jobs.
-11. **Email.** Supabase Auth sends the confirmation and reset mails. Custom SMTP (a Gmail app
-    password) is still an Owner step; until then Supabase's built-in sender and its low hourly
-    limit apply.
+11. **Email.** Supabase Auth sends the confirmation and reset mails, through the Attendo Gmail as
+    custom SMTP in both projects. When Gmail refuses a mail, Supabase keeps no account for that
+    sign-up, `/sign-up` answers as always (AUTH-F-008), and Sentry gets the error.
 12. **Google sign-in.** A Google Cloud OAuth client feeds Supabase's Google provider in each
     project, with each project's `https://<ref>.supabase.co/auth/v1/callback` as a redirect URI.
     The provider is on in both projects (14 Dec check), using the "Attendo Supabase" client in

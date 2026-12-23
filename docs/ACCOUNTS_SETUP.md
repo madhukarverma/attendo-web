@@ -37,7 +37,7 @@ Tick each box as you go.
 ## 4. Google sign-in (Google Cloud)
 
 - [x] Signed in as the Attendo Gmail account (section 5), go to console.cloud.google.com and create a project named `Attendo`. Students see the support email on Google's sign-in screen, so it shows the Attendo address, not your personal one. Don't start the $300 free trial: it needs a card and isn't used.
-- [x] Set up the OAuth consent screen (Google Auth Platform): app name "Attendo", audience External, the Attendo Gmail as support and contact email. It stays in "Testing" until the privacy and terms pages exist; your personal Google account is a test user.
+- [x] Set up the OAuth consent screen (Google Auth Platform): app name "Attendo", audience External, the Attendo Gmail as support and contact email. It stays in "Testing" until release 0.1.0 puts the privacy and terms pages on production; your two personal Google accounts are its test users.
 - [x] Create an OAuth client of type Web application named `Attendo Supabase`: JavaScript origin `http://localhost:3000`; redirect URIs are the Supabase callback URL of both projects (`https://<project-ref>.supabase.co/auth/v1/callback`).
 - [x] The client ID and secret go into Supabase (Authentication › Sign In / Providers › Google, in both projects), not into the code. Google shows a secret only once; keep it in your password manager.
 - [ ] Stage 0, with Claude: add the Vercel address to the client's Authorized JavaScript origins.
@@ -47,7 +47,8 @@ Tick each box as you go.
 - [x] Create a new Gmail account just for Attendo (for example attendo.app.noreply@gmail.com, if it's free).
 - [x] Turn on 2-Step Verification for that account.
 - [x] Create an App password named `Supabase SMTP` (myaccount.google.com/apppasswords) and save it in your password manager. A second one, `Vercel nodemailer`, is created later for the app's own emails, so each can be revoked on its own.
-- [ ] Stage 1, with Claude: enter it in Supabase (Authentication › SMTP settings) and later in Vercel as `SMTP_PASS`. Host `smtp.gmail.com`, port `587`.
+- [x] Enter it in Supabase (Authentication › Emails › SMTP Settings, in both projects): host `smtp.gmail.com`, port `465`, the Attendo Gmail as user and sender. It takes the 16-letter App password: Gmail refuses the account's own one, and then no sign-up email goes out.
+- [ ] A later stage, with Claude: `Vercel nodemailer`'s password goes into Vercel as `SMTP_PASS`.
 
 ## 6. Sentry (error tracking)
 

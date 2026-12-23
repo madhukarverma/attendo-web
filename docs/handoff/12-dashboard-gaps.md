@@ -91,10 +91,12 @@ and where.
   (ADR-0033).
 - [x] Both: Email provider on, "Confirm email" on, sign-ups allowed, anonymous sign-ins off,
   manual linking off. **Google provider is ON in both** (earlier notes said off). Both use the same
-  Google client, "Attendo Supabase", with a client secret saved; "skip nonce checks" and "allow
-  users without an email" are off. See Google Cloud below for where that client lives.
-- [x] SMTP: custom SMTP on in both since 17 Dec 2026 (the Attendo Gmail; production sends up to
-  100 emails an hour).
+  Google client, "Attendo Supabase"; the client secret saved at first was wrong ("invalid_client"),
+  so the Owner saved a new one in both on 23 Dec 2026. "Skip nonce checks" and "allow users
+  without an email" are off. See Google Cloud below for where that client lives.
+- [x] SMTP: custom SMTP on in both since 17 Dec 2026 (the Attendo Gmail, port 465; production
+  sends up to 100 emails an hour). Gmail refused the password saved then (it wasn't an App
+  password), so no email went out until the Owner saved one in both on 23 Dec 2026.
 - [x] MFA: TOTP (authenticator app) enabled for enrol and verify; SMS MFA off (paid only).
 - [x] JWT signing keys: **current key is ECC (P-256), asymmetric**; the old HS256 shared secret
   is kept as "previous" to verify older tokens. Staging also has a standby key. (Earlier notes
@@ -151,13 +153,13 @@ and where.
   the Owner's Chrome). Its redirect URIs are the two Supabase callbacks
   (`https://<project ref>.supabase.co/auth/v1/callback` for prod and staging); its only JavaScript
   origin is `http://localhost:3000`. One client secret, enabled.
-- [ ] That project's Google sign-in screen is still in **"Testing"**, External, with one test user
-  (the Owner's main account). Until the Branding page is finished (app name, support email, home
-  page, privacy policy) and the app is published, only test users can sign in with Google. The
-  sign-in and sign-up pages already offer "Continue with Google" (TG8), so do this before students
-  use the site.
+- [ ] That project's Google sign-in screen is still in **"Testing"**, External, with two test
+  users (the Owner's two personal accounts, since 23 Dec 2026). Until the Branding page is
+  finished (app name, support email, home page, privacy policy) and the app is published, only
+  test users can sign in with Google. The sign-in and sign-up pages already offer "Continue with
+  Google" (TG8), so do this before students use the site.
 - [x] The Attendo Gmail account's app password for Supabase SMTP: the Owner entered it in both
-  projects on 17 Dec 2026 (Supabase, SMTP above).
+  projects on 23 Dec 2026 (Supabase, SMTP above).
 
 ## Not set up yet
 

@@ -83,13 +83,12 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 
 ## Next action
 
-Waiting on the Owner: two set-up steps (a secret paste for staging's bot check, a second Google
-test account), the Stage 1 UAT on https://attendo-staging.vercel.app (all in the list at the end
-of [stage-01-evidence.md](stage-01-evidence.md)), then the Release workflow for 0.1.0
-(Actions › Release › Run workflow, "dry run" unticked). Meanwhile: make `/app` pass the nightly
-Lighthouse check every night (it runs before each release), finish Supabase Auth's TG7 settings
-for production, then the Dependabot pull requests; Stage 2 starts when the Owner says so (17 Dec
-2026).
+Waiting on the Owner: the rest of the Stage 1 UAT on https://attendo-staging.vercel.app (the list
+at the end of [stage-01-evidence.md](stage-01-evidence.md), begun 23 Dec 2026), then the Release
+workflow for 0.1.0 (Actions › Release › Run workflow, "dry run" unticked). Meanwhile: the auth
+emails the UAT found in Spam, `/app` passing the nightly Lighthouse check every night (it runs
+before each release), Supabase Auth's TG7 settings, then the Dependabot pull requests; Stage 2
+starts when the Owner says so (17 Dec 2026).
 
 ## How things work now
 
@@ -188,17 +187,13 @@ Dec 2026).
 
 ## Owner steps coming up
 
-- Before the UAT (asked 23 Dec 2026): copy the "Attendo staging" widget's secret (Cloudflare ›
-  Turnstile › Attendo staging › View Turnstile Keys) into Vercel's Preview `TURNSTILE_SECRET_KEY`
-  (Settings › Environment Variables › Edit), and in Google Cloud, signed in as the Attendo Gmail,
-  add your other Google account under Google Auth Platform › Audience › Test users. Claude then
-  redeploys staging.
-- Stage 1 UAT on staging, https://attendo-staging.vercel.app (sent 23 Dec 2026): the list at the
+- Stage 1 UAT on staging, https://attendo-staging.vercel.app (begun 23 Dec 2026): the list at the
   end of [stage-01-evidence.md](stage-01-evidence.md); then say "accepted" and run the Release
   workflow for 0.1.0.
-- TG7, Supabase Auth in both projects: done are custom SMTP with the Gmail app password (17 Dec
-  2026; production sends up to 100 emails an hour), confirm email, OTP and link expiry of 3600
-  seconds, refresh-token rotation and the Google provider. Claude sets the rest in your browser
+- TG7, Supabase Auth in both projects: done are custom SMTP with the Attendo Gmail's App password
+  and the Google provider with its client secret (both saved again on 23 Dec 2026, the first ones
+  being wrong; production sends up to 100 emails an hour), confirm email, OTP and link expiry of
+  3600 seconds, and refresh-token rotation. Claude sets the rest in your browser
   before release 0.1.0 (no secret needed): "Secure password change", higher per-IP limits for
   sign-ups, sign-ins and token refreshes (every server action reaches Supabase from Vercel's
   addresses; Upstash keeps the per-student limits), production's redirect list as
@@ -280,12 +275,16 @@ Dec 2026).
 - Stage 1 TG8: Google's sign-in screen for the "Attendo Supabase" client is still in Testing, so
   only its test users (the Owner's accounts) can continue with Google until its Branding page is
   finished and the app is published (`docs/handoff/12-dashboard-gaps.md`, Google Cloud). Publish
-  it once release 0.1.0 has put `/privacy` and `/terms` on production, before students sign up;
-  it needs the Attendo Gmail signed in to the Owner's Chrome.
+  it once release 0.1.0 has put `/privacy` and `/terms` on production, before students sign up
+  (the Attendo Gmail is signed in to the Owner's Chrome since 23 Dec 2026).
+- Stage 1 UAT (23 Dec 2026): Gmail filed the confirmation email under Spam. It is Supabase's
+  default text, sent by a new address, with a link to supabase.co. Next: emails of Attendo's own
+  that link to the site itself (TG7's `token_hash` templates), and `/verify-email` naming the
+  spam folder first.
 - ADR-0033's rule that no deployed environment uses Cloudflare's test secret isn't enforced yet:
-  `env-schema.ts` takes any text for `TURNSTILE_SECRET_KEY`. Once staging's own secret is in
-  place, a start-up check refuses Cloudflare's published test secrets when `VERCEL_ENV` is
-  `preview` or `production`.
+  `env-schema.ts` takes any text for `TURNSTILE_SECRET_KEY`. Staging has its own secret since 23
+  Dec 2026, so a start-up check can now refuse Cloudflare's published test secrets when
+  `VERCEL_ENV` is `preview` or `production`.
 - Stage 1 TG7 (AUTH-109): only email sign-in checks `suspended_until`; a suspended student who
   signs in with Google gets in. Close the gap with suspension itself (CON-F-002, CON-F-004, Stage
   4): the Google callback checks the same column before it lands.

@@ -69,10 +69,16 @@ row yet: ACAD-F-002, DATA-F-004, FDB-F-001, MOT-U-007, MOT-U-008, PERF-N-008 and
   `/api/health` answered `"version":"0.1.0+617cb88"` with `"db":"ok"`. The same day staging got
   a Turnstile widget of its own, "Attendo staging": Cloudflare's always-pass test keys, which let
   staging take sign-ups from 18 Dec, also keyed its rate-limit hashes and made them reversible.
-  `main`'s builds show the new widget, and its secret replaces the test secret in Vercel's
-  Preview `TURNSTILE_SECRET_KEY` (your paste). Fetched without cookies, staging's `/` and
+  You pasted its secret into Vercel's Preview `TURNSTILE_SECRET_KEY`, staging was rebuilt with it,
+  and `/sign-up` there passes the real check. Fetched without cookies, staging's `/` and
   `/api/health` answer with Vercel Authentication's redirect, and with your session `/api/health`
   answers 200, so the domain is protected like every preview (SEC-S-019).
+- Your first sign-up on staging (23 Dec 2026, 17:45 IST) brought no email, and Google sign-in
+  failed. Supabase's Auth log named both causes: Gmail refused the saved password (`534 5.7.9
+  Application-specific password required`) and Google the saved client secret (`invalid_client`).
+  Sentry had the first one too ("Error sending confirmation email"). You saved a new App password
+  and a new client secret in both projects, and the next sign-up's email went out at once
+  (18:25 IST), into Gmail's Spam folder: the auth emails get their own pull request.
 - Two high advisories in `domutils` (22 Dec 2026), inside a Storybook build tool, turned the audit
   gate red on every pull request and in the nightly run;
   [#73](https://github.com/madhukarverma/attendo-web/pull/73) lifted it with pnpm overrides
@@ -92,19 +98,15 @@ email sign-in checks until the console stage), with a review-log line for TG16 (
 
 ## Still to do (your steps)
 
-- Before the UAT: copy the "Attendo staging" widget's secret (Cloudflare › Turnstile › Attendo
-  staging › View Turnstile Keys) into Vercel's Preview `TURNSTILE_SECRET_KEY` (Settings ›
-  Environment Variables › Edit). Google's sign-in screen is in Testing, so in Google Cloud, signed
-  in as the Attendo Gmail, add your other Google account under Google Auth Platform › Audience ›
-  Test users. Claude then redeploys staging.
 - UAT on staging, https://attendo-staging.vercel.app (`main`'s newest build on the staging
-  database, ADR-0033; sent on 23 Dec 2026):
+  database, ADR-0033; begun on 23 Dec 2026). Google's sign-in screen is in Testing, so it lets in
+  only its two test users, your two Google accounts.
   1. Sign up with email, using your main Google account's address, and confirm the mail from the
-     Attendo Gmail.
-  2. Sign out and continue with Google on that account: you land in the same account, without
-     the age and terms page (AUTH-F-007).
-  3. Onboard through all four steps and reach Home with its welcome card.
-  4. In Settings › Appearance switch the theme and the motion, reload, and see both kept.
+     Attendo Gmail (look in Spam too).
+  2. Onboard through all four steps and reach Home with its welcome card.
+  3. In Settings › Appearance switch the theme and the motion, reload, and see both kept.
+  4. In Settings › Account sign out, then continue with Google on that same account: you land on
+     Home in the same account, without the age and terms page (AUTH-F-007).
   5. Sign out and continue with Google on your other account: as a new account it asks for your
      age and the terms (`/welcome`), then onboards.
   6. Read `/privacy`, `/terms` and `/changelog`. Then say "accepted".

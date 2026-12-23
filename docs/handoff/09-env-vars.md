@@ -58,8 +58,8 @@ expose System Environment Variables" is on. Unset locally (the code falls back).
 
 | Name | Where | State |
 |---|---|---|
-| `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | Authentication, Google provider, both projects | provider is on in both (14 Dec check), same client "Attendo Supabase" in the Attendo Gmail account's Cloud project; the secret is saved in Supabase |
-| SMTP values (above) | Authentication, SMTP settings, both projects | not set |
+| `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | Authentication, Google provider, both projects | provider is on in both (14 Dec check), same client "Attendo Supabase" in the Attendo Gmail account's Cloud project; its secret is saved in both (replaced 23 Dec 2026) |
+| SMTP values (above) | Authentication, SMTP settings, both projects | set in both: `smtp.gmail.com`, port 465, the Attendo Gmail, its App password (23 Dec 2026) |
 | `CRON_SECRET` | Vault, for `pg_cron` | later (S5) |
 | Database password | the Owner's password manager | set at project creation |
 

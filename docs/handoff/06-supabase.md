@@ -55,8 +55,9 @@ Part of [MIGRATION_HANDOFF.md](../../MIGRATION_HANDOFF.md). Rules for any change
 - URL configuration in both projects: Site URL is the production `vercel.app` address; redirect
   allow-list `http://localhost:3000/**` (add the production `/**` pattern and, for previews, their
   hosts).
-- Still Owner steps (STATUS.md "Owner steps"): custom SMTP, confirm email on, OTP and link expiry
-  3600 s, refresh-token rotation, "Secure password change", raised auth rate limits (they count
+- On in both since 17 Dec 2026: custom SMTP through the Attendo Gmail (its App password since 23
+  Dec), confirm email, OTP and link expiry of 3600 s, refresh-token rotation. Still to set
+  (STATUS.md, "Owner steps", TG7): "Secure password change", raised auth rate limits (they count
   per IP and every server action reaches Supabase from Vercel's addresses), email templates that
   link to `/auth/callback?token_hash=...`.
 - Session cookies: 30 days, `SameSite=Lax`, `Secure` off localhost, readable by the browser
