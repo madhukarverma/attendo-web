@@ -54,7 +54,7 @@ function report(error: unknown): void {
 function followPreferences(userId: string): () => void {
   let stop: (() => void) | null = null;
   let stopped = false;
-  import('../appearance/device-preferences')
+  import('../appearance/watch-preferences')
     .then(({ watchPreferences }) => {
       if (!stopped) stop = watchPreferences(userId, report);
     })

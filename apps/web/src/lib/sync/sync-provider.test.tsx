@@ -30,7 +30,7 @@ vi.mock('./coordinate', () => ({
   ),
 }));
 const preferences = vi.hoisted(() => ({ unwatch: vi.fn(), watchPreferences: vi.fn() }));
-vi.mock('../appearance/device-preferences', () => ({
+vi.mock('../appearance/watch-preferences', () => ({
   watchPreferences: preferences.watchPreferences.mockImplementation(() => preferences.unwatch),
 }));
 

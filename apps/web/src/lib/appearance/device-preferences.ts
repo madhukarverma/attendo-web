@@ -1,22 +1,9 @@
 import { userPreferencesDefaults } from '@attendo/db';
-import { openSyncDatabase, watchRow } from '@attendo/sync';
 import type { MotionMode, ThemeChoice } from '@attendo/ui';
 import { writeOnDevice } from '../sync/device-write';
-import { mirrorPreferences } from './appearance';
 
-// The user's `user_preferences` row on this device (spec 6.1, 4.4): followed, so the stored
-// appearance copy matches it after a pull or another tab's change, and saved through the sync
-// engine like every personal write (4.4.4). Loaded in a chunk of its own, after the shell.
-
-/** Follows the row into the appearance copy until the returned stop is called. */
-export function watchPreferences(userId: string, report: (error: unknown) => void): () => void {
-  const db = openSyncDatabase(userId);
-  const stop = watchRow(db, 'user_preferences', userId, mirrorPreferences, report);
-  return () => {
-    stop();
-    db.close();
-  };
-}
+// Saves the user's `user_preferences` row on this device (spec 6.1) through the sync engine, like
+// every personal write (4.4.4). Loaded in a chunk of its own, when a setting changes.
 
 export interface PreferenceChange {
   theme?: ThemeChoice;

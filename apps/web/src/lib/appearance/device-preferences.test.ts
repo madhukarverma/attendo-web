@@ -1,8 +1,8 @@
 import { userPreferencesDefaults } from '@attendo/db';
 import { describe, expect, it, vi } from 'vitest';
 
-// The preferences row on this device (6.1, 4.4.4): followed into the appearance copy, and a
-// change saved through the engine, from the stored row or, the first time, the column defaults.
+// The preferences row on this device (6.1, 4.4.4): a change is saved through the engine, from the
+// stored row or, the first time, the column defaults.
 
 const sync = vi.hoisted(() => {
   const engine = { save: vi.fn(), stop: vi.fn(), idle: vi.fn(() => Promise.resolve()) };
@@ -10,41 +10,20 @@ const sync = vi.hoisted(() => {
   return {
     engine,
     db,
-    unwatch: vi.fn(),
     browserEnvironment: vi.fn(() => ({})),
     createRpcTransport: vi.fn(() => ({})),
     createSyncEngine: vi.fn(() => engine),
     openSyncDatabase: vi.fn(() => db),
-    watchRow: vi.fn(),
   };
 });
 vi.mock('@attendo/sync', () => sync);
 vi.mock('../supabase/browser', () => ({ createSupabaseBrowserClient: () => ({}) }));
-const appearance = vi.hoisted(() => ({ mirrorPreferences: vi.fn() }));
-vi.mock('./appearance', () => appearance);
 
-const { savePreferences, watchPreferences } = await import('./device-preferences');
+const { savePreferences } = await import('./device-preferences');
 
 const USER = '0194f3a2-7c1e-7d3b-9a4f-2b6c8d0e1f20';
 
 describe('SET-F-010 the preferences row on this device', () => {
-  it('follows the row into the appearance copy, and closes the database when stopped', () => {
-    sync.watchRow.mockReturnValue(sync.unwatch);
-    const report = vi.fn();
-    const stop = watchPreferences(USER, report);
-    expect(sync.openSyncDatabase).toHaveBeenCalledWith(USER);
-    expect(sync.watchRow).toHaveBeenCalledWith(
-      sync.db,
-      'user_preferences',
-      USER,
-      appearance.mirrorPreferences,
-      report,
-    );
-    stop();
-    expect(sync.unwatch).toHaveBeenCalled();
-    expect(sync.db.close).toHaveBeenCalled();
-  });
-
   it('6.1 the first change starts from the column defaults, keyed by the user', async () => {
     sync.db.user_preferences.get.mockResolvedValue(undefined);
     await savePreferences(USER, { theme: 'dark' });
