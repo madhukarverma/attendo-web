@@ -12,7 +12,7 @@ Last updated: 24 Dec 2026
 |---|---|---|
 | 0 | Foundations | Awaiting the Owner's UAT: TG1 to TG19 merged; the drill, the LSP step and UAT are yours |
 | 1 | Identity, onboarding, college pack, public landing | Accepted 23 Dec 2026: TG1 to TG16 merged, live since the same day (0.1.0, then 0.1.1 on 24 Dec) |
-| 2 | Attendance core | Not started |
+| 2 | Attendance core | In progress: plan written 24 Dec 2026, awaiting the Owner's approval |
 | 3 | Timetable and calendar | Not started |
 | 4 | Class groups, roles, moderation | Not started |
 | 5 | Notifications | Not started |
@@ -80,11 +80,29 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 - [x] TG16 `docs/stage1-close`: evidence, traceability, threat model, release 0.1.0 (live since
   23 Dec 2026)
 
+## Stage 2 task groups
+
+The plan is in [stage-02-plan.md](stage-02-plan.md). The Owner started the stage on 24 Dec 2026.
+
+- [ ] TG1 `docs/stage2-plan`: save the plan
+- [ ] TG2 `feat/stage2-core-attendance`: the 5.1 rules, marking, undo and the college's dates
+- [ ] TG3 `feat/stage2-marks-db`: the marks table and the sync functions
+- [ ] TG4 `feat/stage2-marks-sync`: marks in the offline engine, and the sync problem banner
+- [ ] TG5 `feat/stage2-ui-kit`: moving mascots and the components still missing
+- [ ] TG6 `feat/stage2-classes`: Classes, list mode
+- [ ] TG7 `feat/stage2-swipe`: swipe mode
+- [ ] TG8 `feat/stage2-subject-page`: a page per subject, and adding subjects
+- [ ] TG9 `feat/stage2-home`: Home and the avatar menu
+- [ ] TG10 `feat/stage2-pwa`: the service worker, offline pages and install
+- [ ] TG11 `test/stage2-offline`: journey 4 on every engine, and the speed checks
+- [ ] TG12 `feat/stage2-landing`: real screenshots on the landing page
+- [ ] TG13 `docs/stage2-close`: evidence, version 0.2.0 and the Owner's test
+
 ## Next action
 
-Release 0.1.1 is live ([v0.1.1.md](../releases/v0.1.1.md)). The first sign-up on production, then
-the backups, wait on the Owner (both under "Owner steps"), and Stage 2 starts when the Owner says so
-(17 Dec 2026).
+The Stage 2 plan ([stage-02-plan.md](stage-02-plan.md)) waits for the Owner's approval; TG2, the
+attendance rules, comes next. Release 0.1.1 is live, and the first sign-up on production, then the
+backups that release 0.2.0 needs, wait on the Owner too (all under "Owner steps").
 
 ## How things work now
 
@@ -194,6 +212,8 @@ Dec 2026).
 
 ## Owner steps coming up
 
+- Stage 2: approve [stage-02-plan.md](stage-02-plan.md), or say what to change. Its D1 adds two
+  build tools outside spec 3.3 (`@serwist/cli` and `esbuild`), so ADR-0036 rests on this approval.
 - Be the first student on https://attendo-web-lovat.vercel.app: sign up with your email address
   and open the link in the mail, sign out, then continue with Google on the same address. It proves
   production's Turnstile secret, emails and Google secret, which nothing has used yet. Then Claude
@@ -360,7 +380,8 @@ Dec 2026).
   (`sync_push` rejects it), but one could take a predictable UUID v5 first, so its owner's op is
   refused for good. Subjects use v7 and preferences must use the user's ID, so TG5 is safe. Settle
   it before Stage 2 (`attendance_marks`) and Stage 6 (`syllabus_progress`): key those tables by
-  `(user_id, id)`, or have `sync_push` recompute the v5 from the row (4.4.3).
+  `(user_id, id)`, or have `sync_push` recompute the v5 from the row (4.4.3). The Stage 2 plan
+  takes the second way (D2, TG3).
 - Seed cleanup (D5) is deferred: the seed files only upsert, so a row removed from a CSV, or one
   whose natural key changes (an event's title, an outcome's position), stays beside its
   replacement. Until a later task group adds the cleanup (it needs another Semgrep exception you
