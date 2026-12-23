@@ -1,10 +1,11 @@
-// Proves the Lighthouse failure summary (PERF-N-002, spec 14.1) that the preview check prints.
+// Proves the Lighthouse summary (PERF-N-002, spec 14.1) that the preview check and the nightly job
+// print.
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
-import { describeItem, failingAudits, summarise } from '../lighthouse-failures.mjs';
+import { describeItem, failingAudits, measured, summarise } from '../lighthouse-failures.mjs';
 
 const CSP_ERROR = "Loading the script 'https://vercel.live/feedback.js' violates the policy.";
 
@@ -12,6 +13,7 @@ const CSP_ERROR = "Loading the script 'https://vercel.live/feedback.js' violates
 function report(overrides = {}) {
   return {
     finalDisplayedUrl: 'https://attendo-abc-team.vercel.app/',
+    environment: { benchmarkIndex: 1482.5 },
     configSettings: { extraHeaders: { 'x-vercel-protection-bypass': 'never-printed' } },
     categories: {
       performance: { score: 1, auditRefs: [] },
@@ -33,6 +35,12 @@ function report(overrides = {}) {
       },
       doctype: { id: 'doctype', title: 'Page has the HTML doctype', score: 1 },
       'js-libraries': { id: 'js-libraries', title: 'Detected JavaScript libraries', score: 0 },
+      'total-blocking-time': {
+        id: 'total-blocking-time',
+        title: 'Total Blocking Time',
+        score: 1,
+        numericValue: 61.4,
+      },
     },
     ...overrides,
   };
@@ -92,14 +100,22 @@ describe('PERF-N-002 Lighthouse failure summary', () => {
     );
   });
 
-  test('PERF-N-002 reads only the JSON reports and prints a repeated failure once', () => {
+  test('PERF-N-002 gives the speed that a run measured, of the page and of the machine', () => {
+    assert.deepEqual(measured(report()), ['/ performance 1: blocked 61 ms, benchmark index 1483']);
+  });
+
+  test('PERF-N-002 names every run, and a failure that repeats once', () => {
     const folder = mkdtempSync(join(tmpdir(), 'lhci-'));
     try {
       writeFileSync(join(folder, 'lhr-1.json'), JSON.stringify(report()));
       writeFileSync(join(folder, 'lhr-2.json'), JSON.stringify(report()));
       writeFileSync(join(folder, 'lhr-1.html'), '<!doctype html>');
       writeFileSync(join(folder, 'manifest.json'), '[]');
-      assert.deepEqual(summarise(folder), [failingAudits(report()).join('\n')]);
+      assert.deepEqual(summarise(folder), [
+        ...measured(report()),
+        ...measured(report()),
+        failingAudits(report()).join('\n'),
+      ]);
     } finally {
       rmSync(folder, { recursive: true, force: true });
     }
@@ -111,6 +127,7 @@ describe('PERF-N-002 Lighthouse failure summary', () => {
     });
     for (const category of Object.values(failed.categories)) category.score = null;
     assert.deepEqual(failingAudits(failed), ['/ ERRORED_DOCUMENT_REQUEST: Status code: 401']);
+    assert.deepEqual(measured(failed), []);
   });
 
   test('PERF-N-002 names a category without a score', () => {

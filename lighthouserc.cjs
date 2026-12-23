@@ -22,7 +22,10 @@ module.exports = {
   ci: {
     collect: {
       url: signedInPort ? ['http://localhost:3100/app'] : [`${base}/`, `${base}/sign-in`],
-      numberOfRuns: 3,
+      // The median decides. /app's score depends most on how busy the machine is at that moment,
+      // and the median of 5 runs is about twice as stable as one run (Lighthouse's variability
+      // guide); the public pages have points to spare.
+      numberOfRuns: signedInPort ? 5 : 3,
       settings: {
         // Lighthouse's default is mobile: a mid-range phone on a throttled 4G connection.
         chromeFlags: '--headless --no-sandbox --disable-gpu --disable-dev-shm-usage',
