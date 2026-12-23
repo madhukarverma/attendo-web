@@ -11,7 +11,7 @@ Last updated: 24 Dec 2026
 | Stage | Name | State |
 |---|---|---|
 | 0 | Foundations | Awaiting the Owner's UAT: TG1 to TG19 merged; the drill, the LSP step and UAT are yours |
-| 1 | Identity, onboarding, college pack, public landing | Accepted 23 Dec 2026: TG1 to TG16 merged, live as release 0.1.0 since the same day |
+| 1 | Identity, onboarding, college pack, public landing | Accepted 23 Dec 2026: TG1 to TG16 merged, live since the same day (0.1.0, then 0.1.1 on 24 Dec) |
 | 2 | Attendance core | Not started |
 | 3 | Timetable and calendar | Not started |
 | 4 | Class groups, roles, moderation | Not started |
@@ -82,15 +82,19 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 
 ## Next action
 
-Release 0.1.0 is live. Next comes 0.1.1, with Next.js 16.5.3 (its makers' security fixes of 15 Dec
-2026; [v0.1.0.md](../releases/v0.1.0.md), "Left open") and 26 more updates from Dependabot's #70: it
-needs the Owner's word, as every release does. After it the first sign-up on production and the
-backups wait on the Owner (both under "Owner steps"), and Stage 2 starts when the Owner says so (17
-Dec 2026).
+Release 0.1.1 is live ([v0.1.1.md](../releases/v0.1.1.md)). The first sign-up on production, then
+the backups, wait on the Owner (both under "Owner steps"), and Stage 2 starts when the Owner says so
+(17 Dec 2026).
 
 ## How things work now
 
 What earlier task groups left in place, newest first; read it before changing any of it.
+
+Since release 0.1.1 (24 Dec 2026, ADR-0035) every form is the shared `Form`
+(`apps/web/src/lib/forms/`): what is typed, ticked or pressed before the page's scripts load
+counts (but not on onboarding's step 3), and the browser never puts a form's fields in the
+address. A lint rule refuses a raw `<form>`. Onboarding's step 3 is a chunk of its own, so
+`/onboarding` stays inside its budget.
 
 Since release 0.1.0 (23 Dec 2026, [v0.1.0.md](../releases/v0.1.0.md)) production runs Stage 1: its
 database has the migrations and the college pack, `/api/health` answers `db: "ok"`, and Google
@@ -190,8 +194,6 @@ Dec 2026).
 
 ## Owner steps coming up
 
-- Say yes to release 0.1.1 (the card in the project's thread, 23 Dec 2026). It is simplest before
-  the first sign-up: from then on a release needs the backups below.
 - Be the first student on https://attendo-web-lovat.vercel.app: sign up with your email address
   and open the link in the mail, sign out, then continue with Google on the same address. It proves
   production's Turnstile secret, emails and Google secret, which nothing has used yet. Then Claude
@@ -215,12 +217,11 @@ Dec 2026).
 
 ## Open issues
 
-- Stage 1 TG11, TG12: `/sign-up` is at 149.1 KB and `/onboarding` at 149.9 KB of the 150 KB
-  public budget, after the public pages' icons became bold-only
-  (`packages/ui/src/components/icons.tsx`). Since TG12 Settings › Academics shares the onboarding
-  steps, so Turbopack splits them into a chunk of their own (0.9 KB more for `/onboarding`).
-  Anything more on those pages, or on every page's shared code, needs trimming first (or the
-  Owner's call on the budget, ADR-0026). Loading views use CSS delays, not JavaScript.
+- Stage 1 TG8, TG11: `/sign-up` is at 149.6 KB of the 150 KB public budget; the other auth
+  pages, `/help` and `/onboarding` are between 145.7 and 146.8 KB (`/onboarding` since its step 3
+  became a chunk of its own, ADR-0035). Anything more on those pages, or on every page's shared
+  code, needs trimming first (or the Owner's call on the budget, ADR-0026). Loading views use CSS
+  delays, not JavaScript.
 - Stage 1 TG11: if the server refuses a subject saved in onboarding (a term or course the
   student's programme no longer has), the refused save stays queued after the student unticks it,
   so step 3 keeps showing SYNC-203, then SYNC-204. The sync package has no way yet to drop a
