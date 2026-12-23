@@ -215,6 +215,16 @@ Versions checked with `pnpm view` on 12 Dec 2026.
 chunk of its own after the shell. `@tanstack/react-query-persist-client` (3.3) arrives with the
 first shared-data query (onboarding's college pack, TG11).
 
+### Overrides
+
+`overrides` in `pnpm-workspace.yaml` lift a package that no direct dependency can update.
+Checked with `pnpm view` on 23 Dec 2026.
+
+| Package | Override | Why | Remove when |
+| --- | --- | --- | --- |
+| `domutils` | Below 4.1.0 becomes 4.1.2 | 2.8.0 has two high advisories (GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr, published 22 Dec 2026) that fail the audit gate (SEC-S-029). Storybook's webpack builder pulls it through `html-webpack-plugin`, `pretty-error` and `renderkid` 3.0.0, the last release, into `css-select` 4 and `htmlparser2` 6. 4.x is ES modules only, which Node 26 can `require` | `renderkid` or `html-webpack-plugin` stops using `css-select` 4 |
+| `css-select`, under `renderkid` only | 7.0.0 | `css-select` 4 reads `isTag` from `domutils`, which 4.x no longer exports, so `pretty-error` threw when it rendered an error. 7.0.0 is built on `domutils` 4 and keeps the `compile` and `is` that `renderkid` calls: `pretty-error` renders again, and Storybook builds | With the row above |
+
 ### CI tools
 
 | Tool                             | Pin                                                                                                                                                                                                                                                                                                                     |
