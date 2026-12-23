@@ -150,16 +150,12 @@ jobs:
           curl --silent --show-error --output /dev/null --retry 30 --retry-delay 1 \
             --retry-connrefused http://localhost:3100/sign-in
           node scripts/lighthouse-signed-in.mjs apps/web/e2e/.auth/student.json \
-            pnpm exec lhci collect --additive --settings.saveAssets=true
-
-      # Temporary (this pull request only): what the longest tasks did.
-      - name: Trace of the /app loads
-        run: node scripts/trace-app.mjs
+            pnpm exec lhci collect --additive
 
       - name: Performance 95 or more on the public pages, 90 on /app (PERF-N-002, PUB-N-013)
         run: pnpm exec lhci assert
 
-      - name: What each run measured, and the audits behind a failure
+      - name: What each run measured, and the audits that cost it points
         if: ${{ !cancelled() }}
         run: node scripts/lighthouse-failures.mjs .lighthouseci
 

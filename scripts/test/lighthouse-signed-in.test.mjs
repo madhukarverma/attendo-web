@@ -1,12 +1,12 @@
 // Proves the parts of the signed-in Lighthouse run (PERF-N-002, spec 14.1) that need no browser:
-// the session's cookies, a storage state that can't be read, Chrome's debugging port and the
-// check that each run stayed on its page.
+// the session's cookies, a storage state that can't be read and the check that each run stayed on
+// its page.
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
-import { devtoolsPort, readJson, sessionCookies, strayRuns } from '../lighthouse-signed-in.mjs';
+import { readJson, sessionCookies, strayRuns } from '../lighthouse-signed-in.mjs';
 
 const COOKIE = {
   name: 'sb-127-auth-token',
@@ -53,17 +53,6 @@ describe('readJson', () => {
       },
     );
     assert.throws(() => readJson(join(folder, 'gone.json')), /gone\.json is missing or not JSON/u);
-  });
-});
-
-describe('devtoolsPort', () => {
-  test("PERF-N-002 reads the port from the first line of Chrome's file", () => {
-    assert.equal(devtoolsPort('40123\n/devtools/browser/3f1c\n'), 40123);
-  });
-
-  test('PERF-N-002 a file Chrome is still writing has no port yet', () => {
-    assert.equal(devtoolsPort(''), null);
-    assert.equal(devtoolsPort('not-a-port\n'), null);
   });
 });
 

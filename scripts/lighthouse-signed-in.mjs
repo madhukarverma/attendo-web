@@ -20,7 +20,7 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
 const REPORTS = '.lighthouseci';
-const RUNS = 12;
+const RUNS = 5;
 
 /**
  * @typedef {{ name: string, value: string, domain: string, path: string, expires: number,

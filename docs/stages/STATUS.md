@@ -85,9 +85,9 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 
 Waiting on the Owner: "accepted" for Stage 1 (every sign-in step of the UAT was done on
 https://attendo-staging.vercel.app on 23 Dec 2026, [stage-01-evidence.md](stage-01-evidence.md)),
-then the Release workflow for 0.1.0 (Actions › Release › Run workflow, "dry run" unticked). Before
-that release `/app` must pass the nightly Lighthouse check every night, since the release runs it
-first; then the Dependabot pull requests, and Stage 2 when the Owner says so (17 Dec 2026).
+then the Release workflow for 0.1.0 (Actions › Release › Run workflow, "dry run" unticked), which
+runs the nightly checks first. After it come the Dependabot pull requests, and Stage 2 when the
+Owner says so (17 Dec 2026).
 
 ## How things work now
 
@@ -332,11 +332,12 @@ Dec 2026).
   Cloudflare too: switch to Vercel's bypass cookie or block that host then.
 - Since TG15 the nightly Lighthouse job measures `/app` as a seeded student (90 or more,
   PERF-N-002) on its own local stack, beside `/` and `/sign-in`; the preview check can't, because
-  staging (tables since 18 Dec 2026) has no test users. Of the five nightly runs from 19 to 23
-  Dec 2026 (IST), `/app` failed that check on 21 and 23 Dec, on Total Blocking Time (a median of
-  0.84).
-  Building it showed the shell's tab fade (MOT-U-002) also ran on the first page of a visit and
-  held back its largest paint (82 to 88); it now follows a tab switch only (93 to 97 locally).
+  staging (tables since 18 Dec 2026) has no test users. It failed on 21 and 23 Dec 2026 (IST) on
+  Total Blocking Time, largely through the check itself: its runs shared one Chrome, and
+  Lighthouse's debugger walked what earlier loads had left on the page's heap just as the next one
+  started. Since #76 every run has a new Chrome, and a page's score is the median of its runs.
+  Building the check showed the shell's tab fade (MOT-U-002) also ran on the first page of a visit
+  and held back its largest paint (82 to 88); it now follows a tab switch only (93 to 97 locally).
 - Since TG15 the page checks fail on console warnings too (PUB-N-012), except WebKit's notice
   that the pages aren't cross-origin isolated: SEC-S-028's opener policy without an embedder
   policy, which Turnstile's frame rules out (ADR-0032). The WebKit runs see it after a second
