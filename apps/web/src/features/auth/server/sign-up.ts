@@ -45,7 +45,8 @@ export async function signUp(input: unknown, deps: AuthDeps): Promise<AuthResult
     }
     if (isRateLimited(error.code)) return fail('SYS-429');
     // Anything else (a mail that couldn't be sent, say) can only happen for a new address, so
-    // it gets the same answer too; the report tells the Owner.
+    // it gets the same answer too; the report tells the Owner. Supabase keeps no account then,
+    // so /verify-email also offers signing up again.
     deps.report(error, 'SYS-500');
   }
   return { ok: true };

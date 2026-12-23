@@ -396,6 +396,7 @@
       "title": "Check your email",
       "lead": "Check your inbox to finish signing up. Already have an account? <link>Sign in instead.</link>",
       "resendLead": "No email after a few minutes? Look in your spam folder, or send it again.",
+      "startOver": "Still no email? <link>Sign up again</link>",
       "resend": "Resend email",
       "resent": "If this address is waiting to be verified, we've sent a new link.",
       "wait": "You can send another one in a minute."
