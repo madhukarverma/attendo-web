@@ -1,6 +1,7 @@
 'use client';
 import { TextField } from '@attendo/ui/components/text-field';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useEarlyInput } from '../../../lib/forms/use-early-input';
 import { matchesTerms, searchTerms } from '../help-search';
 
 // The help page's questions with their search box (PUB-F-002). The server renders every question
@@ -31,6 +32,8 @@ function statusText(copy: HelpSearchCopy, searching: boolean, count: number): st
 
 export function HelpCenter({ topics, copy }: { topics: HelpTopicView[]; copy: HelpSearchCopy }) {
   const [query, setQuery] = useState('');
+  const search = useRef<HTMLDivElement>(null);
+  useEarlyInput(search);
   const terms = searchTerms(query);
   const shown = topics
     .map((topic) => ({
@@ -44,7 +47,7 @@ export function HelpCenter({ topics, copy }: { topics: HelpTopicView[]; copy: He
 
   return (
     <>
-      <div role="search" className="mt-8">
+      <div ref={search} role="search" className="mt-8">
         <TextField
           label={copy.label}
           type="search"

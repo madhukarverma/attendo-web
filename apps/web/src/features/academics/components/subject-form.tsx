@@ -11,6 +11,7 @@ import { Button } from '@attendo/ui/components/button';
 import { SegmentedControl } from '@attendo/ui/components/segmented-control';
 import { TextField } from '@attendo/ui/components/text-field';
 import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react';
+import { Form } from '../../../lib/forms/form';
 import type { OnboardingCopy } from '../../onboarding';
 import type { AcademicsCopy } from './copy';
 
@@ -77,7 +78,7 @@ export function SubjectForm({
   const problems = [...new Set(errors.map((error) => fields.problems[error.problem]))];
 
   return (
-    <form
+    <Form
       aria-labelledby={titleId}
       noValidate
       onSubmit={onSubmit}
@@ -133,6 +134,6 @@ export function SubjectForm({
           {copy.subjects.save}
         </Button>
       </div>
-    </form>
+    </Form>
   );
 }

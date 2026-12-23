@@ -223,9 +223,15 @@ describe('ONB-F-002 step 2, your programme and semester', () => {
 describe('ONB-F-003 step 3, your subjects', () => {
   const chosen = { institution_id: NITT, programme_id: MCA, current_term_id: SEM1_TERM };
 
+  /** The step is a chunk of its own, so the first time it comes a moment after the rest. */
+  async function showSubjects(shown?: OnboardingData) {
+    const view = render(<OnboardingFlow data={shown ?? (await data(chosen))} copy={copy} />);
+    await screen.findByRole('heading', { name: 'Your subjects' });
+    return view;
+  }
+
   it('ONB-F-003 ticks every course but project work, and asks for each elective', async () => {
-    render(<OnboardingFlow data={await data(chosen)} copy={copy} />);
-    expect(heading().textContent).toBe('Your subjects');
+    await showSubjects();
     const ticked = (name: RegExp) =>
       screen.getByRole<HTMLInputElement>('checkbox', { name }).checked;
     expect(ticked(/^CA701 /u)).toBe(true);
@@ -240,7 +246,7 @@ describe('ONB-F-003 step 3, your subjects', () => {
 
   it('ONB-F-003 saves the ticked courses, the elective and an added subject', async () => {
     store.saveSubjects.mockResolvedValue({ ok: true });
-    render(<OnboardingFlow data={await data(chosen)} copy={copy} />);
+    await showSubjects();
     const user = userEvent.setup();
     await user.click(screen.getByRole('radio', { name: /CA752 Cloud Computing/u }));
     await user.click(screen.getByRole('button', { name: 'Add another subject' }));
@@ -271,7 +277,7 @@ describe('ONB-F-003 step 3, your subjects', () => {
   });
 
   it('8.2 focus stays in the form when an added subject comes and goes', async () => {
-    render(<OnboardingFlow data={await data(chosen)} copy={copy} />);
+    await showSubjects();
     const user = userEvent.setup();
     for (const name of ['Soft Skills', 'Yoga']) {
       await user.click(screen.getByRole('button', { name: 'Add another subject' }));
@@ -292,7 +298,7 @@ describe('ONB-F-003 step 3, your subjects', () => {
   });
 
   it('8.2 an added subject needs a name, and at least one subject is needed', async () => {
-    render(<OnboardingFlow data={await data(chosen)} copy={copy} />);
+    await showSubjects();
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Add another subject' }));
     const name = screen.getByRole<HTMLInputElement>('textbox', { name: 'Subject name' });
@@ -312,17 +318,17 @@ describe('ONB-F-003 step 3, your subjects', () => {
 
   it('SYNC-201 a push that fails offline says so with its code', async () => {
     store.saveSubjects.mockResolvedValue({ ok: false, code: 'SYNC-201' });
-    render(<OnboardingFlow data={await data(chosen)} copy={copy} />);
+    await showSubjects();
     await userEvent.setup().click(screen.getByRole('button', { name: 'Continue' }));
     expect((await screen.findByRole('alert')).textContent).toContain('(SYNC-201)');
     expect(router.refresh).not.toHaveBeenCalled();
   });
 
   it('ONB-F-005 ticks changed before a reload come back', async () => {
-    const first = render(<OnboardingFlow data={await data(chosen)} copy={copy} />);
+    const first = await showSubjects();
     await userEvent.setup().click(screen.getByRole('checkbox', { name: /CA705/u }));
     first.unmount();
-    render(<OnboardingFlow data={await data(chosen)} copy={copy} />);
+    await showSubjects();
     expect(screen.getByRole<HTMLInputElement>('checkbox', { name: /CA705/u }).checked).toBe(false);
   });
 
@@ -339,7 +345,7 @@ describe('ONB-F-003 step 3, your subjects', () => {
       }),
     );
     store.saveSubjects.mockResolvedValue({ ok: true });
-    render(<OnboardingFlow data={shown} copy={copy} />);
+    await showSubjects(shown);
     const ticked = screen.getAllByRole<HTMLInputElement>('checkbox').filter((box) => box.checked);
     expect(ticked).toHaveLength(0);
     expect(screen.queryByText('Yoga')).toBeNull();

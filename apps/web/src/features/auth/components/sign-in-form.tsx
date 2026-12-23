@@ -2,6 +2,7 @@
 import { Button } from '@attendo/ui/components/button';
 import { TextField } from '@attendo/ui/components/text-field';
 import { useState, type SubmitEvent } from 'react';
+import { Form } from '../../../lib/forms/form';
 import { isRedirectError, loadSchemas, useAuthSubmit } from '../hooks/use-auth-submit';
 import { signInAction } from '../server/actions';
 import { fail, type AuthResult } from '../server/result';
@@ -57,7 +58,7 @@ export function SignInForm({ copy, submitLabel, next, initialError }: SignInForm
 
   return (
     <div className="flex flex-col gap-6">
-      <form className="flex flex-col gap-4" onSubmit={onSubmit}>
+      <Form className="flex flex-col gap-4" onSubmit={onSubmit}>
         <EmailField copy={copy} value={email} onChange={setEmail} />
         <TextField
           label={copy.password}
@@ -75,7 +76,7 @@ export function SignInForm({ copy, submitLabel, next, initialError }: SignInForm
         <Button type="submit" className="w-full" loading={pending}>
           {submitLabel}
         </Button>
-      </form>
+      </Form>
       <OrDivider label={copy.or} />
       <GoogleButton
         label={copy.google}

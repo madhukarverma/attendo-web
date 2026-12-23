@@ -2,20 +2,41 @@
 import { ONBOARDING_STEP_COUNT, type OnboardingStep } from '@attendo/core';
 import { ProgressDots } from '@attendo/ui/components/progress-dots';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, useTransition } from 'react';
+import { lazy, useEffect, useRef, useState, useTransition } from 'react';
 import type { OnboardingData } from '../queries';
 import { CollegeStep } from './college-step';
 import type { OnboardingCopy } from './copy';
 import { GroupStep } from './group-step';
 import { SemesterStep } from './semester-step';
 import { StepError } from './step-error';
-import { SubjectsStep } from './subjects-step';
+import type { SubjectsStepProps } from './subjects-step';
 import { StepHostContext, type StepHost } from './use-step';
 
 // The four onboarding steps (spec 8.2), one screen each under the 4-dot indicator. The step
 // comes from what is saved (D4); after each save the page reloads its data from the server and
 // shows the next one. Back shows the step before without changing anything until the student
 // continues there. Focus moves to the new step's heading, so a screen reader hears it.
+
+// Step 3, the largest, is a chunk of its own (PERF-N-003). The flow asks for it once it is on
+// screen, so it is there when step 2 is saved. If it can't load, the step shows SYS-500.
+function loadSubjectsStep() {
+  return import('./subjects-step');
+}
+
+function preloadSubjectsStep(): void {
+  loadSubjectsStep().catch(() => undefined);
+}
+
+const SubjectsStep = lazy(() =>
+  loadSubjectsStep().then(
+    (module) => ({ default: module.SubjectsStep }),
+    () => ({ default: SubjectsStepMissing }),
+  ),
+);
+
+function SubjectsStepMissing({ copy }: SubjectsStepProps) {
+  return <StepError copy={copy} code="SYS-500" />;
+}
 
 export interface OnboardingFlowProps {
   data: OnboardingData;
@@ -31,6 +52,7 @@ export function OnboardingFlow({ data, copy }: OnboardingFlowProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const shown = useRef(step);
 
+  useEffect(preloadSubjectsStep, []);
   useEffect(() => {
     if (shown.current === step) return;
     shown.current = step;

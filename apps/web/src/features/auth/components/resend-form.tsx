@@ -1,6 +1,7 @@
 'use client';
 import { Button } from '@attendo/ui/components/button';
 import { useEffect, useState, useSyncExternalStore, type SubmitEvent } from 'react';
+import { Form } from '../../../lib/forms/form';
 import { loadSchemas, useAuthSubmit } from '../hooks/use-auth-submit';
 import { resendVerificationAction } from '../server/actions';
 import { invalidInput } from '../server/result';
@@ -66,7 +67,7 @@ export function ResendForm({ copy, submitLabel, sentMessage, waitMessage }: Rese
   }
 
   return (
-    <form className="flex flex-col gap-4" onSubmit={onSubmit}>
+    <Form className="flex flex-col gap-4" onSubmit={onSubmit}>
       <EmailField copy={copy} value={email} onChange={setTyped} />
       <FormError copy={copy} failure={failure} />
       {(sent || held) && (
@@ -84,6 +85,6 @@ export function ResendForm({ copy, submitLabel, sentMessage, waitMessage }: Rese
       >
         {submitLabel}
       </Button>
-    </form>
+    </Form>
   );
 }

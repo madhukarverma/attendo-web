@@ -2,6 +2,7 @@
 import { Button } from '@attendo/ui/components/button';
 import { EmptyState } from '@attendo/ui/components/empty-state';
 import { useEffect, useState, type SubmitEvent } from 'react';
+import { Form } from '../../../lib/forms/form';
 import type { Choice, SemesterChoice } from '../queries';
 import { chooseSemesterAction } from '../server/actions';
 import { ChoiceList } from './choice-list';
@@ -72,7 +73,7 @@ export function SemesterStep(props: SemesterStepProps) {
   const nothing = programmes.length === 0 || (programmeId !== null && options.length === 0);
 
   return (
-    <form className="flex flex-col gap-6" onSubmit={onSubmit}>
+    <Form className="flex flex-col gap-6" onSubmit={onSubmit}>
       {programmes.length > 1 && (
         <ChoiceList
           legend={copy.semester.programme}
@@ -120,6 +121,6 @@ export function SemesterStep(props: SemesterStepProps) {
           {props.submitLabel ?? copy.continue}
         </Button>
       </div>
-    </form>
+    </Form>
   );
 }

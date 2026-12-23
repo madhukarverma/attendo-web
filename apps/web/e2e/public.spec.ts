@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
+import { openWithoutScripts } from './slow-network';
 
 // Journey 15 (14.2, @smoke): the public pages' titles, descriptions, canonical links, share
 // images and JSON-LD (PUB-N-001 to PUB-N-005), real HTML in the page source (PUB-N-009), the help
@@ -108,11 +109,8 @@ test.describe('14.2-15 public pages for search engines', { tag: ['@smoke', '@pro
     const data = JSON.parse(text ?? '{}') as { '@type': string; mainEntity: unknown[] };
     expect(data['@type']).toBe('FAQPage');
     expect(data.mainEntity).toHaveLength(await questions.count());
-    // Typing before React has hydrated the box would be lost, so retry until the filter answers.
-    await expect(async () => {
-      await page.getByRole('searchbox', { name: 'Search help' }).fill('delete account');
-      await expect(questions).toHaveText(['How do I delete my account?'], { timeout: 1000 });
-    }).toPass();
+    await page.getByRole('searchbox', { name: 'Search help' }).fill('delete account');
+    await expect(questions).toHaveText(['How do I delete my account?']);
     await expect(page.getByRole('status')).toHaveText('1 answer matches');
     await page.getByRole('link', { name: 'AUTH-101' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Error AUTH-101');
@@ -121,6 +119,15 @@ test.describe('14.2-15 public pages for search engines', { tag: ['@smoke', '@pro
       'What happened',
       'What to do',
     ]);
+  });
+
+  test('PUB-F-002 the help search uses what was typed before the scripts load', async ({
+    page,
+  }) => {
+    const letScriptsGo = await openWithoutScripts(page, '/help');
+    await page.getByRole('searchbox', { name: 'Search help' }).fill('delete account');
+    letScriptsGo();
+    await expect(page.getByRole('status')).toHaveText('1 answer matches');
   });
 
   test('PUB-F-002 PUB-N-009 the changelog carries its releases in the page source', async ({

@@ -1,6 +1,7 @@
 'use client';
 import { Button } from '@attendo/ui/components/button';
 import { useState, type SubmitEvent } from 'react';
+import { Form } from '../../../lib/forms/form';
 import { loadSchemas, useAuthSubmit } from '../hooks/use-auth-submit';
 import { forgotPasswordAction } from '../server/actions';
 import { fail, invalidInput } from '../server/result';
@@ -55,7 +56,7 @@ export function ForgotPasswordForm({
   }
 
   return (
-    <form className="flex flex-col gap-4" onSubmit={onSubmit}>
+    <Form className="flex flex-col gap-4" onSubmit={onSubmit}>
       <EmailField copy={copy} value={email} onChange={setEmail} />
       <Turnstile
         siteKey={turnstileSiteKey}
@@ -67,6 +68,6 @@ export function ForgotPasswordForm({
       <Button type="submit" className="w-full" loading={pending}>
         {submitLabel}
       </Button>
-    </form>
+    </Form>
   );
 }
