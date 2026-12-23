@@ -102,6 +102,21 @@ describe('PERF-N-002 Lighthouse failure summary', () => {
 
   test('PERF-N-002 gives the speed that a run measured, of the page and of the machine', () => {
     assert.deepEqual(measured(report()), ['/ performance 1: blocked 61 ms, benchmark index 1483']);
+    const slow = report();
+    slow.audits['long-tasks'] = {
+      id: 'long-tasks',
+      title: 'Avoid long main-thread tasks',
+      score: null,
+      details: {
+        items: [
+          { url: 'Unattributable', duration: 57.2 },
+          { url: 'https://attendo-abc-team.vercel.app/a.js', duration: 111.4 },
+        ],
+      },
+    };
+    assert.deepEqual(measured(slow), [
+      '/ performance 1: blocked 61 ms (longest task 111 ms, https://attendo-abc-team.vercel.app/a.js), benchmark index 1483',
+    ]);
   });
 
   test('PERF-N-002 names every run, and a failure that repeats once', () => {

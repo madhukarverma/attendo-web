@@ -22,9 +22,8 @@ module.exports = {
   ci: {
     collect: {
       url: signedInPort ? ['http://localhost:3100/app'] : [`${base}/`, `${base}/sign-in`],
-      // The median decides. /app's score depends most on how busy the machine is at that moment,
-      // and the median of 5 runs is about twice as stable as one run (Lighthouse's variability
-      // guide); the public pages have points to spare.
+      // Now and then a run stalls on the CI machine for a tenth of a second, which costs it 10
+      // points or more. /app starts the most work, so it gets 5 runs.
       numberOfRuns: signedInPort ? 5 : 3,
       settings: {
         // Lighthouse's default is mobile: a mid-range phone on a throttled 4G connection.
@@ -40,34 +39,31 @@ module.exports = {
         ...(signedInPort ? { port: Number(signedInPort) } : {}),
       },
     },
+    // Each score is the median of the page's runs, so one stalled run can't fail it. The other
+    // choice, "median-run", takes every score from the single run whose first paint and time to
+    // interactive are the most typical, and that can be the stalled one.
     assert: {
       assertMatrix: [
         {
           // PERF-N-002: Performance 95 or more on every public page, 90 or more on /app below.
           matchingUrlPattern: '^(?!.*/app$)',
           assertions: {
-            'categories:performance': [
-              'error',
-              { minScore: 0.95, aggregationMethod: 'median-run' },
-            ],
+            'categories:performance': ['error', { minScore: 0.95, aggregationMethod: 'median' }],
           },
         },
         {
           matchingUrlPattern: '/app$',
           assertions: {
-            'categories:performance': ['error', { minScore: 0.9, aggregationMethod: 'median-run' }],
+            'categories:performance': ['error', { minScore: 0.9, aggregationMethod: 'median' }],
           },
         },
         {
           // PUB-N-013 on `/`: Accessibility, Best Practices and SEO 100 (Performance 95+ above).
           matchingUrlPattern: '/$',
           assertions: {
-            'categories:accessibility': ['error', { minScore: 1, aggregationMethod: 'median-run' }],
-            'categories:best-practices': [
-              'error',
-              { minScore: 1, aggregationMethod: 'median-run' },
-            ],
-            'categories:seo': ['error', { minScore: 1, aggregationMethod: 'median-run' }],
+            'categories:accessibility': ['error', { minScore: 1, aggregationMethod: 'median' }],
+            'categories:best-practices': ['error', { minScore: 1, aggregationMethod: 'median' }],
+            'categories:seo': ['error', { minScore: 1, aggregationMethod: 'median' }],
           },
         },
       ],

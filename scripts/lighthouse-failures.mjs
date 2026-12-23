@@ -24,8 +24,9 @@ const MAX_LINE = 400;
  */
 
 /**
- * What one run measured, when it has a score. The benchmark index is Lighthouse's own reading of
- * the machine's speed: a low one beside a long blocking time points at the runner, not the page.
+ * What one run measured, when it has a score: how long the page was blocked, its longest task (on
+ * the slowed-down phone Lighthouse plays), and the machine's speed as Lighthouse reads it, its
+ * benchmark index. A task that is long in one run alone, or a low index, points at the runner.
  * @param {Report} report
  * @returns {string[]}
  */
@@ -33,10 +34,19 @@ export function measured(report) {
   const score = report.categories['performance']?.score;
   if (typeof score !== 'number') return [];
   const page = new URL(report.finalDisplayedUrl).pathname;
-  const blocking = Math.round(report.audits['total-blocking-time']?.numericValue ?? 0);
+  const blocked = Math.round(report.audits['total-blocking-time']?.numericValue ?? 0);
+  const [longest] = (report.audits['long-tasks']?.details?.items ?? []).toSorted(
+    (a, b) => Number(b['duration']) - Number(a['duration']),
+  );
+  const task = longest
+    ? ` (longest task ${String(Math.round(Number(longest['duration'])))} ms, ${String(longest['url'])})`
+    : '';
   const index = Math.round(report.environment.benchmarkIndex);
   return [
-    `${page} performance ${String(score)}: blocked ${String(blocking)} ms, benchmark index ${String(index)}`,
+    `${page} performance ${String(score)}: blocked ${String(blocked)} ms${task}, benchmark index ${String(index)}`.slice(
+      0,
+      MAX_LINE,
+    ),
   ];
 }
 
