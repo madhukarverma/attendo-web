@@ -42,7 +42,7 @@ and spec 15.
 | `nightly.yml` | 02:00 IST daily, by hand, PRs that change it, called by `release.yml` | Playwright on Chromium, WebKit, Pixel 7 and iPhone 14 against the local Supabase stack with the 14.3 test users; Lighthouse on a local production build (the public pages, and `/app` as a seeded student on its own stack, `scripts/lighthouse-signed-in.mjs`); `pnpm audit` and OSV. |
 | `release.yml` | By hand from `main` (the Owner) | Spec 15.7: runs `nightly.yml` on the commit, then checks `main`'s CI, the version a version PR set (ADR-0031), production's pending migrations and the backup; a dry run (the default) stops there. A real run tags, migrates and seeds production, fast-forwards `production` and checks its health, headers and public pages (the Playwright tests tagged `@production`), then publishes the GitHub Release. |
 | `keep-alive.yml` | Every third day at 09:47 IST, by hand, PRs that change it | `scripts/keep-alive.mjs` queries both Supabase projects so the free tier doesn't pause them, and reads production's `/api/health`. |
-| `db-staging.yml` | Pushes to `main`, by hand | In environment `staging`: applies migrations, then the seed, to `attendo-staging`, through `.github/actions/supabase-migrate` (shared with `release.yml`). Fails while staging's database password is refused (see Secrets below). |
+| `db-staging.yml` | Pushes to `main`, by hand | In environment `staging`: applies migrations, then the seed, to `attendo-staging`, through `.github/actions/supabase-migrate` (shared with `release.yml`). |
 | `backup-reusable.yml` | Called from another repository | Encrypted weekly `pg_dump` with age. Meant to be called from a private `attendo-backups` repository that does not exist yet (Owner step, `docs/runbooks/restore.md`). |
 
 Required checks on `main` (verified 14 Dec 2026): `ci`, `security`, `db`, `web (build and smoke)`,
@@ -72,8 +72,8 @@ Names only. Where each goes is in [09-env-vars.md](09-env-vars.md).
 - Repository secret: `VERCEL_AUTOMATION_BYPASS_SECRET` (set 12 Dec 2026).
 - Repository variables: `SUPABASE_STAGING_URL`, `SUPABASE_STAGING_PUBLISHABLE_KEY`,
   `SUPABASE_PRODUCTION_URL`, `SUPABASE_PRODUCTION_PUBLISHABLE_KEY` (set 12 Dec 2026).
-- Environment `staging`: holds `SUPABASE_DB_URL` (pasted 17 Dec 2026; its database password was
-  refused, so a reset and a new paste are pending).
+- Environment `staging`: holds `SUPABASE_DB_URL` (its password reset and the address pasted again
+  on 18 Dec 2026).
 - Environment `production` (made 17 Dec 2026, protected branches only): holds `SUPABASE_DB_URL`
   for the Release workflow; `BACKUPS_DISPATCH_TOKEN` joins it before the first release with users
   (`docs/runbooks/restore.md`, step 5). No Supabase access token is needed: the CLI reaches each

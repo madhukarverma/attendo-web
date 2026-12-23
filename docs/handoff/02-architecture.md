@@ -44,13 +44,14 @@ the browser (ADR-0029).
 
 1. **Vercel environment picks the database.** Production uses Supabase `attendo-prod`; Preview and
    Development use `attendo-staging`. A PR preview therefore needs staging's migrations, which
-   come only from `db-staging.yml`, which needs the GitHub `staging` environment's secrets
-   (still missing).
+   come only from `db-staging.yml` when its pull request merges: a preview of a pull request that
+   adds a table runs without it.
 2. **Auth redirects.** Supabase Auth sends email links and OAuth back to `/auth/callback`. Each host
-   must be in that project's redirect allow-list: today only the Site URL (production) and
-   `http://localhost:3000/**`. Preview hosts are not listed, so sign-up from a preview fails.
-3. **Turnstile hostnames.** The widget only renders on hostnames listed on the Turnstile widget
-   (production and `localhost` today). A preview host must be added there too.
+   must be in that project's redirect allow-list. Staging's has localhost, its own address and
+   every preview; production's has its Site URL and, until the release, localhost (ADR-0033).
+3. **Turnstile hostnames.** A widget only renders on the hostnames listed on it: "Attendo" has
+   production and `localhost`, "Attendo staging" has `attendo-staging.vercel.app` (ADR-0033). So
+   a pull request's own preview can't pass the check, and sign-up is tried on staging.
 4. **Rate-limit keys use the Turnstile secret.** Upstash keys are an HMAC of the IP or email keyed
    with `TURNSTILE_SECRET_KEY`. Rotating that secret silently restarts every rate-limit window
    (harmless, but surprising). Keys are prefixed `attendo:<VERCEL_ENV>:<limit name>`, because

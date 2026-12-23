@@ -77,8 +77,8 @@ and where.
 - [x] Turnstile: the widget "Attendo", in the Owner's main account; Managed mode, no
   pre-clearance, 2 hostnames (believed the production `vercel.app` address and `localhost`; the
   names weren't listed on the overview). Since 23 Dec 2026 also "Attendo staging": Managed, no
-  pre-clearance, `attendo-staging.vercel.app` only (ADR-0033). Cloudflare notes siteverify hasn't
-  been called yet: no real sign-up has happened (the production database has no tables).
+  pre-clearance, `attendo-staging.vercel.app` only (ADR-0033). "Attendo" hasn't checked a real
+  sign-up yet: production's database has no tables until release 0.1.0.
 - [x] Nothing else: no domains (the account home offers "Add a domain"), so no DNS, WAF, cache
   rules or Workers for Attendo.
 
@@ -152,7 +152,8 @@ and where.
   (`attendo-515800`), owned by the Attendo Gmail account (the second Google account signed in to
   the Owner's Chrome). Its redirect URIs are the two Supabase callbacks
   (`https://<project ref>.supabase.co/auth/v1/callback` for prod and staging); its only JavaScript
-  origin is `http://localhost:3000`. One client secret, enabled.
+  origin is `http://localhost:3000`. Two client secrets, both enabled: the one Supabase uses in
+  both projects since 23 Dec 2026, and the old one, to disable once sign-in works with the new.
 - [ ] That project's Google sign-in screen is still in **"Testing"**, External, with two test
   users (the Owner's two personal accounts, since 23 Dec 2026). Until the Branding page is
   finished (app name, support email, home page, privacy policy) and the app is published, only

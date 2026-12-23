@@ -306,9 +306,8 @@ Dec 2026).
   until MFA enrolment exists (Stage 4).
 - Stage 1 (AUTH-F-005): since TG7 every Supabase client sets the cookie options (30 days, Lax,
   `Secure` off localhost). You chose on 12 Dec 2026 to keep them readable by the browser client
-  (ADR-0029), so TG10 wires sync through the browser client as planned.
-  Still to do: turn on asymmetric JWT keys so `getClaims` verifies locally instead of calling
-  Supabase on every private page.
+  (ADR-0029), so TG10 wires sync through the browser client as planned. Both projects sign with
+  an asymmetric key, so `getClaims` can verify locally.
 - Since TG13 the `security` job runs OSV-Scanner online in CI. The cloud sessions can't reach
   api.osv.dev; there, `osv-scanner scan source -L pnpm-lock.yaml --offline-vulnerabilities
   --download-offline-databases` works (the database comes from storage.googleapis.com). Since #73
@@ -320,9 +319,6 @@ Dec 2026).
   `--force`, so an input Turbo doesn't hash (the Node 26 patch release CI picks, the runner image)
   shows up on `main` at the latest. `turbo.json` hashes `.nvmrc`, `.npmrc` and
   `pnpm-workspace.yaml` for every task.
-- Stage 1: `apps/web` runs only `src/**/*.test.ts` under Node. The first component or hook tests
-  need `*.test.tsx`, jsdom and Testing Library in `vitest.config.ts`, or `src/features/**` misses
-  its 70% gate.
 - Semgrep (CI) is pinned, its PyPI dependencies are not. Pin them with a hashed requirements file
   if a Semgrep run ever changes without a version bump.
 - Since TG12 the internal job routes are guarded placeholders. Each job's stage adds its work, the

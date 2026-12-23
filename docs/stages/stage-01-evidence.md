@@ -46,7 +46,7 @@ tests pass (core 108, ui 168, db 25, sync 87, web 513, config 39, scripts 49, to
 
 Traceability: every Stage 1 ID has a row (53 of the table's 86 on 23 Dec 2026), each with its
 tests but one: AUTH-F-007, Google joining an email account with the same verified address, is
-Supabase Auth's own linking, so its row is a manual check that the UAT makes (step 2). Seven IDs
+Supabase Auth's own linking, so its row is a manual check that the UAT makes (step 4). Seven IDs
 the plan only mentions belong to later stages or point at rules defined elsewhere, so they have no
 row yet: ACAD-F-002, DATA-F-004, FDB-F-001, MOT-U-007, MOT-U-008, PERF-N-008 and SEC-S-013.
 

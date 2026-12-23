@@ -30,7 +30,7 @@ made-up value. **-** = not used there.
 | `VAPID_PRIVATE_KEY` | Web Push | - | later (S5) | later (S5) | - | - |
 | `VAPID_SUBJECT` | Web Push (a `mailto:` address) | - | later (S5) | later (S5) | - | - |
 | `ICAL_TOKEN_PEPPER` | app, calendar feed | - | later (S3) | later (S3) | - | - |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Gmail | - | later | later | - | Auth SMTP settings, needed before real sign-ups |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Gmail | - | later | later | - | Auth SMTP settings, set (below) |
 | `OWNER_ALERT_EMAIL` | app, free-tier alerts | - | later | later | - | - |
 | `ATTENDO_E2E` | tests only | Playwright sets `on` | never | never | Playwright sets `on` | - |
 
@@ -47,8 +47,8 @@ expose System Environment Variables" is on. Unset locally (the code falls back).
 | `VERCEL_AUTOMATION_BYPASS_SECRET` | secret | repository | set |
 | `SUPABASE_STAGING_URL`, `SUPABASE_STAGING_PUBLISHABLE_KEY` | variable | repository | set |
 | `SUPABASE_PRODUCTION_URL`, `SUPABASE_PRODUCTION_PUBLISHABLE_KEY` | variable | repository | set |
-| `SUPABASE_DB_URL` | secret | environment `staging` | set 17 Dec; password refused, reset pending (blocks staging migrations) |
-| `SUPABASE_DB_URL` | secret | environment `production` | set 17 Dec (Release workflow) |
+| `SUPABASE_DB_URL` | secret | environment `staging` | set (password reset 18 Dec) |
+| `SUPABASE_DB_URL` | secret | environment `production` | set (password reset 18 Dec; the Release workflow uses it) |
 | `BACKUPS_DISPATCH_TOKEN` | secret | environment `production` | later: before the first release with users (`docs/runbooks/restore.md`, step 5) |
 | `BACKUP_AGE_PUBLIC_KEY` | variable (not secret) | private `attendo-backups` repository | later |
 | `PROD_SUPABASE_DB_URL`, `STAGING_SUPABASE_DB_URL` | secret (session pooler addresses) | private `attendo-backups` repository | later |
