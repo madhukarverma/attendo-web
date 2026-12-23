@@ -1,8 +1,8 @@
 # Status
 
-The handoff note between sessions. Read it at the start of every session and update it at the
-end of every task group: tick the box, then rewrite "Next action" and "Open issues". Never put
-secret values here.
+The handoff note between sessions. Each session starts from its summary (CLAUDE.md, "Every
+session"); update it at the end of every task group: tick the box, then rewrite "Next action" and
+"Open issues". Never put secret values here.
 
 Last updated: 24 Dec 2026
 

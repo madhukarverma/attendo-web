@@ -37,8 +37,7 @@ Supabase (Postgres, RLS, Auth); Dexie offline sync; Upstash, Turnstile, Sentry (
 | `.claude/skills/` | `status/` (/status progress bars), `handoff/` (/handoff updates STATUS.md), `apple-design/` (motion, 9.8), `animation-performance/` | Where things stand, end of a task group, anything that moves |
 | `MIGRATION_HANDOFF.md`, `docs/handoff/` | The move to a new Claude account (14 Dec 2026): current work, service wiring, env var names, decisions and dead ends, Claude setup, dashboard-only gaps; archive once settled | First sessions after the move, any service or env var question |
 
-Feature modules live in `apps/web/src/features/<module>/` (4.5); `auth` is the first. Their map is
-in `apps/web/CLAUDE.md`.
+Feature modules live in `apps/web/src/features/<module>/` (4.5); `apps/web/CLAUDE.md` maps them.
 
 ## Finding things (keep context small)
 
@@ -94,6 +93,7 @@ evidence in `stage-NN-evidence.md`; the Owner runs UAT; release (15.7). One stag
 
 ## Every session
 
-Start: read this file and `docs/stages/STATUS.md` (`/status`), then the spec sections the stage
-lists; say which stage and task group is next. End of a task group: run the `reviewer` subagent
-on the PR diff and fix every Blocking finding; once merged, `/handoff` updates STATUS.md.
+Start: run `node .claude/skills/status/progress.mjs` and say which stage and task group is next;
+stage work also reads the spec sections the stage lists and STATUS.md's `How things work now` and
+`Open issues`. End of a task group: run the `reviewer` subagent on the PR diff and fix every
+Blocking finding; once merged, `/handoff` updates STATUS.md.
