@@ -9,8 +9,10 @@ import type { Duration } from '@upstash/ratelimit';
 export const RATE_LIMITS = {
   /** Per IP address and email. */
   signIn: { tokens: 5, window: '10 m' },
-  /** Per IP address. */
-  signUp: { tokens: 3, window: '1 h' },
+  /** Per IP address: a class on one Wi-Fi network shares it (ADR-0034). */
+  signUp: { tokens: 60, window: '1 h' },
+  /** Per email: each sign-up sends the verification email. */
+  signUpEmail: { tokens: 3, window: '1 h' },
   /** Per email. */
   passwordReset: { tokens: 3, window: '1 h' },
   /** Per email: SEC-S-018's 3 an hour, plus AUTH-F-003's 1 a minute and 5 a day. */

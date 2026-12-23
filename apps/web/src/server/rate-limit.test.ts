@@ -7,7 +7,8 @@ describe('SEC-S-018 rate limits', () => {
   it('SEC-S-018 AUTH-F-003 the limits are the spec values', () => {
     expect(RATE_LIMITS).toEqual({
       signIn: { tokens: 5, window: '10 m' },
-      signUp: { tokens: 3, window: '1 h' },
+      signUp: { tokens: 60, window: '1 h' },
+      signUpEmail: { tokens: 3, window: '1 h' },
       passwordReset: { tokens: 3, window: '1 h' },
       resend: { tokens: 3, window: '1 h' },
       resendMinute: { tokens: 1, window: '60 s' },
