@@ -80,8 +80,9 @@ ADR-0025 (`docs/adr/0025-vercel-root-build.md`).
   optional: a variable whose absence makes the code fail closed while it only guards placeholders
   (`CRON_SECRET` until Stage 5), the ones Vercel sets itself (`VERCEL_GIT_COMMIT_SHA`,
   `VERCEL_ENV` and their `NEXT_PUBLIC_` copies), `NEXT_PUBLIC_SENTRY_DSN` (no DSN, no reporting:
-  local development and CI) and `ATTENDO_E2E` (Playwright only). The lazy Sentry client reads
-  `browserEnv` instead of `publicEnv`, to keep Zod out of its chunk (ADR-0027).
+  local development and CI) and `ATTENDO_E2E` (Playwright only). Browser code (the Supabase and
+  lazy Sentry clients) reads `browserEnv` instead of `publicEnv`, to keep the Zod schema out of
+  its chunks (ADR-0027).
 - A new private route gets its rule in `src/lib/routing/access.ts`, and its layout calls
   `connection()` so the nonce applies. Public pages stay static.
 - A new outside host (script, image, API) goes into `csp.ts`, with a test.

@@ -10,8 +10,8 @@
 // again, and Lighthouse's debugger walks everything left on its heap just as the next load starts:
 // a tenth of a second of work that isn't the page's, and 10 points off its score.
 //
-// Every run must end on the page it asked for: a lost session would land on /sign-in, and
-// Lighthouse would measure that page instead.
+// Every run must end on the page it asked for, with a Performance score: a lost session would land
+// on /sign-in, and Lighthouse would measure that page instead.
 // Usage (nightly.yml): node scripts/lighthouse-signed-in.mjs <storage state> <command...>
 
 import { spawnSync } from 'node:child_process';
@@ -25,7 +25,8 @@ const RUNS = 5;
 /**
  * @typedef {{ name: string, value: string, domain: string, path: string, expires: number,
  *   httpOnly: boolean, secure: boolean, sameSite: 'Strict' | 'Lax' | 'None' }} Cookie
- * @typedef {{ requestedUrl?: string, finalDisplayedUrl?: string }} Report
+ * @typedef {{ requestedUrl?: string, finalDisplayedUrl?: string,
+ *   categories?: { performance?: { score: number | null } } }} Report
  */
 
 /**
@@ -40,14 +41,18 @@ export function sessionCookies(state) {
 }
 
 /**
- * One line per run that ended somewhere other than the page it asked for.
+ * One line per run that says nothing about its page: it ended on another one, or it has no
+ * Performance score, which LHCI's median would leave out.
  * @param {Report[]} reports
  * @returns {string[]}
  */
-export function strayRuns(reports) {
-  return reports
-    .filter((report) => report.finalDisplayedUrl !== report.requestedUrl)
-    .map((report) => `${report.requestedUrl ?? '?'} ended on ${report.finalDisplayedUrl ?? '?'}`);
+export function badRuns(reports) {
+  return reports.flatMap(({ requestedUrl = '?', finalDisplayedUrl = '?', categories }) => {
+    if (finalDisplayedUrl !== requestedUrl)
+      return [`${requestedUrl} ended on ${finalDisplayedUrl}`];
+    const score = categories?.performance?.score;
+    return typeof score === 'number' ? [] : [`${requestedUrl} has no Performance score`];
+  });
 }
 
 /** @returns {Set<string>} */
@@ -72,7 +77,7 @@ export function readJson(path) {
 
 /**
  * Runs the command RUNS times, each against a new Chrome that holds the session, and returns its
- * exit code, or 1 when a run ended away from its page.
+ * exit code, or 1 when a run is missing or bad.
  * @param {Cookie[]} cookies
  * @param {string[]} command
  * @returns {Promise<number>}
@@ -109,7 +114,7 @@ async function measure(cookies, command) {
   const added = [...reportFiles()].filter((name) => !before.has(name));
   /** @type {Report[]} */
   const reports = added.map((name) => /** @type {Report} */ (readJson(join(REPORTS, name))));
-  const problems = reports.length === RUNS ? strayRuns(reports) : ['A Lighthouse run is missing.'];
+  const problems = reports.length === RUNS ? badRuns(reports) : ['A Lighthouse run is missing.'];
   for (const line of problems) process.stdout.write(`${line}\n`);
   return problems.length === 0 ? 0 : 1;
 }

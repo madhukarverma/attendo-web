@@ -3,8 +3,8 @@
 // header; locally it runs against `next start` (port 3100). The nightly run also measures /app as
 // a seeded student (Stage 1 TG15): scripts/lighthouse-signed-in.mjs starts Chrome with the
 // student's session on the debugging port it puts in LHCI_SIGNED_IN_PORT, and Lighthouse opens
-// /app there, on localhost, the host of the session's cookies (apps/web/playwright.config.ts). It
-// does so 5 times, each time in a new Chrome.
+// /app there, on localhost, the host of the session's cookies (apps/web/playwright.config.ts), once
+// in each new Chrome.
 const preview = process.env.LHCI_BASE_URL;
 const base = preview ?? 'http://127.0.0.1:3100';
 const signedInPort = process.env.LHCI_SIGNED_IN_PORT;
@@ -38,8 +38,8 @@ module.exports = {
         ...(signedInPort ? { port: Number(signedInPort) } : {}),
       },
     },
-    // Each score is the median of the page's runs, so one stalled run can't fail it. The other
-    // choice, "median-run", takes every score from the single run whose first paint and time to
+    // Each score is the median of the page's runs, so one stalled run can't fail it. LHCI's other
+    // median, "median-run", takes every score from the single run whose first paint and time to
     // interactive are the most typical, and that can be the stalled one.
     assert: {
       assertMatrix: [

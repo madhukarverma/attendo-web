@@ -138,7 +138,7 @@ function parseWith<T extends z.ZodObject>(
   );
 }
 
-/** `warn` receives the names of dropped variables; the browser passes nothing. */
+/** `warn` receives the names of dropped variables; public-env.ts passes nothing. */
 export function parsePublicEnv(source: Source, warn: Warn = () => undefined): PublicEnv {
   return parseWith(publicEnvSchema, source, 'public', warn);
 }

@@ -35,9 +35,7 @@ export function measured(report) {
   if (typeof score !== 'number') return [];
   const page = new URL(report.finalDisplayedUrl).pathname;
   const blocked = Math.round(report.audits['total-blocking-time']?.numericValue ?? 0);
-  const [longest] = (report.audits['long-tasks']?.details?.items ?? []).toSorted(
-    (a, b) => Number(b['duration']) - Number(a['duration']),
-  );
+  const longest = report.audits['long-tasks']?.details?.items?.[0];
   const task = longest
     ? ` (longest task ${String(Math.round(Number(longest['duration'])))} ms, ${String(longest['url'])})`
     : '';

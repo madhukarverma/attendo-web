@@ -109,8 +109,8 @@ describe('PERF-N-002 Lighthouse failure summary', () => {
       score: null,
       details: {
         items: [
-          { url: 'Unattributable', duration: 57.2 },
           { url: 'https://attendo-abc-team.vercel.app/a.js', duration: 111.4 },
+          { url: 'Unattributable', duration: 57.2 },
         ],
       },
     };

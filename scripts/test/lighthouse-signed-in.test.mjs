@@ -1,12 +1,12 @@
 // Proves the parts of the signed-in Lighthouse run (PERF-N-002, spec 14.1) that need no browser:
-// the session's cookies, a storage state that can't be read and the check that each run stayed on
+// the session's cookies, a storage state that can't be read and the check that each run measured
 // its page.
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
-import { readJson, sessionCookies, strayRuns } from '../lighthouse-signed-in.mjs';
+import { badRuns, readJson, sessionCookies } from '../lighthouse-signed-in.mjs';
 
 const COOKIE = {
   name: 'sb-127-auth-token',
@@ -56,21 +56,27 @@ describe('readJson', () => {
   });
 });
 
-describe('strayRuns', () => {
+describe('badRuns', () => {
   const app = 'http://localhost:3100/app';
+  const good = {
+    requestedUrl: app,
+    finalDisplayedUrl: app,
+    categories: { performance: { score: 0.98 } },
+  };
 
-  test('PERF-N-002 a run that stayed on /app is fine', () => {
-    assert.deepEqual(strayRuns([{ requestedUrl: app, finalDisplayedUrl: app }]), []);
+  test('PERF-N-002 a run that measured /app is fine', () => {
+    assert.deepEqual(badRuns([good]), []);
   });
 
   test('PERF-N-002 a lost session that landed on /sign-in is reported', () => {
     const signIn = 'http://localhost:3100/sign-in?next=%2Fapp';
-    assert.deepEqual(
-      strayRuns([
-        { requestedUrl: app, finalDisplayedUrl: app },
-        { requestedUrl: app, finalDisplayedUrl: signIn },
-      ]),
-      [`${app} ended on ${signIn}`],
-    );
+    assert.deepEqual(badRuns([good, { ...good, finalDisplayedUrl: signIn }]), [
+      `${app} ended on ${signIn}`,
+    ]);
+  });
+
+  test('PERF-N-002 a run without a Performance score is reported', () => {
+    const unscored = { ...good, categories: { performance: { score: null } } };
+    assert.deepEqual(badRuns([good, unscored]), [`${app} has no Performance score`]);
   });
 });
