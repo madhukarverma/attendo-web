@@ -16,7 +16,9 @@ Other guards stand around this limit. Turnstile comes before it and fails closed
 Supabase sends at most 100 auth emails an hour in production, and Gmail about 500 a day (spec
 3.2). "Resend" and "Forgot password" also count per email, 3 an hour. Sign-up didn't, though
 every sign-up with an unconfirmed address sends its email again: only the 3 per IP address kept
-one inbox from filling up.
+one inbox from filling up. And the limit holds on the site's own form only: a script can call
+Supabase Auth directly with the public key, past Turnstile and Upstash, and meets just Supabase's
+own limits (threat model, accepted risks).
 
 The Owner has asked the Agent to decide technical matters without approval questions, so this ADR
 is Accepted on that instruction, as ADR-0033 was. The Owner was told on 23 Dec 2026, during the
@@ -34,11 +36,13 @@ Stage 1 UAT, and can reverse it.
 
 - A class can sign up together. 60 of the hour's 100 emails leaves 40 for resends, resets and
   other networks. A 61st student can wait, switch to mobile data or continue with Google.
-- One address gets at most 3 sign-up emails an hour from all networks together, where each
-  network could send it 3 before. Aliases of one inbox (`name+tag@gmail.com`) count apart.
-- A script that kept passing Turnstile from one IP address could use up Gmail's day in about 8
-  hours, and everyone's auth emails would stop until the next day. The threat model accepts this
-  risk; the answer is a lower `signUp` number in `apps/web/src/server/rate-limit.ts`.
+- One address gets at most 3 sign-up emails an hour through the site, from all networks together,
+  where each network could send it 3 before. Aliases of one inbox (`name+tag@gmail.com`) count
+  apart.
+- A script gains little, since one that calls Supabase Auth directly never met this limit. Through
+  the site, one that kept passing Turnstile from one IP address could use up Gmail's day in about
+  8 hours, and everyone's auth emails would stop until the next day; the answer to that is a lower
+  `signUp` number in `apps/web/src/server/rate-limit.ts`.
 - One more Upstash command per sign-up, well within the free plan (ADR-0002).
 
 ## Alternatives considered

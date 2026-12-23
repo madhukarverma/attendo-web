@@ -836,9 +836,8 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
   answers 404. The Stage 1 rows of `docs/traceability.md` were kept current by each task group;
   part 2 added only AUTH-F-007, a manual check (53 Stage 1 rows of the table's 86; the evidence
   lists the 7 IDs the plan only mentions). The UAT's first sign-ups led to a pull request of
-  fixes: TG7's recommended email templates (`supabase/templates/`), whose link comes from
-  `{{ .RedirectTo }}` rather than `{{ .SiteURL }}`, so a preview's or a local run's email leads
-  back to it, and on `/verify-email` the spam folder and a new sign-up.
+  fixes: TG7's recommended email templates (`supabase/templates/`), on `/verify-email` the spam
+  folder and a new sign-up, and room for a class to sign up from one network (ADR-0034).
 
 ---
 

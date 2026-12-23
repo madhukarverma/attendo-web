@@ -1122,8 +1122,8 @@ Then), edge cases. "Stage" says when it is built.
 - **AUTH-F-008: Errors and account privacy.**
   - Use codes `AUTH-1xx` (section 17).
   - Never reveal whether an email has an account. Signing up with an address that's already
-    registered shows the same screen as a new sign-up: "Check your inbox to finish signing up.
-    Already have an account? Sign in instead."
+    registered shows the same screen as a new sign-up: "Check your inbox and your spam folder to
+    finish signing up. Already have an account? Sign in instead."
 - **AUTH-F-009: Where auth calls run.**
   - Email sign-in, sign-up, password reset and "Resend email" run as Next.js server actions with
     the server Supabase client, so Turnstile and the Upstash limits apply (SEC-S-018).

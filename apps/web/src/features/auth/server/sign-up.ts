@@ -25,7 +25,8 @@ export async function signUp(input: unknown, deps: AuthDeps): Promise<AuthResult
 
   const breached = await checkBreached(password, ROUTE, deps);
   if (breached) return breached;
-  // Last, so that only a sign-up that sends an email counts against the address (ADR-0034).
+  // Last, so a refused password doesn't use it up (ADR-0034). An address with an account counts
+  // too, though Supabase sends it nothing: the 4th answer would tell the two apart (AUTH-F-008).
   if (!(await deps.limiter.allow('signUpEmail', email))) return fail('SYS-429');
 
   const { error } = await deps.supabase.auth.signUp({

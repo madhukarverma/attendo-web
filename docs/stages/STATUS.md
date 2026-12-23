@@ -273,6 +273,11 @@ Dec 2026).
   they had reported the first as not spam; a new student's Gmail may still judge otherwise, so
   the screens name the spam folder. If many mails go there, only a domain of Attendo's own with
   its own mail records would settle it, which costs money (0.5: the Owner's call).
+- Supabase Auth takes calls made straight to it with the publishable key, past Turnstile and the
+  Upstash limits (threat model, accepted risks): a script could use up the project's 100 auth
+  emails an hour. If that ever happens, turn on Supabase's own CAPTCHA check (Authentication ›
+  Attack Protection) and pass it the Turnstile token; `/sign-in` and "Resend email" then need the
+  widget too, and "sign up again" on `/verify-email` stays as it is.
 - ADR-0033's rule that no deployed environment uses Cloudflare's test secret isn't enforced yet:
   `env-schema.ts` takes any text for `TURNSTILE_SECRET_KEY`. Staging has its own secret since 23
   Dec 2026, so a start-up check can now refuse Cloudflare's published test secrets when

@@ -124,6 +124,15 @@ describe('AUTH-F-001 and AUTH-F-002 sign-up', () => {
     expect(await signUp(valid, deps)).toEqual({ ok: true });
   });
 
+  it('SEC-S-018 AUTH-F-008 an address with an account meets the same limit as a new one', async () => {
+    const { deps, supabase } = fakeDeps();
+    supabase.auth.signUp.mockResolvedValue(authError('user_already_exists'));
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      expect(await signUp(valid, deps)).toEqual({ ok: true });
+    }
+    expect(await signUp(valid, deps)).toEqual({ ok: false, code: 'SYS-429' });
+  });
+
   it('AUTH-F-008 the Supabase mail limit answers like a sent mail, so it reveals no account', async () => {
     const { deps, supabase, warnings } = fakeDeps();
     supabase.auth.signUp.mockResolvedValue(authError('over_email_send_rate_limit'));

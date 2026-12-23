@@ -50,8 +50,9 @@ test.describe('14.2-1 sign up with email, verify, onboard, reach Home', { tag: '
     const email = newAddress();
     await signUp(page, email);
 
+    const confirm = await mailedLink(email, CONFIRM);
     const other = await browser.newPage();
-    await other.goto(await mailedLink(email, CONFIRM));
+    await other.goto(confirm);
     await expect(other).toHaveURL('/onboarding');
     await other.context().close();
 
@@ -68,7 +69,9 @@ test.describe('14.2-1 sign up with email, verify, onboard, reach Home', { tag: '
     await expect(third.getByLabel('New password')).toBeVisible();
     await third.context().close();
 
-    await page.goto(reset);
-    await expect(page).toHaveURL('/sign-in?error=AUTH-103');
+    for (const used of [confirm, reset]) {
+      await page.goto(used);
+      await expect(page).toHaveURL('/sign-in?error=AUTH-103');
+    }
   });
 });

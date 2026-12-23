@@ -186,13 +186,13 @@
   "auth": {
     "enabled": true,
     // The base URL of your website. Used as an allow-list for redirects and for constructing URLs used
-    // in emails.
-    "site_url": "http://127.0.0.1:3000",
+    // in emails. Attendo: `pnpm dev`; the links in the auth emails start here (templates/), and the
+    // Playwright tests open them on their own server (journey 1, TG15).
+    "site_url": "http://localhost:3000",
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
     // "external_url": "",
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-    // Attendo: `pnpm dev` and the Playwright server, where auth email links return (journey 1,
-    // TG15). Both run on localhost.
+    // Attendo: `pnpm dev` and the Playwright server, both on localhost.
     "additional_redirect_urls": [
       "https://127.0.0.1:3000",
       "http://localhost:3000/**",
@@ -291,9 +291,9 @@
       //   "sender_name": "Admin"
       // },
 
-      // Attendo's own auth emails (AUTH-F-003, AUTH-F-004). Their links go to the app's
-      // /auth/callback with a token hash, so a link opened in another browser still works. The
-      // hosted projects get the same subjects and files by hand (supabase/CLAUDE.md).
+      // Attendo's own auth emails (AUTH-F-003, AUTH-F-004). Their links go to /auth/callback on
+      // site_url with a token hash, so a link opened in another browser still works. The hosted
+      // projects get the same subjects and files by hand (supabase/CLAUDE.md).
       "template": {
         "confirmation": {
           "subject": "Confirm your email for Attendo",
