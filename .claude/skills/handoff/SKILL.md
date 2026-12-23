@@ -7,8 +7,8 @@ allowed-tools: Read, Edit, Bash(git log:*), Bash(git diff:*), Bash(git status:*)
 
 # Handoff
 
-`docs/stages/STATUS.md` is the handoff note between sessions (CLAUDE.md, "Start of every
-session"). Keep it true, short and in the format `/status` parses.
+`docs/stages/STATUS.md` is the handoff note between sessions (CLAUDE.md, "Every session").
+Keep it true, short and in the format `/status` parses.
 
 ## Steps
 
@@ -40,8 +40,9 @@ session"). Keep it true, short and in the format `/status` parses.
 
 - Never write a secret value, token, password, connection string, key or personal data, even
   shortened or masked. Name the variable and where the Owner sets it (spec 20.1, 0.4 rule 1).
-- Never rename or remove the `## Stages`, `## Stage N task groups` or `## Next action` headings,
-  or the Stage, Name and State table columns: `/status` reads them, and its CI test reads the real
-  file.
+- Never rename or remove the `## Stages`, `## Stage N task groups`, `## Next action`,
+  `## How things work now`, `## Owner steps coming up` or `## Open issues` headings, or the
+  Stage, Name and State table columns: `/status` and CLAUDE.md name them, and the status CI test
+  reads the real file.
 - Never record a gate as passed without its evidence (0.4 rule 3).
 - Don't copy the plan into STATUS.md. Link to it.
