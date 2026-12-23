@@ -83,9 +83,9 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 
 ## Next action
 
-Waiting on the Owner: one paste for staging's bot check, then the Stage 1 UAT on staging,
-https://attendo-staging.vercel.app (both in the list at the end of
-[stage-01-evidence.md](stage-01-evidence.md)), then the Release workflow for 0.1.0
+Waiting on the Owner: two set-up steps (a secret paste for staging's bot check, a second Google
+test account), the Stage 1 UAT on https://attendo-staging.vercel.app (all in the list at the end
+of [stage-01-evidence.md](stage-01-evidence.md)), then the Release workflow for 0.1.0
 (Actions › Release › Run workflow, "dry run" unticked). Meanwhile: make `/app` pass the nightly
 Lighthouse check every night (it runs before each release), finish Supabase Auth's TG7 settings
 for production, then the Dependabot pull requests; Stage 2 starts when the Owner says so (17 Dec
@@ -108,10 +108,10 @@ of its own, "Attendo staging" (its sitekey on `main`'s builds, its secret as Pre
 hashes, so no deployed environment may use Cloudflare's test secret (ADR-0033). Staging's
 Supabase Site URL is that address, and its redirect list allows it and every preview. pnpm
 `overrides` (ADR-0021) keep Storybook's builder off two high `domutils` advisories (#73). Since
-the SEC-S-017 fix, every route but the calendar feed names the
-site's own origin in `Access-Control-Allow-Origin` (`next.config.ts`), over the `*` Vercel's CDN
-would add, and the preview check fails on `*`. Since TG15 the Release
-workflow (`release.yml`, `scripts/release.mjs`, CONTRIBUTING.md) releases what a merged
+the SEC-S-017 fix, every route but the calendar feed names the site's own origin in
+`Access-Control-Allow-Origin` (`next.config.ts`), over the `*` Vercel's CDN would add, and the
+preview check fails on `*`. Since TG15 the Release workflow (`release.yml`,
+`scripts/release.mjs`, CONTRIBUTING.md) releases what a merged
 `chore(release): X.Y.Z` PR versioned (ADR-0031), after running `nightly.yml` on the commit; a dry
 run, the default, changes nothing, and a real one ends with the read-only public-page checks (tagged
 `@production`) against production. The journeys sign in to a local Supabase stack with the 14.3 test
@@ -190,7 +190,9 @@ Dec 2026).
 
 - Before the UAT (asked 23 Dec 2026): copy the "Attendo staging" widget's secret (Cloudflare ›
   Turnstile › Attendo staging › View Turnstile Keys) into Vercel's Preview `TURNSTILE_SECRET_KEY`
-  (Settings › Environment Variables › Edit). Claude then redeploys staging.
+  (Settings › Environment Variables › Edit), and in Google Cloud, signed in as the Attendo Gmail,
+  add your other Google account under Google Auth Platform › Audience › Test users. Claude then
+  redeploys staging.
 - Stage 1 UAT on staging, https://attendo-staging.vercel.app (sent 23 Dec 2026): the list at the
   end of [stage-01-evidence.md](stage-01-evidence.md); then say "accepted" and run the Release
   workflow for 0.1.0.
@@ -276,8 +278,14 @@ Dec 2026).
   the device hasn't pulled yet, the list waits for the pull with no end of its own (the header
   chip says offline or error, and the note after 10 seconds says to check the connection).
 - Stage 1 TG8: Google's sign-in screen for the "Attendo Supabase" client is still in Testing, so
-  only its test user (the Owner) can continue with Google until its Branding page is finished and
-  the app is published (`docs/handoff/12-dashboard-gaps.md`, Google Cloud).
+  only its test users (the Owner's accounts) can continue with Google until its Branding page is
+  finished and the app is published (`docs/handoff/12-dashboard-gaps.md`, Google Cloud). Publish
+  it once release 0.1.0 has put `/privacy` and `/terms` on production, before students sign up;
+  it needs the Attendo Gmail signed in to the Owner's Chrome.
+- ADR-0033's rule that no deployed environment uses Cloudflare's test secret isn't enforced yet:
+  `env-schema.ts` takes any text for `TURNSTILE_SECRET_KEY`. Once staging's own secret is in
+  place, a start-up check refuses Cloudflare's published test secrets when `VERCEL_ENV` is
+  `preview` or `production`.
 - Stage 1 TG7 (AUTH-109): only email sign-in checks `suspended_until`; a suspended student who
   signs in with Google gets in. Close the gap with suspension itself (CON-F-002, CON-F-004, Stage
   4): the Google callback checks the same column before it lands.
@@ -332,8 +340,9 @@ Dec 2026).
   Cloudflare too: switch to Vercel's bypass cookie or block that host then.
 - Since TG15 the nightly Lighthouse job measures `/app` as a seeded student (90 or more,
   PERF-N-002) on its own local stack, beside `/` and `/sign-in`; the preview check can't, because
-  staging (tables since 18 Dec 2026) has no test users. Since the pause `/app` failed that check
-  on two nights of five (21 and 23 Dec 2026, IST), on Total Blocking Time (a median of 0.84).
+  staging (tables since 18 Dec 2026) has no test users. Of the five nightly runs from 19 to 23
+  Dec 2026 (IST), `/app` failed that check on 21 and 23 Dec, on Total Blocking Time (a median of
+  0.84).
   Building it showed the shell's tab fade (MOT-U-002) also ran on the first page of a visit and
   held back its largest paint (82 to 88); it now follows a tab switch only (93 to 97 locally).
 - Since TG15 the page checks fail on console warnings too (PUB-N-012), except WebKit's notice

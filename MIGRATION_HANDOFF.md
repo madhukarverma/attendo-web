@@ -2,9 +2,9 @@
 
 State transfer for moving Attendo's work to a new Claude account, written 14 Dec 2026 (IST). The
 repository is public, so this file and `docs/handoff/` hold no secrets, emails or personal account
-details. Those, plus the old account's memory notes,
-word-for-word chat transcripts and a chronological reading guide (`READ_ME_FIRST_TIMELINE.md`), are
-in a private handoff pack the Owner downloaded.
+details. Those, plus the old account's memory notes, word-for-word chat transcripts and a
+chronological reading guide (`READ_ME_FIRST_TIMELINE.md`), are in a private handoff pack the Owner
+downloaded.
 
 Archive this file and `docs/handoff/` once the new account is up to speed (see
 [11-claude-code-setup.md](docs/handoff/11-claude-code-setup.md), last section).

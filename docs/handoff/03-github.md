@@ -12,8 +12,8 @@ and spec 15.
   is ever committed; gitleaks runs before each commit and in CI.
 - Default branch `main`, protected: the six required checks below, linear history, rules apply to
   admins too (enforced because the repository is public; a private one would need a paid plan).
-  The protection was lost in the private and public switch and re-added on 17 Dec 2026. PRs are squash-merged (commits on
-  `main` end in `(#NN)`).
+  The protection was lost in the private and public switch and re-added on 17 Dec 2026. PRs are
+  squash-merged (commits on `main` end in `(#NN)`).
 - CODEOWNERS names the Owner for everything (spec 15.1).
 
 ## Branch strategy

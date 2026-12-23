@@ -834,8 +834,8 @@ a fresh context, the CLAUDE.md map in the same PR, and a tick in STATUS.md.
   `stage-01-evidence.md` and the threat model's Stage 1 tables. The UAT runs on staging, which got
   a stable address and a Turnstile widget of its own (ADR-0033), since the preview alias of `main`
   answers 404. The Stage 1 rows of `docs/traceability.md` were kept current by each task group;
-  part 2 added only AUTH-F-007, a manual check (86 IDs; the evidence lists the 7 the plan only
-  mentions).
+  part 2 added only AUTH-F-007, a manual check (53 Stage 1 rows of the table's 86; the evidence
+  lists the 7 IDs the plan only mentions).
 
 ---
 
