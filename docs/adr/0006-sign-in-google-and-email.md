@@ -24,7 +24,10 @@ must resist account enumeration and abuse (8.1, SEC-S-018), and auth emails must
 - A Google sign-in whose email matches a verified email account links to it (AUTH-F-007).
 - Sessions use `@supabase/ssr` cookies (`HttpOnly`, `Secure`, `SameSite=Lax`), with rotating
   refresh tokens (AUTH-F-005). Staff also need TOTP (ADR-0015).
-- Auth emails go through the Owner's Gmail account as Supabase custom SMTP (3.2).
+- Auth emails go through the Owner's Gmail account as Supabase custom SMTP (3.2). Since 23 Dec
+  2026 they are Attendo's own (`supabase/templates/`), with a link to `/auth/callback` that
+  carries a token hash, so it works in any browser for its hour. Supabase's default link needs
+  the browser that asked, within 5 minutes (PKCE): the first UAT sign-up failed on it.
 
 ## Consequences
 

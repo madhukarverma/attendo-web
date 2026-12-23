@@ -95,14 +95,42 @@ describe('AUTH-F-001 and AUTH-F-002 sign-up', () => {
     expect(await signUp(valid, deps)).toEqual({ ok: true });
   });
 
-  it('SEC-S-018 the 4th sign-up in an hour from one IP address gets SYS-429', async () => {
+  it('SEC-S-018 60 students on one network sign up in an hour, the 61st gets SYS-429 (ADR-0034)', async () => {
     const { deps, clock } = fakeDeps();
+    const student = (n: number) => ({ ...valid, email: `student${String(n)}@example.com` });
+    for (let n = 1; n <= 60; n += 1) {
+      expect(await signUp(student(n), deps)).toEqual({ ok: true });
+    }
+    expect(await signUp(student(61), deps)).toEqual({ ok: false, code: 'SYS-429' });
+    expect(await signUp(student(61), { ...deps, ip: '198.51.100.4' })).toEqual({ ok: true });
+    clock.advance(60 * 60 * 1000 + 1);
+    expect(await signUp(student(62), deps)).toEqual({ ok: true });
+  });
+
+  it('SEC-S-018 the 4th sign-up email in an hour for one address gets SYS-429, from any network', async () => {
+    const { deps, clock, breaches, supabase } = fakeDeps();
+    // A refused password sends no email, so it doesn't count.
+    breaches.isBreached.mockResolvedValueOnce(true);
+    expect(await signUp(valid, deps)).toMatchObject({ code: 'AUTH-104' });
+    for (const ip of ['203.0.113.7', '198.51.100.4', '192.0.2.9']) {
+      expect(await signUp(valid, { ...deps, ip })).toEqual({ ok: true });
+    }
+    expect(await signUp(valid, { ...deps, ip: '192.0.2.10' })).toEqual({
+      ok: false,
+      code: 'SYS-429',
+    });
+    expect(supabase.auth.signUp).toHaveBeenCalledTimes(3);
+    clock.advance(60 * 60 * 1000 + 1);
+    expect(await signUp(valid, deps)).toEqual({ ok: true });
+  });
+
+  it('SEC-S-018 AUTH-F-008 an address with an account meets the same limit as a new one', async () => {
+    const { deps, supabase } = fakeDeps();
+    supabase.auth.signUp.mockResolvedValue(authError('user_already_exists'));
     for (let attempt = 0; attempt < 3; attempt += 1) {
       expect(await signUp(valid, deps)).toEqual({ ok: true });
     }
     expect(await signUp(valid, deps)).toEqual({ ok: false, code: 'SYS-429' });
-    clock.advance(60 * 60 * 1000 + 1);
-    expect(await signUp(valid, deps)).toEqual({ ok: true });
   });
 
   it('AUTH-F-008 the Supabase mail limit answers like a sent mail, so it reveals no account', async () => {

@@ -186,13 +186,13 @@
   "auth": {
     "enabled": true,
     // The base URL of your website. Used as an allow-list for redirects and for constructing URLs used
-    // in emails.
-    "site_url": "http://127.0.0.1:3000",
+    // in emails. Attendo: `pnpm dev`; the links in the auth emails start here (templates/), and the
+    // Playwright tests open them on their own server (journey 1, TG15).
+    "site_url": "http://localhost:3000",
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
     // "external_url": "",
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-    // Attendo: `pnpm dev` and the Playwright server, where auth email links return (journey 1,
-    // TG15). Both run on localhost.
+    // Attendo: `pnpm dev` and the Playwright server, both on localhost.
     "additional_redirect_urls": [
       "https://127.0.0.1:3000",
       "http://localhost:3000/**",
@@ -268,7 +268,8 @@
       // both hosted projects; journey 1 reads the mail from Mailpit (TG15).
       "enable_confirmations": true,
       // If enabled, users will need to reauthenticate or have logged in recently to change their password.
-      "secure_password_change": false,
+      // Attendo: on, as in both hosted projects (TG7); a reset link has just signed the visitor in.
+      "secure_password_change": true,
       // If enabled, users will need to provide their current password to change their password, unless
       // they signed in with a one-time password, magic link, or recovery link.
       // "require_current_password": true,
@@ -290,13 +291,19 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // Attendo's own auth emails (AUTH-F-003, AUTH-F-004). Their links go to /auth/callback on
+      // site_url with a token hash, so a link opened in another browser still works. The hosted
+      // projects get the same subjects and files by hand (supabase/CLAUDE.md).
+      "template": {
+        "confirmation": {
+          "subject": "Confirm your email for Attendo",
+          "content_path": "./supabase/templates/confirmation.html",
+        },
+        "recovery": {
+          "subject": "Reset your Attendo password",
+          "content_path": "./supabase/templates/recovery.html",
+        },
+      },
 
       // Uncomment to customize notification email template
       // "notification": {

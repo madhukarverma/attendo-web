@@ -26,7 +26,8 @@ so no personal data reaches Upstash (PRV-P-006, SEC-S-024).
 | Name | Limit | Counted per |
 |---|---|---|
 | `signIn` | 5 per 10 minutes | IP address and email |
-| `signUp` | 3 per hour | IP address |
+| `signUp` | 60 per hour (a class shares an address, ADR-0034) | IP address |
+| `signUpEmail` | 3 per hour | email |
 | `passwordReset` | 3 per hour | email |
 | `resend` | 3 per hour | email |
 | `resendMinute` | 1 per 60 seconds | email |

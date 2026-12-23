@@ -145,6 +145,30 @@ describe('AUTH-F-003 resend the verification email', () => {
     expect(screen.getByLabelText<HTMLInputElement>('Email').value).toBe('asha@example.com');
   });
 
+  it('AUTH-F-003 waits a minute after a sign-up in this tab, whose email is on its way', () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    rememberEmail('asha@example.com');
+    renderForm();
+    const button = screen.getByRole('button', { name: 'Resend email' });
+    expect(button.hasAttribute('disabled')).toBe(true);
+    expect(screen.getByRole('status').textContent).toBe('You can send another one in a minute.');
+    act(() => {
+      vi.advanceTimersByTime(RESEND_WAIT_MS);
+    });
+    expect(button.hasAttribute('disabled')).toBe(false);
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('AUTH-F-003 another address than the sign-up used can go at once', async () => {
+    rememberEmail('asha@example.com');
+    renderForm();
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Email'), '.in');
+    expect(screen.getByRole('button', { name: 'Resend email' }).hasAttribute('disabled')).toBe(
+      false,
+    );
+  });
+
   it('AUTH-F-003 sends it, then waits a minute before the next one', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     actions.resendVerificationAction.mockResolvedValue({ ok: true });

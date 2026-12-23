@@ -83,12 +83,11 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 
 ## Next action
 
-Waiting on the Owner: the rest of the Stage 1 UAT on https://attendo-staging.vercel.app (the list
-at the end of [stage-01-evidence.md](stage-01-evidence.md), begun 23 Dec 2026), then the Release
-workflow for 0.1.0 (Actions › Release › Run workflow, "dry run" unticked). Meanwhile: the auth
-emails the UAT found in Spam, `/app` passing the nightly Lighthouse check every night (it runs
-before each release), Supabase Auth's TG7 settings, then the Dependabot pull requests; Stage 2
-starts when the Owner says so (17 Dec 2026).
+Waiting on the Owner: "accepted" for Stage 1 (every sign-in step of the UAT was done on
+https://attendo-staging.vercel.app on 23 Dec 2026, [stage-01-evidence.md](stage-01-evidence.md)),
+then the Release workflow for 0.1.0 (Actions › Release › Run workflow, "dry run" unticked). Before
+that release `/app` must pass the nightly Lighthouse check every night, since the release runs it
+first; then the Dependabot pull requests, and Stage 2 when the Owner says so (17 Dec 2026).
 
 ## How things work now
 
@@ -187,20 +186,11 @@ Dec 2026).
 
 ## Owner steps coming up
 
-- Stage 1 UAT on staging, https://attendo-staging.vercel.app (begun 23 Dec 2026): the list at the
-  end of [stage-01-evidence.md](stage-01-evidence.md); then say "accepted" and run the Release
-  workflow for 0.1.0.
-- TG7, Supabase Auth in both projects: done are custom SMTP with the Attendo Gmail's App password
-  and the Google provider with its client secret (both saved again on 23 Dec 2026, the first ones
-  being wrong; production sends up to 100 emails an hour), confirm email, OTP and link expiry of
-  3600 seconds, and refresh-token rotation. Claude sets the rest in your browser
-  before release 0.1.0 (no secret needed): "Secure password change", higher per-IP limits for
-  sign-ups, sign-ins and token refreshes (every server action reaches Supabase from Vercel's
-  addresses; Upstash keeps the per-student limits), production's redirect list as
-  `https://attendo-web-lovat.vercel.app/**` alone (spec 15.4 allows only `SITE_URL`, so
-  `http://localhost:3000/**` goes), and confirm-signup and reset-password templates that
-  link to `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=signup` (`type=recovery`
-  for the reset), so a link opened in another browser still works.
+- Stage 1 UAT on staging, https://attendo-staging.vercel.app: you did its sign-in steps on 23 Dec
+  2026 (the list at the end of [stage-01-evidence.md](stage-01-evidence.md)); say "accepted", then
+  run the Release workflow for 0.1.0.
+- ADR-0034: 60 students an hour may sign up from one network, not the spec's 3. It was accepted
+  under your "decide without me" instruction (23 Dec 2026); say if you want 3 back.
 - TG14: the Vercel import, the Turnstile widget and every Vercel environment variable are done
   (11 Dec 2026: Supabase `attendo-prod` for Production, `attendo-staging` for Preview and
   Development, Turnstile, Upstash, `NEXT_PUBLIC_SENTRY_DSN`), and so are the Supabase Auth URLs in
@@ -277,10 +267,17 @@ Dec 2026).
   finished and the app is published (`docs/handoff/12-dashboard-gaps.md`, Google Cloud). Publish
   it once release 0.1.0 has put `/privacy` and `/terms` on production, before students sign up
   (the Attendo Gmail is signed in to the Owner's Chrome since 23 Dec 2026).
-- Stage 1 UAT (23 Dec 2026): Gmail filed the confirmation email under Spam. It is Supabase's
-  default text, sent by a new address, with a link to supabase.co. Next: emails of Attendo's own
-  that link to the site itself (TG7's `token_hash` templates), and `/verify-email` naming the
-  spam folder first.
+- Stage 1 UAT (23 Dec 2026): Gmail filed the first confirmation email under Spam (Supabase's
+  default text, from a new address, with a link to supabase.co). Both emails are Attendo's own
+  since then, linking to the site itself, and the next one landed in the Owner's inbox, after
+  they had reported the first as not spam; a new student's Gmail may still judge otherwise, so
+  the screens name the spam folder. If many mails go there, only a domain of Attendo's own with
+  its own mail records would settle it, which costs money (0.5: the Owner's call).
+- Supabase Auth takes calls made straight to it with the publishable key, past Turnstile and the
+  Upstash limits (threat model, accepted risks): a script could use up the project's 100 auth
+  emails an hour. If that ever happens, turn on Supabase's own CAPTCHA check (Authentication ›
+  Attack Protection) and pass it the Turnstile token; `/sign-in` and "Resend email" then need the
+  widget too, and "sign up again" on `/verify-email` stays as it is.
 - ADR-0033's rule that no deployed environment uses Cloudflare's test secret isn't enforced yet:
   `env-schema.ts` takes any text for `TURNSTILE_SECRET_KEY`. Staging has its own secret since 23
   Dec 2026, so a start-up check can now refuse Cloudflare's published test secrets when

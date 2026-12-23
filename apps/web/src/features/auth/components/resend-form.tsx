@@ -1,6 +1,6 @@
 'use client';
 import { Button } from '@attendo/ui/components/button';
-import { useState, useSyncExternalStore, type SubmitEvent } from 'react';
+import { useEffect, useState, useSyncExternalStore, type SubmitEvent } from 'react';
 import { loadSchemas, useAuthSubmit } from '../hooks/use-auth-submit';
 import { resendVerificationAction } from '../server/actions';
 import { invalidInput } from '../server/result';
@@ -12,7 +12,8 @@ import { rememberedEmail } from './remembered-email';
 // AUTH-F-003: "Resend email" on /verify-email. The address comes from the sign-up in this tab,
 // or the student types it. The server allows 1 a minute and 5 a day (SYS-429 past that), and
 // answers the same whether or not the address has an account; the button waits a minute after
-// each send so the first limit is rarely met.
+// each send, so the first limit is rarely met. The sign-up sent one too, so a tab that remembers
+// its address waits a minute from when the page opens.
 
 export const RESEND_WAIT_MS = 60_000;
 
@@ -32,11 +33,22 @@ export function ResendForm({ copy, submitLabel, sentMessage, waitMessage }: Rese
   const [typed, setTyped] = useState<string | null>(null);
   const [waiting, setWaiting] = useState(false);
   const [sent, setSent] = useState(false);
+  const [justOpened, setJustOpened] = useState(true);
   const email = typed ?? remembered;
+  const held = waiting || (justOpened && remembered !== '' && email === remembered);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setJustOpened(false);
+    }, RESEND_WAIT_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, []);
 
   function onSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (waiting) return;
+    if (held) return;
     run(async () => {
       const { resendVerificationSchema } = await loadSchemas();
       const parsed = resendVerificationSchema.safeParse({ email });
@@ -57,10 +69,10 @@ export function ResendForm({ copy, submitLabel, sentMessage, waitMessage }: Rese
     <form className="flex flex-col gap-4" onSubmit={onSubmit}>
       <EmailField copy={copy} value={email} onChange={setTyped} />
       <FormError copy={copy} failure={failure} />
-      {sent && (
+      {(sent || held) && (
         <div role="status" className="flex flex-col gap-1 rounded-16 bg-surface-2 p-4 text-small">
-          <p>{sentMessage}</p>
-          {waiting && <p>{waitMessage}</p>}
+          {sent && <p>{sentMessage}</p>}
+          {held && <p>{waitMessage}</p>}
         </div>
       )}
       <Button
@@ -68,7 +80,7 @@ export function ResendForm({ copy, submitLabel, sentMessage, waitMessage }: Rese
         variant="secondary"
         className="w-full"
         loading={pending}
-        disabled={waiting}
+        disabled={held}
       >
         {submitLabel}
       </Button>

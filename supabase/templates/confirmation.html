@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Confirm your email for Attendo</title>
+  </head>
+  <body
+    style="
+      margin: 0;
+      padding: 24px;
+      font:
+        16px/1.5 system-ui,
+        Roboto,
+        Arial,
+        sans-serif;
+    "
+  >
+    <div style="max-width: 480px; margin: 0 auto">
+      <h1 style="margin: 0 0 16px; font-size: 24px; line-height: 1.25">Confirm your email</h1>
+      <p style="margin: 0 0 24px">
+        You signed up for Attendo, the attendance and timetable app for NIT Trichy MCA students,
+        with {{ .Email }}. Confirm that this address is yours, and you can set up your account.
+      </p>
+      <p style="margin: 0 0 24px">
+        <a
+          href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&amp;type=signup"
+          style="
+            display: inline-block;
+            padding: 12px 24px;
+            border-radius: 24px;
+            background: #f9cc21;
+            color: #131b29;
+            font-weight: 700;
+            text-decoration: none;
+          "
+          >Confirm my email</a
+        >
+      </p>
+      <p style="margin: 0 0 24px; overflow-wrap: anywhere">
+        The link works once, within an hour. If the button does nothing, open this address in your
+        browser:
+        <a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&amp;type=signup"
+          >{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&amp;type=signup</a
+        >
+      </p>
+      <p style="margin: 0">
+        Didn't sign up for Attendo? Then you can ignore this email: nobody can use the account until
+        this address is confirmed.
+      </p>
+    </div>
+  </body>
+</html>

@@ -52,15 +52,19 @@ Part of [MIGRATION_HANDOFF.md](../../MIGRATION_HANDOFF.md). Rules for any change
   Supabase" client from the Attendo Gmail account's Cloud project, whose sign-in screen is still in
   "Testing" (only test users get through). Publish it before real users arrive
   ([12-dashboard-gaps.md](12-dashboard-gaps.md)).
-- URL configuration: production's Site URL is the production `vercel.app` address, and its
-  redirect allow-list is still `http://localhost:3000/**` (it becomes the production `/**` pattern
-  alone before the release). Staging's Site URL is `https://attendo-staging.vercel.app`, and its
-  list also has that address and every preview (ADR-0033).
+- URL configuration: production's Site URL is the production `vercel.app` address, and since 23 Dec
+  2026 its redirect allow-list is that address's `/**` pattern alone (spec 15.4). Staging's Site
+  URL is `https://attendo-staging.vercel.app`, and its list has that address, every preview and
+  `http://localhost:3000/**` (ADR-0033).
 - On in both since 17 Dec 2026: custom SMTP through the Attendo Gmail (its App password since 23
-  Dec), confirm email, OTP and link expiry of 3600 s, refresh-token rotation. Still to set
-  (STATUS.md, "Owner steps", TG7): "Secure password change", raised auth rate limits (they count
-  per IP and every server action reaches Supabase from Vercel's addresses), email templates that
-  link to `/auth/callback?token_hash=...`.
+  Dec; production sends up to 100 emails an hour, staging 30), confirm email, OTP and link expiry
+  of 3600 s, refresh-token rotation. Since 23 Dec 2026 the sign-up and reset emails are the ones
+  in `supabase/templates/`, copied into both projects by hand (`supabase/CLAUDE.md`), and "Secure
+  password change" is on: a password change needs a sign-in from the last 24 hours.
+- Auth rate limits, both since 23 Dec 2026, per IP address and 5 minutes: 600 sign-ins and token
+  refreshes (default 150), 150 sign-ups, resets, resends and user updates (30), 150 token
+  verifications (30). Every server action and email link reaches Supabase from Vercel's addresses,
+  which all students share; the limits per student are Upstash's ([07](07-upstash.md)).
 - Session cookies: 30 days, `SameSite=Lax`, `Secure` off localhost, readable by the browser
   (not HttpOnly; ADR-0029). `@supabase/ssr` 0.12.7 forces a 400-day max age, so every client's
   `setAll` applies the app's own lifetime (`apps/web/src/lib/supabase/cookies.ts`).

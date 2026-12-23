@@ -46,9 +46,10 @@ the browser (ADR-0029).
    Development use `attendo-staging`. A PR preview therefore needs staging's migrations, which
    come only from `db-staging.yml` when its pull request merges: a preview of a pull request that
    adds a table runs without it.
-2. **Auth redirects.** Supabase Auth sends email links and OAuth back to `/auth/callback`. Each host
-   must be in that project's redirect allow-list. Staging's has localhost, its own address and
-   every preview; production's has its Site URL and, until the release, localhost (ADR-0033).
+2. **Auth redirects.** Supabase Auth sends email links and OAuth back to `/auth/callback`: an email's
+   link always to the project's Site URL (`supabase/templates/`), OAuth to a host on its redirect
+   allow-list. Staging's list has localhost, its own address and every preview (ADR-0033);
+   production's has only its own address.
 3. **Turnstile hostnames.** A widget only renders on the hostnames listed on it: "Attendo" has
    production and `localhost`, "Attendo staging" has `attendo-staging.vercel.app` (ADR-0033). So
    a pull request's own preview can't pass the check, and sign-up is tried on staging.

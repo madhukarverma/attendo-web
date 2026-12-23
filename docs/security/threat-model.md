@@ -141,10 +141,11 @@ flowchart LR
 | | Threat | Mitigation | Proof |
 |---|---|---|---|
 | S | Credential stuffing, password guessing | Upstash limits per IP and email under keyed hashes (sign-in 5 in 10 minutes, AUTH-105; SEC-S-018), failing open after 1 second with Supabase's own limits behind them. The key is the environment's own Turnstile secret, never Cloudflare's published test secret on a deployed environment (ADR-0033) | `rate-limit.test.ts`, `sign-in.test.ts` |
-| S | Bots creating accounts or sending reset mail | Turnstile on sign-up and "Forgot password", checked on the server; anything but a clear pass fails closed (AUTH-108) | `turnstile.test.ts`, `sign-up.test.ts`, `password.test.ts` |
+| S | Bots creating accounts, or filling an inbox with auth mail | Turnstile on sign-up and "Forgot password", checked on the server; anything but a clear pass fails closed (AUTH-108). Behind it, 60 sign-ups an hour per IP address (a class shares one, ADR-0034), and 3 an hour per email for sign-up, reset and resend alike (SEC-S-018). Direct calls to Supabase Auth meet only its own limits (accepted risks) | `turnstile.test.ts`, `sign-up.test.ts`, `password.test.ts`, `verification.test.ts` |
 | S | Passwords known from breaches | The Pwned Passwords range check (D1): only 5 characters of the password's SHA-1 leave the server, padded (AUTH-104) | `pwned-passwords.test.ts`, `sign-up.test.ts` |
 | I | Finding out who has an account | The same answer for a new and an existing email on sign-up, reset and resend, Supabase's mail limit included; AUTH-101 never says which half was wrong (AUTH-F-008) | `sign-up.test.ts`, `password.test.ts`, `verification.test.ts`, `auth.spec.ts` |
-| T | A reset or verification link used twice | Links work once, for an hour (a Supabase setting, SEC-S-014); a reset signs other sessions out (SEC-S-015) | `callback.test.ts`, `password.test.ts` |
+| S | A genuine Attendo email made to carry a sender's own link, which would sign the student in to the sender's account | The links start at the project's Site URL, never at the redirect address that whoever asks for the email names (`supabase/CLAUDE.md`) | `journey-sign-up.spec.ts` (`mailpit.ts` takes only a link on `site_url`) |
+| T | A reset or verification link used twice | Links work once, for an hour (a Supabase setting, SEC-S-014); a reset signs other sessions out (SEC-S-015) | `callback.test.ts`, `password.test.ts`, `journey-sign-up.spec.ts` |
 | T | An open redirect after sign-in | `next` must be a relative path with one leading `/` (`safeNextPath`), in the callback too | `safe-next.test.ts`, `callback.test.ts` |
 | I | A script reading the session cookie | The cookies stay readable by the browser client (the Owner's choice, ADR-0029), `Secure` off localhost, `SameSite=Lax`, 30 days and written again on each refresh (D2); the nonce CSP covers signed-in pages; Turnstile is the only third-party script, on two pages (PERF-N-015) | `cookies.test.ts`, `proxy.test.ts`, `csp.test.ts`, `security.spec.ts` |
 | R | Consent disputed later | `record_consent` stores the age confirmation, the time and the terms version once (AUTH-F-002, PRV-P-002) | `consent.test.ts`, `010_profiles.test.sql`, `060_academics.test.sql` |
@@ -227,6 +228,19 @@ flowchart LR
 - The rate limits fail open when Upstash doesn't answer within 1 second (Supabase's own limits
   stay behind them), and the breach check lets a password through when Pwned Passwords doesn't
   answer within 2 seconds; both log a counter.
+- Turnstile and the Upstash limits guard the site's own forms. A script can also call Supabase Auth
+  directly with the publishable key, where only Supabase's limits hold: 100 emails an hour for the
+  whole project, and per IP address and 5 minutes 150 sign-ups, resets and resends (30 until 23 Dec
+  2026) and 600 sign-ins and token refreshes (150 until then), raised because every student's
+  request comes from Vercel's addresses. One address could use up an hour's emails in under 4
+  minutes, and new students would get none meanwhile. Supabase's own CAPTCHA check would close
+  this, but sign-in and "Resend email" would need the widget too (STATUS open issues). The 60
+  sign-ups an hour that one address may make on the site (ADR-0034) add little to it.
+- The link in an auth email is enough on its own, in any browser, until it is used or an hour
+  passes: whoever reads the mail can use it, as with any emailed link. A mail scanner that opens
+  links uses it up too, and the student has to ask for another. Someone could also send a student,
+  in a message of their own, the link of a sign-up they made, so that the student lands in that
+  account; Settings › Account names the address signed in.
 - Only email sign-in reads `suspended_until` (AUTH-109). Google sign-in, an email link and a
   session already open don't. Nothing can suspend an account before the console's reports and
   users pages (CON-F-002, CON-F-004), and that stage closes the gap in the callback and the proxy.
@@ -256,3 +270,4 @@ flowchart LR
 | 18 Dec 2026 | 1 | SEC-S-017: Vercel's CDN answered pre-rendered pages and static files with `Access-Control-Allow-Origin: *`. `next.config.ts` now names the site's own origin (`SITE_URL`, production's on a preview) on every route but the calendar feed, which replaces it; for the API that means same-origin only, and the feed can answer any origin itself in Stage 3. No credentials are allowed anywhere. `scripts/check-headers.mjs` fails on `*` on the two pages, a file and the 404 page (also under `/api/`), so the preview check catches its return. No new secret, host or table |
 | 18 Dec 2026 | 1 | TG16: v2. Auth, onboarding and the college pack, sync and the public site get their STRIDE tables with proof (their planned rows are gone), and Stage 1's accepted risks: D2's limit, the readable cookies, the limits that fail open, and suspension read only at email sign-in until the console can suspend. `/changelog` renders `apps/web/CHANGELOG.md` at build time under the legal pages' parser rules |
 | 23 Dec 2026 | 1 | TG16 part 2: staging is `attendo-staging.vercel.app`, with a Turnstile widget of its own (ADR-0033). From 18 Dec previews used Cloudflare's always-pass test keys so that staging could take sign-ups, but `TURNSTILE_SECRET_KEY` also keys the rate-limit hashes, so staging's IP and email keys could be reversed. The new widget's secret is private, and production's stays out of preview builds. pnpm overrides lift two high `domutils` advisories in Storybook's builder (#73). No new host (the widget loads from `challenges.cloudflare.com`, already in the CSP), table or data path |
+| 23 Dec 2026 | 1 | The UAT's email fixes: both auth emails are Attendo's own (`supabase/templates/`, set by hand in the hosted projects). Their links go to `/auth/callback` with a token hash, which the callback already took, instead of Supabase's PKCE link, so they work in any browser for their hour (accepted risks above). They start at the Site URL: the first version began at the redirect address a request names, which let a sender put a token of their own into a genuine email (found in review). The emails show the address they went to and no other text from a user, load nothing and carry no tracking. Sign-up allows 60 an hour per IP address, not 3, and gets a limit per email (ADR-0034, accepted risks above). In Supabase Auth, both projects now have "Secure password change" on, and production returns only to its own address. No new secret, host or table |

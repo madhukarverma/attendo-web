@@ -32,7 +32,8 @@ describe('AUTH-F-009 /auth/callback', () => {
   it('AUTH-F-003 a verification link signs in and goes on to onboarding', async () => {
     const auth = fakeAuth();
     expect(await target('code=abc&next=/onboarding', auth)).toBe('/onboarding');
-    expect(await target('token_hash=h1&type=signup&next=/onboarding', auth)).toBe('/onboarding');
+    // The email's own link has no `next`: the proxy sends a new student on from /app.
+    expect(await target('token_hash=h1&type=signup', auth)).toBe('/app');
     expect(auth.verifyOtp).toHaveBeenCalledWith({ token_hash: 'h1', type: 'signup' });
   });
 

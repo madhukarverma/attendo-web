@@ -85,10 +85,10 @@ and where.
 ## Supabase (organisation "Attendo", free plan, `attendo-prod` and `attendo-staging`)
 
 - [x] Both projects active (not paused) on 14 Dec. Region ap-south-1 (Mumbai), Nano compute.
-- [x] Both: Site URL = the production `vercel.app` address; redirect URLs = only
-  `http://localhost:3000/**`. Since 23 Dec 2026 staging's Site URL is
-  `https://attendo-staging.vercel.app`, and its redirect list adds every preview and that address
-  (ADR-0033).
+- [x] Redirect URLs, both changed on 23 Dec 2026: production's Site URL is its `vercel.app`
+  address and its list that address's `/**` alone; staging's Site URL is
+  `https://attendo-staging.vercel.app`, and its list has that address, every preview and
+  `http://localhost:3000/**` (ADR-0033).
 - [x] Both: Email provider on, "Confirm email" on, sign-ups allowed, anonymous sign-ins off,
   manual linking off. **Google provider is ON in both** (earlier notes said off). Both use the same
   Google client, "Attendo Supabase"; the client secret saved at first was wrong ("invalid_client"),
@@ -116,11 +116,14 @@ and where.
   the Supabase GitHub App is installed on this repository (unused).
 - [x] Auth details, both (17 Dec 2026): email OTP and links expire after 3600 seconds (8-digit
   codes); refresh-token rotation on (10-second reuse interval); access tokens last 3600 seconds;
-  "Secure password change" off; minimum password length 6 (the app's own rules are stricter);
-  CAPTCHA off (the app runs Turnstile itself); sign-ins and sign-ups 30 per 5 minutes per IP.
-  The rest of TG7 (STATUS, "Owner steps") changes some of these before release 0.1.0.
-- [ ] Not opened: email templates (believed defaults); Vault, `pg_cron`, `pg_net`, storage buckets
-  (believed none); hosted Postgres version.
+  minimum password length 6 (the app's own rules are stricter); CAPTCHA off (the app runs
+  Turnstile itself). Since 23 Dec 2026 "Secure password change" is on and the limits per IP
+  address are higher ([06](06-supabase.md) has the numbers), which finishes Stage 1 TG7's settings.
+- [x] Email templates, both (23 Dec 2026): "Confirm sign up" and "Reset password" hold the files
+  of `supabase/templates/` with the subjects in `supabase/config.jsonc`. The rest are Supabase's
+  defaults, for emails the app doesn't send.
+- [ ] Not opened: Vault, `pg_cron`, `pg_net`, storage buckets (believed none); hosted Postgres
+  version.
 - [ ] The database passwords are in the Owner's password manager (only the Owner can confirm).
 
 ## Upstash

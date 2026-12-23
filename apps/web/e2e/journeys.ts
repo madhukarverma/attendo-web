@@ -1,11 +1,13 @@
 import { expect, type Page } from '@playwright/test';
 import path from 'node:path';
+import { standInTurnstile } from './turnstile';
 
-// Steps the journeys share (14.2): signing in as a seeded user (14.3, `pnpm seed:test-users`)
-// and onboarding as a new student would (8.2): NIT Trichy, MCA Semester I, the subjects offered,
-// no class group. The seeded users start un-onboarded. signed-in.setup.ts onboards its student
-// only when needed, but the academics journey expects its student new, so running it again needs
-// a fresh stack: CI starts one per job; locally, `supabase db reset` and seed the users again.
+// Steps the journeys share (14.2): signing in as a seeded user (14.3, `pnpm seed:test-users`),
+// signing up with email, and onboarding as a new student would (8.2): NIT Trichy, MCA Semester
+// I, the subjects offered, no class group. The seeded users start un-onboarded.
+// signed-in.setup.ts onboards its student only when needed, but the academics journey expects
+// its student new, so running it again needs a fresh stack: CI starts one per job; locally,
+// `supabase db reset` and seed the users again.
 
 /** A seeded student's session, saved by signed-in.setup.ts for `test.use({ storageState })`. */
 export const SIGNED_IN = path.join(import.meta.dirname, '.auth', 'student.json');
@@ -29,6 +31,19 @@ export async function signIn(page: Page, email: string): Promise<void> {
   await page.getByLabel('Password').fill(testUserPassword());
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).not.toHaveURL(/\/sign-in/u);
+}
+
+/** Signs a new address up with email, as a new student would. Ends on /verify-email. */
+export async function signUp(page: Page, email: string): Promise<void> {
+  await standInTurnstile(page);
+  await page.goto('/sign-up');
+  await page.getByLabel('Your name').fill('Asha Rao');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill(`Journey-${crypto.randomUUID()}`);
+  await page.getByLabel("I'm 18 or older").check();
+  await page.getByRole('checkbox', { name: /I accept the terms/u }).check();
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page).toHaveURL('/verify-email');
 }
 
 /** Onboarding's first two steps: the college, then MCA Semester I. Ends on the subjects step. */
