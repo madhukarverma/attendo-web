@@ -50,7 +50,8 @@ per pull request, record evidence, the Owner runs UAT, release. One stage at a t
 - Squash-merge; the pull request title becomes the commit.
 - Dependabot opens weekly grouped updates. Its titles start with a capital ("Bump ..."), which
   commitlint refuses: lowercase the title before merging. The next build pull request updates
-  the pins in `docs/adr/0021-pinned-versions.md`.
+  the pins in `docs/adr/0021-pinned-versions.md`. `@playwright/test` comes alone and red: that same
+  build pull request moves it together with the story checks' image (ADR-0021).
 
 ## Gates (15.5)
 

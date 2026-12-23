@@ -53,9 +53,9 @@ Actions are pinned by commit SHA with the version in a comment. Read a tag's SHA
 
 ## Dependabot
 
-Weekly on Monday 06:00 IST, npm (minor and patch grouped, majors alone) and GitHub Actions
-(grouped), with a 3-day cooldown. Security updates are on. Titles come as Conventional Commits with
-the `deps` scope and must be lowercase to pass `pr.yml`.
+Weekly on Monday 06:00 IST, npm (minor and patch grouped, `@playwright/test` and majors alone) and
+GitHub Actions (grouped), with a 3-day cooldown. Security updates are on. Titles come as
+Conventional Commits with the `deps` scope and must be lowercase to pass `pr.yml`.
 
 ## Local git hooks (`.husky/`)
 

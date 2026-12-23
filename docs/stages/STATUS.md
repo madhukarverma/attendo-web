@@ -215,7 +215,7 @@ Dec 2026).
 
 ## Open issues
 
-- Stage 1 TG11, TG12: `/sign-up` is at 149.1 KB and `/onboarding` at 149.8 KB of the 150 KB
+- Stage 1 TG11, TG12: `/sign-up` is at 149.1 KB and `/onboarding` at 149.9 KB of the 150 KB
   public budget, after the public pages' icons became bold-only
   (`packages/ui/src/components/icons.tsx`). Since TG12 Settings › Academics shares the onboarding
   steps, so Turbopack splits them into a chunk of their own (0.9 KB more for `/onboarding`).

@@ -20,6 +20,11 @@ updates:
     cooldown:
       default-days: 3
     groups:
+      # On its own, so it never holds up the rest: the story checks fail until their image in
+      # packages/ui/e2e/in-container.mjs moves with it (ADR-0021).
+      playwright:
+        patterns: ['@playwright/test']
+        update-types: [minor, patch]
       npm:
         update-types: [minor, patch]
     commit-message:
