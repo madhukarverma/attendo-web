@@ -9,8 +9,8 @@ Part of [MIGRATION_HANDOFF.md](../../MIGRATION_HANDOFF.md). Rules for any change
   `attendo-staging` (Vercel Preview and Development) and `attendo-prod` (Vercel Production).
 - Created with: no GitHub integration, Data API on, "Grant API access to new tables automatically"
   off (migrations grant access explicitly), "Enable RLS on new tables automatically" on.
-- Staging has Stage 1's migrations and the college pack since 18 Dec 2026 (`db-staging.yml`).
-  **Production has no migrations yet:** it gets them from release 0.1.0.
+- Both have Stage 1's migrations and the college pack: staging since 18 Dec 2026
+  (`db-staging.yml`), production since release 0.1.0 on 23 Dec 2026 (`release.yml`).
 - Free projects pause after 7 days idle. `keep-alive.yml` queries both every third day.
   `docs/runbooks/supabase-paused.md` covers a pause.
 
@@ -25,8 +25,8 @@ Part of [MIGRATION_HANDOFF.md](../../MIGRATION_HANDOFF.md). Rules for any change
 - Seed SQL is generated from the CSVs in `seed/` by `pnpm seed:generate`. Never hand-edit
   `supabase/seed/`.
 - Never run `supabase link`, `db push`, `--linked`, `--remote` or `--db-url` from a session (denied
-  in `.claude/settings.json`). Staging gets migrations and seed only from `db-staging.yml`;
-  production will get them from the Release workflow.
+  in `.claude/settings.json`). Staging gets migrations and seed only from `db-staging.yml`,
+  production only from the Release workflow.
 - In a Claude cloud container, `supabase start` can't pull the PostgREST image (Docker Hub rate
   limits, blocked blob hosts), so there is no local REST API there. CI's `db` job runs the database
   and Auth only.
@@ -49,9 +49,8 @@ Part of [MIGRATION_HANDOFF.md](../../MIGRATION_HANDOFF.md). Rules for any change
 
 - Email and password, plus "Continue with Google" on the auth pages (ADR-0006, TG8). The
   dashboard check on 14 Dec found the Google provider **on** in both projects, using the "Attendo
-  Supabase" client from the Attendo Gmail account's Cloud project, whose sign-in screen is still in
-  "Testing" (only test users get through). Publish it before real users arrive
-  ([12-dashboard-gaps.md](12-dashboard-gaps.md)).
+  Supabase" client from the Attendo Gmail account's Cloud project, whose sign-in screen is open to
+  every Google account since 23 Dec 2026 ([12-dashboard-gaps.md](12-dashboard-gaps.md)).
 - URL configuration: production's Site URL is the production `vercel.app` address, and since 23 Dec
   2026 its redirect allow-list is that address's `/**` pattern alone (spec 15.4). Staging's Site
   URL is `https://attendo-staging.vercel.app`, and its list has that address, every preview and

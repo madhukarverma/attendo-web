@@ -37,10 +37,10 @@ Tick each box as you go.
 ## 4. Google sign-in (Google Cloud)
 
 - [x] Signed in as the Attendo Gmail account (section 5), go to console.cloud.google.com and create a project named `Attendo`. Students see the support email on Google's sign-in screen, so it shows the Attendo address, not your personal one. Don't start the $300 free trial: it needs a card and isn't used.
-- [x] Set up the OAuth consent screen (Google Auth Platform): app name "Attendo", audience External, the Attendo Gmail as support and contact email. It stays in "Testing" until release 0.1.0 puts the privacy and terms pages on production; your two personal Google accounts are its test users.
+- [x] Set up the OAuth consent screen (Google Auth Platform): app name "Attendo", audience External, the Attendo Gmail as support and contact email. It is "In production" since release 0.1.0 (23 Dec 2026), so every Google account can use it.
 - [x] Create an OAuth client of type Web application named `Attendo Supabase`: JavaScript origin `http://localhost:3000`; redirect URIs are the Supabase callback URL of both projects (`https://<project-ref>.supabase.co/auth/v1/callback`).
 - [x] The client ID and secret go into Supabase (Authentication › Sign In / Providers › Google, in both projects), not into the code. Google shows a secret only once; keep it in your password manager.
-- [ ] Stage 0, with Claude: add the Vercel address to the client's Authorized JavaScript origins.
+- [x] The Vercel address isn't needed among the client's Authorized JavaScript origins: those are for Google's own button on a page, and Attendo's sign-in goes through Supabase's redirect.
 
 ## 5. Gmail for sending Attendo's emails
 

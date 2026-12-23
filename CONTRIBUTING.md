@@ -106,24 +106,26 @@ projects every 3 days.
 
 - SemVer: each accepted stage is a minor release (Stage 1 = 0.1.0); fixes are patches; Stage 10
   ends with 1.0.0. Stage 0 has no release.
-- `changeset version` comes first, in a pull request of its own titled
-  `chore(release): X.Y.Z`: run `pnpm changeset version`, which uses up every changeset, sets
-  `apps/web`'s version and writes `apps/web/CHANGELOG.md` (which `/changelog` shows from Stage 1
-  TG16 on). `main` takes
-  changes only through pull requests, so the workflow can't commit this itself (ADR-0031).
-- Then the Owner starts Actions › Release › Run workflow on `main` (`release.yml`). Every run
-  first runs the nightly checks on the commit (`nightly.yml`: the full Playwright set on four
-  browsers, Lighthouse and the audits, about 40 minutes). Left as a dry run, it then only checks:
-  `main`'s CI is green, a version is ready (no changeset left, not 0.0.0, no tag on another
-  commit; a dry run warns and goes on when it isn't), production's pending migrations (listed in
-  the log) and, once production has users, that `attendo-backups` can back it up. Unticked, it
-  also asks `attendo-backups` for a production backup and waits for it (16.4), tags `vX.Y.Z`,
-  migrates and seeds production, fast-forwards the `production` branch (Vercel deploys it), waits
-  until `/api/health` reports the release, checks production's security headers and runs the
-  smoke set's read-only checks of the public pages there (`@production`), then publishes the
-  GitHub Release with the changelog's notes. No source maps are built or uploaded yet
-  (ADR-0031), so none are served. A run that fails part way can be started again: it finds its
-  own tag and goes on.
+- First merge the open Dependabot updates of what the app ships, or say in the release's record
+  why not. `pnpm audit` and OSV can lag: on 23 Dec 2026 neither listed the eight advisories that
+  Next.js had fixed on 15 Dec.
+- Then `changeset version`, in a pull request of its own titled `chore(release): X.Y.Z`: run
+  `pnpm changeset version`, which uses up every changeset, sets `apps/web`'s version and writes
+  `apps/web/CHANGELOG.md` (which `/changelog` shows from Stage 1 TG16 on). `main` takes changes only
+  through pull requests, so the workflow can't commit this itself (ADR-0031).
+- Then the Owner starts Actions › Release › Run workflow on `main` (`release.yml`), or Claude does
+  on the Owner's word for that release (as for 0.1.0). Every run first runs the nightly checks on
+  the commit (`nightly.yml`: the full Playwright set on four browsers, Lighthouse and the audits,
+  about 8 minutes). Left as a dry run, it then only checks: `main`'s CI is green, a version is ready
+  (no changeset left, not 0.0.0, no tag on another commit; a dry run warns and goes on when it
+  isn't), production's pending migrations (listed in the log) and, once production has users, that
+  `attendo-backups` can back it up. Unticked, it also asks `attendo-backups` for a production backup
+  and waits for it (16.4), tags `vX.Y.Z`, migrates and seeds production, fast-forwards the
+  `production` branch (Vercel deploys it), waits until `/api/health` reports the release, checks
+  production's security headers and runs the smoke set's read-only checks of the public pages there
+  (`@production`), then publishes the GitHub Release with the changelog's notes. No source maps are
+  built or uploaded yet (ADR-0031), so none are served. A run that fails part way can be started
+  again: it finds its own tag and goes on.
 - Rollback: Vercel's instant rollback for the web; forward-fix migrations for the database. A
   destructive migration needs a written rollback plan and a backup right before
   (`docs/runbooks/restore.md`).

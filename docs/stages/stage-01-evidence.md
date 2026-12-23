@@ -34,7 +34,7 @@ after a `reviewer` pass in a fresh context; the "as built" notes in
 | E2E journeys 1 and 15 pass | Pass | [CI on `main` at 55888fe](https://github.com/madhukarverma/attendo-web/actions/runs/50232092935): `web (build and smoke)` passed 151 Chromium tests against the local Supabase with the test users, among them journey 1 (`journey-sign-up.spec.ts`: sign up with email, verify through Mailpit, onboard with a reload on step 3, reach Home) and journey 15 (`public.spec.ts`, `smoke.spec.ts`). [Nightly](https://github.com/madhukarverma/attendo-web/actions/runs/50185586329) at b12f686 (PR #67): 594 tests on Chromium, WebKit, Pixel 7 and iPhone 14, all passed |
 | Lighthouse on `/` meets PUB-N-013 | Pass | The same nightly run's Lighthouse job: `/`, `/sign-in` and `/app` as a seeded student, 3 runs each, every assertion in `lighthouserc.cjs` passed. The [preview check](https://github.com/madhukarverma/attendo-web/actions/runs/50232171085) on main's Vercel preview at 55888fe passed too: every header rule, then Lighthouse |
 | pgTAP covers profiles and academics RLS | Pass | The `db` job at 55888fe: 9 files, 315 tests, "Result: PASS" (`010_profiles`, `050_role_matrix`, `060_academics`, `070_seed` and `080_sync` among them) |
-| UAT: sign up with Google and email, onboard, switch theme and motion | Done on staging on 23 Dec 2026, but for the motion switch and your "accepted" | The staging section below: two accounts in `profiles`, each with its age, terms and onboarding times and 7 subjects, and the theme you picked saved in `user_preferences` (18:44 IST) |
+| UAT: sign up with Google and email, onboard, switch theme and motion | Pass: done on staging, and accepted, on 23 Dec 2026 | The staging section below: two accounts in `profiles`, each with its age, terms and onboarding times and 7 subjects, and the theme you picked saved in `user_preferences` (18:44 IST). You accepted at 23:26 IST without a word on the motion switch, which `e2e/settings.spec.ts` checks in every CI run |
 
 The end-of-stage run (plan, Verification) is CI on `main` at 55888fe, each job on a fresh checkout
 with `pnpm install --frozen-lockfile`: format, lint, typecheck, every package's tests, the seed
@@ -46,7 +46,7 @@ tests pass (core 108, ui 168, db 25, sync 87, web 513, config 39, scripts 49, to
 
 Traceability: every Stage 1 ID has a row (53 of the table's 86 on 23 Dec 2026), each with its
 tests but one: AUTH-F-007, Google joining an email account with the same verified address, is
-Supabase Auth's own linking, so its row is a manual check that the UAT makes (step 4). Seven IDs
+Supabase Auth's own linking, so its row is a manual check, made in the UAT (step 4). Seven IDs
 the plan only mentions belong to later stages or point at rules defined elsewhere, so they have no
 row yet: ACAD-F-002, DATA-F-004, FDB-F-001, MOT-U-007, MOT-U-008, PERF-N-008 and SEC-S-013.
 
@@ -121,25 +121,24 @@ cookies under ADR-0029, limits that fail open after their timeouts, 60 sign-ups 
 network under ADR-0034, emailed links that work in any browser, and suspension that only email
 sign-in checks until the console stage), with review-log lines for TG16 and the UAT (SEC-S-030).
 
-## Still to do (your steps)
+## UAT and release
 
-- UAT on staging, https://attendo-staging.vercel.app (`main`'s newest build on the staging
-  database, ADR-0033). You did steps 1, 2, 4 and 5 on 23 Dec 2026, and the theme half of step 3
-  (the motion switch is left). Step 1 found the two email faults above; you haven't opened a
-  sign-up email with the new text yet, but journey 1 opens one in every CI run. Google's sign-in
-  screen is in Testing, so it lets in only its two test users, your two Google accounts.
-  1. Sign up with email, using your main Google account's address, and confirm the mail from the
-     Attendo Gmail (look in Spam too).
-  2. Onboard through all four steps and reach Home with its welcome card.
-  3. In Settings › Appearance switch the theme and the motion, reload, and see both kept.
-  4. In Settings › Account sign out, then continue with Google on that same account: you land on
-     Home in the same account, without the age and terms page (AUTH-F-007).
-  5. Sign out and continue with Google on your other account: as a new account it asks for your
-     age and the terms (`/welcome`), then onboards.
-  6. Look at `/changelog` (you approved `/privacy` and `/terms` on 17 Dec 2026). Then say
-     "accepted".
-- On "accepted": run the Release workflow for 0.1.0 with "dry run" unticked (Actions › Release ›
-  Run workflow), which applies production's first migrations and the seed, moves `production`,
-  and checks the live headers and public pages. Then scan `/` and `/sign-in` on
-  securityheaders.com (Stage 0 D6), and read the first Stage 1 production build's log together
-  (SEC-S-027).
+The UAT ran on staging, https://attendo-staging.vercel.app (`main`'s newest build on the staging
+database, ADR-0033), on 23 Dec 2026:
+
+1. Sign up with email, using your main Google account's address, and confirm the mail from the
+   Attendo Gmail: done, after the two email faults above. You haven't opened a sign-up email with
+   the new text yet, but journey 1 opens one in every CI run.
+2. Onboard through all four steps and reach Home with its welcome card: done.
+3. In Settings › Appearance switch the theme and the motion, reload, and see both kept: the theme
+   is done; you named nothing about the motion.
+4. In Settings › Account sign out, then continue with Google on that same account: done, you
+   landed on Home in the same account, without the age and terms page (AUTH-F-007).
+5. Sign out and continue with Google on your other account: done, as a new account it asked for
+   your age and the terms (`/welcome`), then onboarded.
+6. `/changelog`: read by Claude on staging. You approved `/privacy` and `/terms` on 17 Dec 2026.
+
+You accepted the stage at 23:26 IST the same day ("Accept and release now", on a decision card in
+the build's chat), and release 0.1.0 was live at 23:38 IST. [v0.1.0.md](../releases/v0.1.0.md)
+records it, with the securityheaders.com scan (Stage 0 D6) and the first Stage 1 production
+build's log, which Claude read alone (SEC-S-027).

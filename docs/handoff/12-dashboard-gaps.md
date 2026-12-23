@@ -75,10 +75,10 @@ and where.
 ## Cloudflare
 
 - [x] Turnstile: the widget "Attendo", in the Owner's main account; Managed mode, no
-  pre-clearance, 2 hostnames (believed the production `vercel.app` address and `localhost`; the
-  names weren't listed on the overview). Since 23 Dec 2026 also "Attendo staging": Managed, no
-  pre-clearance, `attendo-staging.vercel.app` only (ADR-0033). "Attendo" hasn't checked a real
-  sign-up yet: production's database has no tables until release 0.1.0.
+  pre-clearance, 2 hostnames (the production `vercel.app` address, where it passes since release
+  0.1.0, and believed `localhost`; the names weren't listed on the overview). Since 23 Dec 2026
+  also "Attendo staging": Managed, no pre-clearance, `attendo-staging.vercel.app` only (ADR-0033).
+  "Attendo" hasn't checked a real sign-up yet: the first one on production proves its secret.
 - [x] Nothing else: no domains (the account home offers "Add a domain"), so no DNS, WAF, cache
   rules or Workers for Attendo.
 
@@ -110,8 +110,8 @@ and where.
   The Vault integration is installed on prod.
 - [x] Database (prod): SSL enforcement **off**; no network restrictions (all IPs allowed);
   connection logging off.
-- [x] Migrations: staging has the three migrations and the college pack since 18 Dec 2026
-  (`db-staging.yml`). Production has none until release 0.1.0 (from `/api/health`).
+- [x] Migrations: both have the three migrations and the college pack, staging since 18 Dec 2026
+  (`db-staging.yml`) and production since release 0.1.0 on 23 Dec 2026.
 - [x] Integrations: neither project is connected to a GitHub repository or to Vercel, although
   the Supabase GitHub App is installed on this repository (unused).
 - [x] Auth details, both (17 Dec 2026): email OTP and links expire after 3600 seconds (8-digit
@@ -157,11 +157,14 @@ and where.
   (`https://<project ref>.supabase.co/auth/v1/callback` for prod and staging); its only JavaScript
   origin is `http://localhost:3000`. Two client secrets, both enabled: the one Supabase uses in
   both projects since 23 Dec 2026, and the old one, to disable once sign-in works with the new.
-- [ ] That project's Google sign-in screen is still in **"Testing"**, External, with two test
-  users (the Owner's two personal accounts, since 23 Dec 2026). Until the Branding page is
-  finished (app name, support email, home page, privacy policy) and the app is published, only
-  test users can sign in with Google. The sign-in and sign-up pages already offer "Continue with
-  Google" (TG8), so do this before students use the site.
+- [x] That project's Google sign-in screen is **"In production"** since 23 Dec 2026, right after
+  release 0.1.0: External, open to every Google account. Its Branding page has the app name, the
+  Attendo Gmail, production's home, privacy and terms addresses, and three authorized domains (the
+  two Supabase projects' and production's). It has no logo and asks only for the email address and
+  profile, so Google needs no verification. Google does say "Your branding needs to be verified
+  before it can be shown to users": until then its screen reads "to continue to
+  `<project ref>.supabase.co`" instead of "Attendo". Verifying needs proof of owning every
+  authorized domain, and Supabase's isn't ours; a Supabase custom domain costs money.
 - [x] The Attendo Gmail account's app password for Supabase SMTP: the Owner entered it in both
   projects on 23 Dec 2026 (Supabase, SMTP above).
 

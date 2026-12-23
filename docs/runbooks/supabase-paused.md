@@ -32,8 +32,8 @@ TG18. Both projects (attendo-prod and attendo-staging) were paused once already,
 ## Signs it's paused
 
 - Supabase emails that the project is about to pause, or has paused.
-- The Keep-alive run is red, and its log says which project failed. (Production's `/api/health`
-  answers `db: "down"` until production has its first migrations, so on its own it isn't a sign.)
+- The Keep-alive run is red, and its log says which project failed. For production, `/api/health`
+  answers `db: "down"` too.
 - The Weekly backup run in `attendo-backups` fails to connect.
 - Sign-in fails and pages that read data show errors; marks keep saving offline on the device and
   sync later (from Stage 2).
@@ -45,7 +45,7 @@ TG18. Both projects (attendo-prod and attendo-staging) were paused once already,
    from the dashboard for up to a year after it paused (checked 12 December 2026,
    [Supabase docs](https://supabase.com/docs/guides/platform/free-project-pausing)).
 2. Run Actions › Keep-alive › Run workflow. It should log "database queried" for both projects.
-3. Check `/api/health` says `db: "ok"` (production, once it has migrations).
+3. For production, check `/api/health` says `db: "ok"`.
 4. Find out why the keep-alive didn't prevent it (the section above) and fix that, or it will
    pause again in a week.
 5. If students noticed, post a status page note (`incident.md` step 4). A production pause is SEV1
