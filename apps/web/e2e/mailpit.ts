@@ -11,7 +11,8 @@ interface Found {
 }
 
 /**
- * The Supabase Auth link in the newest mail to `address` with this subject, once it arrives.
+ * The link back to the app in the newest mail to `address` with this subject, once it arrives
+ * (supabase/templates/).
  * @param address the recipient, an example.com address the test made
  */
 export async function mailedLink(address: string, subject: string): Promise<string> {
@@ -25,7 +26,7 @@ export async function mailedLink(address: string, subject: string): Promise<stri
         if (!newest) return '';
         const message = await fetch(`${MAILPIT}/api/v1/message/${newest.ID}`);
         const { Text } = (await message.json()) as { Text: string };
-        link = /https?:\/\/\S+?\/auth\/v1\/verify\?[^\s)]+/u.exec(Text)?.[0] ?? '';
+        link = /https?:\/\/\S+?\/auth\/callback\?[^\s)]+/u.exec(Text)?.[0] ?? '';
         return link;
       },
       { message: `a "${subject}" mail to ${address}`, timeout: 15_000 },

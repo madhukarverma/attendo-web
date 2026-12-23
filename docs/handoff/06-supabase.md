@@ -57,10 +57,11 @@ Part of [MIGRATION_HANDOFF.md](../../MIGRATION_HANDOFF.md). Rules for any change
   alone before the release). Staging's Site URL is `https://attendo-staging.vercel.app`, and its
   list also has that address and every preview (ADR-0033).
 - On in both since 17 Dec 2026: custom SMTP through the Attendo Gmail (its App password since 23
-  Dec), confirm email, OTP and link expiry of 3600 s, refresh-token rotation. Still to set
-  (STATUS.md, "Owner steps", TG7): "Secure password change", raised auth rate limits (they count
-  per IP and every server action reaches Supabase from Vercel's addresses), email templates that
-  link to `/auth/callback?token_hash=...`.
+  Dec), confirm email, OTP and link expiry of 3600 s, refresh-token rotation. Since 23 Dec 2026
+  the sign-up and reset emails are the ones in `supabase/templates/`, copied into both projects by
+  hand (`supabase/CLAUDE.md`). Still to set (STATUS.md, "Owner steps", TG7): "Secure password
+  change" and raised auth rate limits (they count per IP and every server action reaches Supabase
+  from Vercel's addresses).
 - Session cookies: 30 days, `SameSite=Lax`, `Secure` off localhost, readable by the browser
   (not HttpOnly; ADR-0029). `@supabase/ssr` 0.12.7 forces a 400-day max age, so every client's
   `setAll` applies the app's own lifetime (`apps/web/src/lib/supabase/cookies.ts`).

@@ -68,7 +68,7 @@ test.describe('auth screens', { tag: '@smoke' }, () => {
 
   test('AUTH-F-003 /verify-email offers "Resend email"', async ({ page }) => {
     await page.goto('/verify-email');
-    await expect(page.getByText('Check your inbox to finish signing up.')).toBeVisible();
+    await expect(page.getByText('Check your inbox and your spam folder')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Sign in instead.' })).toHaveAttribute(
       'href',
       '/sign-in',

@@ -383,7 +383,7 @@
       "title": "Forgot your password?",
       "lead": "Enter your email and we'll send you a link to choose a new password.",
       "submit": "Send link",
-      "sent": "If an account exists, we've sent a link. It works once, within 1 hour.",
+      "sent": "If an account exists, we've sent a link. It works once, within 1 hour. Look in your spam folder too.",
       "back": "<link>Back to sign in</link>"
     },
     "resetPassword": {
@@ -394,8 +394,8 @@
     },
     "verifyEmail": {
       "title": "Check your email",
-      "lead": "Check your inbox to finish signing up. Already have an account? <link>Sign in instead.</link>",
-      "resendLead": "No email after a few minutes? Look in your spam folder, or send it again.",
+      "lead": "Check your inbox and your spam folder to finish signing up. Already have an account? <link>Sign in instead.</link>",
+      "resendLead": "No email after a few minutes, not even in spam? Send it again.",
       "startOver": "Still no email? <link>Sign up again</link>",
       "resend": "Resend email",
       "resent": "If this address is waiting to be verified, we've sent a new link.",

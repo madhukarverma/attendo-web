@@ -290,13 +290,19 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // Attendo's own auth emails (AUTH-F-003, AUTH-F-004). Their links go to the app's
+      // /auth/callback with a token hash, so a link opened in another browser still works. The
+      // hosted projects get the same subjects and files by hand (supabase/CLAUDE.md).
+      "template": {
+        "confirmation": {
+          "subject": "Confirm your email for Attendo",
+          "content_path": "./supabase/templates/confirmation.html",
+        },
+        "recovery": {
+          "subject": "Reset your Attendo password",
+          "content_path": "./supabase/templates/recovery.html",
+        },
+      },
 
       // Uncomment to customize notification email template
       // "notification": {

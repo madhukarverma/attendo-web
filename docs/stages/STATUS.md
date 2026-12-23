@@ -193,14 +193,13 @@ Dec 2026).
 - TG7, Supabase Auth in both projects: done are custom SMTP with the Attendo Gmail's App password
   and the Google provider with its client secret (both saved again on 23 Dec 2026, the first ones
   being wrong; production sends up to 100 emails an hour), confirm email, OTP and link expiry of
-  3600 seconds, and refresh-token rotation. Claude sets the rest in your browser
-  before release 0.1.0 (no secret needed): "Secure password change", higher per-IP limits for
-  sign-ups, sign-ins and token refreshes (every server action reaches Supabase from Vercel's
-  addresses; Upstash keeps the per-student limits), production's redirect list as
+  3600 seconds, refresh-token rotation, and Attendo's own sign-up and reset emails
+  (`supabase/templates/`, 23 Dec 2026). Claude sets the rest in your browser before release 0.1.0
+  (no secret needed): "Secure password change", higher per-IP limits for sign-ups, sign-ins and
+  token refreshes (every server action reaches Supabase from Vercel's addresses; Upstash keeps the
+  per-student limits), and production's redirect list as
   `https://attendo-web-lovat.vercel.app/**` alone (spec 15.4 allows only `SITE_URL`, so
-  `http://localhost:3000/**` goes), and confirm-signup and reset-password templates that
-  link to `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=signup` (`type=recovery`
-  for the reset), so a link opened in another browser still works.
+  `http://localhost:3000/**` goes).
 - TG14: the Vercel import, the Turnstile widget and every Vercel environment variable are done
   (11 Dec 2026: Supabase `attendo-prod` for Production, `attendo-staging` for Preview and
   Development, Turnstile, Upstash, `NEXT_PUBLIC_SENTRY_DSN`), and so are the Supabase Auth URLs in
@@ -277,10 +276,12 @@ Dec 2026).
   finished and the app is published (`docs/handoff/12-dashboard-gaps.md`, Google Cloud). Publish
   it once release 0.1.0 has put `/privacy` and `/terms` on production, before students sign up
   (the Attendo Gmail is signed in to the Owner's Chrome since 23 Dec 2026).
-- Stage 1 UAT (23 Dec 2026): Gmail filed the confirmation email under Spam. It is Supabase's
-  default text, sent by a new address, with a link to supabase.co. Next: emails of Attendo's own
-  that link to the site itself (TG7's `token_hash` templates), and `/verify-email` naming the
-  spam folder first.
+- Stage 1 UAT (23 Dec 2026): Gmail filed the first confirmation email under Spam (Supabase's
+  default text, from a new address, with a link to supabase.co). Both emails are Attendo's own
+  since then, linking to the site itself, and the next one landed in the Owner's inbox, after
+  they had reported the first as not spam; a new student's Gmail may still judge otherwise, so
+  the screens name the spam folder. If many mails go there, only a domain of Attendo's own with
+  its own mail records would settle it, which costs money (0.5: the Owner's call).
 - ADR-0033's rule that no deployed environment uses Cloudflare's test secret isn't enforced yet:
   `env-schema.ts` takes any text for `TURNSTILE_SECRET_KEY`. Staging has its own secret since 23
   Dec 2026, so a start-up check can now refuse Cloudflare's published test secrets when

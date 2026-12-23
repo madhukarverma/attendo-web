@@ -119,8 +119,11 @@ and where.
   "Secure password change" off; minimum password length 6 (the app's own rules are stricter);
   CAPTCHA off (the app runs Turnstile itself); sign-ins and sign-ups 30 per 5 minutes per IP.
   The rest of TG7 (STATUS, "Owner steps") changes some of these before release 0.1.0.
-- [ ] Not opened: email templates (believed defaults); Vault, `pg_cron`, `pg_net`, storage buckets
-  (believed none); hosted Postgres version.
+- [x] Email templates, both (23 Dec 2026): "Confirm sign up" and "Reset password" hold the files
+  of `supabase/templates/` with the subjects in `supabase/config.jsonc`. The rest are Supabase's
+  defaults, for emails the app doesn't send.
+- [ ] Not opened: Vault, `pg_cron`, `pg_net`, storage buckets (believed none); hosted Postgres
+  version.
 - [ ] The database passwords are in the Owner's password manager (only the Owner can confirm).
 
 ## Upstash

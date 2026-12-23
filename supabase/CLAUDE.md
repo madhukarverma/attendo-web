@@ -6,6 +6,7 @@ The database: Supabase CLI 3.x config, migrations and pgTAP tests (spec 6, ADR-0
 | File | What's inside | Open it when |
 |---|---|---|
 | `config.jsonc` | Local stack settings. Realtime, edge runtime and analytics are off (clarification l); seed files are `seed/*.sql`, loaded by `db reset` and by a first `supabase start`; Auth confirms emails and sends its links back to `pnpm dev` and the Playwright server, as the hosted projects do (the journeys, TG15) | The local stack won't start, or a service is needed |
+| `templates/confirmation.html`, `templates/recovery.html` | The two auth emails, sign-up and password reset; `config.jsonc` names them with their subjects. Their link is the app's own redirect address plus a token hash, so it works for its whole hour in any browser (Supabase's default link needs the browser that asked, within 5 minutes) | The text, look or link of an auth email; see the rule below |
 | `seed/00_institution_nitt.sql` to `seed/07_nitt_academic_calendar_2027_jan.sql` | The NIT Trichy college pack as idempotent upserts, generated from the CSVs in the root seed folder by `pnpm seed:generate` (spec 6.9); never edit by hand. The db-staging workflow applies them after migrations | A seed row looks wrong: fix the CSV and regenerate |
 | `migrations/20261211000000_base.sql` | Stage 0 base: extensions, 6.0 enums, `sync_seq_global`, `set_updated_at` and `set_sync_seq`, `profiles` with the sign-up trigger and friend codes, `platform_roles` and `has_platform_role()`, insert-only `audit_log` and the `audit_log_actions` view, `feature_flags`, `job_runs`, `health()`, RLS and explicit grants | Any question about the base schema; never edit it, add a new migration |
 | `migrations/20261212003819_academics.sql` | Stage 1 TG4: the 6.2 college pack tables with their checks, the calendar index, the `profiles` links to the pack, `current_institution_id()`, `is_pack_editor()`, RLS (students read published rows of their own college, anyone signed in reads active colleges, maintainer and above read everything and edit from an aal2 session), and the RPCs `set_academic_context` and `record_consent` | The pack's tables, who can read them, onboarding's saved college, programme and term |
@@ -45,5 +46,12 @@ The database: Supabase CLI 3.x config, migrations and pgTAP tests (spec 6, ADR-0
   leaves out keep their stored value.
 - The one reviewed `true` policy is `feature_flags_select_all` (6.7: everyone reads flags). Any
   other `true` policy fails `000_rls_coverage.test.sql`.
+- The hosted projects don't read `templates/`: after a change there, set the same subject and body
+  by hand in both projects (Authentication › Emails › Templates: "Confirm sign up" and "Reset
+  password"). Email clients run no CSS file, so the styles stay inline.
+- The emails add `&token_hash=…` to `{{ .RedirectTo }}`, so whatever asks for one must pass a
+  redirect address that already has a query and is on the project's redirect list, as sign-up,
+  "Resend email" and "Forgot password" do (`/auth/callback?next=…`). The dashboard's own "Send
+  password recovery" passes none, so its link is broken: use the site's page instead.
 - Tests switch users with `set local role authenticated` and `request.jwt.claims`, inside one
   transaction that rolls back.

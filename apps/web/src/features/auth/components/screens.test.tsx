@@ -67,7 +67,7 @@ describe('AUTH-F-001 the auth screens', () => {
     render(await VerifyEmailScreen());
     expect(heading()).toBe('Check your email');
     expect(document.body.textContent).toContain(
-      'Check your inbox to finish signing up. Already have an account? Sign in instead.',
+      'Check your inbox and your spam folder to finish signing up. Already have an account? Sign in instead.',
     );
     expect(screen.getByRole('button', { name: 'Resend email' })).toBeTruthy();
   });

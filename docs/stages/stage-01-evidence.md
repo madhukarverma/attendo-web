@@ -78,7 +78,14 @@ row yet: ACAD-F-002, DATA-F-004, FDB-F-001, MOT-U-007, MOT-U-008, PERF-N-008 and
   Application-specific password required`) and Google the saved client secret (`invalid_client`).
   Sentry had the first one too ("Error sending confirmation email"). You saved a new App password
   and a new client secret in both projects, and the next sign-up's email went out at once
-  (18:25 IST), into Gmail's Spam folder: the auth emails get their own pull request.
+  (18:25 IST), into Gmail's Spam folder.
+- You opened its link 8 minutes later. Supabase confirmed the address, but its default link signs
+  in only within 5 minutes, in the browser that asked (`flow_state_expired`), so the app answered
+  AUTH-103. Google on the same address then worked and joined that account (18:42 IST: one user,
+  with Email and Google, AUTH-F-007). Both emails are now Attendo's own (`supabase/templates/`,
+  in both hosted projects): their link leads to the site itself and works for its whole hour in
+  any browser, which journey 1's second test proves with both links. The reset email you then
+  asked for on staging (18:49 IST) landed in your inbox, and its link set a new password.
 - Two high advisories in `domutils` (22 Dec 2026), inside a Storybook build tool, turned the audit
   gate red on every pull request and in the nightly run;
   [#73](https://github.com/madhukarverma/attendo-web/pull/73) lifted it with pnpm overrides
