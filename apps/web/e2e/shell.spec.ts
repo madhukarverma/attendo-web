@@ -54,7 +54,9 @@ test.describe('9.6 the app shell', { tag: '@smoke' }, () => {
     page,
   }) => {
     await page.setViewportSize(PHONE);
+    // The longest page: a card for each of the student's subjects.
     await open(page, 'classes');
+    await appSettled(page);
     const nav = page.getByRole('navigation', { name: 'Main' });
     const bar = await nav.boundingBox();
     expect(bar).toMatchObject({ y: PHONE.height - 64, height: 64, width: PHONE.width });
@@ -63,15 +65,15 @@ test.describe('9.6 the app shell', { tag: '@smoke' }, () => {
     const header = page.getByRole('banner');
     await expect(header.getByRole('link', { name: 'Notifications' })).toBeVisible();
     await expect(header.getByRole('link', { name: 'Settings' })).toBeVisible();
-    // The page ends above the bar.
-    const last = await page.getByRole('main').boundingBox();
-    expect((last?.y ?? 0) + (last?.height ?? 0)).toBeLessThanOrEqual(PHONE.height);
-    // Scroll to the end (mobile WebKit has no mouse wheel, so the page scrolls itself).
+    // At the end of the page its last card stands clear of the bar (mobile WebKit has no mouse
+    // wheel, so the page scrolls itself).
     await page.evaluate(() => {
       window.scrollTo(0, document.documentElement.scrollHeight);
     });
-    const scrolled = await page.getByRole('main').boundingBox();
-    expect((scrolled?.y ?? 0) + (scrolled?.height ?? 0)).toBeLessThanOrEqual(PHONE.height - 64);
+    const main = page.getByRole('main');
+    expect((await main.boundingBox())?.height ?? 0).toBeGreaterThan(PHONE.height);
+    const last = await main.getByRole('listitem').last().boundingBox();
+    expect((last?.y ?? 0) + (last?.height ?? 0)).toBeLessThanOrEqual(PHONE.height - 64);
   });
 
   test('9.6 wide screens get the 248 px sidebar with all 11 items, and no header links', async ({

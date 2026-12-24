@@ -285,6 +285,14 @@
           "happened": "Your account is suspended until the date shown, because something it did broke Attendo's terms of use. Until then you can't sign in.",
           "next": "Wait until that date, then sign in as usual. If you think it's a mistake, <privacy>write to us</privacy>."
         },
+        "ATT-301": {
+          "happened": "The day you tried to mark hasn't come yet at your college, so nothing was saved. Attendo takes marks from the start of the term up to today.",
+          "next": "Pick today or an earlier day. If the day you picked is today, check that your device sets its date and time automatically, then try again."
+        },
+        "ATT-302": {
+          "happened": "The subject was archived, on this device or another of yours, so it takes no new marks. The marks it already has are kept.",
+          "next": "Open Settings › Academics, choose Restore beside the subject, then mark the class again."
+        },
         "SYS-429": {
           "happened": "There were too many requests in a short time, such as several emails asked for within a minute. Limits like this keep Attendo fast and fair for everyone.",
           "next": "Wait a while, then try again: most limits clear within an hour. A verification email can be sent again once a minute, and at most three times an hour and five times a day."
@@ -514,7 +522,7 @@
     "title": "Home",
     "welcome": {
       "title": "You're all set",
-      "text": "Your college, semester and subjects are saved. Marking attendance comes in the next update, and each part of Attendo shows up here as it arrives.",
+      "text": "Your college, semester and subjects are saved. Mark each day's classes in Classes. The other parts of Attendo show up here as they arrive.",
       "dismiss": "Got it"
     }
   },
@@ -547,10 +555,6 @@
         "title": "Your day shows up here",
         "text": "Your attendance, your next class and today's tasks appear here as each part of Attendo arrives."
       },
-      "classes": {
-        "title": "Marking comes next",
-        "text": "Your subjects are saved. Marking attendance for each class arrives in the next update."
-      },
       "tasks": {
         "title": "Tasks are on the way",
         "text": "A daily checklist, a board and reminders arrive in a later update."
@@ -560,8 +564,8 @@
         "text": "A focus timer and syllabus tracking arrive in a later update."
       },
       "stats": {
-        "title": "No statistics yet",
-        "text": "Once you can mark classes, each subject's numbers show up here."
+        "title": "Statistics are on the way",
+        "text": "Each subject's numbers over the semester arrive in a later update. Until then, Classes shows where each one stands."
       },
       "groups": {
         "title": "Class groups are on the way",
@@ -582,15 +586,43 @@
       "notifications": {
         "title": "Nothing new",
         "text": "Reminders and class updates show up here once they arrive."
-      },
-      "settings": {
-        "title": "Settings are on the way",
-        "text": "Appearance, your academics and your account arrive in the next few updates."
       }
     }
   },
   "attendance": {
-    "classes": { "title": "Classes" },
+    "classes": {
+      "title": "Classes",
+      "weekend": "It's the weekend. No classes today.",
+      "blocked": {
+        "beforeTerm": "This day is before the term started.",
+        "future": "You can mark this day when it comes."
+      },
+      "noSubjects": {
+        "title": "No subjects yet",
+        "text": "Add the subjects you attend this semester.",
+        "action": "Add subjects"
+      },
+      "marksOf": "{name}, {day}",
+      "double": "×2",
+      "doubleOf": "×2, a double class: {name}"
+    },
+    "statuses": {
+      "present": "Present",
+      "absent": "Absent",
+      "cancelled": "No class"
+    },
+    "tones": {
+      "onTrack": "On track",
+      "close": "Close to {target}",
+      "below": "Below {target}"
+    },
+    "lines": {
+      "canMiss": "Can miss {count}",
+      "canMissAny": "Can miss any class",
+      "dontMissNext": "Don't miss the next class",
+      "attendNext": "Attend the next {count}",
+      "unreachable": "Target can't be reached"
+    },
     "subject": { "title": "Subject" }
   },
   "timetable": { "title": "Timetable" },
@@ -683,6 +715,8 @@
     "AUTH-107": "Google sign-in isn't available right now. Try again, or use email.",
     "AUTH-108": "Security check failed. Please try again.",
     "AUTH-109": "Your account is suspended until {date}.",
+    "ATT-301": "You can't mark a day that hasn't happened yet.",
+    "ATT-302": "That subject was archived. Restore it to mark attendance.",
     "SYS-429": "Too many requests. Slow down and try again shortly.",
     "SYS-500": "Something went wrong on our side. We've been notified.",
     "SYS-503": "Attendo is under maintenance. Try again soon.",

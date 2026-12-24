@@ -30,6 +30,7 @@ function testUserPassword(): string {
  */
 const STUDENTS = {
   academics: { chromium: 1, webkit: 3, 'pixel-7': 4, 'iphone-14': 5 },
+  attendance: { chromium: 7, webkit: 8, 'pixel-7': 9, 'iphone-14': 10 },
 } satisfies Record<string, Record<string, number>>;
 
 export function studentFor(journey: keyof typeof STUDENTS, project: string): string {
@@ -38,6 +39,9 @@ export function studentFor(journey: keyof typeof STUDENTS, project: string): str
   if (number === undefined) throw new Error(`No seeded student for the ${project} project.`);
   return `student${String(number)}@example.com`;
 }
+
+/** 14.3's fixed time, a Tuesday of Semester I: 9:00 in India. */
+export const TEST_MORNING = new Date('2026-09-15T09:00:00+05:30');
 
 /** Signs a seeded user in with email and password, and waits until sign-in has let them in. */
 export async function signIn(page: Page, email: string): Promise<void> {

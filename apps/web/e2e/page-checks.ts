@@ -37,8 +37,15 @@ export async function appSettled(page: Page): Promise<void> {
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
 }
 
-/** The serious and critical axe issues on the page as it is now. */
+/**
+ * The serious and critical axe issues on the page as it is now, once no colour is on its way to
+ * another: the mark buttons' fade for 100 ms (MOT-U-002), also when the theme changes.
+ */
 export async function seriousAxeIssues(page: Page): Promise<string[]> {
+  await page.evaluate(async () => {
+    const transitions = document.getAnimations().filter((one) => one instanceof CSSTransition);
+    await Promise.allSettled(transitions.map(({ finished }) => finished));
+  });
   const { violations } = await new AxeBuilder({ page }).analyze();
   return violations
     .filter(({ impact }) => impact === 'serious' || impact === 'critical')

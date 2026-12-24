@@ -8,9 +8,10 @@ import type { Destination } from './shell-copy';
 // The tabs before their features arrive (Stage 1 TG10): the page's h1 and a 9.12 empty state that
 // says plainly what will show here. Each feature's stage replaces its page.
 
+type SoonDestination = Exclude<Destination, 'classes' | 'settings'>;
+
 const TITLES = {
   home: 'home.title',
-  classes: 'attendance.classes.title',
   tasks: 'tasks.title',
   focus: 'focus.title',
   stats: 'insights.title',
@@ -19,10 +20,15 @@ const TITLES = {
   timetable: 'timetable.title',
   friends: 'friends.title',
   notifications: 'notifications.title',
-  settings: 'settings.title',
-} as const satisfies Record<Destination, string>;
+} as const satisfies Record<SoonDestination, string>;
 
-export async function SoonMain({ page, children }: { page: Destination; children?: ReactNode }) {
+export async function SoonMain({
+  page,
+  children,
+}: {
+  page: SoonDestination;
+  children?: ReactNode;
+}) {
   const t = await getTranslations();
   return (
     <main id="main" className="mx-auto max-w-[1200px] px-4 pt-6 pb-16">
@@ -41,16 +47,16 @@ export async function SoonMain({ page, children }: { page: Destination; children
   );
 }
 
-/** `export const generateMetadata = soonMetadata('classes');` */
-export function soonMetadata(page: Destination) {
+/** `export const generateMetadata = soonMetadata('tasks');` */
+export function soonMetadata(page: SoonDestination) {
   return async function generateMetadata(): Promise<Metadata> {
     const t = await getTranslations();
     return { title: t(TITLES[page]) };
   };
 }
 
-/** `export default soonPage('classes');` */
-export function soonPage(page: Destination) {
+/** `export default soonPage('tasks');` */
+export function soonPage(page: SoonDestination) {
   return function SoonPage() {
     return <SoonMain page={page} />;
   };

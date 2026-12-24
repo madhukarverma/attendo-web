@@ -5,7 +5,7 @@ The codes in use (spec 17). The UI shows "{message} ({CODE})". Each code has its
 (`publicSite.helpError.codes.<CODE>`) and a page at `/help/errors/<CODE>`, built from those
 strings; "Report this problem" beside an error opens that page. `src/lib/errors.test.ts` in
 apps/web keeps this table, the messages and the help texts the same set of codes. Spec 17 lists the
-codes later stages add (ATT, TT, CAL, GRP, NTF, GRD, FRN, DATA, FDB, CON).
+codes later stages add (TT, CAL, GRP, NTF, GRD, FRN, DATA, FDB, CON).
 
 | Code | Where it shows | Raised in (apps/web/src unless named) |
 |---|---|---|
@@ -18,6 +18,8 @@ codes later stages add (ATT, TT, CAL, GRP, NTF, GRD, FRN, DATA, FDB, CON).
 | AUTH-107 | Sign in with Google, unavailable | `features/auth/server/callback.ts`, the sign-in and sign-up forms |
 | AUTH-108 | Sign up, forgot password (Turnstile) | `features/auth/server/sign-up.ts`, `features/auth/server/password.ts` |
 | AUTH-109 | Sign in (a suspended account) | `features/auth/server/sign-in.ts` |
+| ATT-301 | Classes, on the subject's card (a day still to come) | `features/attendance/mark-store.ts`; `sync_push`, for a day later than tomorrow, which the student sees as SYNC-204 |
+| ATT-302 | Classes, on the subject's card (archived meanwhile) | `features/attendance/mark-store.ts` |
 | SYS-429 | Any rate limit but sign-in's (`server/rate-limit.ts`) | `features/auth/server/sign-up.ts`, `features/auth/server/password.ts`, `features/auth/server/verification.ts` |
 | SYS-500 | Any server failure; the 500 page | The auth, onboarding, settings and academics screens and actions, `features/public-site/components/public-error.tsx` |
 | SYS-503 | Maintenance | Reserved: nothing raises it yet |
