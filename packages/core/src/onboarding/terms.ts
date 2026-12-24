@@ -1,6 +1,6 @@
 // ONB-F-002: the semesters a student can pick, and the term that goes with their choice.
 import type { TermRecord } from '../academics/types';
-import { assertIsoDate } from './dates';
+import { assertIsoDate, type IsoDate } from '../dates/local';
 
 /** Semester numbers that have at least one published term, ascending. */
 export function availableSemesters(
@@ -29,7 +29,7 @@ function best<T>(items: readonly T[], better: (a: T, b: T) => boolean): T | null
  */
 export function termForSemester<
   T extends Pick<TermRecord, 'semesterNumber' | 'startsOn' | 'endsOn' | 'status'>,
->(terms: readonly T[], semester: number, today: string): T | null {
+>(terms: readonly T[], semester: number, today: IsoDate): T | null {
   assertIsoDate(today);
   const candidates = terms.filter(
     (term) => term.status === 'published' && term.semesterNumber === semester,

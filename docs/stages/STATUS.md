@@ -85,7 +85,7 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24 Dec 2026.
 
 - [x] TG1 `docs/stage2-plan`: save the plan
-- [ ] TG2 `feat/stage2-core-attendance`: the 5.1 rules, marking, undo and the college's dates
+- [x] TG2 `feat/stage2-core-attendance`: the 5.1 rules, marking, undo and the college's dates
 - [ ] TG3 `feat/stage2-marks-db`: the marks table and the sync functions
 - [ ] TG4 `feat/stage2-marks-sync`: marks in the offline engine
 - [ ] TG5 `feat/stage2-device-data`: what every screen reads and writes on the device
@@ -101,8 +101,8 @@ The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24
 
 ## Next action
 
-Stage 2 TG2, the attendance rules in `packages/core` ([stage-02-plan.md](stage-02-plan.md)), then
-TG3. Release 0.1.1 is live, and the first sign-up on production, then the backups that release
+Stage 2 TG3, the marks table and the sync functions ([stage-02-plan.md](stage-02-plan.md)), then
+TG4. Release 0.1.1 is live, and the first sign-up on production, then the backups that release
 0.2.0 needs, wait on the Owner (both under "Owner steps").
 
 ## How things work now

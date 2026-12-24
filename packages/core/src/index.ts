@@ -69,3 +69,32 @@ export type { DisplayNameProblem } from './auth/display-name';
 
 // Lengths as Postgres counts them (char_length), for schemas that mirror a column's check.
 export { codePointLength } from './text';
+
+// Dates in the college's time zone (0.6), and the days the Classes screen offers (5.5).
+export { addDays, isIsoDate, localDate } from './dates/local';
+export type { IsoDate } from './dates/local';
+export { dayStripRange, daysOf } from './dates/day-strip';
+export type { DayRange } from './dates/day-strip';
+
+// Stage 2: attendance (spec 5.1).
+export { overallPercent } from './attendance/summary';
+export type {
+  AttendanceRules,
+  AttendanceSummary,
+  Mark,
+  MarkStatus,
+  Sessions,
+  SubjectTally,
+} from './attendance/summary';
+export { createSummaryMemo } from './attendance/memo';
+export { attendanceTone, courseOutlook, displayPercent, statusLine } from './attendance/display';
+export type {
+  AttendanceTone,
+  CourseOutlook,
+  PercentDecimals,
+  StatusLine,
+} from './attendance/display';
+export { canToggleDouble, markBlock, tapStatus, toggleDouble } from './attendance/marking';
+export type { MarkBlock, MarkBlockInput } from './attendance/marking';
+export { recordUndo, takeUndo } from './attendance/undo';
+export type { UndoEntry, UndoHistory } from './attendance/undo';

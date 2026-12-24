@@ -87,8 +87,9 @@ attendo-web/
   apps/web/           Next.js app: routes in src/app, proxy, lib (env, logger, errors, security,
                       Sentry, Supabase clients, sync wiring), server (health, internal jobs),
                       src/features/ (one folder per 4.5 module), e2e/ (Playwright)
-  packages/core/      Pure domain logic: the Clock (14.3), row IDs (4.4.3), onboarding, password
-                      and display-name rules, short names (Stage 1)
+  packages/core/      Pure domain logic: the Clock (14.3), dates in the college's zone, row IDs
+                      (4.4.3), the 5.1 attendance rules, onboarding, password and display-name
+                      rules, short names
   packages/db/        Database types generated from the migrations; Zod schemas of synced rows
   packages/sync/      The offline engine: Dexie, outbox, push and pull, sync chip, sign-out
   packages/ui/        Tokens, contrast maths, radius rule, motion registry, 9.6 components, Storybook
