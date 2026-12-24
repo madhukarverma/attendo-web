@@ -9,6 +9,9 @@ const menu = (page: Page) => page.getByRole('menu', { name: 'Your account' });
 const addSubject = (page: Page) => page.getByRole('button', { name: 'Add subject' });
 const account = (page: Page) => page.getByRole('button', { name: 'Your account' });
 
+const cursor = (page: Page, selector: string) =>
+  page.locator(selector).evaluate((element) => getComputedStyle(element).cursor);
+
 /** Lets the browser draw: what a press sets off is done, or on its way. */
 const frames = (page: Page) =>
   page.evaluate(async () => {
@@ -18,6 +21,15 @@ const frames = (page: Page) =>
 /** Waits until nothing on the page moves. */
 const atRest = (page: Page) =>
   expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+
+/** Gives the panels a minute to come and to go, so a slow computer can't miss them on their way. */
+const slowly = (page: Page) =>
+  page.addStyleTag({
+    content: `.ui-motion-root {
+      --motion-enter-duration: 60s !important;
+      --motion-exit-duration: 60s !important;
+    }`,
+  });
 
 /** Holds a panel's running transitions still at a moment of theirs, in ms. */
 function holdAt(page: Page, selector: string, moment: number) {
@@ -103,6 +115,12 @@ test.describe('9.6 the sheet', () => {
     expect(Math.abs(y - (800 - y - height))).toBeLessThanOrEqual(1);
     expect(await corners(page)).toBe('24px');
     await expect(page.locator('.ui-sheet__handle')).toBeHidden();
+    // Its title is no more than that.
+    const title = await box(page, '.ui-sheet__title');
+    await page.mouse.move(title.x + 10, title.y + 10);
+    await page.mouse.down();
+    expect(await cursor(page, '.ui-sheet__top')).toBe('auto');
+    await page.mouse.up();
   });
 
   test('longer than the screen, its top part stays and the rest scrolls', async ({ page }) => {
@@ -113,7 +131,8 @@ test.describe('9.6 the sheet', () => {
     const title = await box(page, '.ui-sheet__title');
     const save = page.getByRole('button', { name: 'Save' });
     await expect(save).not.toBeInViewport();
-    await save.scrollIntoViewIfNeeded();
+    await page.mouse.move(160, 400);
+    await page.mouse.wheel(0, 2_000);
     await expect(save).toBeInViewport({ ratio: 1 });
     expect(await box(page, '.ui-sheet__title')).toEqual(title);
   });
@@ -171,13 +190,7 @@ test.describe('9.6 the sheet', () => {
   test('MOT-U-009 turned round on its way, it goes on from where it is', async ({ page }) => {
     await page.setViewportSize(PHONE);
     await open(page, 'components-sheet--on-press', 'light', 'apple');
-    // A minute each way, so a slow computer can't miss them.
-    await page.addStyleTag({
-      content: `.ui-motion-root {
-        --motion-enter-duration: 60s !important;
-        --motion-exit-duration: 60s !important;
-      }`,
-    });
+    await slowly(page);
     const top = async () => (await box(page, '.ui-sheet')).y;
     await addSubject(page).click();
     expect(await holdAt(page, '.ui-sheet', 12_000)).toBe(1);
@@ -202,6 +215,29 @@ test.describe('9.6 the sheet', () => {
     // The keyboard finds its way back in.
     await page.keyboard.press('Tab');
     await expect(page.getByRole('dialog').locator(':focus')).toBeVisible();
+  });
+
+  test('a press beside it only closes it', async ({ page }) => {
+    await open(page, 'components-sheet--on-press');
+    await addSubject(page).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    // On the button below: pressed too, it would open the sheet again.
+    const { x, y } = await box(page, '#storybook-root button');
+    await page.mouse.click(x + 10, y + 10);
+    await expect(sheet(page)).toHaveCount(0);
+    await frames(page);
+    await expect(sheet(page)).toHaveCount(0);
+    await expect(page.getByText('Asked to close: 1')).toBeVisible();
+  });
+
+  test('a toast over it can be pressed, and leaves the sheet alone', async ({ page }) => {
+    await open(page, 'components-sheet--open');
+    await page.getByRole('button', { name: 'Save' }).click();
+    const undo = page.getByRole('button', { name: 'Undo' });
+    await undo.click({ timeout: 2_000 });
+    await expect(undo).toHaveCount(0);
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page.getByText('Asked to close: 0')).toBeAttached();
   });
 
   test.describe('under a finger', () => {
@@ -389,6 +425,76 @@ test.describe('9.6 the menu', () => {
       'ui-menu transform none 150 ms',
     ]);
     await expect(page.locator('.ui-menu')).toHaveCount(0);
+  });
+
+  test('MOT-U-009 turned round on its way, it goes on from where it is', async ({ page }) => {
+    await open(page, 'components-menu--closed', 'light', 'apple');
+    await slowly(page);
+    const list = page.locator('.ui-menu');
+    const look = () =>
+      list.evaluate((element) => {
+        const { opacity, transform } = getComputedStyle(element);
+        return [opacity, ...transform.slice('matrix('.length).split(',')].map(parseFloat);
+      });
+    const same = (values: number[]) => values.map((value) => expect.closeTo(value, 4));
+    await account(page).click();
+    expect(await holdAt(page, '.ui-menu', 12_000)).toBe(2);
+    const coming = await look();
+    expect(coming[0]).toBeLessThan(1);
+    await page.keyboard.press('Escape');
+    expect(await holdAt(page, '.ui-menu', 0)).toBe(2);
+    expect(await look()).toEqual(same(coming));
+    // Leaving, it takes no presses or keys.
+    await expect(list).toHaveAttribute('inert', '');
+
+    expect(await holdAt(page, '.ui-menu', 9_000)).toBe(2);
+    const leaving = await look();
+    expect(leaving[0]).toBeLessThan(coming[0] ?? 0);
+    await account(page).click();
+    await expect(list).toHaveAttribute('data-state', 'open');
+    await expect(list).not.toHaveAttribute('inert');
+    expect(await holdAt(page, '.ui-menu', 0)).toBe(2);
+    expect(await look()).toEqual(same(leaving));
+  });
+
+  test('its button closes it, also when a screen reader presses it', async ({ page }) => {
+    await open(page, 'components-menu--closed');
+    await account(page).click();
+    await expect(menu(page)).toBeVisible();
+    // It focuses the button first, and presses it through the pane.
+    await account(page).focus();
+    await frames(page);
+    await expect(menu(page)).toBeVisible();
+    await account(page).evaluate((button: HTMLElement) => {
+      button.click();
+    });
+    await expect(menu(page)).toHaveCount(0);
+    await frames(page);
+    await expect(menu(page)).toHaveCount(0);
+  });
+
+  test('it leaves as the page scrolls, and the page stays where it was scrolled to', async ({
+    page,
+  }) => {
+    await open(page, 'components-menu--closed');
+    await page.addStyleTag({ content: 'body { height: 4000px; }' });
+    await account(page).click();
+    await expect(menu(page)).toBeVisible();
+    await page.mouse.move(100, 200);
+    await page.mouse.wheel(0, 900);
+    await expect(menu(page)).toHaveCount(0);
+    await frames(page);
+    expect(await page.evaluate(() => window.scrollY)).toBe(900);
+  });
+
+  test('over an open sheet, which switches presses off for the page, a press still closes it', async ({
+    page,
+  }) => {
+    await open(page, 'components-menu--closed');
+    await account(page).click();
+    await page.addStyleTag({ content: 'body { pointer-events: none; }' });
+    await page.mouse.click(20, 300);
+    await expect(menu(page)).toHaveCount(0);
   });
 
   test('SET-F-030 None mode shows and hides both panels at once', async ({ page }) => {

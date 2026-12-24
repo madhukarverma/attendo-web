@@ -112,19 +112,20 @@ What earlier task groups left in place, newest first; read it before changing an
 
 Since Stage 2 TG6 `packages/ui` has the mascots' movements and the components that Classes, the
 subject page and the header need; no screen uses them yet. `Sheet` (9.6) asks to be closed through
-`onClose` and leaves when `open` turns false, so a form may keep it. It weighs 38 KB gzipped with
-Radix and Motion, so a screen loads it when it's first opened (TG9). `Menu` takes groups of links and
-actions, and is for the avatar in the header (TG10). A press beside either only closes it: with
-Radix alone, a finger's tap beside the menu also pressed the button under it, a mark for example.
-A gesture reads the motion mode from `useMotionRootMode()` and a finger's speed from `fingerSpeed`,
-as the swipe cards (TG8) will too. A test that opens either in jsdom needs a stub for
-`getAnimations` (`panels.test.tsx`). `MovingMascot` plays the idle loop of its mood (9.7) while it can be seen;
-`Mascot` stays still and needs no JavaScript, for public pages. `Nucleotide` is the onboarding
-finish, for Home's welcome card (TG10): at 96 px a shape it fits every phone while it slides.
-`MarkButtons` reports every press, so the screen decides with core's `tapStatus`; its `key` must
-change with the day, or every row moves at once when the student picks another. It needs the whole
-width of a row on a 320 px phone, so ×2 goes elsewhere in the row. The mascots' moods are core's
-(`packages/core/src/mascots/mood.ts`), from each subject's `attendanceTone`.
+`onClose` and leaves when `open` turns false, so a form may keep it. The focus then goes to its
+`opener`, the button that opened it (for one opened from the menu, the menu's button). It weighs
+38 KB gzipped with Radix and Motion, so a screen loads it when it's first opened (TG9). `Menu` takes
+groups of links and actions, and is for the avatar in the header (TG10). A press beside either only
+closes it: with Radix alone, a finger's tap beside the menu also pressed the button under it, a mark
+for example. A gesture reads the motion mode from `useMotionRootMode()` and a finger's speed from
+`fingerSpeed`, as the swipe cards (TG8) will too. A test that opens either in jsdom needs a stub for
+`getAnimations` (`panels.test.tsx`). `MovingMascot` plays the idle loop of its mood (9.7) while it
+can be seen; `Mascot` stays still and needs no JavaScript, for public pages. `Nucleotide` is the
+onboarding finish, for Home's welcome card (TG10): at 96 px a shape it fits every phone while it
+slides. `MarkButtons` reports every press, so the screen decides with core's `tapStatus`; its `key`
+must change with the day, or every row moves at once when the student picks another. It needs the
+whole width of a row on a 320 px phone, so ×2 goes elsewhere in the row. The mascots' moods are
+core's (`packages/core/src/mascots/mood.ts`), from each subject's `attendanceTone`.
 
 Since Stage 2 TG5 what TanStack Query holds (shared data, ADR-0008) is kept in the student's device
 database until they sign out, however old (`apps/web/src/lib/sync/shared-data.ts`); queries wait

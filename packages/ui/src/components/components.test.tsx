@@ -455,7 +455,13 @@ describe('Menu and Sheet (9.6), closed', () => {
 
   it('a sheet is nothing on the page', () => {
     const sheet = (
-      <Sheet open={false} onClose={vi.fn()} title="Add subject" closeLabel="Close">
+      <Sheet
+        open={false}
+        onClose={vi.fn()}
+        title="Add subject"
+        closeLabel="Close"
+        opener={{ current: null }}
+      >
         <p>Its fields</p>
       </Sheet>
     );

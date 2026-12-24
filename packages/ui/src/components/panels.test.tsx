@@ -2,7 +2,7 @@
 import { UserIcon, UsersThreeIcon } from '@phosphor-icons/react/ssr';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Button, IconButton } from './button';
 import { Menu } from './menu';
@@ -44,11 +44,22 @@ const settle = () =>
   });
 
 describe('Sheet (9.6)', () => {
+  /** A form's first field, which takes the focus itself. */
+  function Field() {
+    const field = useRef<HTMLInputElement>(null);
+    useEffect(() => {
+      field.current?.focus();
+    }, []);
+    return <input ref={field} aria-label="Name" />;
+  }
+
   function Demo({ onClose, refuses = false }: { onClose: () => void; refuses?: boolean }) {
     const [open, setOpen] = useState(false);
+    const button = useRef<HTMLButtonElement>(null);
     return (
       <MotionRoot mode="none">
         <Button
+          ref={button}
           onClick={() => {
             setOpen(true);
           }}
@@ -63,8 +74,9 @@ describe('Sheet (9.6)', () => {
           }}
           title="New subject"
           closeLabel="Close"
+          opener={button}
         >
-          <p>Its fields</p>
+          <Field />
         </Sheet>
       </MotionRoot>
     );
@@ -75,15 +87,15 @@ describe('Sheet (9.6)', () => {
     const onClose = vi.fn();
     render(<Demo onClose={onClose} refuses={refuses} />);
     const button = screen.getByRole('button', { name: 'Add subject' });
-    button.focus();
     await userEvent.click(button);
     return { onClose, button, dialog: screen.getByRole('dialog', { name: 'New subject' }) };
   }
 
   it('opens with its title, and leaves when it is closed, back to its button', async () => {
     const { onClose, button, dialog } = await opened();
-    expect(dialog.textContent).toContain('Its fields');
-    expect(dialog.contains(document.activeElement)).toBe(true);
+    const field = screen.getByRole('textbox', { name: 'Name' });
+    expect(dialog.contains(field)).toBe(true);
+    expect(document.activeElement).toBe(field);
     await userEvent.keyboard('{Escape}');
     await settle();
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -216,5 +228,34 @@ describe('Menu (9.6)', () => {
     await settle();
     expect(screen.queryByRole('menu')).toBeNull();
     expect(document.querySelector('.ui-menu__outside')).toBeNull();
+  });
+
+  it('is closed by its button, which a screen reader focuses before it presses it', async () => {
+    const { button } = opened();
+    await settle();
+    act(() => {
+      button.focus();
+    });
+    expect(screen.getByRole('menu')).toBeTruthy();
+    fireEvent.click(button);
+    await settle();
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('leaves as the page scrolls, without taking the page back to its button', async () => {
+    const { button } = opened();
+    await settle();
+    fireEvent.scroll(window);
+    await settle();
+    expect(screen.queryByRole('menu')).toBeNull();
+    // The focus would come a moment after it has left.
+    await settle();
+    expect(document.activeElement).not.toBe(button);
+    // Closed another way the next time, it gives the focus back again.
+    fireEvent.click(button);
+    await settle();
+    await userEvent.keyboard('{Escape}');
+    await settle();
+    expect(document.activeElement).toBe(button);
   });
 });

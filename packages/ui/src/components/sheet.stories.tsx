@@ -1,11 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/nextjs';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button } from './button';
 import { Sheet } from './sheet';
 import { TextField } from './text-field';
+import { showToast, Toaster } from './toast';
 
 // Sheet (9.6): from below on phones, with its handle; a centred dialog from 640 px. The stories
-// open on load, for the story checks.
+// open on load, for the story checks. "Save" shows a toast, which lies over the sheet.
 
 function Demo({
   title,
@@ -20,9 +21,11 @@ function Demo({
 }) {
   const [open, setOpen] = useState(initiallyOpen);
   const [asked, setAsked] = useState(0);
+  const button = useRef<HTMLButtonElement>(null);
   return (
     <>
       <Button
+        ref={button}
         onClick={() => {
           setOpen(true);
         }}
@@ -38,14 +41,22 @@ function Demo({
         }}
         title={title}
         closeLabel="Close"
+        opener={button}
       >
         <div style={{ display: 'grid', gap: 'var(--space-4)' }}>
           {fields.map((label) => (
             <TextField key={label} label={label} />
           ))}
-          <Button>Save</Button>
+          <Button
+            onClick={() => {
+              showToast('Subject saved', { label: 'Undo', onClick: () => undefined });
+            }}
+          >
+            Save
+          </Button>
         </div>
       </Sheet>
+      <Toaster label="Notifications" />
     </>
   );
 }

@@ -932,7 +932,7 @@
     user-select: none;
   }
 
-  .ui-sheet__top:active {
+  .ui-sheet__top:where(:active) {
     cursor: grabbing;
   }
 
@@ -1012,11 +1012,13 @@
 
   /* ---------- Menu ---------- */
 
-  /* Over the page while the menu is open, for the press that closes it (menu.tsx). */
+  /* Over the page while the menu is open, for the press that closes it (menu.tsx), also where an
+     open sheet has switched presses off for the page. */
   .ui-menu__outside {
     position: fixed;
     inset: 0;
     z-index: 50;
+    pointer-events: auto;
   }
 
   .ui-menu {
@@ -1203,6 +1205,11 @@
   transition:
     transform var(--motion-enter-duration, 0ms) var(--motion-enter-easing, linear),
     opacity var(--motion-enter-duration, 0ms) var(--motion-enter-easing, linear);
+}
+
+/* It lies over an open sheet, which switches presses off for the rest of the page. */
+[data-sonner-toast].ui-toast[data-visible='true'] {
+  pointer-events: auto;
 }
 
 /* Leaving, in every removed state (sonner's most specific one has five attributes). */

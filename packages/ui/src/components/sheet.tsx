@@ -27,6 +27,8 @@ export interface SheetProps {
   title: string;
   /** What the button that closes it says to a screen reader. */
   closeLabel: string;
+  /** The button that opens it, where the focus goes when the sheet has left. */
+  opener: RefObject<HTMLElement | null>;
   children: ReactNode;
   className?: string;
 }
@@ -80,6 +82,7 @@ function Panel({
   onClose,
   title,
   closeLabel,
+  opener,
   children,
   className,
   panel,
@@ -89,7 +92,6 @@ function Panel({
   const pull = useMotionValue(0);
   const shade = useRef<HTMLDivElement>(null);
   const handle = useRef<HTMLSpanElement>(null);
-  const opener = useRef<Element | null>(null);
   const held = useRef<{
     by: number;
     from: number;
@@ -163,12 +165,9 @@ function Panel({
         asChild
         ref={panel}
         aria-describedby={undefined}
-        onOpenAutoFocus={() => {
-          opener.current = document.activeElement;
-        }}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
-          if (opener.current instanceof HTMLElement) opener.current.focus();
+          opener.current?.focus();
         }}
         // The scrim takes presses beside it. Radix would hear them on its way out as well, and
         // close a sheet that the same press has just opened again.
