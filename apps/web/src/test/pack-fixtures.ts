@@ -24,6 +24,7 @@ export function pack(profile: Row, subjects: Row[] = []): Record<string, Row[]> 
         name: 'NIT Tiruchirappalli',
         status: 'active',
         timezone: 'Asia/Kolkata',
+        weekend_days: [6, 7],
         min_attendance_percent: 75,
       },
       {
@@ -31,6 +32,7 @@ export function pack(profile: Row, subjects: Row[] = []): Record<string, Row[]> 
         name: 'A college not open yet',
         status: 'hidden',
         timezone: 'Asia/Kolkata',
+        weekend_days: [6, 7],
         min_attendance_percent: 80,
       },
     ],

@@ -18,6 +18,7 @@ import {
   type StepHost,
   type StepResult,
 } from '../../onboarding';
+import { useRefreshStudent } from '../hooks/use-student';
 import { useTermSubjects } from '../hooks/use-term-subjects';
 import type { AcademicsData } from '../queries';
 import type { AcademicsCopy } from './copy';
@@ -45,6 +46,7 @@ export function AcademicsSettings({ data, copy, steps }: AcademicsSettingsProps)
   const [refreshing, startRefresh] = useTransition();
   const [editing, setEditing] = useState<Editing>(null);
   const subjects = useTermSubjects(data.term?.id ?? null);
+  const refreshStudent = useRefreshStudent();
   const root = useRef<HTMLDivElement>(null);
   const focusNext = useRef<string | null>(null);
   // A different college clears the programme and term, so the semester step follows the save.
@@ -88,6 +90,8 @@ export function AcademicsSettings({ data, copy, steps }: AcademicsSettingsProps)
     focusNext.current =
       collegeChanged.current || data.term === null ? 'form-title' : 'context-title';
     collegeChanged.current = false;
+    // The other tabs show the new semester too.
+    refreshStudent();
     startRefresh(() => {
       setEditing(null);
       router.refresh();

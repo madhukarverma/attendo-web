@@ -71,7 +71,7 @@ export type { DisplayNameProblem } from './auth/display-name';
 export { codePointLength } from './text';
 
 // Dates in the college's time zone (0.6), and the days the Classes screen offers (5.5).
-export { addDays, isIsoDate, localDate } from './dates/local';
+export { addDays, isIsoDate, isWeekend, localDate } from './dates/local';
 export type { IsoDate } from './dates/local';
 export { dayStripRange, daysOf } from './dates/day-strip';
 export type { DayRange } from './dates/day-strip';
@@ -94,8 +94,14 @@ export type {
   PercentDecimals,
   StatusLine,
 } from './attendance/display';
-export { canToggleDouble, markBlock, tapStatus, toggleDouble } from './attendance/marking';
-export type { MarkBlock, MarkBlockInput } from './attendance/marking';
+export {
+  canToggleDouble,
+  dayBlock,
+  markBlock,
+  tapStatus,
+  toggleDouble,
+} from './attendance/marking';
+export type { DayBlock, DayBlockInput, MarkBlock, MarkBlockInput } from './attendance/marking';
 export { recordUndo, takeUndo } from './attendance/undo';
 export type { UndoEntry, UndoHistory } from './attendance/undo';
 

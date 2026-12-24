@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { fixedClock } from '../clock';
-import { addDays, assertIsoDate, isIsoDate, localDate, wallClock } from './local';
+import { addDays, assertIsoDate, isIsoDate, isWeekend, localDate, wallClock } from './local';
 
 describe('0.6 the date and time in the college time zone', () => {
   test('0.6 the day changes at midnight there, not at midnight UTC', () => {
@@ -62,5 +62,14 @@ describe('0.6 ISO dates', () => {
 
   test('0.6 adding days to something that is not a date throws', () => {
     expect(() => addDays('2026-13-01', 1)).toThrow(RangeError);
+  });
+});
+
+describe('5.5 the weekend', () => {
+  test("5.5 it is the college's own days, 1 for Monday to 7 for Sunday", () => {
+    const week = [14, 15, 16, 17, 18, 19, 20].map((day) => `2026-09-${String(day)}`);
+    expect(week.filter((date) => isWeekend(date, [6, 7]))).toEqual(['2026-09-19', '2026-09-20']);
+    expect(week.filter((date) => isWeekend(date, [5]))).toEqual(['2026-09-18']);
+    expect(week.filter((date) => isWeekend(date, []))).toEqual([]);
   });
 });

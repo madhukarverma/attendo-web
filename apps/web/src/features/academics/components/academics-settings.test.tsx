@@ -55,6 +55,8 @@ const store = vi.hoisted(() => {
   };
 });
 vi.mock('../subject-store', () => store);
+const student = vi.hoisted(() => ({ refresh: vi.fn() }));
+vi.mock('../hooks/use-student', () => ({ useRefreshStudent: () => student.refresh }));
 const sentry = vi.hoisted(() => ({ reportError: vi.fn() }));
 vi.mock('../../../lib/sentry/report', () => sentry);
 
@@ -116,6 +118,7 @@ beforeEach(() => {
     store.editSubject,
     store.setArchived,
     router.refresh,
+    student.refresh,
     sentry.reportError,
   ]) {
     mock.mockReset();
@@ -182,6 +185,8 @@ describe('ONB-F-006 the saved college, programme and semester', () => {
     await vi.waitFor(() => {
       expect(router.refresh).toHaveBeenCalled();
     });
+    // The other tabs take the semester from the shared data (Stage 2 clarification t).
+    expect(student.refresh).toHaveBeenCalledTimes(1);
   });
 
   it('Cancel leaves everything as it was and returns focus to Change', async () => {
@@ -193,6 +198,7 @@ describe('ONB-F-006 the saved college, programme and semester', () => {
       expect(document.activeElement).toBe(change);
     });
     expect(actions.changeSemesterAction).not.toHaveBeenCalled();
+    expect(student.refresh).not.toHaveBeenCalled();
   });
 
   it('a refused change says so (SYS-900) and reloads the lists', async () => {

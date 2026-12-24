@@ -1,0 +1,90 @@
+'use client';
+import type { Mark } from '@attendo/core';
+import { useState } from 'react';
+import { reportLazily } from '../../../lib/sentry/report-lazily';
+import { useDeviceSync } from '../../../lib/sync/sync-provider';
+import type { ClassRow } from '../class-rows';
+import type { MarkRefusal, MarkTarget } from '../mark-store';
+import { withMark, type TermMarks } from '../term-marks';
+
+/** Why a press saved nothing: a rule refused it, or the device couldn't save it. */
+export type MarkError = MarkRefusal | 'SYS-900';
+
+/** What a press was on: the subject's row as the student saw it. */
+interface PressTarget extends MarkTarget {
+  row: ClassRow;
+}
+
+interface Press {
+  target: PressTarget;
+  mark: Mark | null;
+  /** The device has it, so what is read from it next does too. */
+  saved: boolean;
+}
+
+interface Failure {
+  target: PressTarget;
+  code: MarkError;
+}
+
+export interface Marking {
+  /** What the device has, with the presses that aren't read back from it yet. */
+  shown: TermMarks | null;
+  /** Makes the day's mark this one; null for none. */
+  mark: (target: PressTarget, mark: Mark | null) => void;
+  /** The presses that saved nothing: a subject's last one, until it is pressed again. */
+  failures: readonly Failure[];
+}
+
+async function save(...press: [userId: string, target: MarkTarget, mark: Mark | null]) {
+  const { saveMark } = await import('../mark-store');
+  return saveMark(...press);
+}
+
+/**
+ * Marking that shows at the tap (PERF-N-004): saving on the device and reading it back takes over
+ * 100 ms on a slow phone. `device` is what is read from it, a new object for every change. A press
+ * stands until the device has given it back; one that saved nothing is taken back.
+ */
+export function useMarking(device: TermMarks | null): Marking {
+  const { userId } = useDeviceSync();
+  const [presses, setPresses] = useState<readonly Press[]>([]);
+  const [failures, setFailures] = useState<readonly Failure[]>([]);
+
+  const [read, setRead] = useState(device);
+  if (device !== read) {
+    setRead(device);
+    setPresses(presses.filter((press) => !press.saved));
+  }
+
+  const shown =
+    device && presses.reduce((term, { target, mark }) => withMark(term, target, mark), device);
+
+  return {
+    shown,
+    failures,
+    mark(target, mark) {
+      const press: Press = { target, mark, saved: false };
+      const ofOthers = (all: readonly Failure[]) =>
+        all.filter((failure) => failure.target.subjectId !== target.subjectId);
+      setPresses((all) => [...all, press]);
+      setFailures(ofOthers);
+      void save(userId, target, mark)
+        .catch((error: unknown) => {
+          reportLazily(error);
+          return 'SYS-900' as const;
+        })
+        .then((refusal) => {
+          if (refusal === null) {
+            setPresses((all) =>
+              all.map((one) => (one === press ? { ...press, saved: true } : one)),
+            );
+            setFailures(ofOthers);
+          } else {
+            setPresses((all) => all.filter((one) => one !== press));
+            setFailures((all) => [...ofOthers(all), { target, code: refusal }]);
+          }
+        });
+    },
+  };
+}

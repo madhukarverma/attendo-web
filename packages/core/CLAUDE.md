@@ -13,7 +13,7 @@ step.
 | `src/ids.ts` | `ID_NAMESPACE`, `newId()` (UUID v7), the v5 natural-key helpers, `userPreferencesId()` (spec 4.4.3) | Creating a row ID, a synced table with a natural key |
 | `src/academics/types.ts` | Pack row shapes (6.2) in camelCase | A rule needs a course, slot, term or institution |
 | `src/academics/short-name.ts` | `shortName`, `isLab` (5.2) | Subject short names, the lab test |
-| `src/dates/local.ts` | ISO dates: the date and time in the college's zone (0.6), the real-date check, adding days | Anything that needs "today", or takes a date |
+| `src/dates/local.ts` | ISO dates: the date and time in the college's zone (0.6), the real-date check, adding days, the college's weekend | Anything that needs "today", or takes a date |
 | `src/dates/day-strip.ts` | The days Classes offers, from the term's dates (5.5) | The day strip, the date picker's limits |
 | `src/attendance/summary.ts` | 5.1's numbers per subject, the overall percent, `EPSILON` | A percent, "can miss", "attend the next", lectures left |
 | `src/attendance/display.ts` | How they read: rounding, the status line, the outlook, on track, close or below (9.2) | Any place that shows a percent or a status |

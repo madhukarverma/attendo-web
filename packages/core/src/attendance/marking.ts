@@ -26,20 +26,18 @@ export function toggleDouble(current: Mark | null): Mark | null {
 }
 
 /**
- * Why a day can't be marked:
- * - `archived`: the subject is archived (ATT-302);
+ * Why no subject can be marked on a day:
  * - `beforeTerm`: "This day is before the term started";
  * - `future`: "You can mark this day when it comes" (ATT-301 when a write is tried anyway).
  */
-export type MarkBlock = 'archived' | 'beforeTerm' | 'future';
+export type DayBlock = 'beforeTerm' | 'future';
 
-export interface MarkBlockInput {
+export interface DayBlockInput {
   date: IsoDate;
   /** The college's date now. */
   today: IsoDate;
   /** Null for a subject outside any term. */
   termStartsOn: IsoDate | null;
-  archived: boolean;
 }
 
 /**
@@ -47,14 +45,19 @@ export interface MarkBlockInput {
  * last day count too (Stage 2 clarification a). A day before the term's start never "comes", so
  * that reason wins when the term itself is still ahead.
  */
-export function markBlock({
-  date,
-  today,
-  termStartsOn,
-  archived,
-}: MarkBlockInput): MarkBlock | null {
-  if (archived) return 'archived';
+export function dayBlock({ date, today, termStartsOn }: DayBlockInput): DayBlock | null {
   if (termStartsOn !== null && date < termStartsOn) return 'beforeTerm';
   if (date > today) return 'future';
   return null;
+}
+
+/** Why a subject can't be marked on a day: the day's own reason, or it is archived (ATT-302). */
+export type MarkBlock = 'archived' | DayBlock;
+
+export interface MarkBlockInput extends DayBlockInput {
+  archived: boolean;
+}
+
+export function markBlock({ archived, ...day }: MarkBlockInput): MarkBlock | null {
+  return archived ? 'archived' : dayBlock(day);
 }

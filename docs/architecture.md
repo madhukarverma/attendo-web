@@ -35,16 +35,16 @@ flowchart LR
   GCal["Google Calendar<br/>or any calendar app"] -->|"subscribes"| API
 ```
 
-What exists after Stage 2 TG5:
+What exists after the first half of Stage 2 TG7:
 
 | Box | State |
 |---|---|
-| Next.js app | The public site (landing, help with its search, about, the privacy policy and terms from `docs/legal/`, a page per error code, 404 and 500, the SEO set: metadata, JSON-LD, sitemap, robots, manifest, `/llms.txt`, `/llms-full.txt`), the auth screens, welcome and onboarding, the app shell with Settings (appearance, account, academics); the other routes in 4.3 are placeholders. Fonts, strings, tokens, Sentry (loaded when the page is idle) |
+| Next.js app | The public site (landing, help with its search, about, the privacy policy and terms from `docs/legal/`, a page per error code, 404 and 500, the SEO set: metadata, JSON-LD, sitemap, robots, manifest, `/llms.txt`, `/llms-full.txt`), the auth screens, welcome and onboarding, the app shell with Classes (marking the day's classes) and Settings (appearance, account, academics); the other routes in 4.3 are placeholders. Fonts, strings, tokens, Sentry (loaded when the page is idle) |
 | Proxy (`apps/web/src/proxy.ts`) | Built: refreshes the Supabase session, sets the CSP nonce on dynamic pages, sends signed-out visitors to sign-in, guards `/welcome` and `/onboarding`, blocks `/console` without a platform role and an `aal2` session (MFA enrolment comes in Stage 4, so no one can open it yet) |
 | Route handlers | `/api/health` (queries the database), `/auth/callback` (Google sign-in), `/api/internal/{tick,daily,weekly}` (cron secret, placeholder jobs), `/api/ical/[file]` (404 until Stage 3) |
 | Postgres | Four migrations: the base (enums, `profiles` with its sign-up trigger, `platform_roles`, `audit_log`, `feature_flags`, `job_runs`, `health()`), the college pack (institutions to courses, writable only by `is_pack_editor()`, with `set_academic_context` and `record_consent`), sync (`subjects`, `user_preferences`, `sync_push`, `sync_pull`, `complete_onboarding`), and `attendance_marks` with its part of sync; RLS on every table, 359 pgTAP assertions. The college pack seed is generated from `seed/` |
 | Auth | Email and Google. The flows are server actions in `apps/web/src/features/auth` with Turnstile (sign-up, forgot password), the Upstash limits and the Pwned Passwords check in front |
-| TanStack Query, Dexie, the sync RPCs | `packages/sync` runs in the tab that holds the sync lock (`apps/web/src/lib/sync/`; a tab still on an older release has its own); screens read through `useDeviceData`, write through `writeOnDevice`, and the running tab pushes 2 seconds after the last write; subjects, marks and preferences sync (no screen saves marks yet); a page opens only the signed-in student's data, and the engine talks to the server only with that student's session. A banner under the header says when changes need the student (SYNC-202, SYNC-204). What the queries of shared data hold is kept in the same device database until sign-out (ADR-0008); the first of them come with Classes (TG7) |
+| TanStack Query, Dexie, the sync RPCs | `packages/sync` runs in the tab that holds the sync lock (`apps/web/src/lib/sync/`; a tab still on an older release has its own); screens read through `useDeviceData`, write through `writeOnDevice`, and the running tab pushes 2 seconds after the last write; subjects, marks and preferences sync; a page opens only the signed-in student's data, and the engine talks to the server only with that student's session. A banner under the header says when changes need the student (SYNC-202, SYNC-204). What the queries of shared data hold is kept in the same device database until sign-out (ADR-0008): the student's term and their college's rules (`useStudent`, in `features/academics`) |
 | Service worker, manifest | The manifest and icons are built (TG13); the service worker comes in Stage 2 |
 | pg_cron, pg_net, Web Push | Stage 5 (reminders) |
 | Storage | Stage 8 (avatars) |
@@ -103,8 +103,8 @@ attendo-web/
   .github/            Workflows, PR template, CODEOWNERS, Dependabot
 ```
 
-Feature modules so far: `auth`, `onboarding`, `settings`, `academics` and `public-site`; the
-rest arrive with their stages. Still to come: `apps/web/src/sw/` (Stage 2).
+Feature modules so far: `auth`, `onboarding`, `settings`, `academics`, `attendance` and
+`public-site`; the rest arrive with their stages. Still to come: `apps/web/src/sw/` (Stage 2).
 
 ## Request path
 

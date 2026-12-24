@@ -101,16 +101,26 @@ The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24
 
 ## Next action
 
-Stage 2 TG7 ([stage-02-plan.md](stage-02-plan.md)): its groundwork is in; next comes Classes as a
-list, the first screen of Stage 2 that the Owner can try on staging. Then TG8, marking by swiping.
-Release 0.1.1 is live, and the first sign-up on production, then the backups that release 0.2.0
-needs, wait on the Owner (both under "Owner steps").
+The second half of Stage 2 TG7 ([stage-02-plan.md](stage-02-plan.md)): Classes marks today; next
+come the other days (the strip and the date picker) and "Undo", and then the Owner can try it on
+staging. Then TG8, marking by swiping. Release 0.1.1 is live, and the first sign-up on production,
+then the backups that release 0.2.0 needs, wait on the Owner (both under "Owner steps").
 
 ## How things work now
 
 What earlier task groups left in place, newest first; read it before changing any of it.
 
-Since Stage 2 TG7 the screens that wait for the student's data share one way to do it (9.12).
+Since Stage 2 TG7 `/app/classes` lists the term's subjects, A to Z by short name, with their numbers
+and today's mark (`apps/web/src/features/attendance/`). A press shows at the tap and is taken back
+when it couldn't be saved (`use-marking.ts`): saving and reading back first took up to 154 ms with
+the CPU slowed six times, over PERF-N-004's 100; now it's at most 87. It writes the mark that the
+card showed at the press (`saveMark`), never a change of the stored one: with "Present" just pulled
+from another device, a press on it would clear it. A screen gets the student's name and term, and
+the college's zone, weekend, minimum and short names, from `useStudent()` in `academics`: shared
+data, kept on the device. A semester changed on another device can show "No subjects yet" for a
+moment, until the next pull brings its subjects.
+
+The screens that wait for the student's data also share one way to do it (9.12).
 `lib/loading.tsx` draws the blocks and "Still loading. Check your connection."; a device that can't
 be read gives a `retry` for "Try again", which goes with its note, so the screen moves the focus.
 While the server can't be reached for the student (no connection, or a session that couldn't be
@@ -121,10 +131,10 @@ journey that changes data takes its own for each browser from `studentFor` in `e
 wants them new.
 
 Since Stage 2 TG6 `packages/ui` has the mascots' movements and the components that Classes, the
-subject page and the header need; no screen uses them yet. `Sheet` (9.6) asks to be closed through
-`onClose` and leaves when `open` turns false, so a form may keep it. The focus then goes to its
-`opener`, the button that opened it (for one opened from the menu, the menu's button). It weighs
-38 KB gzipped with Radix and Motion, so a screen loads it when it's first opened (TG9). `Menu` takes
+subject page and the header need. `Sheet` (9.6) asks to be closed through `onClose` and leaves when
+`open` turns false, so a form may keep it. The focus then goes to its `opener`, the button that
+opened it (for one opened from the menu, the menu's button). It weighs 38 KB gzipped with Radix and
+Motion, so a screen loads it when it's first opened (TG9). `Menu` takes
 groups of links and actions, and is for the avatar in the header (TG10). A press beside either only
 closes it: with Radix alone, a finger's tap beside the menu also pressed the button under it, a mark
 for example. A gesture reads the motion mode from `useMotionRootMode()` and a finger's speed from
@@ -139,10 +149,9 @@ core's (`packages/core/src/mascots/mood.ts`), from each subject's `attendanceTon
 
 Since Stage 2 TG5 what TanStack Query holds (shared data, ADR-0008) is kept in the student's device
 database until they sign out, however old (`apps/web/src/lib/sync/shared-data.ts`); queries wait
-until it has been read. The first of them come with TG7: the student's name and term, and the
-college's rules. A query whose data changes shape takes one more on `SHAPE` there. Under the app's
-header a banner says when changes need the student: a session that has ended (SYNC-202, "Sign in")
-or changes refused five times (SYNC-204, "Retry").
+until it has been read. A query whose data changes shape takes one more on `SHAPE` there. Under the
+app's header a banner says when changes need the student: a session that has ended (SYNC-202, "Sign
+in") or changes refused five times (SYNC-204, "Retry").
 
 Screens also share one way to the student's data on the device
 (`apps/web/src/lib/sync/`, its line in `apps/web/CLAUDE.md`): `useDeviceData` follows it,
@@ -156,8 +165,8 @@ would go on. A sign-out still reaches both and waits for both. The settings harn
 (`/e2e/settings`) needs a session cookie now, which its tests make up (`e2e/made-up-student.ts`).
 
 Since Stage 2 TG4 the offline engine keeps marks on the device and syncs them
-(`packages/sync/CLAUDE.md`); no screen saves one yet. The upgraded device database has a
-pull cursor of its own (`cursor:2`), because a tab still on 0.1.1 shares the database, skips marks
+(`packages/sync/CLAUDE.md`). The upgraded device database has a pull cursor of its own
+(`cursor:2`), because a tab still on 0.1.1 shares the database, skips marks
 and moves the old cursor past them. From this version on, the engine steps over what a newer
 release left on the device (a table or a column it doesn't know), so a rollback keeps syncing; 0.1.1
 can't always (Open issues). Tried on 24 Dec 2026 with the real 0.1.1 build beside this version in

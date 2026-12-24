@@ -1,0 +1,155 @@
+import { createSummaryMemo } from '@attendo/core';
+import type { SyncRows } from '@attendo/sync';
+import { describe, expect, it } from 'vitest';
+import { classRows } from './class-rows';
+import type { DayMark } from './term-marks';
+
+// Spec 8.4, list mode: a row per active subject, with its numbers for the term and its mark for
+// the day; A to Z by short name (Stage 2 D5).
+
+type SubjectRow = SyncRows['subjects'];
+
+function subject(id: string, name: string, change: Partial<SubjectRow> = {}): SubjectRow {
+  return {
+    id,
+    user_id: 'user-1',
+    term_id: 'sem-1',
+    course_id: null,
+    name,
+    code: null,
+    type: 'theory',
+    target_percent: 75,
+    lecture_hours: null,
+    credits: null,
+    color_index: 0,
+    archived_at: null,
+    deleted_at: null,
+    client_updated_at: '2026-09-15T03:30:00.000Z',
+    ...change,
+  };
+}
+
+/** `count` marks of one kind on days before the 15th. */
+function marks(subjectId: string, status: DayMark['status'], count: number, from = 1): DayMark[] {
+  return Array.from({ length: count }, (_, index) => ({
+    subject_id: subjectId,
+    date: `2026-08-${String(from + index).padStart(2, '0')}`,
+    status,
+    sessions: 1,
+  }));
+}
+
+const DATE = '2026-09-15';
+const shortNames = { 'course-dsa': 'DSA', 'course-maths': 'Maths', 'course-lab': null };
+const input = () => ({ date: DATE, shortNames, summaryOf: createSummaryMemo(), refused: [] });
+
+describe('8.4 the rows of the Classes screen', () => {
+  it('8.4 are A to Z by short name: the course’s own, or one made from the name (5.2)', () => {
+    const subjects = [
+      subject('os', 'Operating Systems'),
+      subject('maths', 'Probability and Statistics', { course_id: 'course-maths' }),
+      subject('lab', 'Data Structures Lab using C', { course_id: 'course-lab', type: 'lab' }),
+      subject('dsa', 'Data Structures and Applications', { course_id: 'course-dsa' }),
+      // Not a course of this programme any more.
+      subject('gone', 'Compilers', { course_id: 'course-gone' }),
+    ];
+    const rows = classRows({ subjects, marks: [] }, input());
+    expect(rows.map((row) => [row.shortName, row.name])).toEqual([
+      ['Compiler', 'Compilers'],
+      ['DSA', 'Data Structures and Applications'],
+      ['DSC Lab', 'Data Structures Lab using C'],
+      ['Maths', 'Probability and Statistics'],
+      ['OS', 'Operating Systems'],
+    ]);
+  });
+
+  it('5.1 9.2 carry the term’s numbers and what they mean for the subject’s own target', () => {
+    const subjects = [
+      subject('a', 'Ahead'),
+      subject('b', 'Barely'),
+      subject('c', 'Cutting it', { target_percent: 90 }),
+      subject('d', 'Demanding', { target_percent: 85 }),
+    ];
+    const all = [
+      ...marks('a', 'present', 17),
+      ...marks('a', 'absent', 3, 18),
+      ...marks('b', 'present', 3),
+      ...marks('b', 'absent', 1, 4),
+      ...marks('c', 'present', 17),
+      ...marks('c', 'absent', 3, 18),
+      ...marks('d', 'present', 17),
+      ...marks('d', 'absent', 3, 18),
+    ];
+    const rows = classRows({ subjects, marks: all }, input());
+    expect(rows.map((row) => [row.name, row.summary.percent, row.tone])).toEqual([
+      ['Ahead', 85, 'onTrack'],
+      ['Barely', 75, 'close'],
+      ['Cutting it', 85, 'below'],
+      ['Demanding', 85, 'close'],
+    ]);
+    expect(rows[2]?.targetPercent).toBe(90);
+  });
+
+  it('ATT-F-010 ATT-F-011 carry the day’s own mark, with its ×2', () => {
+    const subjects = ['none', 'one', 'two'].map((id) => subject(id, id));
+    const day = (subjectId: string, status: DayMark['status'], sessions: 1 | 2): DayMark => ({
+      subject_id: subjectId,
+      date: DATE,
+      status,
+      sessions,
+    });
+    const rows = classRows(
+      {
+        subjects,
+        marks: [
+          { ...day('none', 'present', 2), date: '2026-09-14' },
+          day('one', 'absent', 1),
+          day('two', 'present', 2),
+        ],
+      },
+      input(),
+    );
+    expect(Object.fromEntries(rows.map(({ id, mark }) => [id, mark]))).toEqual({
+      none: null,
+      one: { status: 'absent', sessions: 1 },
+      two: { status: 'present', sessions: 2 },
+    });
+  });
+
+  it('ATT-302 a row whose press found its subject archived keeps its place and its numbers', () => {
+    const subjects = [subject('a', 'Algebra'), subject('b', 'Biology'), subject('c', 'Chemistry')];
+    const all = marks('b', 'present', 3);
+    const [, biology] = classRows({ subjects, marks: all }, input());
+    const refused = biology ? [biology] : [];
+    const names = (rows: { name: string; archived: boolean }[]) =>
+      rows.map(({ name, archived }) => [name, archived]);
+    // Not known here yet: it is still one of the term's.
+    const before = classRows({ subjects, marks: all }, { ...input(), refused });
+    expect(names(before)).toEqual([
+      ['Algebra', false],
+      ['Biology', false],
+      ['Chemistry', false],
+    ]);
+    const left = subjects.filter(({ id }) => id !== 'b');
+    const after = classRows({ subjects: left, marks: [] }, { ...input(), refused });
+    expect(names(after)).toEqual([
+      ['Algebra', false],
+      ['Biology', true],
+      ['Chemistry', false],
+    ]);
+    expect(after[1]?.summary.percent).toBe(100);
+  });
+
+  it('PERF-N-016 a mark leaves the other subjects’ numbers the same objects', () => {
+    const subjects = [subject('a', 'Algebra'), subject('b', 'Biology')];
+    const before = marks('a', 'present', 3).concat(marks('b', 'present', 3));
+    const options = input();
+    const first = classRows({ subjects, marks: before }, options);
+    const second = classRows(
+      { subjects, marks: [...before, ...marks('b', 'absent', 1, 9)] },
+      options,
+    );
+    expect(second[0]?.summary).toBe(first[0]?.summary);
+    expect(second[1]?.summary).not.toBe(first[1]?.summary);
+  });
+});

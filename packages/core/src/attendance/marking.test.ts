@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { canToggleDouble, markBlock, tapStatus, toggleDouble } from './marking';
+import { canToggleDouble, dayBlock, markBlock, tapStatus, toggleDouble } from './marking';
 import type { Mark } from './summary';
 
 const present: Mark = { status: 'present', sessions: 1 };
@@ -56,36 +56,38 @@ describe('ATT-F-012 which days can be marked', () => {
   const input = { today: '2026-09-15', termStartsOn: '2026-08-13', archived: false };
 
   test('ATT-F-012 any day from the start of the term to today', () => {
-    expect(markBlock({ ...input, date: '2026-08-13' })).toBeNull();
-    expect(markBlock({ ...input, date: '2026-09-15' })).toBeNull();
+    expect(dayBlock({ ...input, date: '2026-08-13' })).toBeNull();
+    expect(dayBlock({ ...input, date: '2026-09-15' })).toBeNull();
   });
 
   test('ATT-F-012 a future day is read-only', () => {
-    expect(markBlock({ ...input, date: '2026-09-16' })).toBe('future');
+    expect(dayBlock({ ...input, date: '2026-09-16' })).toBe('future');
   });
 
   test('ATT-F-012 a day before the start of the term is read-only', () => {
-    expect(markBlock({ ...input, date: '2026-08-12' })).toBe('beforeTerm');
+    expect(dayBlock({ ...input, date: '2026-08-12' })).toBe('beforeTerm');
   });
 
   test('ATT-F-012 after the last day of the term every day up to today can be marked', () => {
     const later = { ...input, today: '2026-12-24' };
-    expect(markBlock({ ...later, date: '2026-12-18' })).toBeNull();
-    expect(markBlock({ ...later, date: '2026-12-24' })).toBeNull();
+    expect(dayBlock({ ...later, date: '2026-12-18' })).toBeNull();
+    expect(dayBlock({ ...later, date: '2026-12-24' })).toBeNull();
   });
 
   test('ATT-F-012 with the term still ahead, a day before its start is never "when it comes"', () => {
     const ahead = { ...input, today: '2026-12-24', termStartsOn: '2027-01-04' };
-    expect(markBlock({ ...ahead, date: '2026-12-24' })).toBe('beforeTerm');
-    expect(markBlock({ ...ahead, date: '2027-01-03' })).toBe('beforeTerm');
-    expect(markBlock({ ...ahead, date: '2027-01-04' })).toBe('future');
+    expect(dayBlock({ ...ahead, date: '2026-12-24' })).toBe('beforeTerm');
+    expect(dayBlock({ ...ahead, date: '2027-01-03' })).toBe('beforeTerm');
+    expect(dayBlock({ ...ahead, date: '2027-01-04' })).toBe('future');
   });
 
   test('ATT-F-012 a subject outside any term has no first day', () => {
-    expect(markBlock({ ...input, termStartsOn: null, date: '2025-01-01' })).toBeNull();
+    expect(dayBlock({ ...input, termStartsOn: null, date: '2025-01-01' })).toBeNull();
   });
 
   test('5.1 an archived subject is read-only on every day (ATT-302)', () => {
     expect(markBlock({ ...input, archived: true, date: '2026-09-15' })).toBe('archived');
+    expect(markBlock({ ...input, archived: false, date: '2026-09-15' })).toBeNull();
+    expect(markBlock({ ...input, archived: false, date: '2026-09-16' })).toBe('future');
   });
 });

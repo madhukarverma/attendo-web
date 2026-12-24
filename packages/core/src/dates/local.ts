@@ -61,3 +61,10 @@ export function addDays(date: IsoDate, days: number): IsoDate {
   assertIsoDate(date);
   return utcMidnight(date, days).toISOString().slice(0, 10);
 }
+
+/** Whether a date is one of the college's weekend days (5.5): 1 for Monday to 7 for Sunday. */
+export function isWeekend(date: IsoDate, weekendDays: readonly number[]): boolean {
+  assertIsoDate(date);
+  // JavaScript counts Sunday as 0.
+  return weekendDays.includes(utcMidnight(date).getUTCDay() || 7);
+}
