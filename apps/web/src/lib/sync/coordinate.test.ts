@@ -419,6 +419,28 @@ describe('4.4.7 one tab runs the sync engine', () => {
     await flush();
   });
 
+  it('with three tabs open, one request is one sync: a waiting tab passes no request on', async () => {
+    const locks = new FakeLocks();
+    const bus = channelBus();
+    const first = fakeEngine();
+    const leader = startSync('user-1', listen(), tab({ locks, bus }, first.run).host);
+    await flush();
+    const second = startSync('user-1', listen(), tab({ locks, bus }, fakeEngine().run).host);
+    const third = startSync('user-1', listen(), tab({ locks, bus }, fakeEngine().run).host);
+    await flush();
+    second.sync();
+    // The messages travel as microtasks here, so a request that goes round fills these turns.
+    for (let turn = 0; turn < 50; turn += 1) await Promise.resolve();
+    void second.stop();
+    void third.stop();
+    void leader.stop();
+    await flush();
+    expect(first.sync).toHaveBeenCalledTimes(1);
+    expect(bus.posted.filter((message) => JSON.stringify(message).includes('sync'))).toHaveLength(
+      1,
+    );
+  });
+
   it('stop() resolves once the engine has stopped, and again with the same promise', async () => {
     const locks = new FakeLocks();
     let finish: () => void = () => undefined;

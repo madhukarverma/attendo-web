@@ -160,7 +160,9 @@ export function startSync(
   channel?.addEventListener('message', ({ data }) => {
     if (data.type === 'chip' && engine === null) onChip(data.chip);
     if (data.type === 'hello' && latest !== null) post({ type: 'chip', chip: latest });
-    if (data.type === 'sync') requestSync();
+    // Only the running tab answers: a waiting one would pass the request on to the other waiting
+    // tabs, and those back to it, without end.
+    if (data.type === 'sync' && engine !== null) requestSync();
     if (data.type === 'sign-out') {
       void stop();
       onSignOut();
