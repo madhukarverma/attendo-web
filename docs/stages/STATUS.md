@@ -86,7 +86,7 @@ The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24
 
 - [x] TG1 `docs/stage2-plan`: save the plan
 - [x] TG2 `feat/stage2-core-attendance`: the 5.1 rules, marking, undo and the college's dates
-- [ ] TG3 `feat/stage2-marks-db`: the marks table and the sync functions
+- [x] TG3 `feat/stage2-marks-db`: the marks table and the sync functions
 - [ ] TG4 `feat/stage2-marks-sync`: marks in the offline engine
 - [ ] TG5 `feat/stage2-device-data`: what every screen reads and writes on the device
 - [ ] TG6 `feat/stage2-ui-kit`: moving mascots and the components still missing
@@ -101,13 +101,17 @@ The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24
 
 ## Next action
 
-Stage 2 TG3, the marks table and the sync functions ([stage-02-plan.md](stage-02-plan.md)), then
-TG4. Release 0.1.1 is live, and the first sign-up on production, then the backups that release
-0.2.0 needs, wait on the Owner (both under "Owner steps").
+Stage 2 TG4, marks in the offline engine ([stage-02-plan.md](stage-02-plan.md)), then TG5.
+Release 0.1.1 is live, and the first sign-up on production, then the backups that release 0.2.0
+needs, wait on the Owner (both under "Owner steps").
 
 ## How things work now
 
 What earlier task groups left in place, newest first; read it before changing any of it.
+
+Since Stage 2 TG3 the database keeps `attendance_marks`, and `sync_push` and `sync_pull` carry them
+(`supabase/CLAUDE.md`). A refused op comes back with the code of the rule that refused it, such as
+`ATT-301` for a day later than tomorrow at the student's college. The app sends no marks yet.
 
 Since release 0.1.1 (24 Dec 2026, ADR-0035) every form is the shared `Form`
 (`apps/web/src/lib/forms/`): what is typed, ticked or pressed before the page's scripts load

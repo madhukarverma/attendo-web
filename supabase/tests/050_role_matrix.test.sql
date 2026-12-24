@@ -1,9 +1,10 @@
--- Every platform role against every Stage 0 table (section 7, 6.7): what each role reads and writes.
--- Students, moderators and maintainers see only their own rows; developers add audit actions and
--- job runs; admins and super admins read everything and write feature flags.
+-- Every platform role against every Stage 0 table and attendance_marks (section 7, 6.7): what each
+-- role reads and writes. Students, moderators and maintainers see only their own rows; developers
+-- add audit actions and job runs; admins and super admins read everything and write feature flags,
+-- but no staff role reads a student's marks.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(49);
+select plan(55);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000000d1', 'student@example.com'),
@@ -21,6 +22,10 @@ insert into public.platform_roles (user_id, role) values
 insert into public.audit_log (action) values ('flag.set');
 insert into public.job_runs (job, ok) values ('daily', true);
 insert into public.feature_flags (key, description) values ('shared_flag', 'seed');
+insert into public.subjects (id, user_id, name, target_percent, color_index, client_updated_at) values
+  ('63000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-0000000000d1', 'Data Structures', 75, 0, '2026-09-01T00:00:00Z');
+insert into public.attendance_marks (id, user_id, subject_id, date, status, client_updated_at) values
+  ('73000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-0000000000d1', '63000000-0000-4000-8000-0000000000d1', '2026-09-15', 'present', '2026-09-15T09:00:00Z');
 
 set local role authenticated;
 
@@ -36,6 +41,8 @@ select is((select count(*)::int from public.audit_log_actions), 0,
   '7 a student cannot read audit actions');
 select is((select count(*)::int from public.job_runs), 0,
   '7 a student cannot read job runs');
+select is((select count(*)::int from public.attendance_marks), 1,
+  '6.7 a student sees their own marks');
 select throws_ok($$ insert into public.feature_flags (key) values ('flag_student') $$, '42501', null,
   '6.7 a student cannot add a feature flag');
 update public.feature_flags set description = 'student' where key = 'shared_flag';
@@ -58,6 +65,8 @@ select is((select count(*)::int from public.audit_log_actions), 0,
   '7 a moderator cannot read audit actions');
 select is((select count(*)::int from public.job_runs), 0,
   '7 a moderator cannot read job runs');
+select is((select count(*)::int from public.attendance_marks), 0,
+  '6.7 a moderator sees no student''s marks');
 select throws_ok($$ insert into public.feature_flags (key) values ('flag_moderator') $$, '42501', null,
   '6.7 a moderator cannot add a feature flag');
 update public.feature_flags set description = 'moderator' where key = 'shared_flag';
@@ -80,6 +89,8 @@ select is((select count(*)::int from public.audit_log_actions), 0,
   '7 a maintainer cannot read audit actions');
 select is((select count(*)::int from public.job_runs), 0,
   '7 a maintainer cannot read job runs');
+select is((select count(*)::int from public.attendance_marks), 0,
+  '6.7 a maintainer sees no student''s marks');
 select throws_ok($$ insert into public.feature_flags (key) values ('flag_maintainer') $$, '42501', null,
   '6.7 a maintainer cannot add a feature flag');
 update public.feature_flags set description = 'maintainer' where key = 'shared_flag';
@@ -102,6 +113,8 @@ select is((select count(*)::int from public.audit_log_actions), 1,
   '7 a developer reads audit actions');
 select is((select count(*)::int from public.job_runs), 1,
   '7 a developer reads job runs');
+select is((select count(*)::int from public.attendance_marks), 0,
+  '6.7 a developer sees no student''s marks');
 select throws_ok($$ insert into public.feature_flags (key) values ('flag_developer') $$, '42501', null,
   '6.7 a developer cannot add a feature flag');
 update public.feature_flags set description = 'developer' where key = 'shared_flag';
@@ -124,6 +137,8 @@ select is((select count(*)::int from public.audit_log_actions), 1,
   '7 an admin reads audit actions');
 select is((select count(*)::int from public.job_runs), 1,
   '7 an admin reads job runs');
+select is((select count(*)::int from public.attendance_marks), 0,
+  '6.7 an admin sees no student''s marks');
 select lives_ok($$ insert into public.feature_flags (key) values ('flag_admin') $$,
   '6.7 an admin adds a feature flag');
 update public.feature_flags set description = 'admin' where key = 'shared_flag';
@@ -146,6 +161,8 @@ select is((select count(*)::int from public.audit_log_actions), 1,
   '7 a super admin reads audit actions');
 select is((select count(*)::int from public.job_runs), 1,
   '7 a super admin reads job runs');
+select is((select count(*)::int from public.attendance_marks), 0,
+  '6.7 a super admin sees no student''s marks');
 select lives_ok($$ insert into public.feature_flags (key) values ('flag_super_admin') $$,
   '6.7 a super admin adds a feature flag');
 update public.feature_flags set description = 'super_admin' where key = 'shared_flag';
