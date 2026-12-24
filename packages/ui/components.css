@@ -149,28 +149,29 @@
   }
 
   @media (hover: hover) {
-    .ui-button:hover:not(:disabled, [aria-busy='true']) {
+    .ui-button:hover:not(:disabled, [aria-disabled='true']) {
       filter: brightness(0.97);
     }
 
-    .ui-button--ghost:hover:not(:disabled, [aria-busy='true']) {
+    .ui-button--ghost:hover:not(:disabled, [aria-disabled='true']) {
       background: var(--surface-2);
       filter: none;
     }
   }
 
   /* Pressed (9.5, MOT-U-005): primary and secondary move down 3 px onto a 1 px shadow. */
-  :is(.ui-button--primary, .ui-button--secondary):active:not(:disabled, [aria-busy='true']) {
+  :is(.ui-button--primary, .ui-button--secondary):active:not(:disabled, [aria-disabled='true']) {
     transform: translateY(3px);
     box-shadow: var(--depth-button-pressed);
   }
 
-  :is(.ui-button--ghost, .ui-button--danger):active:not(:disabled, [aria-busy='true']) {
+  :is(.ui-button--ghost, .ui-button--danger):active:not(:disabled, [aria-disabled='true']) {
     transform: scale(0.97);
   }
 
-  /* Disabled. A loading button isn't disabled (it keeps focus, aria-disabled) and keeps its colours. */
-  .ui-button:disabled {
+  /* Disabled. With aria-disabled a button keeps the focus: one with nothing to do for now, which
+     looks the same, or one that is loading, which keeps its colours. */
+  .ui-button:is(:disabled, [aria-disabled='true']:not([aria-busy='true'])) {
     background: var(--surface-2);
     color: var(--ink-3);
     border-color: transparent;
@@ -1029,19 +1030,27 @@
 
   /* ---------- SwipeStack ---------- */
 
+  /* One pile: it is never lower than its highest card, so the words fit at any width and text
+     size, and it doesn't change from card to card. */
   .ui-swipe {
     position: relative;
     /* Over what is around the stack, for a card on its way. */
     z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ui-swipe > * {
+    grid-area: 1 / 1;
   }
 
   /* As the sheet: `translate`, `scale` and `opacity` are CSS transitions, and `transform` is the
      finger's (swipe-stack.tsx). */
   .ui-swipe__card {
-    position: absolute;
-    /* The next one shows below the one in front. */
-    inset: 0 0 var(--space-2);
+    position: relative;
     z-index: 2;
+    /* The next one shows below the one in front. */
+    margin-bottom: var(--space-2);
     cursor: grab;
     /* One finger moves the card; two still zoom the page. */
     touch-action: pinch-zoom;

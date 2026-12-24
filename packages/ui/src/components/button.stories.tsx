@@ -1,10 +1,16 @@
-import { ArrowClockwiseIcon, CheckIcon, PlusIcon } from '@phosphor-icons/react';
+import {
+  ArrowClockwiseIcon,
+  ArrowUUpLeftIcon,
+  ArrowUUpRightIcon,
+  CheckIcon,
+  PlusIcon,
+} from '@phosphor-icons/react';
 import type { Meta, StoryObj } from '@storybook/nextjs';
 import { Button } from './button';
 import { IconButton } from './icon-button';
 
-// Every Button state of spec 9.6: the four variants, the small size, with an icon, disabled and
-// loading. The story checks (e2e/stories.spec.ts) measure the 48 px and 40 px heights and the
+// Every Button state of spec 9.6: the four variants, the small size, with an icon, disabled, off
+// for now and loading. The story checks (e2e/stories.spec.ts) measure the 48 px and 40 px heights and the
 // 44 px hit area of the small one.
 
 const meta = {
@@ -52,6 +58,32 @@ export const Icon: StoryObj<typeof IconButton> = {
         icon={<PlusIcon size={24} weight="bold" />}
       />
       <IconButton label="Done" variant="primary" icon={<CheckIcon size={24} weight="bold" />} />
+    </div>
+  ),
+};
+
+/** Nothing to do for now: `aria-disabled` looks as `disabled` does, and keeps the focus. */
+export const IconOff: StoryObj<typeof IconButton> = {
+  render: () => (
+    <div style={{ display: 'flex', gap: 'var(--space-3)' }}>
+      <IconButton
+        aria-disabled
+        label="Undo"
+        variant="secondary"
+        icon={<ArrowUUpLeftIcon size={24} weight="bold" />}
+      />
+      <IconButton
+        aria-disabled
+        label="Done"
+        variant="primary"
+        icon={<CheckIcon size={24} weight="bold" />}
+      />
+      <IconButton
+        disabled
+        label="Redo"
+        variant="secondary"
+        icon={<ArrowUUpRightIcon size={24} weight="bold" />}
+      />
     </div>
   ),
 };
