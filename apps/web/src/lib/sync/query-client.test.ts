@@ -1,7 +1,9 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Spec 4.6 and 9.12: a screen's shared data goes on loading while the server can't be reached,
-// and an error it answers with ends the query, reported once.
+// and an error it answers with ends the query, reported once. In a browser's environment, since
+// TanStack Query forgets nothing on a server.
 
 const sentry = vi.hoisted(() => ({ reportError: vi.fn() }));
 vi.mock('../sentry/report', () => sentry);
