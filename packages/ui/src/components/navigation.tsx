@@ -35,7 +35,8 @@ export interface NavigationProps {
   className?: string;
 }
 
-function PlainLink({ children, ...rest }: NavLinkProps) {
+/** A link where the app passes none of its own. */
+export function PlainLink({ children, ...rest }: NavLinkProps) {
   return <a {...rest}>{children}</a>;
 }
 

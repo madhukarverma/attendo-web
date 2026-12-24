@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/nextjs';
 import { Mascot, type MascotKind, type MascotMood } from './mascot';
 
-// Mascot (9.7): Pentose, Phosphate and Base, each happy, neutral or sad. Static: the idle
-// animation arrives with Stage 2.
+// Mascot (9.7): Pentose, Phosphate and Base, each happy, neutral or sad. Still, for server pages;
+// moving-mascot.stories.tsx has the ones with idle loops.
 
 const meta = {
   title: 'Components/Mascot',

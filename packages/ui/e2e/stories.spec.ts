@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { box, open, PHONE, startedBy, type Motion } from './story';
 
 // The story checks (Stage 1 TG9, spec 9.6, 14.1). Every story of the built Storybook opens in
 // Light and Dark, passes axe and matches its screenshot baseline (14.1 Visual, TG15): the
@@ -29,27 +30,37 @@ function readStories(): IndexEntry[] {
 
 const STORIES = readStories();
 const THEMES = ['light', 'dark'] as const;
-type Motion = 'apple' | 'none';
 
-async function open(page: Page, id: string, theme = 'light', motion: Motion = 'none') {
-  const globals = `theme:${theme};motion:${motion}`;
-  await page.goto(`/iframe.html?id=${id}&viewMode=story&globals=${globals}`);
-  await page.locator('#storybook-root > *').first().waitFor();
-  await page.evaluate(() => document.fonts.ready);
+/** Something to look at: a story as it opens or, with its own name, after `act` or on a phone. */
+interface Look {
+  id: string;
+  title: string;
+  story: string;
+  viewport?: { width: number; height: number };
+  act?: (page: Page) => Promise<void>;
 }
 
-/** The element's box, rounded to whole pixels. */
-async function box(page: Page, selector: string) {
-  const found = await page.locator(selector).first().boundingBox();
-  if (found === null) throw new Error(`${selector} is not on the page`);
-  return {
-    x: Math.round(found.x),
-    y: Math.round(found.y),
-    width: Math.round(found.width),
-    height: Math.round(found.height),
-  };
-}
-
+const LOOKS: Look[] = [
+  ...STORIES.map(({ id, title, name }) => ({ id, title: `${title}: ${name}`, story: id })),
+  {
+    id: 'components-menu--open',
+    title: 'Components/Menu: Open',
+    story: 'components-menu--closed',
+    act: (page) => page.getByRole('button', { name: 'Your account' }).click(),
+  },
+  {
+    id: 'components-sheet--open-on-a-phone',
+    title: 'Components/Sheet: Open on a phone',
+    story: 'components-sheet--open',
+    viewport: PHONE,
+  },
+  {
+    id: 'components-sheet--long-on-a-phone',
+    title: 'Components/Sheet: Long on a phone',
+    story: 'components-sheet--long',
+    viewport: { width: 320, height: 568 },
+  },
+];
 test('the built Storybook has the component stories', () => {
   const titles = new Set(STORIES.map((story) => story.title));
   for (const name of [
@@ -69,22 +80,26 @@ test('the built Storybook has the component stories', () => {
     'Nucleotide',
     'MarkButtons',
     'ProgressBar',
+    'Sheet',
+    'Menu',
   ]) {
     expect(titles).toContain(`Components/${name}`);
   }
 });
 
-for (const story of STORIES) {
+for (const { id, title, story, viewport, act } of LOOKS) {
   for (const theme of THEMES) {
-    test(`A11Y-N-001 14.1 ${story.title}: ${story.name} in ${theme} passes axe and looks as before`, async ({
+    test(`A11Y-N-001 14.1 ${title} in ${theme} passes axe and looks as before`, async ({
       page,
     }) => {
       const errors: string[] = [];
       page.on('pageerror', (error) => errors.push(error.message));
-      await open(page, story.id, theme);
+      if (viewport) await page.setViewportSize(viewport);
+      await open(page, story, theme);
+      await act?.(page);
       // First, while the "Shown" toasts are still up (they leave after 5 seconds); soft, so axe
       // still reports on a page that changed.
-      await expect.soft(page).toHaveScreenshot(`${story.id}-${theme}.png`);
+      await expect.soft(page).toHaveScreenshot(`${id}-${theme}.png`);
       const { violations } = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
         .analyze();
@@ -562,17 +577,17 @@ test.describe('9.8 motion in the browser', () => {
     await expect.poll(() => loop(page)).toBe('ui-hop running');
   });
 
-  /** The mode on <html>, where the app puts a stored choice before its first paint, and on an
-   * element inside it, where MotionRoot is. */
+  /** The mode on <html>, where the app puts a stored choice before its first paint, and on the
+   * MotionRoot inside it. */
   function setModes(page: Page, onHtml: Motion | null, onRoot: Motion | null) {
     return page.evaluate(
       (modes) => {
         for (const [element, mode] of [
           [document.documentElement, modes[0]],
-          [document.body, modes[1]],
+          [document.querySelector('.ui-motion-root'), modes[1]],
         ] as const) {
-          if (mode === null) element.removeAttribute('data-motion');
-          else element.setAttribute('data-motion', mode);
+          if (mode === null) element?.removeAttribute('data-motion');
+          else element?.setAttribute('data-motion', mode);
         }
       },
       [onHtml, onRoot] as const,
@@ -635,30 +650,6 @@ test.describe('9.8 motion in the browser', () => {
     });
     await expect.poll(() => loop(page)).toBe('ui-breathe paused');
   });
-
-  /** Presses a button and reads, on their first frame, the transitions it started inside an
-   * element: on what, of which property (a transform with its start) and how long. */
-  function startedBy(page: Page, button: string, inside: string) {
-    return page.evaluate(
-      async ([text, selector]) => {
-        const buttons = [...document.querySelectorAll('button')];
-        buttons.find((candidate) => candidate.textContent === text)?.click();
-        await new Promise(requestAnimationFrame);
-        const running = document.querySelector(selector)?.getAnimations({ subtree: true }) ?? [];
-        return running
-          .map((animation) => {
-            const { effect, transitionProperty: property } = animation as CSSTransition;
-            if (!(effect instanceof KeyframeEffect)) throw new Error('Not a transition');
-            const from =
-              property === 'transform' ? ` ${String(effect.getKeyframes()[0]?.transform)}` : '';
-            const on = [...(effect.target?.classList ?? [])].at(-1) ?? '';
-            return `${on} ${property}${from} ${String(effect.getTiming().duration)} ms`;
-          })
-          .sort();
-      },
-      [button, inside] as const,
-    );
-  }
 
   const SLIDING_TOGETHER = [
     'ui-mascot--base opacity 600 ms',

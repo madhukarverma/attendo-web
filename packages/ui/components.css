@@ -844,6 +844,249 @@
     transform: scale(1.5);
   }
 
+  /* ---------- Sheet ---------- */
+
+  .ui-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+  }
+
+  /* It clears as a finger pulls the sheet down (sheet.tsx). */
+  .ui-scrim__shade {
+    height: 100%;
+    background: var(--scrim);
+    will-change: opacity;
+  }
+
+  /* Both come with `enter` and leave with `exit`. The sheet moves with `translate` and `scale`:
+     `transform` is the finger's (sheet.tsx), and adds to them. */
+  .ui-scrim,
+  .ui-sheet {
+    transition:
+      translate var(--motion-enter-duration, 0ms) var(--motion-enter-easing, linear),
+      scale var(--motion-enter-duration, 0ms) var(--motion-enter-easing, linear),
+      opacity var(--motion-enter-duration, 0ms) var(--motion-enter-easing, linear);
+  }
+
+  :is(.ui-scrim, .ui-sheet)[data-state='closed'] {
+    transition-duration: var(--motion-exit-duration, 0ms);
+    transition-timing-function: var(--motion-exit-easing, linear);
+  }
+
+  .ui-sheet {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    /* A strip of the page stays in sight above it, to press. */
+    max-height: calc(100dvh - var(--space-12));
+    border-radius: var(--corner-32) var(--corner-32) 0 0;
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--depth-overlay);
+    font-family: var(--face-body);
+    /* Without a layer of its own it was painted again on every frame of a drag (13.4). */
+    will-change: transform;
+  }
+
+  .ui-sheet,
+  .ui-sheet * {
+    box-sizing: border-box;
+  }
+
+  .ui-scrim[data-state='closed'] {
+    opacity: 0;
+  }
+
+  .ui-sheet[data-state='closed'] {
+    translate: 0 100%;
+  }
+
+  @starting-style {
+    .ui-scrim {
+      opacity: 0;
+    }
+
+    .ui-sheet {
+      translate: 0 100%;
+    }
+  }
+
+  /* More of the sheet under it, for when it's pulled above its place. */
+  .ui-sheet::after {
+    content: '';
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 50dvh;
+    background: inherit;
+  }
+
+  /* The part a finger can pull: the browser leaves its moves to the sheet. */
+  .ui-sheet__top {
+    flex: none;
+    padding: var(--space-3) var(--space-6) var(--space-4);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+  }
+
+  .ui-sheet__top:active {
+    cursor: grabbing;
+  }
+
+  .ui-sheet__handle {
+    display: block;
+    width: 48px;
+    height: var(--space-1);
+    margin: 0 auto var(--space-3);
+    border-radius: var(--corner-full);
+    background: var(--ink-3);
+  }
+
+  .ui-sheet__title {
+    margin: 0;
+    /* Room for the button beside it. */
+    padding-right: var(--space-12);
+    font-family: var(--type-h2-face);
+    font-size: var(--type-h2-size);
+    line-height: var(--type-h2-leading);
+    font-weight: var(--type-h2-weight);
+    letter-spacing: var(--type-h2-tracking);
+    text-wrap: balance;
+  }
+
+  .ui-sheet__close {
+    position: absolute;
+    top: var(--space-4);
+    right: var(--space-3);
+  }
+
+  .ui-sheet__body {
+    min-height: 0;
+    padding: 0 var(--space-6) calc(var(--space-6) + env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* From 640 px (9.9): a dialog in the middle, which grows a little as it appears. */
+  @media (min-width: 640px) {
+    .ui-sheet {
+      inset: 0;
+      width: 480px;
+      height: fit-content;
+      max-height: calc(100dvh - 2 * var(--space-6));
+      margin: auto;
+      border-radius: var(--corner-24);
+      /* No drags here, and a layer would keep the text as blurred as it is drawn at 0.96. */
+      will-change: auto;
+    }
+
+    .ui-sheet[data-state='closed'] {
+      translate: none;
+      scale: 0.96;
+      opacity: 0;
+    }
+
+    @starting-style {
+      .ui-sheet {
+        translate: none;
+        scale: 0.96;
+        opacity: 0;
+      }
+    }
+
+    .ui-sheet__top {
+      padding-top: var(--space-6);
+      cursor: auto;
+      touch-action: auto;
+      user-select: auto;
+    }
+
+    .ui-sheet::after,
+    .ui-sheet__handle {
+      display: none;
+    }
+  }
+
+  /* ---------- Menu ---------- */
+
+  /* Over the page while the menu is open, for the press that closes it (menu.tsx). */
+  .ui-menu__outside {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+  }
+
+  .ui-menu {
+    z-index: 50;
+    box-sizing: border-box;
+    min-width: 200px;
+    max-height: var(--radix-dropdown-menu-content-available-height);
+    padding: var(--space-1);
+    overflow-y: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--corner-16);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--depth-overlay);
+    /* It grows from its button and goes back to it (MOT-U-008). */
+    transform-origin: var(--radix-dropdown-menu-content-transform-origin);
+    transition:
+      transform var(--motion-enter-duration, 0ms) var(--motion-enter-easing, linear),
+      opacity var(--motion-enter-duration, 0ms) var(--motion-enter-easing, linear);
+  }
+
+  @starting-style {
+    .ui-menu {
+      opacity: 0;
+      transform: scale(0.9);
+    }
+  }
+
+  .ui-menu[data-state='closed'] {
+    opacity: 0;
+    transform: scale(0.9);
+    transition-duration: var(--motion-exit-duration, 0ms);
+    transition-timing-function: var(--motion-exit-easing, linear);
+  }
+
+  .ui-menu__item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 44px;
+    padding: 0 var(--space-3);
+    /* DS-U-001: 16 less the menu's 4 px of padding, rounded down to the scale. */
+    border-radius: var(--corner-10);
+    color: var(--ink);
+    font-family: var(--face-body);
+    font-size: var(--type-body-size);
+    line-height: var(--type-body-leading);
+    text-decoration: none;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Under the pointer, or reached with the arrow keys. */
+  .ui-menu__item[data-highlighted] {
+    background: var(--surface-2);
+  }
+
+  /* The focus ring (9.2), inside the item: the menu would cut it off outside. */
+  .ui-menu__item:focus-visible {
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: calc(-1 * var(--focus-width));
+  }
+
+  .ui-menu__line {
+    height: 1px;
+    margin: var(--space-1) var(--space-3);
+    background: var(--line);
+  }
+
   /* ---------- Navigation ---------- */
 
   .ui-nav {

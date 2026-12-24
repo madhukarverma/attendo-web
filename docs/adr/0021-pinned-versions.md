@@ -225,6 +225,19 @@ Versions checked with `pnpm view` on 24 Dec 2026.
 `fake-indexeddb` 6.2.9 (above) is now also a dev dependency of `apps/web`, for the tests of what the
 app keeps on the device.
 
+### Installed in Stage 2 TG6
+
+Versions checked with `pnpm view` on 24 Dec 2026.
+
+| Package | 3.3 major | Pin | Note |
+| --- | --- | --- | --- |
+| `motion` | 12 | 15.0.3 | `packages/ui`: a finger's pull on the sheet (9.6, MOT-U-009). No 12.x release since 13.0; this table planned 14.x, and 15 is its successor. `LazyMotion`, `domAnimation` and `m.*` are still there (ADR-0013) |
+| `@radix-ui/react-dialog` | any | 1.3.6 | `packages/ui`: the sheet's focus, keys and scroll lock |
+| `@radix-ui/react-dropdown-menu` | any | 2.3.1 | `packages/ui`: the menu's keys, focus and place |
+
+`jsdom`, `@testing-library/react`, `@testing-library/user-event` and `@testing-library/dom` (above)
+are now also dev dependencies of `packages/ui`, for those two (ADR-0030).
+
 ### Overrides
 
 `overrides` in `pnpm-workspace.yaml` lift a package that no direct dependency can update.
@@ -257,7 +270,6 @@ they bring in new majors of the selector stack's helpers: `css-what` 8.1.0, `nth
 
 | Package                      | 3.3 major | Planned                 | Note                                                                                                                                                                                                                                                                                                                                                  |
 | ---------------------------- | --------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `motion`                     | 12        | 14.x                    | No 12.x release since 13.0. Added with the first gesture (Stage 2), after checking `LazyMotion`, `domAnimation` and `m.*` still exist. TG8 didn't need it: the registry is plain data in Motion's transition shape, and knip would flag an unused dependency. Stage 1 TG9's components use CSS transitions timed from the registry instead (ADR-0013) |
 | `web-push` 3, `nodemailer` 7 |           | decided when first used | Both majors look unmaintained                                                                                                                                                                                                                                                                                                                         |
 
 ## Consequences
