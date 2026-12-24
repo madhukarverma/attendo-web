@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState, useTransition } from 'react';
 import { isRedirectError } from '../../../lib/redirect-error';
+import { reportLazily } from '../../../lib/sentry/report-lazily';
 import type { AuthFailure, AuthResult } from '../server/result';
 
 // Runs a form's submit task (check the input with its schema, then call the server action) and
@@ -25,15 +26,6 @@ function preloadSchemas(): void {
   loadSchemas().catch(() => undefined);
 }
 
-/** Sentry's module loads only when there is something to report (PERF-N-003, ADR-0027). */
-function reportUnexpected(error: unknown): Promise<void> {
-  return import('../../../lib/sentry/report')
-    .then(({ reportError }) => {
-      reportError(error, 'SYS-900');
-    })
-    .catch(() => undefined);
-}
-
 export function useAuthSubmit() {
   const [pending, startTransition] = useTransition();
   const [failure, setFailure] = useState<AuthFailure | null>(null);
@@ -46,7 +38,7 @@ export function useAuthSubmit() {
         result = await task();
       } catch (error) {
         if (isRedirectError(error)) return;
-        void reportUnexpected(error);
+        reportLazily(error);
         result = { ok: false, code: 'SYS-900' };
       }
       setFailure(result.ok ? null : result);

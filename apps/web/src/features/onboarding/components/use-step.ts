@@ -1,6 +1,7 @@
 'use client';
 import { createContext, use, useState, useTransition } from 'react';
 import { isRedirectError } from '../../../lib/redirect-error';
+import { reportLazily } from '../../../lib/sentry/report-lazily';
 import type { ShownCode } from './copy';
 
 // Runs a step's save and keeps what the step shows: pending while it runs and while the page
@@ -34,14 +35,6 @@ export function preloadSchemas(): void {
   loadSchemas().catch(() => undefined);
 }
 
-export function reportUnexpected(error: unknown): void {
-  void import('../../../lib/sentry/report')
-    .then(({ reportError }) => {
-      reportError(error, 'SYS-900');
-    })
-    .catch(() => undefined);
-}
-
 export function useStep(onSaved: () => void) {
   const host = use(StepHostContext);
   const [pending, startTransition] = useTransition();
@@ -54,7 +47,7 @@ export function useStep(onSaved: () => void) {
         result = await task();
       } catch (error) {
         if (isRedirectError(error)) return;
-        reportUnexpected(error);
+        reportLazily(error);
         setFailure('SYS-900');
         return;
       }

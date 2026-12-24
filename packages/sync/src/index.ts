@@ -25,4 +25,5 @@ export type {
   TransportCode,
   TransportSession,
 } from './transport';
+export { SYNC_VERSION } from './version';
 export { watchPulled, watchRow, watchRows } from './watch';

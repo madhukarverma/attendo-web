@@ -11,7 +11,7 @@ export interface PreferenceChange {
 }
 
 /**
- * Saves a change to the row on this device and queues it; the caller then asks sync to push.
+ * Saves a change to the row on this device and queues it for sync.
  * The first change starts from the column defaults (6.1, clarification i).
  */
 export function savePreferences(userId: string, change: PreferenceChange): Promise<void> {

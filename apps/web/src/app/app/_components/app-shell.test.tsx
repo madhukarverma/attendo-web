@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { SyncChip } from '@attendo/sync';
+import type { SyncChip, SyncSnapshot } from '@attendo/sync';
 import { act, cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -12,19 +12,24 @@ vi.mock('next/navigation', () => ({ usePathname: () => route.pathname }));
 vi.mock('next/link', () => import('../../../test/link'));
 vi.mock('next-intl/server', () => import('../../../test/intl'));
 const sync = vi.hoisted(() => {
-  const holder: { report: (chip: SyncChip) => void } = { report: () => undefined };
+  const holder: { report: (snapshot: SyncSnapshot) => void } = { report: () => undefined };
   return holder;
 });
 vi.mock('../../../lib/sync/coordinate', () => ({
-  startSync: (_userId: string, { onChip }: { onChip: (chip: SyncChip) => void }) => {
-    sync.report = onChip;
+  startSync: (
+    _userId: string,
+    { onSnapshot }: { onSnapshot: (snapshot: SyncSnapshot) => void },
+  ) => {
+    sync.report = onSnapshot;
     return {
       sync: () => undefined,
+      changed: () => undefined,
       stop: () => Promise.resolve(),
       signOut: () => Promise.resolve(),
     };
   },
 }));
+vi.mock('../../../lib/sync/own-session', () => ({ holdsSession: () => true }));
 vi.mock('../../../lib/appearance/watch-preferences', () => ({
   watchPreferences: () => () => undefined,
 }));
@@ -147,7 +152,7 @@ describe('9.6 the app shell', () => {
     ];
     for (const [chip, text] of expected) {
       act(() => {
-        sync.report(chip);
+        sync.report({ chip, pending: 0, dead: 0, lastError: null });
       });
       expect(status.textContent).toBe(text);
     }

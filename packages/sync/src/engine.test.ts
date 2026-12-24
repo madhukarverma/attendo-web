@@ -7,6 +7,7 @@ import {
   type SyncEngine,
   type SyncSnapshot,
 } from './engine';
+import { saveRow } from './local-write';
 import { FakeSyncServer } from './test-support/fake-server';
 import {
   freshDatabase,
@@ -73,6 +74,17 @@ describe('4.4.7 when sync runs', () => {
     engine.stop();
   });
 
+  test('start() also pushes what still waits from before, first', async () => {
+    const { server, engine, db, clock } = setup();
+    const { id } = await saveRow(db, 'subjects', subjectInput({}, clock), clock);
+    engine.start();
+    await engine.idle();
+    expect(server.row('subjects', id)).toBeDefined();
+    expect(await db.outbox.count()).toBe(0);
+    expect(server.pullCalls).toHaveLength(1);
+    engine.stop();
+  });
+
   test('4.4.4 a local write is pushed 2 seconds later, once for a burst of writes', async () => {
     const { server, engine, clock } = setup();
     await engine.save('subjects', subjectInput({}, clock));
@@ -86,6 +98,46 @@ describe('4.4.7 when sync runs', () => {
     expect(server.pushCalls.map((ops) => ops.length)).toEqual([2]);
     // A push after a write doesn't pull.
     expect(server.pullCalls).toHaveLength(0);
+  });
+
+  test("4.4.4 a screen's changes are reported at once and pushed 2 seconds after the last", async () => {
+    const { server, engine, db, clock } = setup();
+    const seen: string[] = [];
+    engine.subscribe(({ chip }) => seen.push(chip.state));
+    for (let change = 1; change <= 10; change += 1) {
+      await vi.advanceTimersByTimeAsync(PUSH_DELAY_MS - 1);
+      // Written beside this engine, as every screen does.
+      await saveRow(db, 'subjects', subjectInput({}, clock), clock);
+      await engine.changed();
+      expect(seen).toHaveLength(change);
+    }
+    expect(new Set(seen)).toEqual(new Set(['saving']));
+    expect(server.pushCalls).toHaveLength(0);
+
+    await vi.advanceTimersByTimeAsync(PUSH_DELAY_MS);
+    await engine.idle();
+    expect(server.pushCalls.map((ops) => ops.length)).toEqual([10]);
+    expect(server.pullCalls).toHaveLength(0);
+  });
+
+  test('4.4.4 a change still waiting is pushed as soon as the tab is hidden', async () => {
+    const { server, engine, environment, clock } = setup();
+    engine.start();
+    await engine.idle();
+    await engine.save('subjects', subjectInput({}, clock));
+    environment.visible = false;
+    environment.emit('visibilitychange');
+    await engine.idle();
+    expect(server.pushCalls).toHaveLength(1);
+    // The 2 seconds are over with it, and hiding the tab with nothing waiting asks for nothing.
+    await engine.changed();
+    environment.emit('visibilitychange');
+    await engine.idle();
+    await vi.advanceTimersByTimeAsync(PUSH_DELAY_MS);
+    await engine.idle();
+    expect(server.pushCalls).toHaveLength(1);
+    expect(server.pullCalls).toHaveLength(1);
+    engine.stop();
   });
 
   test('the online event, window focus and the tab becoming visible each sync', async () => {
@@ -135,6 +187,7 @@ describe('4.4.7 when sync runs', () => {
     await engine.save('subjects', subjectInput({}, clock));
     engine.stop();
     expect(environment.listenerCount()).toBe(0);
+    await engine.changed();
 
     await vi.advanceTimersByTimeAsync(SYNC_INTERVAL_MS * 2);
     // The first run found an empty outbox, so nothing was ever pushed, and nothing pulls again.
@@ -280,7 +333,10 @@ describe('4.4.8 the sync chip and errors', () => {
     await engine.sync();
     expect((await engine.snapshot()).lastError).toBe('SYNC-202');
 
+    // With nothing to push there is nothing the server could answer, so the failure stands.
     server.failWith = null;
+    await engine.push();
+    expect((await engine.snapshot()).lastError).toBe('SYNC-202');
     await engine.sync();
     expect((await engine.snapshot()).lastError).toBeNull();
   });

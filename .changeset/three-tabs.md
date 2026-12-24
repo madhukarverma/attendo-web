@@ -2,4 +2,4 @@
 '@attendo/web': patch
 ---
 
-With three or more Attendo tabs open, they no longer keep syncing without a pause.
+Attendo no longer syncs non-stop when it's open in three or more tabs.

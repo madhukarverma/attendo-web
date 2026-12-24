@@ -9,6 +9,7 @@ import { chooseMotion, chooseTheme } from '../../../lib/appearance/appearance';
 import type { PreferenceChange } from '../../../lib/appearance/device-preferences';
 import { useAppearance } from '../../../lib/appearance/use-appearance';
 import { useReducedMotion } from '../../../lib/appearance/use-reduced-motion';
+import { reportLazily } from '../../../lib/sentry/report-lazily';
 import { useDeviceSync } from '../../../lib/sync/sync-provider';
 import { helpHref, type AppearanceCopy } from '../copy';
 
@@ -16,14 +17,6 @@ import { helpHref, type AppearanceCopy } from '../copy';
 // at once on this device (the stored copy, which the shell puts on <html>), then is saved to the
 // user's preferences row through the sync engine and pushed, so the student's other devices
 // follow. The controls wait for the stored copy, so they never slide from a default on load.
-
-function report(error: unknown): void {
-  void import('../../../lib/sentry/report')
-    .then(({ reportError }) => {
-      reportError(error, 'SYS-900');
-    })
-    .catch(() => undefined);
-}
 
 export function AppearanceForm({ copy }: { copy: AppearanceCopy }) {
   const appearance = useAppearance();
@@ -38,10 +31,9 @@ export function AppearanceForm({ copy }: { copy: AppearanceCopy }) {
     try {
       const { savePreferences } = await import('../../../lib/appearance/device-preferences');
       await savePreferences(device.userId, change);
-      device.sync();
     } catch (error) {
       // Applied here already; only keeping it failed.
-      report(error);
+      reportLazily(error);
       setFailed(true);
     }
   }

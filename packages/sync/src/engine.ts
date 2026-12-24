@@ -47,6 +47,11 @@ export interface SyncEngine {
   idle(): Promise<void>;
   save<T extends SyncTable>(table: T, row: RowInput<T>): Promise<SyncRows[T]>;
   remove<T extends SyncTable>(table: T, id: string): Promise<SyncRows[T] | null>;
+  /**
+   * Another engine over this database saved a change (a screen's, in this tab or another): reports
+   * it, and pushes it 2 seconds after the last one, as save() does.
+   */
+  changed(): Promise<void>;
   snapshot(): Promise<SyncSnapshot>;
   subscribe(listener: (snapshot: SyncSnapshot) => void): () => void;
 }
@@ -127,7 +132,8 @@ export function createSyncEngine({
       if (willPush) await notify();
       // After stop() (sign-out) a run still going skips its pull.
       if (withPull && !isStopped()) await pullChanges(db, transport);
-      lastError = null;
+      // A run with nothing to send has asked the server nothing: an earlier failure stands.
+      if (willPush || withPull) lastError = null;
     } catch (error) {
       // Only transport failures are expected here; anything else is a bug and is rethrown.
       if (!(error instanceof TransportError)) throw error;
@@ -160,12 +166,16 @@ export function createSyncEngine({
     return running;
   }
 
-  function schedulePush(): void {
-    if (pushTimer !== undefined) clearTimeout(pushTimer);
-    pushTimer = setTimeout(() => {
-      pushTimer = undefined;
-      void run(false);
-    }, PUSH_DELAY_MS);
+  /** Pushes whatever waits, without waiting out the 2 seconds. */
+  function pushNow(): void {
+    clearTimeout(pushTimer);
+    void run(false);
+  }
+
+  function changed(): Promise<void> {
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(pushNow, PUSH_DELAY_MS);
+    return notify();
   }
 
   function refuseIfStopped(): void {
@@ -184,6 +194,8 @@ export function createSyncEngine({
         environment.on('focus', syncIfOnline),
         environment.on('visibilitychange', () => {
           if (environment.isVisible()) syncIfOnline();
+          // The page may stop running soon, on a phone within seconds.
+          else pushNow();
         }),
       );
       interval = setInterval(() => {
@@ -194,8 +206,8 @@ export function createSyncEngine({
     stop() {
       stopped = true;
       for (const unsubscribe of unsubscribers.splice(0)) unsubscribe();
-      if (interval !== undefined) clearInterval(interval);
-      if (pushTimer !== undefined) clearTimeout(pushTimer);
+      clearInterval(interval);
+      clearTimeout(pushTimer);
       interval = undefined;
       pushTimer = undefined;
     },
@@ -205,19 +217,16 @@ export function createSyncEngine({
     async save(table, row) {
       refuseIfStopped();
       const saved = await saveRow(db, table, row, clock);
-      schedulePush();
-      await notify();
+      await changed();
       return saved;
     },
     async remove(table, id) {
       refuseIfStopped();
       const removed = await deleteRow(db, table, id, clock);
-      if (removed) {
-        schedulePush();
-        await notify();
-      }
+      if (removed) await changed();
       return removed;
     },
+    changed,
     snapshot,
     subscribe(listener) {
       listeners.add(listener);

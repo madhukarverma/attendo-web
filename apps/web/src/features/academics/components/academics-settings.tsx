@@ -5,7 +5,6 @@ import { ErrorNote } from '@attendo/ui/components/error-note';
 import { Skeleton } from '@attendo/ui/components/skeleton';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, useTransition } from 'react';
-import { useDeviceSync } from '../../../lib/sync/sync-provider';
 import {
   changeCollegeAction,
   changeSemesterAction,
@@ -41,10 +40,9 @@ type Editing = 'college' | 'semester' | null;
 
 export function AcademicsSettings({ data, copy, steps }: AcademicsSettingsProps) {
   const router = useRouter();
-  const device = useDeviceSync();
   const [refreshing, startRefresh] = useTransition();
   const [editing, setEditing] = useState<Editing>(null);
-  const subjects = useTermSubjects(data.userId, data.term?.id ?? null);
+  const subjects = useTermSubjects(data.term?.id ?? null);
   const root = useRef<HTMLDivElement>(null);
   const focusNext = useRef<string | null>(null);
   // A different college clears the programme and term, so the semester step follows the save.
@@ -104,7 +102,6 @@ export function AcademicsSettings({ data, copy, steps }: AcademicsSettingsProps)
   async function savePicked(drafts: SubjectDraft[]): Promise<StepResult> {
     const { addSubjects } = await import('../subject-store');
     await addSubjects(data.userId, drafts);
-    device.sync();
     focusNext.current = 'subjects-title';
     return { ok: true };
   }
@@ -182,7 +179,7 @@ export function AcademicsSettings({ data, copy, steps }: AcademicsSettingsProps)
   if (term === null || subjectsData === null) return null;
   const semesterName = steps.semester.names[term.semester - 1] ?? String(term.semester);
   const programme = data.programmes.find((candidate) => candidate.id === data.programmeId);
-  const rows = subjects.state === 'ready' ? subjects.rows : null;
+  const rows = subjects.state === 'ready' ? subjects.value : null;
   // The device has none yet, but the server has some: they arrive with the next pull.
   const waiting = rows !== null && rows.length === 0 && data.serverSubjectCount > 0;
   const choosing = rows !== null && rows.length === 0 && data.serverSubjectCount === 0;

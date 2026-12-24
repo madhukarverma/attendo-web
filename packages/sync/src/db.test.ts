@@ -1,6 +1,6 @@
 import { newId } from '@attendo/core';
 import { Dexie } from 'dexie';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { databaseName, openSyncDatabase, SyncDatabase } from './db';
 import { saveRow } from './local-write';
 import { retryDeadEntries } from './outbox';
@@ -9,7 +9,7 @@ import { pushOutbox } from './push';
 import { isSyncTable, SYNC_TABLES } from './tables';
 import { FakeSyncServer } from './test-support/fake-server';
 import { openRelease011, syncRelease011 } from './test-support/release-0-1-1';
-import { markInput, movableClock, subjectInput, USER } from './test-support/rows';
+import { freshDatabase, markInput, movableClock, subjectInput, USER } from './test-support/rows';
 
 describe('4.4.1 the device database', () => {
   test('one database per user, named by the lowercased user ID (4.4.9 clears exactly it)', () => {
@@ -59,6 +59,33 @@ describe('4.4.1 the device database', () => {
     expect(back.every((entry) => entry.attempts === 0 && entry.code === undefined)).toBe(true);
     db.close();
     await Dexie.delete(db.name);
+  });
+});
+
+describe('4.4.9 the database while another tab changes it', () => {
+  test('deleted at sign-out, it closes here for good: no read or write makes it again', async () => {
+    const clock = movableClock();
+    const db = freshDatabase();
+    await saveRow(db, 'subjects', subjectInput({}, clock), clock);
+    await Dexie.delete(db.name);
+    await expect(db.subjects.count()).rejects.toThrow('closed');
+    await expect(saveRow(db, 'subjects', subjectInput({}, clock), clock)).rejects.toThrow('closed');
+    expect(await Dexie.exists(db.name)).toBe(false);
+  });
+
+  test('upgraded by a newer release, it opens again at its next use (15.7)', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const clock = movableClock();
+    const db = freshDatabase();
+    await saveRow(db, 'subjects', subjectInput({}, clock), clock);
+    const next = new Dexie(db.name);
+    next.version(3).stores({ ...Object.fromEntries(openTables(db)), timetable_slots: 'id' });
+    await next.open();
+    expect(await db.subjects.count()).toBe(1);
+    next.close();
+    db.close();
+    await Dexie.delete(db.name);
+    warn.mockRestore();
   });
 });
 

@@ -3,6 +3,7 @@ import { ErrorNote } from '@attendo/ui/components/error-note';
 import { Mascot } from '@attendo/ui/components/mascot';
 import Link from 'next/link';
 import { useEffect } from 'react';
+import { reportLazily } from '../../../lib/sentry/report-lazily';
 import { useErrorCopy } from './error-copy';
 
 // The 500 page for the public pages (PUB-F-002): what happened, the code SYS-500 with its help
@@ -16,11 +17,7 @@ export interface PublicErrorProps {
 export function PublicError({ error, reset }: PublicErrorProps) {
   const copy = useErrorCopy();
   useEffect(() => {
-    void import('../../../lib/sentry/report')
-      .then(({ reportError }) => {
-        reportError(error, 'SYS-500');
-      })
-      .catch(() => undefined);
+    reportLazily(error, 'SYS-500');
   }, [error]);
   // The public layout always provides the words; without them, still never a blank page (9.12).
   if (copy === null) {

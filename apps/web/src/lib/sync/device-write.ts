@@ -9,25 +9,28 @@ import {
 } from '@attendo/sync';
 import { createSupabaseBrowserClient } from '../supabase/browser';
 import { sessionUserId } from '../supabase/session-user';
+import { deviceChanged } from './device-changes';
+import { holdsSession } from './own-session';
 
 // The user's device database with a sync engine over it (spec 4.4): sync_push and sync_pull
 // through the browser client with the user's session (4.6). openDevice is the one place they are
 // built, for the leading tab's engine (engine-runner.ts), sign-out and every write; closeDevice
 // ends one. A screen's write (4.4.4), such as a preference (SET-F-010) or a subject (ONB-F-006),
 // goes through writeOnDevice: an engine of its own, which validates the row and queues the change,
-// then stops at once, which also drops its push timer: the tab running sync pushes, when the screen
-// asks it to (useDeviceSync().sync), unless the write pushes itself (onboarding's step 3, the
-// sign-out check). One write at a time on this page: each reads what the one before it wrote, so
-// two quick changes both stick. Loaded with the screens that write and with the leading tab's
-// engine.
+// then stops at once, which also drops its push timer: the page's sync hears of the change
+// (device-changes.ts) and pushes it 2 seconds after the last one, unless the write pushes itself
+// (onboarding's step 3, the sign-out check). One write at a time on this page: each reads what the
+// one before it wrote, so two quick changes both stick. Loaded with the screens that write and
+// with the leading tab's engine.
 
 export interface DeviceWriter {
   db: SyncDatabase;
   engine: SyncEngine;
 }
 
-/** The user's device database and an engine over it, not started. */
+/** The user's device database and an engine over it, not started; refused on a page that leaves. */
 export function openDevice(userId: string): DeviceWriter {
+  if (!holdsSession(userId)) throw new Error("This page isn't the signed-in student's.");
   const db = openSyncDatabase(userId);
   const engine = createSyncEngine({
     db,
@@ -41,8 +44,11 @@ export function openDevice(userId: string): DeviceWriter {
 /** The packages/sync rule: stop, wait for a run in progress, then close. */
 export async function closeDevice({ db, engine }: DeviceWriter): Promise<void> {
   engine.stop();
-  await engine.idle();
-  db.close();
+  try {
+    await engine.idle();
+  } finally {
+    db.close();
+  }
 }
 
 let queue: Promise<unknown> = Promise.resolve();
@@ -62,6 +68,8 @@ async function writeNow<T>(userId: string, task: (writer: DeviceWriter) => Promi
   try {
     return await task(device);
   } finally {
+    // Also after a task that failed: it may have saved some of its rows.
+    deviceChanged();
     await closeDevice(device);
   }
 }

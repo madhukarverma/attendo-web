@@ -55,6 +55,7 @@ vi.mock('@attendo/sync', () => ({
   }),
 }));
 vi.mock('../../lib/supabase/browser', () => ({ createSupabaseBrowserClient: () => 'client' }));
+vi.mock('../../lib/sync/own-session', () => ({ holdsSession: () => true }));
 
 const { saveSubjects } = await import('./subject-store');
 

@@ -4,6 +4,7 @@ import { Card } from '@attendo/ui/components/card';
 import { ErrorNote } from '@attendo/ui/components/error-note';
 import { useEffect, useId, useRef, useState } from 'react';
 import { forgetAppearance } from '../../../lib/appearance/appearance';
+import { reportLazily } from '../../../lib/sentry/report-lazily';
 import { useDeviceSync } from '../../../lib/sync/sync-provider';
 import { signOutAction, signOutEverywhereAction, type AuthResult } from '../../auth';
 import { fill, helpHref, type AccountCopy, type SettingsCode } from '../copy';
@@ -23,14 +24,6 @@ type State =
   | { step: 'confirm'; kind: Kind; unsynced: number }
   | { step: 'failed'; code: SettingsCode }
   | { step: 'offline' };
-
-function report(error: unknown): void {
-  void import('../../../lib/sentry/report')
-    .then(({ reportError }) => {
-      reportError(error, 'SYS-900');
-    })
-    .catch(() => undefined);
-}
 
 function forgetSession(): void {
   forgetAppearance();
@@ -86,7 +79,7 @@ export function AccountActions({
       }
       await device.leave(() => store.clearDevice(device.userId));
     } catch (error) {
-      report(error);
+      reportLazily(error);
       device.rejoin();
       setState({ step: 'failed', code: 'SYS-900' });
       return;
@@ -96,7 +89,7 @@ export function AccountActions({
       result = kind === 'everywhere' ? await signOutEverywhereAction() : await signOutAction();
     } catch (error) {
       // The action couldn't be reached (the connection dropped).
-      report(error);
+      reportLazily(error);
       result = { ok: false, code: 'SYS-900' };
     }
     if (result.ok) {

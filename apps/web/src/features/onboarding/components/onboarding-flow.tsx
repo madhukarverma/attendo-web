@@ -3,6 +3,7 @@ import { ONBOARDING_STEP_COUNT, type OnboardingStep } from '@attendo/core';
 import { ProgressDots } from '@attendo/ui/components/progress-dots';
 import { useRouter } from 'next/navigation';
 import { lazy, useEffect, useRef, useState, useTransition } from 'react';
+import { reportLazily } from '../../../lib/sentry/report-lazily';
 import type { OnboardingData } from '../queries';
 import { CollegeStep } from './college-step';
 import type { OnboardingCopy } from './copy';
@@ -10,7 +11,7 @@ import { GroupStep } from './group-step';
 import { SemesterStep } from './semester-step';
 import { LoadError } from './step-error';
 import type { SubjectsStepProps } from './subjects-step';
-import { reportUnexpected, StepHostContext, type StepHost } from './use-step';
+import { StepHostContext, type StepHost } from './use-step';
 
 // The four onboarding steps (spec 8.2), one screen each under the 4-dot indicator. The step
 // comes from what is saved (D4); after each save the page reloads its data from the server and
@@ -31,7 +32,7 @@ const SubjectsStep = lazy(() =>
   loadSubjectsStep().then(
     (module) => ({ default: module.SubjectsStep }),
     (error: unknown) => {
-      reportUnexpected(error);
+      reportLazily(error);
       return { default: SubjectsStepMissing };
     },
   ),
