@@ -1,7 +1,7 @@
 # Architecture
 
 Spec section 4, kept current with what is built (15.8). The spec is the target; this page says
-how far the code has got. Last updated: Stage 1, TG14 (17 Dec 2026). Decisions behind each
+how far the code has got. Last updated: Stage 2, TG3 (24 Dec 2026). Decisions behind each
 choice are ADRs in `docs/adr/`.
 
 ## System overview (4.1)

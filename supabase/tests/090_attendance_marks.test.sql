@@ -6,6 +6,8 @@
 -- any hour this test runs; c1 has no college yet.
 begin;
 create extension if not exists pgtap with schema extensions;
+-- Postgres's own UUID v5, so the ops below don't take their IDs from the function under test.
+create extension if not exists "uuid-ossp" with schema extensions;
 select plan(38);
 
 insert into public.institutions (id, slug, name, short_name, country, timezone, status) values
@@ -41,6 +43,18 @@ returns jsonb language sql volatile as $$
       'date', day, 'status', 'present', 'sessions', 1, 'deleted_at', null,
       'client_updated_at', '2026-09-15T09:00:00Z') || changes)
 $$;
+-- One op on a subject of the student, made or deleted.
+create function pg_temp.subject(student text, subject text, op text default 'upsert')
+returns jsonb language sql volatile as $$
+  select jsonb_build_object(
+    'opId', '72000000-0000-4000-8000-' || lpad(nextval('pg_temp.op_number')::text, 12, '0'),
+    'table', 'subjects', 'op', op,
+    'row', jsonb_build_object(
+      'id', '62000000-0000-4000-8000-0000000000' || subject,
+      'user_id', '00000000-0000-4000-8000-0000000002' || student,
+      'name', 'Subject ' || subject, 'target_percent', 75, 'color_index', 2,
+      'client_updated_at', '2026-09-15T09:00:00Z'))
+$$;
 -- The outcome of each op of a push: its status, and the code of a refusal.
 create function pg_temp.outcomes(variadic ops jsonb[]) returns text[] language sql volatile as $$
   select array_agg(concat_ws(' ', e ->> 'status', e ->> 'code') order by n)
@@ -51,7 +65,8 @@ create function pg_temp.today(zone text) returns date language sql stable as $$
   select (now() at time zone zone)::date
 $$;
 grant usage on sequence pg_temp.op_number to authenticated;
-grant execute on function pg_temp.mark(text, text, date, jsonb, text), pg_temp.outcomes(jsonb[]), pg_temp.today(text) to authenticated;
+grant execute on function pg_temp.mark(text, text, date, jsonb, text), pg_temp.subject(text, text, text),
+  pg_temp.outcomes(jsonb[]), pg_temp.today(text) to authenticated;
 
 -- ---------------------------------------------------------------------------------------------
 -- IDs: the vectors of packages/core/src/ids.test.ts, which come from Python's uuid.uuid5.
@@ -139,15 +154,21 @@ select is(
     pg_temp.mark('a1', 'a1', '2026-09-10', '{"sessions": 3}'),
     pg_temp.mark('a1', 'a1', '2026-09-10', '{"status": "late"}'),
     pg_temp.mark('a1', 'a1', '2026-09-10', '{"status": null}'),
-    pg_temp.mark('a1', 'a1', '2026-09-10', '{"date": null}')),
-  array_fill('rejected SYNC-203'::text, array[5]),
-  '5.1 "No class" with 2 sessions is refused, and so are 3 sessions, an unknown status, no status and no day');
-select is_empty($$ select 1 from public.attendance_marks where date = '2026-09-10' $$,
+    pg_temp.mark('a1', 'a1', '2026-09-10', '{"date": null}'),
+    pg_temp.mark('a1', 'a1', '2026-09-10', '{"date": "2026-09-10 BC"}')),
+  array_fill('rejected SYNC-203'::text, array[6]),
+  '5.1 "No class" with 2 sessions is refused, and so are 3 sessions, an unknown status, no status, no day and a day BC');
+select is_empty($$ select 1 from public.attendance_marks where to_char(date, 'YYYY-MM-DD') = '2026-09-10' $$,
   '4.4.5 a refused mark leaves no row behind');
 select is(
-  pg_temp.outcomes(pg_temp.mark('a1', 'a2', '2026-09-15')),
-  array['applied'],
-  'ATT-302 is the app''s own rule: a mark made offline on a subject another device archived is applied');
+  pg_temp.outcomes(
+    pg_temp.mark('a1', 'a2', '2026-09-15'),
+    pg_temp.subject('a1', 'a3'),
+    pg_temp.mark('a1', 'a3', '2026-09-15'),
+    pg_temp.subject('a1', 'a3', 'delete'),
+    pg_temp.mark('a1', 'a3', '2026-09-14')),
+  array_fill('applied'::text, array[5]),
+  'ATT-302 is the app''s own rule: a mark is applied on an archived subject, one made in the same push, and one deleted since');
 
 -- Tomorrow is the last day the server takes, by the college's own clock.
 select is(

@@ -381,10 +381,11 @@ Dec 2026).
   table (4.6, SEC-S-007).
 - Synced row IDs share one primary key per table. A student can't overwrite another's row
   (`sync_push` rejects it), but one could take a predictable UUID v5 first, so its owner's op is
-  refused for good. Subjects use v7 and preferences must use the user's ID, so TG5 is safe. Settle
-  it before Stage 2 (`attendance_marks`) and Stage 6 (`syllabus_progress`): key those tables by
-  `(user_id, id)`, or have `sync_push` recompute the v5 from the row (4.4.3). The Stage 2 plan
-  takes the second way (D2, TG3).
+  refused for good. Subjects use v7, preferences must use the user's ID, and a mark's ID is
+  recomputed from its row (`natural_key_id`, Stage 2 TG3). `syllabus_progress` (Stage 6) needs the
+  same check.
+- `sync_push` refuses every mark of a college whose `timezone` Postgres doesn't know. Only the
+  seed sets it today; the pack editor (Stage 9) must check it against `pg_timezone_names`.
 - Seed cleanup (D5) is deferred: the seed files only upsert, so a row removed from a CSV, or one
   whose natural key changes (an event's title, an outcome's position), stays beside its
   replacement. Until a later task group adds the cleanup (it needs another Semgrep exception you

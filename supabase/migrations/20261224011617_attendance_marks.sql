@@ -8,9 +8,9 @@
 -- ---------------------------------------------------------------------------------------------
 -- 4.4.3: the ID of a row with a natural key is UUID v5 of the key's text, in one namespace for
 -- the whole app. The device works it out the same way (packages/core/src/ids.ts).
+-- RFC 9562, 5.5: SHA-1 of the namespace and the key, cut to 16 bytes, with the version (5) and
+-- the variant written in.
 -- ---------------------------------------------------------------------------------------------
-create extension if not exists "uuid-ossp" with schema extensions;
-
 create function public.natural_key_id(key text)
 returns uuid
 language sql
@@ -18,7 +18,15 @@ immutable
 strict
 set search_path = public
 as $$
-  select extensions.uuid_generate_v5('6f9619ff-8b86-4d11-b42d-00c04fc964ff', key);
+  select encode(
+    set_byte(set_byte(hash, 6, (get_byte(hash, 6) & 15) | 80), 8, (get_byte(hash, 8) & 63) | 128),
+    'hex')::uuid
+  from (
+    select substring(
+      extensions.digest(
+        uuid_send('6f9619ff-8b86-4d11-b42d-00c04fc964ff') || convert_to(key, 'UTF8'), 'sha1')
+      from 1 for 16) as hash
+  ) as sha1;
 $$;
 
 -- ---------------------------------------------------------------------------------------------
@@ -30,7 +38,9 @@ create table public.attendance_marks (
   user_id uuid not null references public.profiles (id) on delete cascade,
   -- Restrict, like every key of a synced table (4.4.5).
   subject_id uuid not null references public.subjects (id) on delete restrict,
-  date date not null,
+  -- The limit keeps out dates such as 15 Sep 2026 BC, which to_char writes like the real day when
+  -- sync_apply_attendance_mark compares the ID.
+  date date not null check (date >= '2000-01-01'),
   status public.mark_status not null,
   -- 2 is a double class.
   sessions smallint not null default 1 check (sessions in (1, 2)),
@@ -108,8 +118,8 @@ begin
     return 'rejected';
   end if;
 
-  -- SEC-S-023: the subject must be the caller's. An archived one is fine: the mark may have been
-  -- made offline before another device archived it, and would otherwise be refused for good.
+  -- SEC-S-023: the subject must be the caller's. An archived or deleted one is fine: the mark may
+  -- have been made offline before another device did that, and would otherwise be refused for good.
   if not exists (
     select 1 from public.subjects where id = new_row.subject_id and user_id = caller
   ) then
