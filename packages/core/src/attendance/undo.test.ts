@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { recordUndo, takeUndo, type UndoEntry, type UndoHistory } from './undo';
+import { dropUndo, recordUndo, type UndoEntry, type UndoHistory } from './undo';
 
 const entry = (n: number): UndoEntry => ({
   subjectId: `subject-${String(n)}`,
@@ -10,21 +10,25 @@ const entry = (n: number): UndoEntry => ({
 const record = (entries: UndoEntry[]) => entries.reduce<UndoHistory>(recordUndo, []);
 
 describe('ATT-F-030 undo', () => {
-  test('ATT-F-030 gives back the newest change first, with its own day and what it held', () => {
+  test('ATT-F-030 the newest change is the last, with its own day and what it held', () => {
     const cleared: UndoEntry = { subjectId: 'dsa', date: '2026-09-14', previous: null };
     const replaced: UndoEntry = {
       subjectId: 'os',
       date: '2026-09-11',
       previous: { status: 'present', sessions: 2 },
     };
-    const first = takeUndo(record([cleared, replaced]));
-    expect(first?.entry).toEqual(replaced);
-    const second = takeUndo(first?.rest ?? []);
-    expect(second).toEqual({ entry: cleared, rest: [] });
+    const history = record([cleared, replaced]);
+    expect(history.at(-1)).toBe(replaced);
+    expect(dropUndo(history, replaced)).toEqual([cleared]);
   });
 
-  test('ATT-F-030 has nothing to undo in an empty history', () => {
-    expect(takeUndo([])).toBeNull();
+  test('ATT-F-030 a change that is dropped leaves the others, one that looks the same too', () => {
+    // DSA was marked, cleared and marked again on one day: the first and the last look the same.
+    const [first, second, third] = [entry(1), entry(2), entry(1)];
+    const history = dropUndo(record([first, second, third]), third);
+    expect(history).toEqual([first, second]);
+    expect(history.at(0)).toBe(first);
+    expect(dropUndo(history, third)).toEqual([first, second]);
   });
 
   test('ATT-F-030 keeps the newest 50 changes', () => {
@@ -33,9 +37,10 @@ describe('ATT-F-030 undo', () => {
   });
 
   test('ATT-F-030 a history is never changed in place, so React sees each change', () => {
-    const before = record([entry(1)]);
+    const one = entry(1);
+    const before = record([one]);
     recordUndo(before, entry(2));
-    takeUndo(before);
-    expect(before).toEqual([entry(1)]);
+    dropUndo(before, one);
+    expect(before).toEqual([one]);
   });
 });

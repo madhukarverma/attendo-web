@@ -231,7 +231,7 @@ Versions checked with `pnpm view` on 24 Dec 2026.
 
 | Package | 3.3 major | Pin | Note |
 | --- | --- | --- | --- |
-| `motion` | 12 | 15.0.3 | `packages/ui`: a finger's pull on the sheet (9.6, MOT-U-009). No 12.x release since 13.0; this table planned 14.x, and 15 is its successor. `LazyMotion`, `domAnimation` and `m.*` are still there (ADR-0013) |
+| `motion` | 12 | 15.0.3 | `packages/ui`: a finger's pull on the sheet (9.6) and on the swipe cards (8.4), MOT-U-009. No 12.x release since 13.0; this table planned 14.x, and 15 is its successor. `LazyMotion`, `domAnimation` and `m.*` are still there (ADR-0013) |
 | `@radix-ui/react-dialog` | any | 1.3.6 | `packages/ui`: the sheet's focus, keys and scroll lock |
 | `@radix-ui/react-dropdown-menu` | any | 2.3.1 | `packages/ui`: the menu's keys, focus and place |
 

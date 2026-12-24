@@ -18,6 +18,7 @@ step.
 | `src/attendance/summary.ts` | 5.1's numbers per subject, the overall percent, `EPSILON` | A percent, "can miss", "attend the next", lectures left |
 | `src/attendance/display.ts` | How they read: rounding, the status line, the outlook, on track, close or below (9.2) | Any place that shows a percent or a status |
 | `src/attendance/marking.ts` | Tapping a status, ×2, which days can be marked (ATT-F-010 to 012) | Marking, ATT-301, ATT-302 |
+| `src/attendance/swipe.ts` | Swipe mode: which mark a drag, a flick or a key makes, and which way a card leans (ATT-F-020) | Swiping in Classes |
 | `src/attendance/undo.ts` | The undo history, 50 changes (ATT-F-030) | Undo in Classes |
 | `src/attendance/memo.ts` | Summaries memoised by their data (PERF-N-016) | A screen with several subjects |
 | `src/mascots/mood.ts` | Pentose's and Phosphate's moods (9.7) | A mascot on Home, Classes or a subject page |

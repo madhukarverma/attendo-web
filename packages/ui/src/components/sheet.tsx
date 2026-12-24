@@ -1,9 +1,9 @@
 'use client';
 import { XIcon } from '@phosphor-icons/react/ssr';
 import * as Dialog from '@radix-ui/react-dialog';
-import { animateSingleValue, useMotionValue, type MotionValue } from 'motion/react';
-import { useLayoutEffect, useRef, type PointerEvent, type ReactNode, type RefObject } from 'react';
-import { fingerSpeed, type FingerPoint } from '../motion/finger';
+import { useMotionValue, type MotionValue } from 'motion/react';
+import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
+import { moveTo, setOff, useFinger } from '../motion/finger';
 import { MOTION_MODES, type MotionTokens } from '../motion/modes';
 import { usePresence } from '../motion/presence';
 import { carriedAway, pulledTo } from '../motion/sheet-pull';
@@ -66,10 +66,8 @@ function release(
   to: 'its place' | 'out of sight',
   motion: MotionTokens,
 ) {
-  const target = to === 'its place' ? 0 : 1;
-  if (motion.enabled) {
-    animateSingleValue(pull, target, motion.spring[target === 0 ? 'snappy' : 'release']);
-  } else pull.jump(target);
+  if (to === 'its place') moveTo(pull, 0, motion.spring.snappy, motion);
+  else moveTo(pull, 1, motion.spring.release, motion);
 }
 
 interface PanelProps extends SheetProps {
@@ -92,13 +90,6 @@ function Panel({
   const pull = useMotionValue(0);
   const shade = useRef<HTMLDivElement>(null);
   const handle = useRef<HTMLSpanElement>(null);
-  const held = useRef<{
-    by: number;
-    from: number;
-    start: number;
-    height: number;
-    path: FingerPoint[];
-  }>(null);
 
   useLayoutEffect(
     () =>
@@ -110,46 +101,30 @@ function Panel({
     [pull, panel],
   );
 
+  const { handlers, drop } = useFinger({
+    hold: () => {
+      // The handle shows on phones only.
+      if (!handle.current?.offsetHeight || !panel.current) return null;
+      pull.stop();
+      return { from: pull.get(), height: panel.current.offsetHeight };
+    },
+    drag: ({ from, height }, { y }) => {
+      pull.set(pulledTo(from, y / height));
+    },
+    letGo: ({ height }, { y }, { y: speed }, lifted) => {
+      setOff(pull, speed / height);
+      // A press that didn't move down, or one that the browser took over, closes nothing.
+      if (lifted && y > 0 && carriedAway(pull.get(), speed / height)) onClose();
+      // Unless the app has closed it: then the effect below sends it off.
+      release(pull, 'its place', tokens);
+    },
+  });
+
   useLayoutEffect(() => {
-    held.current = null;
+    drop();
     // Pulled away, it goes on down as it leaves, and comes back up if it's asked for again.
     if (pull.get() !== 0) release(pull, open ? 'its place' : 'out of sight', tokens);
-  }, [open, pull, tokens]);
-
-  const hold = (event: PointerEvent<HTMLElement>) => {
-    // The handle shows on phones only. One finger, or the mouse's main button.
-    if (!handle.current?.offsetHeight || !panel.current || !event.isPrimary || event.button !== 0) {
-      return;
-    }
-    event.currentTarget.setPointerCapture(event.pointerId);
-    pull.stop();
-    held.current = {
-      by: event.pointerId,
-      from: pull.get(),
-      start: event.clientY,
-      height: panel.current.offsetHeight,
-      path: [{ at: event.clientY, time: event.timeStamp }],
-    };
-  };
-  const drag = (event: PointerEvent) => {
-    if (held.current?.by !== event.pointerId) return;
-    const { from, start, height, path } = held.current;
-    path.push({ at: event.clientY, time: event.timeStamp });
-    pull.set(pulledTo(from, (event.clientY - start) / height));
-  };
-  const letGo = (event: PointerEvent) => {
-    if (held.current?.by !== event.pointerId) return;
-    const { start, height, path } = held.current;
-    held.current = null;
-    // The value takes the finger's speed: its own, from its last two frames, is a rough guess.
-    const speed = fingerSpeed(path, event.timeStamp) / height;
-    pull.setWithVelocity(pull.get() - speed / 100, pull.get(), 10);
-    // A press that didn't move down, or one that the browser took over, closes nothing.
-    const down = event.type === 'pointerup' && event.clientY > start;
-    if (down && carriedAway(pull.get(), speed)) onClose();
-    // Unless the app has closed it: then the effect above sends it off.
-    release(pull, 'its place', tokens);
-  };
+  }, [open, pull, tokens, drop]);
 
   return (
     <>
@@ -177,13 +152,7 @@ function Panel({
       >
         {/* On its way out it takes no more presses or keys. */}
         <div className={cx('ui-sheet', className)} inert={!open}>
-          <div
-            className="ui-sheet__top"
-            onPointerDown={hold}
-            onPointerMove={drag}
-            onPointerUp={letGo}
-            onPointerCancel={letGo}
-          >
+          <div className="ui-sheet__top" {...handlers}>
             <span ref={handle} className="ui-sheet__handle" aria-hidden="true" />
             <Dialog.Title className="ui-sheet__title">{title}</Dialog.Title>
           </div>

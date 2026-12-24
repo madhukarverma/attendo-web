@@ -101,13 +101,23 @@ The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24
 
 ## Next action
 
-Stage 2 TG8 ([stage-02-plan.md](stage-02-plan.md)), marking by swiping. The Owner can try Classes on
-staging. Release 0.1.1 is live, and the first sign-up on production, then the backups that release
-0.2.0 needs, wait on the Owner (both under "Owner steps").
+Stage 2 TG8 ([stage-02-plan.md](stage-02-plan.md)), marking by swiping, its second part: the switch
+to Swipe on Classes, its buttons and keys, and one undo for both modes. Its first part, the rules
+and the stack of cards, is merged. The Owner can try Classes on staging. Release 0.1.1 is live, and
+the first sign-up on production, then the backups that release 0.2.0 needs, wait on the Owner (both
+under "Owner steps").
 
 ## How things work now
 
 What earlier task groups left in place, newest first; read it before changing any of it.
+
+Since Stage 2 TG8 `packages/ui` has `SwipeStack` (8.4): cards that a finger or the mouse swipes off,
+each with its element all the time, so an undone one comes back from where it is, in mid-flight too.
+The app marks a card `gone` to one of four sides, or back to null; a swipe only asks for it. Its
+rules are core's (`packages/core/src/attendance/swipe.ts`: `swipeLean` and `swipeCommit` fit `lean`
+and `decide` as they are), and count in the card's own widths and heights. A finger is `useFinger`
+(`packages/ui/src/motion/finger.ts`), as in the sheet. CSS transitions move `translate` and `scale`
+while the finger's Motion value is `transform`, so neither jumps the other.
 
 A screen of the app that fails while it draws gives way to `lib/error-screen.tsx`, inside the shell
 (`src/app/app/error.tsx`), so the student can open another one; the public pages show the same in
@@ -155,11 +165,10 @@ Since Stage 2 TG6 `packages/ui` has the mascots' movements and the components th
 subject page and the header need. `Sheet` (9.6) asks to be closed through `onClose` and leaves when
 `open` turns false, so a form may keep it. The focus then goes to its `opener`, the button that
 opened it (for one opened from the menu, the menu's button). It weighs 38 KB gzipped with Radix and
-Motion, so a screen loads it when it's first opened (TG9). `Menu` takes
-groups of links and actions, and is for the avatar in the header (TG10). A press beside either only
-closes it: with Radix alone, a finger's tap beside the menu also pressed the button under it, a mark
-for example. A gesture reads the motion mode from `useMotionRootMode()` and a finger's speed from
-`fingerSpeed`, as the swipe cards (TG8) will too. A test that opens either in jsdom needs a stub for
+Motion, so a screen loads it when it's first opened (TG9). `Menu` takes groups of links and actions,
+and is for the avatar in the header (TG10). A press beside either only closes it: with Radix alone,
+a finger's tap beside the menu also pressed the button under it, a mark for example. A gesture reads
+the motion mode from `useMotionRootMode()`. A test that opens either in jsdom needs a stub for
 `getAnimations` (`panels.test.tsx`). `MovingMascot` plays the idle loop of its mood (9.7) while it
 can be seen; `Mascot` stays still and needs no JavaScript, for public pages. `Nucleotide` is the
 onboarding finish, for Home's welcome card (TG10): at 96 px a shape it fits every phone while it
