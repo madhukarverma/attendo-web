@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 // structure. Their look, sizes and motion are checked in a browser by the story checks (e2e/).
 
 const sonner = vi.hoisted(() => ({
-  toast: vi.fn<(message: string, options: object) => void>(),
+  toast: vi.fn<(message: string, options: { action?: { onClick: () => void } }) => void>(),
   toasterProps: [] as object[],
 }));
 
@@ -26,13 +26,13 @@ vi.mock('react', async (importOriginal) => ({
   useId: () => ':r0:',
 }));
 
-const { Button, IconButton } = await import('./button');
+const { Button } = await import('./button');
 const { Card } = await import('./card');
 const { Chip, StaticChip } = await import('./chip');
 const { EmptyState } = await import('./empty-state');
 const { ErrorNote } = await import('./error-note');
+const { IconButton } = await import('./icon-button');
 const { GoogleLogoIcon, WarningCircleIcon } = await import('./icons');
-const { MarkButtons } = await import('./mark-buttons');
 const { Mascot, mouthPath } = await import('./mascot');
 const { Menu } = await import('./menu');
 const { MotionRoot, useMotionRootMode } = await import('./motion-root');
@@ -261,41 +261,6 @@ describe('SegmentedControl (9.6)', () => {
   });
 });
 
-describe('MarkButtons (8.4)', () => {
-  const options = [
-    { value: 'present', label: 'Present' },
-    { value: 'absent', label: 'Absent' },
-  ] as const;
-
-  it('A11Y-N-001 is a named group of buttons that say which one is pressed', () => {
-    const out = html(
-      <MarkButtons label="Maths, today" options={options} value="absent" onPress={vi.fn()} />,
-    );
-    expect(out).toContain('role="group" aria-label="Maths, today"');
-    expect(out).toContain('style="--ui-segments:2"');
-    expect(out.match(/type="button"/g)).toHaveLength(2);
-    expect(out).toMatch(/aria-pressed="false">.*Present<\/button>.*aria-pressed="true">.*Absent</);
-    expect(out).not.toContain('disabled');
-  });
-
-  it("ATT-F-010 every press counts, the pressed button's own too, so that can clear the mark", () => {
-    const onPress = vi.fn<(value: string) => void>();
-    const buttons = elements(
-      MarkButtons({ label: 'Maths, today', options, value: 'present', onPress }),
-    ).filter((element) => element.type === 'button');
-    for (const button of buttons) (button.props.onClick as () => void)();
-    expect(onPress.mock.calls).toEqual([['present'], ['absent']]);
-  });
-
-  it('ATT-F-012 a day that cannot be marked disables every button', () => {
-    const out = html(
-      <MarkButtons label="Maths" options={options} value={null} onPress={vi.fn()} disabled />,
-    );
-    expect(out.match(/disabled=""/g)).toHaveLength(2);
-    expect(out).not.toContain('aria-pressed="true"');
-  });
-});
-
 describe('ProgressBar (9.6)', () => {
   it('9.6 fills its share of the track in the colour it is given, with a marker at the target', () => {
     const out = html(<ProgressBar value={82.5} color="var(--subject-2)" target={75} />);
@@ -335,11 +300,12 @@ describe('Toast (9.6)', () => {
   it('shows a message, with an action when given', () => {
     const onClick = vi.fn();
     showToast('Marked present');
-    showToast('Marked present', { label: 'Undo', onClick });
-    expect(sonner.toast).toHaveBeenNthCalledWith(1, 'Marked present', {});
-    expect(sonner.toast).toHaveBeenNthCalledWith(2, 'Marked present', {
-      action: { label: 'Undo', onClick },
-    });
+    showToast('Marked present', { action: { label: 'Undo', onClick } });
+    const [plain, undoable] = sonner.toast.mock.calls;
+    expect(plain).toMatchObject(['Marked present', { action: undefined }]);
+    expect(undoable).toMatchObject(['Marked present', { action: { label: 'Undo' } }]);
+    undoable?.[1].action?.onClick();
+    expect(onClick).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -367,7 +367,10 @@
     background: transparent;
     font-family: var(--face-body);
     -webkit-tap-highlight-color: transparent;
-    /* MOT-U-002: marking changes the colour, one of the few things that aren't a transform. */
+  }
+
+  /* MOT-U-002: marking changes the colour, one of the few things that aren't a transform. */
+  .ui-segmented--moves > .ui-mark {
     transition:
       background-color var(--motion-mark-duration, 0ms) var(--motion-mark-easing, linear),
       color var(--motion-mark-duration, 0ms) var(--motion-mark-easing, linear);
@@ -401,13 +404,15 @@
   }
 
   /* The check pops from 0.9 when its button is pressed (MOT-U-002), and the label makes room for
-     it at once. It is always there, without a width while the button isn't pressed, so a mark
-     that was already made doesn't pop when the page opens. */
+     it at once. It is always there, without a width while the button isn't pressed. */
   .ui-mark__check {
     flex: none;
     width: 0;
     opacity: 0;
     transform: scale(0.9);
+  }
+
+  .ui-segmented--moves > .ui-mark > .ui-mark__check {
     transition: transform var(--motion-snappy-duration, 0ms) var(--motion-snappy-easing, linear);
   }
 
@@ -1232,25 +1237,30 @@
 }
 
 /* Focus ring (9.2): sonner sets outline: 0 on the toast and its own shadow when focused. */
-[data-sonner-toast].ui-toast:focus-visible,
-[data-sonner-toast].ui-toast .ui-toast__action:focus-visible {
+[data-sonner-toast].ui-toast:focus-visible {
   outline: var(--focus-width) solid var(--focus);
   outline-offset: var(--focus-offset);
-}
-
-[data-sonner-toast].ui-toast:focus-visible {
   box-shadow: var(--depth-overlay);
 }
 
-[data-sonner-toast].ui-toast .ui-toast__title {
+/* On the toast itself the ring is --paper: --focus is too close to Dark's --ink (2.2:1). */
+[data-sonner-toast].ui-toast .ui-toast__action:focus-visible {
+  outline: var(--focus-width) solid var(--paper);
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
+[data-sonner-toast].ui-toast .ui-toast__message {
   flex: 1;
 }
 
 [data-sonner-toast].ui-toast .ui-toast__action {
   flex: none;
+  /* 44 px to press (9.9), partly over the toast's own padding, which stays as thin as it is. */
   min-height: 44px;
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) 0;
   padding: 0 var(--space-2);
   border: 0;
+  border-radius: var(--corner-10);
   background: transparent;
   color: var(--paper);
   font: inherit;

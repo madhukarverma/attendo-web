@@ -30,7 +30,7 @@ export function Toaster({ label }: ToasterProps) {
         unstyled: true,
         classNames: {
           toast: 'ui-toast',
-          title: 'ui-toast__title',
+          content: 'ui-toast__message',
           actionButton: 'ui-toast__action',
         },
       }}
@@ -38,12 +38,48 @@ export function Toaster({ label }: ToasterProps) {
   );
 }
 
-export interface ToastAction {
-  label: string;
-  onClick: () => void;
+export interface ToastOptions {
+  /** A button beside the message, such as "Undo". The toast goes when it is pressed. */
+  action?: { label: string; onClick: () => void };
+  /**
+   * One toast at a time shows for a slot: a new one takes the place of the one before without
+   * moving (MOT-U-002), for 5 seconds of its own.
+   */
+  slot?: string;
 }
 
-/** Shows a toast; with an action, a button such as "Undo" beside the message. */
-export function showToast(message: string, action?: ToastAction): void {
-  toast(message, action ? { action: { label: action.label, onClick: action.onClick } } : {});
+/** The toast that each slot shows, until it leaves: one on its way out would go all the same. */
+const inSlot = new Map<string, { id: number | string; duration: number }>();
+
+export function showToast(message: string, { action, slot }: ToastOptions = {}): void {
+  const last = slot === undefined ? undefined : inSlot.get(slot);
+  // Sonner gives a toast that changes its whole time only with another duration. With the same one,
+  // the time that the mouse or a hidden tab took from the last toast would be this one's loss.
+  const duration = TOAST_DURATION_MS + (last?.duration === TOAST_DURATION_MS ? 1 : 0);
+  const leaves = () => {
+    // By now the slot may have a new one.
+    if (slot !== undefined && inSlot.get(slot)?.id === id) inSlot.delete(slot);
+  };
+  const id = toast(message, {
+    id: last?.id,
+    duration,
+    action: action && {
+      label: action.label,
+      onClick() {
+        if (slot !== undefined) hideToast(slot);
+        action.onClick();
+      },
+    },
+    onAutoClose: leaves,
+    onDismiss: leaves,
+  });
+  if (slot !== undefined) inSlot.set(slot, { id, duration });
+}
+
+/** Takes a slot's toast away, such as when the student leaves its screen. */
+export function hideToast(slot: string): void {
+  const last = inSlot.get(slot);
+  if (last === undefined) return;
+  inSlot.delete(slot);
+  toast.dismiss(last.id);
 }

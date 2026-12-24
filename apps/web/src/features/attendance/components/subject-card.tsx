@@ -1,11 +1,8 @@
 'use client';
 import {
   canToggleDouble,
-  displayPercent,
-  statusLine,
   tapStatus,
   toggleDouble,
-  type AttendanceSummary,
   type IsoDate,
   type Mark,
   type MarkStatus,
@@ -16,9 +13,9 @@ import { MarkButtons } from '@attendo/ui/components/mark-buttons';
 import type { ReactNode } from 'react';
 import { fill } from '../../../lib/copy';
 import { formatDay } from '../../../lib/dates';
-import { formatPercent } from '../../../lib/numbers';
 import type { ClassRow } from '../class-rows';
 import type { ClassesCopy } from './copy';
+import { lineText, percentText } from './mark-text';
 import { ToneChip } from './tone-chip';
 
 // A subject on the Classes screen (spec 8.4): its short and full name, its percent with what that
@@ -27,11 +24,6 @@ import { ToneChip } from './tone-chip';
 // on a phone the buttons have a line of their own, and with room for it all of it is one line.
 
 const STATUSES: readonly MarkStatus[] = ['present', 'absent', 'cancelled'];
-
-function lineText(summary: AttendanceSummary, lines: ClassesCopy['lines']): string {
-  const line = statusLine(summary);
-  return fill(lines[line.kind], 'count' in line ? { count: String(line.count) } : {});
-}
 
 export interface SubjectCardProps {
   copy: ClassesCopy;
@@ -46,7 +38,7 @@ export interface SubjectCardProps {
 }
 
 export function SubjectCard({ copy, row, date, dayReadOnly, onMark, note }: SubjectCardProps) {
-  const { shortName, targetPercent, summary, mark } = row;
+  const { shortName, mark } = row;
   const readOnly = dayReadOnly || row.archived;
   return (
     <Card
@@ -58,11 +50,11 @@ export function SubjectCard({ copy, row, date, dayReadOnly, onMark, note }: Subj
         <p className="text-small text-ink-2">{row.name}</p>
       </div>
       <p className="self-start justify-self-end font-display text-h2 tabular-nums @4xl:self-center">
-        {formatPercent(displayPercent(summary.percent, targetPercent, 0))}
+        {percentText(row)}
       </p>
       <div className="flex flex-wrap items-center gap-2">
-        <ToneChip tone={row.tone} targetPercent={targetPercent} labels={copy.tones} />
-        <p className="text-small">{lineText(summary, copy.lines)}</p>
+        <ToneChip tone={row.tone} targetPercent={row.targetPercent} labels={copy.tones} />
+        <p className="text-small">{lineText(row, copy.lines)}</p>
       </div>
       <Chip
         className="self-end justify-self-end @2xl:self-center"
@@ -76,7 +68,6 @@ export function SubjectCard({ copy, row, date, dayReadOnly, onMark, note }: Subj
         {copy.double}
       </Chip>
       <MarkButtons
-        key={date}
         className="col-span-2 @2xl:col-span-1"
         label={fill(copy.marksOf, { name: shortName, day: formatDay(date) })}
         options={STATUSES.map((value) => ({ value, label: copy.statuses[value] }))}

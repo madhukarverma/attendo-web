@@ -35,11 +35,11 @@ flowchart LR
   GCal["Google Calendar<br/>or any calendar app"] -->|"subscribes"| API
 ```
 
-What exists after the first half of Stage 2 TG7:
+What exists after Stage 2 TG7:
 
 | Box | State |
 |---|---|
-| Next.js app | The public site (landing, help with its search, about, the privacy policy and terms from `docs/legal/`, a page per error code, 404 and 500, the SEO set: metadata, JSON-LD, sitemap, robots, manifest, `/llms.txt`, `/llms-full.txt`), the auth screens, welcome and onboarding, the app shell with Classes (marking the day's classes) and Settings (appearance, account, academics); the other routes in 4.3 are placeholders. Fonts, strings, tokens, Sentry (loaded when the page is idle) |
+| Next.js app | The public site (landing, help with its search, about, the privacy policy and terms from `docs/legal/`, a page per error code, 404 and 500, the SEO set: metadata, JSON-LD, sitemap, robots, manifest, `/llms.txt`, `/llms-full.txt`), the auth screens, welcome and onboarding, the app shell with Classes (marking today's classes or another day's, with undo) and Settings (appearance, account, academics); the other routes in 4.3 are placeholders. Fonts, strings, tokens, Sentry (loaded when the page is idle) |
 | Proxy (`apps/web/src/proxy.ts`) | Built: refreshes the Supabase session, sets the CSP nonce on dynamic pages, sends signed-out visitors to sign-in, guards `/welcome` and `/onboarding`, blocks `/console` without a platform role and an `aal2` session (MFA enrolment comes in Stage 4, so no one can open it yet) |
 | Route handlers | `/api/health` (queries the database), `/auth/callback` (Google sign-in), `/api/internal/{tick,daily,weekly}` (cron secret, placeholder jobs), `/api/ical/[file]` (404 until Stage 3) |
 | Postgres | Four migrations: the base (enums, `profiles` with its sign-up trigger, `platform_roles`, `audit_log`, `feature_flags`, `job_runs`, `health()`), the college pack (institutions to courses, writable only by `is_pack_editor()`, with `set_academic_context` and `record_consent`), sync (`subjects`, `user_preferences`, `sync_push`, `sync_pull`, `complete_onboarding`), and `attendance_marks` with its part of sync; RLS on every table, 359 pgTAP assertions. The college pack seed is generated from `seed/` |

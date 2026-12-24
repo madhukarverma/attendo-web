@@ -14,6 +14,8 @@ export const SECONDARY = [
 export type Destination = (typeof PRIMARY)[number] | (typeof SECONDARY)[number];
 
 export interface ShellCopy {
+  /** Names the region that the toasts appear in. */
+  messagesLabel: string;
   navLabel: string;
   nav: Record<Destination, string>;
   sync: {

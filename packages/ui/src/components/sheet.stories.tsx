@@ -49,7 +49,7 @@ function Demo({
           ))}
           <Button
             onClick={() => {
-              showToast('Subject saved', { label: 'Undo', onClick: () => undefined });
+              showToast('Subject saved', { action: { label: 'Undo', onClick: () => undefined } });
             }}
           >
             Save

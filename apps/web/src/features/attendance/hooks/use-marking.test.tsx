@@ -48,10 +48,13 @@ function show(device: TermMarks | null = { subjects: [], marks: [] }) {
       const mark = view.result.current.shown?.marks.find((shown) => shown.subject_id === subjectId);
       return mark ? { status: mark.status, sessions: mark.sessions } : null;
     },
+    /** Gives whether it was saved, in the end. */
     press: (...press: Parameters<ReturnType<typeof useMarking>['mark']>) => {
+      let saved = Promise.resolve(false);
       act(() => {
-        view.result.current.mark(...press);
+        saved = view.result.current.mark(...press);
       });
+      return saved;
     },
     read: (term: TermMarks | null) => {
       view.rerender(term);
@@ -102,7 +105,7 @@ const saving = (count: number) =>
 describe('PERF-N-004 marking shows at the tap', () => {
   it('stands from the tap until the device gives it back', async () => {
     const screen = show();
-    screen.press(dsa, one);
+    void screen.press(dsa, one);
     expect(screen.mark(dsa)).toEqual(one);
     await saving(1);
     expect(store.saveMark).toHaveBeenCalledExactlyOnceWith('user-1', dsa, one);
@@ -118,9 +121,9 @@ describe('PERF-N-004 marking shows at the tap', () => {
 
   it('a second press doesn’t wait for the first, on the same subject or another', async () => {
     const screen = show();
-    screen.press(dsa, one);
-    screen.press(dsa, two);
-    screen.press(os, absent);
+    void screen.press(dsa, one);
+    void screen.press(dsa, two);
+    void screen.press(os, absent);
     expect(screen.mark(dsa)).toEqual(two);
     expect(screen.mark(os)).toEqual(absent);
     await saving(3);
@@ -129,13 +132,13 @@ describe('PERF-N-004 marking shows at the tap', () => {
     screen.read(term([dsa, one]));
     expect(screen.mark(dsa)).toEqual(two);
     expect(screen.mark(os)).toEqual(absent);
-    screen.press(dsa, null);
+    void screen.press(dsa, null);
     expect(screen.mark(dsa)).toBeNull();
   });
 
   it('another change on the device meanwhile, such as a pull’s, leaves it standing', async () => {
     const screen = show();
-    screen.press(dsa, one);
+    void screen.press(dsa, one);
     await saving(1);
     screen.read(term([os, absent]));
     expect(screen.mark(dsa)).toEqual(one);
@@ -146,10 +149,22 @@ describe('PERF-N-004 marking shows at the tap', () => {
   });
 });
 
+describe('ATT-F-030 a press says whether it was saved', () => {
+  it('ATT-F-030 so only one that was can be undone', async () => {
+    const screen = show();
+    const answers = [screen.press(dsa, one), screen.press(os, one), screen.press(maths, one)];
+    await saving(3);
+    await saves[0]?.finish();
+    await saves[1]?.finish('ATT-301');
+    await saves[2]?.fail();
+    expect(await Promise.all(answers)).toEqual([true, false, false]);
+  });
+});
+
 describe('ATT-301 ATT-302 SYS-900 a press that saved nothing', () => {
   it.each(['ATT-301', 'ATT-302'] as const)('%s takes the press back and says why', async (code) => {
     const screen = show(term([dsa, one]));
-    screen.press(dsa, absent);
+    void screen.press(dsa, absent);
     await saving(1);
     await saves[0]?.finish(code);
     expect(screen.mark(dsa)).toEqual(one);
@@ -159,7 +174,7 @@ describe('ATT-301 ATT-302 SYS-900 a press that saved nothing', () => {
 
   it('SYS-900 a device that can’t save takes it back too, and it is reported', async () => {
     const screen = show();
-    screen.press(dsa, one);
+    void screen.press(dsa, one);
     await saving(1);
     const full = new Error('QuotaExceededError');
     await saves[0]?.fail(full);
@@ -172,7 +187,7 @@ describe('ATT-301 ATT-302 SYS-900 a press that saved nothing', () => {
 
   it('SYS-900 every subject says so, each until it is pressed again', async () => {
     const screen = show();
-    for (const target of [dsa, os, maths]) screen.press(target, one);
+    for (const target of [dsa, os, maths]) void screen.press(target, one);
     await saving(3);
     for (const save of saves) await save.fail();
     expect(screen.failures()).toEqual([
@@ -181,13 +196,13 @@ describe('ATT-301 ATT-302 SYS-900 a press that saved nothing', () => {
       ['maths', 'SYS-900'],
     ]);
     // It goes at the tap, so a screen reader hears it again if this press fails too.
-    screen.press(os, one);
+    void screen.press(os, one);
     expect(screen.failures()).toEqual([
       ['dsa', 'SYS-900'],
       ['maths', 'SYS-900'],
     ]);
     // Two quick ones that both fail are one reason.
-    screen.press(os, two);
+    void screen.press(os, two);
     await saving(5);
     await saves[3]?.fail();
     await saves[4]?.fail();
@@ -196,8 +211,8 @@ describe('ATT-301 ATT-302 SYS-900 a press that saved nothing', () => {
 
   it('SYS-900 says nothing once a later press on the subject has been saved', async () => {
     const screen = show();
-    screen.press(dsa, one);
-    screen.press(dsa, two);
+    void screen.press(dsa, one);
+    void screen.press(dsa, two);
     await saving(2);
     await saves[0]?.fail();
     expect(screen.failures()).toEqual([['dsa', 'SYS-900']]);
@@ -210,9 +225,9 @@ describe('ATT-301 ATT-302 SYS-900 a press that saved nothing', () => {
 
   it('a press between two that were saved is the only one taken back', async () => {
     const screen = show();
-    screen.press(dsa, one);
-    screen.press(dsa, two);
-    screen.press(os, one);
+    void screen.press(dsa, one);
+    void screen.press(dsa, two);
+    void screen.press(os, one);
     await saving(3);
     await saves[0]?.finish();
     await saves[1]?.finish('ATT-302');

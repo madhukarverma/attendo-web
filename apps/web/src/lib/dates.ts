@@ -25,3 +25,16 @@ const DAY = new Intl.DateTimeFormat('en-IN', {
 export function formatDay(date: IsoDate): string {
   return DAY.format(new Date(date));
 }
+
+const WEEKDAY_INITIAL = new Intl.DateTimeFormat('en-IN', { weekday: 'narrow', timeZone: 'UTC' });
+const DAY_OF_MONTH = new Intl.DateTimeFormat('en-IN', { day: 'numeric', timeZone: 'UTC' });
+
+/** "W" for a Wednesday. */
+export function formatWeekdayInitial(date: IsoDate): string {
+  return WEEKDAY_INITIAL.format(new Date(date));
+}
+
+/** "5" for the 5th. */
+export function formatDayOfMonth(date: IsoDate): string {
+  return DAY_OF_MONTH.format(new Date(date));
+}

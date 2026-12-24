@@ -527,6 +527,7 @@
     }
   },
   "shell": {
+    "messages": "Messages",
     "nav": {
       "label": "Main",
       "home": "Home",
@@ -597,6 +598,11 @@
         "beforeTerm": "This day is before the term started.",
         "future": "You can mark this day when it comes."
       },
+      "days": "Day",
+      "dayToday": "{day}, today",
+      "dayMarked": "{day}, marked",
+      "backToToday": "{day}, back to today",
+      "chooseDate": "Choose a date",
       "noSubjects": {
         "title": "No subjects yet",
         "text": "Add the subjects you attend this semester.",
@@ -604,7 +610,17 @@
       },
       "marksOf": "{name}, {day}",
       "double": "×2",
-      "doubleOf": "×2, a double class: {name}"
+      "doubleOf": "×2, a double class: {name}",
+      "numbersOf": "{name}: {percent}. {line}",
+      "undone": "Undone. {name}: {percent}. {line}"
+    },
+    "marked": {
+      "present": "Marked {name} present",
+      "absent": "Marked {name} absent",
+      "cancelled": "Marked no class for {name}",
+      "twice": "{marked} ×2",
+      "cleared": "Cleared {name}",
+      "undo": "Undo"
     },
     "statuses": {
       "present": "Present",

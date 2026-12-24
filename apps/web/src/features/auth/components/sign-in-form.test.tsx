@@ -73,7 +73,7 @@ describe('AUTH-F-001 sign-in form', () => {
     actions.signInAction.mockResolvedValue({
       ok: false,
       code: 'AUTH-109',
-      until: '2027-01-15T10:00:00Z',
+      until: '15 Jan 2027',
     });
     render(<SignInForm copy={fields} submitLabel="Sign in" />);
     await fill('a@b.co', 'a long password');

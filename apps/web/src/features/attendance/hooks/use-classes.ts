@@ -12,6 +12,7 @@ import { useDeviceData } from '../../../lib/sync/use-device-data';
 import { useToday } from '../../../lib/use-today';
 import { useStudent } from '../../academics';
 import { classRows, type ClassRow } from '../class-rows';
+import { useChosenDay, type ChosenDay } from './use-chosen-day';
 import { useMarking, type MarkError } from './use-marking';
 
 async function loadReader() {
@@ -19,14 +20,18 @@ async function loadReader() {
   return watchTermMarks;
 }
 
-interface ClassesDay {
+export interface ClassesDay extends ChosenDay {
   date: IsoDate;
+  today: IsoDate;
+  /** The days with a mark. */
+  marked: ReadonlySet<IsoDate>;
+  /** Today is one, and it is the day shown. */
   weekend: boolean;
   /** Why the day can't be marked (ATT-F-012); null when it can. */
   block: DayBlock | null;
   rows: ClassRow[];
-  /** Makes the row's mark for the day this one; null for none. */
-  mark: (row: ClassRow, mark: Mark | null) => void;
+  /** Makes the row's mark for the day this one; null for none. Gives whether it was saved. */
+  mark: (row: ClassRow, mark: Mark | null) => Promise<boolean>;
   /** Why a subject's last press saved nothing, by its ID. */
   failures: ReadonlyMap<string, MarkError>;
 }
@@ -39,8 +44,9 @@ export type ClassesView =
   | { state: 'ready'; day: ClassesDay };
 
 /**
- * What the Classes screen shows today: the term and the college from the shared data (Stage 2
- * clarification t), and the subjects with their marks from this device, as they change (4.4.4).
+ * What the Classes screen shows for a day, today or the one in the address (`?date=`): the term
+ * and the college from the shared data (Stage 2 clarification t), and the subjects with their
+ * marks from this device, as they change (4.4.4).
  */
 export function useClasses(): ClassesView {
   const academic = useStudent();
@@ -49,6 +55,7 @@ export function useClasses(): ClassesView {
   const device = useDeviceData(loadReader, term?.id ?? null);
   const marking = useMarking(device.state === 'ready' ? device.value : null);
   const today = useToday(college?.timezone ?? null);
+  const { date, days, choose } = useChosenDay(term, today);
   const [summaryOf] = useState(createSummaryMemo);
 
   if (academic.state !== 'ready') return academic;
@@ -56,10 +63,10 @@ export function useClasses(): ClassesView {
   if (college === null || term === null) return { state: 'noSubjects' };
   if (device.state !== 'ready') return device;
   const { shown, mark } = marking;
-  if (shown === null || today === null) return { state: 'loading' };
-  const failures = marking.failures.filter(({ target }) => target.date === today);
+  if (shown === null || today === null || date === null) return { state: 'loading' };
+  const failures = marking.failures.filter(({ target }) => target.date === date);
   const rows = classRows(shown, {
-    date: today,
+    date,
     shortNames: college.shortNames,
     summaryOf,
     refused: failures.filter(({ code }) => code === 'ATT-302').map(({ target }) => target.row),
@@ -69,13 +76,15 @@ export function useClasses(): ClassesView {
   return {
     state: 'ready',
     day: {
-      date: today,
-      weekend: isWeekend(today, college.weekendDays),
-      block: dayBlock({ date: today, today, termStartsOn: term.startsOn }),
+      date,
+      today,
+      days,
+      marked: new Set(shown.marks.map((one) => one.date)),
+      choose,
+      weekend: date === today && isWeekend(today, college.weekendDays),
+      block: dayBlock({ date, today, termStartsOn: term.startsOn }),
       rows,
-      mark(row, next) {
-        mark({ subjectId: row.id, date: today, timezone, row }, next);
-      },
+      mark: (row, next) => mark({ subjectId: row.id, date, timezone, row }, next),
       failures: new Map(failures.map(({ target, code }) => [target.subjectId, code])),
     },
   };

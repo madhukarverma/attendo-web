@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatDay } from './dates';
+import { formatDate, formatDay, formatDayOfMonth, formatWeekdayInitial } from './dates';
 
 describe('0.6 dates with a year', () => {
   it('0.6 reads d MMM yyyy in India Standard Time', () => {
@@ -13,5 +13,12 @@ describe('0.6 a calendar date without its year', () => {
   it('0.6 reads EEE, d MMM, and is the same day in every time zone', () => {
     expect(formatDay('2026-08-05')).toBe('Wed, 5 Aug');
     expect(formatDay('2027-01-04')).toBe('Mon, 4 Jan');
+  });
+
+  it('8.4 is a weekday’s initial and a number on the strip of days', () => {
+    expect(formatWeekdayInitial('2026-08-05')).toBe('W');
+    expect(formatDayOfMonth('2026-08-05')).toBe('5');
+    expect(formatWeekdayInitial('2027-01-31')).toBe('S');
+    expect(formatDayOfMonth('2027-01-31')).toBe('31');
   });
 });

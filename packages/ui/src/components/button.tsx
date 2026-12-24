@@ -1,9 +1,9 @@
 import type { ButtonHTMLAttributes, MouseEvent, ReactNode, Ref } from 'react';
 import { cx } from './helpers';
 
-// Button and IconButton (spec 9.6, 9.5). Primary and secondary sit on a solid shadow and press
-// down 3 px (MOT-U-005); the press runs on the snappy spring from the motion registry
-// (components.css). Loading swaps the icon for a spinner without changing the width.
+// Button (spec 9.6, 9.5). Primary and secondary sit on a solid shadow and press down 3 px
+// (MOT-U-005); the press runs on the snappy spring from the motion registry (components.css).
+// Loading swaps the icon for a spinner without changing the width.
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
@@ -65,36 +65,6 @@ export function Button({
           <Spinner />
         </span>
       )}
-    </button>
-  );
-}
-
-export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
-  /** What the button does, read by screen readers (the icon has no text). */
-  label: string;
-  /** A Phosphor icon at 24 px. */
-  icon: ReactNode;
-  variant?: Exclude<ButtonVariant, 'danger'>;
-}
-
-export function IconButton({
-  label,
-  icon,
-  variant = 'ghost',
-  type = 'button',
-  className,
-  ...rest
-}: IconButtonProps) {
-  return (
-    <button
-      {...rest}
-      type={type}
-      aria-label={label}
-      className={cx('ui-button', 'ui-icon-button', `ui-button--${variant}`, className)}
-    >
-      <span className="ui-button__icon" aria-hidden="true">
-        {icon}
-      </span>
     </button>
   );
 }
