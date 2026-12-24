@@ -101,14 +101,24 @@ The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24
 
 ## Next action
 
-Stage 2 TG7 ([stage-02-plan.md](stage-02-plan.md)): Classes as a list, the first screen of Stage 2
-that the Owner can try on staging. Then TG8, marking by swiping.
+Stage 2 TG7 ([stage-02-plan.md](stage-02-plan.md)): its groundwork is in; next comes Classes as a
+list, the first screen of Stage 2 that the Owner can try on staging. Then TG8, marking by swiping.
 Release 0.1.1 is live, and the first sign-up on production, then the backups that release 0.2.0
 needs, wait on the Owner (both under "Owner steps").
 
 ## How things work now
 
 What earlier task groups left in place, newest first; read it before changing any of it.
+
+Since Stage 2 TG7 the screens that wait for the student's data share one way to do it (9.12).
+`lib/loading.tsx` draws the blocks and "Still loading. Check your connection."; a device that can't
+be read gives a `retry` for "Try again", which goes with its note, so the screen moves the focus.
+While the server can't be reached for the student (no connection, or a session that couldn't be
+refreshed on a weak one) a query of shared data goes on asking; any other error ends it at once and
+is reported (`lib/sync/query-client.ts`). supabase-js gives an error as a plain object: throw it
+through `lib/supabase/rows.ts`, or the report says nothing. The seed makes 18 students now: a
+journey that changes data takes its own for each browser from `studentFor` in `e2e/journeys.ts`, and
+wants them new.
 
 Since Stage 2 TG6 `packages/ui` has the mascots' movements and the components that Classes, the
 subject page and the header need; no screen uses them yet. `Sheet` (9.6) asks to be closed through

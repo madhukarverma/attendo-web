@@ -26,11 +26,12 @@ const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'
 
 export async function onboardingCopy(): Promise<OnboardingCopy> {
   const t = await getTranslations('onboarding');
+  const common = await getTranslations('common');
   const errors = await getTranslations('errors');
   const step = (n: number) => t('progress', { step: n, count: 4 });
   return {
     title: t('title'),
-    retry: t('retry'),
+    retry: common('retry'),
     progress: [step(1), step(2), step(3), step(4)],
     continue: t('continue'),
     back: t('back'),

@@ -6,6 +6,7 @@ import { Skeleton } from '@attendo/ui/components/skeleton';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, useTransition } from 'react';
 import { helpHref } from '../../../lib/copy';
+import { Loading } from '../../../lib/loading';
 import {
   changeCollegeAction,
   changeSemesterAction,
@@ -247,20 +248,31 @@ export function AcademicsSettings({ data, copy, steps }: AcademicsSettingsProps)
             message={copy.failed}
             code="SYS-900"
             report={{ href: helpHref('SYS-900'), label: copy.reportProblem }}
+            action={
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  // The note goes, and this button with it.
+                  focusNext.current = 'subjects-title';
+                  subjects.retry();
+                }}
+              >
+                {steps.retry}
+              </Button>
+            }
           />
         )}
         {(subjects.state === 'loading' || waiting) && (
-          <div aria-busy="true" className="flex flex-col gap-2">
-            <p role="status" className="sr-only">
-              {copy.loading}
-            </p>
-            <div className="reveal-after-150ms flex flex-col gap-2" data-testid="subjects-skeleton">
-              <Skeleton height="3rem" radius="var(--corner-16)" />
-              <Skeleton height="3rem" radius="var(--corner-16)" />
-              <Skeleton height="3rem" radius="var(--corner-16)" />
-            </div>
-            <p className="reveal-after-10s text-ink-2">{copy.stillLoading}</p>
-          </div>
+          <Loading
+            label={copy.loading}
+            slowNote={copy.stillLoading}
+            className="flex flex-col gap-2"
+            testId="subjects-skeleton"
+          >
+            <Skeleton height="3rem" radius="var(--corner-16)" />
+            <Skeleton height="3rem" radius="var(--corner-16)" />
+            <Skeleton height="3rem" radius="var(--corner-16)" />
+          </Loading>
         )}
         {choosing && (
           <>

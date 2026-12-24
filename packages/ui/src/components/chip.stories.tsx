@@ -17,6 +17,17 @@ export const Unselected: Story = {};
 
 export const Selected: Story = { args: { selected: true } };
 
+export const Disabled: Story = {
+  render: () => (
+    <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
+      <Chip disabled>Theory</Chip>
+      <Chip disabled selected>
+        Lab
+      </Chip>
+    </div>
+  ),
+};
+
 export const Static: Story = { render: () => <StaticChip>Lab</StaticChip> };
 
 export const Group: Story = {

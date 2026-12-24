@@ -22,10 +22,15 @@ function rule(selector: string): string {
 }
 
 describe('9.12 the onboarding page while it loads', () => {
-  it('9.12 is busy and says "Loading" at once', async () => {
+  it('9.12 is busy and says "Loading" at once, both words outside the busy part', async () => {
     render(await OnboardingLoading());
-    expect(screen.getByRole('main').getAttribute('aria-busy')).toBe('true');
-    expect(screen.getByRole('status').textContent).toBe('Loading');
+    expect(screen.getByTestId('onboarding-skeleton').getAttribute('aria-busy')).toBe('true');
+    const words = screen.getAllByRole('status');
+    expect(words.map((word) => word.textContent)).toEqual([
+      'Loading',
+      'Still loading. Check your connection.',
+    ]);
+    for (const word of words) expect(word.closest('[aria-busy="true"]')).toBeNull();
   });
 
   it('9.12 shows the skeleton after 150 ms and the slow note after 10 s', async () => {

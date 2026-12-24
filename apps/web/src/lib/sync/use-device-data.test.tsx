@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DeviceReader } from './use-device-data';
@@ -30,7 +30,12 @@ const load = vi.fn(() => Promise.resolve(read));
 
 function Probe({ of: key }: { of: string | null }) {
   const data = useDeviceData(load, key);
-  return <p>{data.state === 'ready' ? data.value : data.state}</p>;
+  return (
+    <>
+      <p>{data.state === 'ready' ? data.value : data.state}</p>
+      {data.state === 'failed' && <button onClick={data.retry}>Try again</button>}
+    </>
+  );
 }
 
 const shown = () => screen.getByRole('paragraph').textContent;
@@ -132,6 +137,27 @@ describe('4.4.4 what a screen shows of the data on this device', () => {
     await vi.waitFor(() => {
       expect(sentry.reportError).toHaveBeenCalledWith(unread, 'SYS-900');
     });
+  });
+
+  it('9.12 "Try again" loads the store and reads again', async () => {
+    load.mockRejectedValueOnce(new Error('chunk failed'));
+    render(<Probe of="term-1" />);
+    await act(() => Promise.resolve());
+    expect(shown()).toBe('failed');
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(shown()).toBe('loading');
+    const reader = await current('term-1');
+    act(() => {
+      reader.fail(new Error('read failed'));
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(reader.stop).toHaveBeenCalledTimes(1);
+    const again = await current('term-1');
+    expect(following).toHaveLength(2);
+    act(() => {
+      again.tell('7 subjects');
+    });
+    expect(shown()).toBe('7 subjects');
   });
 
   it('a screen that goes while its store loads never starts it', async () => {

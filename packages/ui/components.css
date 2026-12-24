@@ -452,9 +452,17 @@
     color: var(--paper);
   }
 
+  /* As a disabled button; a choice that can't be changed now still shows as chosen. */
   .ui-chip:disabled {
+    background: var(--surface-2);
     color: var(--ink-3);
+    border-color: transparent;
     cursor: not-allowed;
+  }
+
+  .ui-chip--selected:disabled {
+    background: var(--ink-3);
+    color: var(--paper);
   }
 
   /* ---------- Mascot (9.7) ---------- */

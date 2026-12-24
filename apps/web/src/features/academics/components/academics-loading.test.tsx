@@ -12,9 +12,9 @@ afterEach(cleanup);
 
 describe('ONB-F-006 9.12 Settings › Academics while it loads', () => {
   it('9.12 is busy and says "Loading" at once', async () => {
-    const { container } = render(await AcademicsLoading());
-    expect(container.firstElementChild?.getAttribute('aria-busy')).toBe('true');
-    expect(screen.getByRole('status').textContent).toBe('Loading');
+    render(await AcademicsLoading());
+    expect(screen.getByTestId('academics-skeleton').getAttribute('aria-busy')).toBe('true');
+    expect(screen.getByText('Loading').closest('[role="status"]')).toBeTruthy();
   });
 
   it('9.12 shows the skeleton after 150 ms and the slow note after 10 s', async () => {

@@ -343,7 +343,7 @@ describe("ONB-F-006 the term's subjects", () => {
     });
   });
 
-  it('a failed read says so (SYS-900) and is reported', async () => {
+  it('a failed read says so (SYS-900), is reported, and "Try again" reads again', async () => {
     render(<AcademicsSettings data={await data(chosen)} copy={copy} steps={steps} />);
     await vi.waitFor(() => {
       expect(store.watching.onError).not.toBeNull();
@@ -355,6 +355,12 @@ describe("ONB-F-006 the term's subjects", () => {
     await vi.waitFor(() => {
       expect(sentry.reportError).toHaveBeenCalledWith(expect.any(Error), 'SYS-900');
     });
+    store.watching.listener = null;
+    await user().click(screen.getByRole('button', { name: 'Try again' }));
+    // The button is gone: the focus waits at the heading for what comes.
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Subjects' }));
+    await deviceHas([row('Data Structures')]);
+    expect(screen.getByText('Data Structures')).toBeTruthy();
   });
 
   it('stops watching when the page goes', async () => {

@@ -24,6 +24,21 @@ function testUserPassword(): string {
   return password;
 }
 
+/**
+ * The seeded student of each journey that changes its student (14.3), by browser project: the
+ * files run side by side, so no two may share one.
+ */
+const STUDENTS = {
+  academics: { chromium: 1, webkit: 3, 'pixel-7': 4, 'iphone-14': 5 },
+} satisfies Record<string, Record<string, number>>;
+
+export function studentFor(journey: keyof typeof STUDENTS, project: string): string {
+  const students: Partial<Record<string, number>> = STUDENTS[journey];
+  const number = students[project];
+  if (number === undefined) throw new Error(`No seeded student for the ${project} project.`);
+  return `student${String(number)}@example.com`;
+}
+
 /** Signs a seeded user in with email and password, and waits until sign-in has let them in. */
 export async function signIn(page: Page, email: string): Promise<void> {
   await page.goto('/sign-in');

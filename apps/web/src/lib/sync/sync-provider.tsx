@@ -1,12 +1,13 @@
 'use client';
 import type { SyncChip, SyncSnapshot } from '@attendo/sync';
-import { IsRestoringProvider, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { IsRestoringProvider, QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { createContext, use, useEffect, useRef, useState, type ReactNode } from 'react';
 import { reportLazily } from '../sentry/report-lazily';
 import { startSync, type SyncSession } from './coordinate';
 import { onDeviceChange } from './device-changes';
 import { followLazily } from './follow-lazily';
 import { closePage, holdsSession, reopenPage } from './own-session';
+import { createQueryClient } from './query-client';
 
 // The data layer under /app (spec 4.4, 4.6): TanStack Query for shared data, read online and kept
 // on the device (shared-data.ts), and the sync engine for personal data, run by one tab at a time
@@ -106,11 +107,7 @@ export function SyncProvider({
   children,
   onSignedOutElsewhere = loadSignIn,
 }: SyncProviderProps) {
-  // PERF-N-008: shared data is fresh for 60 s unless a query says otherwise. What no screen uses
-  // stays too, since the device keeps what is here.
-  const [queryClient] = useState(
-    () => new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, gcTime: Infinity } } }),
-  );
+  const [queryClient] = useState(createQueryClient);
   const [snapshot, setSnapshot] = useState<SyncSnapshot | null>(null);
   // A new start after a failed sign-out.
   const [generation, setGeneration] = useState(0);
