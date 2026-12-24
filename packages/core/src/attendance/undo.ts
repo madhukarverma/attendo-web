@@ -13,14 +13,20 @@ export interface UndoEntry {
 }
 
 /** Oldest first, so the last one is the next to undo. Changing it gives a new history. */
-export type UndoHistory = readonly UndoEntry[];
+export type UndoHistory<Entry extends UndoEntry = UndoEntry> = readonly Entry[];
 
 /** The history with one more change, keeping the newest 50. */
-export function recordUndo(history: UndoHistory, entry: UndoEntry): UndoHistory {
+export function recordUndo<Entry extends UndoEntry>(
+  history: UndoHistory<Entry>,
+  entry: Entry,
+): UndoHistory<Entry> {
   return [...history, entry].slice(-UNDO_LIMIT);
 }
 
 /** The history without that very change: it was undone, or it was never saved. */
-export function dropUndo(history: UndoHistory, entry: UndoEntry): UndoHistory {
+export function dropUndo<Entry extends UndoEntry>(
+  history: UndoHistory<Entry>,
+  entry: Entry,
+): UndoHistory<Entry> {
   return history.filter((one) => one !== entry);
 }
