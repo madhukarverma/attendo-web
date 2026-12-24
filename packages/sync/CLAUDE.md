@@ -10,14 +10,15 @@ before changing anything here. Apps import it by name; `exports` points at `src/
 |---|---|---|
 | `src/index.ts` | The public entry | Adding or renaming an export |
 | `src/tables.ts` | The synced tables this version knows and their Zod schemas (from `@attendo/db`) | Adding a synced table |
-| `src/db.ts` | `SyncDatabase` (Dexie): the tables, `outbox`, `outbox_dead`, `meta` (the pull cursor, and that a first pull has finished); one database per user | The device schema, a new Dexie version |
+| `src/version.ts` | `SYNC_VERSION`: which synced tables and columns this version knows; the pull cursor and the tabs' sync lock carry it | Adding a synced table or column |
+| `src/db.ts` | `SyncDatabase` (Dexie): the tables, `outbox`, `outbox_dead`, `meta` (the pull cursor, and that a first pull has finished); one database per user, closed for good once it is deleted | The device schema, a new Dexie version |
 | `src/local-write.ts` | `saveRow`, `deleteRow` (4.4.4): validate, stamp `client_updated_at`, write and queue in one transaction | A screen saves or deletes a row |
 | `src/outbox.ts` | Batches, counts, the newest pending change of a row, dropping what a newer settled change replaced, "Retry" for dead entries | Outbox questions, the SYNC-204 banner |
 | `src/push.ts` | `pushOutbox` (4.4.5): 100 at a time, oldest first; applied and stale removed, with older refused changes of the same row (a stale one moves the cursor back so the winner is pulled again); rejected kept, dead after 5 | Push behaviour |
 | `src/pull.ts` | `pullChanges` (4.4.6): 500 a page by cursor; a newer pending local change wins; `hasPulled`: a first pull has finished (HOME-U-001) | Pull behaviour, "not fetched yet" against "none" |
 | `src/timestamps.ts` | `timestampMicros`: `client_updated_at` to the microsecond, as Postgres compares it | Comparing change times |
 | `src/status.ts` | `syncChip` (4.4.8): saved, saving, offline, problem (SYNC-204) | The header chip |
-| `src/engine.ts` | `createSyncEngine` (4.4.7): start, focus, `online`, 60 seconds while visible, 2 seconds after a write; one run at a time; `browserEnvironment()` | When sync runs, SYNC-201 and SYNC-202 |
+| `src/engine.ts` | `createSyncEngine` (4.4.7): start, focus, `online`, 60 seconds while visible, 2 seconds after the last write (its own, or another engine's: `changed()`), at once when the tab is hidden; one run at a time; `browserEnvironment()` | When sync runs, SYNC-201 and SYNC-202 |
 | `src/watch.ts` | `watchRow`: a row now and after each change, in any tab (Dexie's `liveQuery`); `watchRows`: a list by one of the device's indexes and any of its values (a term's subjects, a day's or several subjects' marks), deleted rows left out; `watchPulled`: whether a first pull has finished; reading only | A screen follows a row or a list |
 | `src/sign-out.ts` | `prepareSignOut` (final push, SYNC-205), `clearLocalData` (deletes the user's database) | Sign-out |
 | `src/transport.ts` | `SyncTransport`, `createRpcTransport` (Supabase `rpc()`, only with the session of the database's own student: SYNC-202 otherwise, 4.4.9), `TransportError` | Talking to the server |
@@ -33,9 +34,10 @@ before changing anything here. Apps import it by name; `exports` points at `src/
 - Pulled rows aren't parsed again, and are stored whole; only local writes are parsed with the
   strict schemas. A table this version doesn't know is skipped.
 - So a new synced table, or a new column the app starts to use, takes a new Dexie version that only
-  adds, and new `CURSOR_KEY` and `PULLED_KEY` names with that version's number: the pull starts
-  again at 0. Never reuse the old cursor or reset it in an upgrade: a tab still on an older release
-  skips the new rows and moves its own cursor past them, on the same upgraded database.
+  adds, and one more on `SYNC_VERSION`: the cursor and the sync lock get new names, so the pull
+  starts again at 0 and this version's tabs sync beside an older one's. Never reuse the old cursor
+  or reset it in an upgrade: a tab still on an older release skips the new rows and moves its own
+  cursor past them, on the same upgraded database.
 - A rollback brings this version back to a device that a newer one used (15.7). So never reach a
   table by an entry's name without `isSyncTable` first (a throw there stops the sync for good, as
   in 0.1.1), and leave a stored column that `isColumn` doesn't know out of a save.

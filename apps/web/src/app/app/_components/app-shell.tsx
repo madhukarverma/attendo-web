@@ -84,7 +84,8 @@ export function AppFrame({
   const fade = switched ? ' app-page--fade' : '';
   const { primary, secondary } = navItems(copy);
   return (
-    <SyncProvider userId={userId}>
+    // Another student's page starts afresh, also when a refresh brings it into this one.
+    <SyncProvider key={userId} userId={userId}>
       <MotionRoot mode={mode} className="min-h-dvh lg:pl-[248px]">
         <header className="mx-auto flex max-w-[1200px] items-center justify-end gap-2 px-4 pt-4">
           <SyncStatusChip copy={copy.sync} />

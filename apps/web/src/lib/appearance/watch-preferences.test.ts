@@ -7,6 +7,7 @@ const sync = vi.hoisted(() => {
   return { db, unwatch: vi.fn(), openSyncDatabase: vi.fn(() => db), watchRow: vi.fn() };
 });
 vi.mock('@attendo/sync', () => sync);
+vi.mock('../sync/own-session', () => ({ holdsSession: () => true }));
 const appearance = vi.hoisted(() => ({ mirrorPreferences: vi.fn() }));
 vi.mock('./appearance', () => appearance);
 

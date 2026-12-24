@@ -1,16 +1,15 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { endMadeUpSession, holdMadeUpSession, MADE_UP_DATABASE } from './made-up-student';
 
 // Stage 1 TG12's proof for Settings › Academics (ONB-F-006): a semester with no subjects offers
 // the onboarding choices; the subjects saved there, and those added, edited, archived and
 // restored after, are written to the device database with a change queued for the server
 // (4.4.4) and are kept over a reload; a semester change needs a session. These run on
 // /e2e/settings?section=academics: the same section inside the app shell, with made-up data
-// (Semester I of NIT Trichy MCA, nothing on the server yet) for a made-up user with no session,
-// whose pushes the server never takes. journey-academics.spec.ts runs the real page for a
-// seeded student, with every change read back from the server (TG15).
-
-const USER = '0194f3a2-7c1e-7d3b-9a4f-2b6c8d0e1f20';
+// (Semester I of NIT Trichy MCA, nothing on the server yet) for a made-up student, whose session
+// no server takes. journey-academics.spec.ts runs the real page for a seeded student, with every
+// change read back from the server (TG15).
 
 interface Stored {
   subjects: { name: string; code: string | null; type: string; archived_at: string | null }[];
@@ -20,9 +19,9 @@ interface Stored {
 /** The made-up user's subjects on the device, and how many changes wait for the server. */
 function onDevice(page: Page): Promise<Stored> {
   return page.evaluate(
-    (user) =>
+    (name) =>
       new Promise<Stored>((resolve) => {
-        const request = indexedDB.open(`attendo-sync-${user}`);
+        const request = indexedDB.open(name);
         request.onsuccess = () => {
           const db = request.result;
           if (!db.objectStoreNames.contains('subjects')) {
@@ -47,11 +46,12 @@ function onDevice(page: Page): Promise<Stored> {
           resolve({ subjects: [], queued: 0 });
         };
       }),
-    USER,
+    MADE_UP_DATABASE,
   );
 }
 
 async function open(page: Page) {
+  await holdMadeUpSession(page);
   const response = await page.goto('/e2e/settings?section=academics');
   expect(response?.status()).toBe(200);
   await expect(page.locator('h1')).toHaveText('Academics');
@@ -154,10 +154,11 @@ test.describe('ONB-F-006 Settings › Academics', { tag: '@smoke' }, () => {
     );
   });
 
-  test('a semester change with no session goes to sign-in, which leads back here', async ({
+  test('a semester change after the session ended goes to sign-in, which leads back here', async ({
     page,
   }) => {
     await open(page);
+    await endMadeUpSession(page);
     await page.getByRole('button', { name: 'Change programme or semester' }).click();
     await page.getByRole('radio', { name: /^Semester II/ }).check();
     await page.getByRole('button', { name: 'Save' }).click();

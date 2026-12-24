@@ -25,5 +25,5 @@ export async function runEngine(
     await stop();
     throw error;
   }
-  return { stop, sync: () => engine.sync() };
+  return { stop, sync: () => engine.sync(), changed: () => engine.changed() };
 }

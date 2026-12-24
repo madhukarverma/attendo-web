@@ -3,7 +3,7 @@ import type { SubjectFields } from '@attendo/core';
 import { Button } from '@attendo/ui/components/button';
 import { ErrorNote } from '@attendo/ui/components/error-note';
 import { useEffect, useId, useRef, useState } from 'react';
-import { useDeviceSync } from '../../../lib/sync/sync-provider';
+import { reportLazily } from '../../../lib/sentry/report-lazily';
 import { fill, type OnboardingCopy } from '../../onboarding';
 import type { SubjectRow } from '../subject-store';
 import type { AcademicsCopy } from './copy';
@@ -11,9 +11,8 @@ import { SubjectForm } from './subject-form';
 
 // The term's subjects in Settings › Academics (ONB-F-006): each with Edit and Archive, a way to
 // add one, and the archived ones with Restore. Every change goes to the device database first
-// (subject-store.ts), so the list, which reads it, shows the change at once, offline too; then
-// the tab running sync is asked to push it. Focus follows the subject a change moved, and a
-// screen reader hears what changed.
+// (subject-store.ts), so the list, which reads it, shows the change at once, offline too. Focus
+// follows the subject a change moved, and a screen reader hears what changed.
 
 type Store = typeof import('../subject-store');
 
@@ -32,14 +31,6 @@ export interface SubjectListProps {
   rows: readonly SubjectRow[];
 }
 
-function reportUnexpected(error: unknown): void {
-  void import('../../../lib/sentry/report')
-    .then(({ reportError }) => {
-      reportError(error, 'SYS-900');
-    })
-    .catch(() => undefined);
-}
-
 export function SubjectList({
   copy,
   fields,
@@ -49,7 +40,6 @@ export function SubjectList({
   targetPercent,
   rows,
 }: SubjectListProps) {
-  const device = useDeviceSync();
   const [editing, setEditing] = useState<Editing>(null);
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -73,7 +63,7 @@ export function SubjectList({
   const active = rows.filter((row) => row.archived_at === null);
   const archived = rows.filter((row) => row.archived_at !== null);
 
-  /** Runs a write; on success asks for a push, says what changed and moves focus. */
+  /** Runs a write; on success says what changed and moves focus. */
   function write(
     task: (store: Store) => Promise<SubjectRow | null>,
     done: (row: SubjectRow | null) => { status: string; focus: string },
@@ -85,14 +75,13 @@ export function SubjectList({
       .then(task)
       .then(
         (row) => {
-          device.sync();
           const next = done(row);
           setStatus(next.status);
           setEditing(null);
           focusNext.current = next.focus;
         },
         (error: unknown) => {
-          reportUnexpected(error);
+          reportLazily(error);
           setFailed(true);
         },
       )

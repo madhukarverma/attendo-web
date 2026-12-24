@@ -16,12 +16,12 @@ import { E2E_ACADEMICS } from './academics-data';
 import { E2E_USER } from './e2e-user';
 
 // The settings screens for Playwright (Stage 1 TG12's proof: theme and motion kept over a reload,
-// reduced motion, sign-out's warning, Academics' subjects) for a made-up user with no session. A
-// 404 everywhere but the Playwright server (lib/e2e.ts). `?section=academics|appearance|account`,
-// else the settings list. Saves land in the made-up user's device database and their pushes never
-// reach a server, so changes stay queued (sign-out's SYNC-205 warning needs that); Academics reads
-// made-up data (academics-data.ts). journey-academics.spec.ts runs the real section for a seeded
-// student, with the server.
+// reduced motion, sign-out's warning, Academics' subjects) for a made-up user, whose session the
+// tests make up too (e2e/made-up-student.ts). A 404 everywhere but the Playwright server
+// (lib/e2e.ts). `?section=academics|appearance|account`, else the settings list. Saves land in the
+// made-up user's device database and no server takes their pushes, so changes stay queued
+// (sign-out's SYNC-205 warning needs that); Academics reads made-up data (academics-data.ts).
+// journey-academics.spec.ts runs the real section for a seeded student, with the server.
 
 const SECTIONS = ['academics', 'appearance', 'account'] as const;
 type HarnessSection = (typeof SECTIONS)[number];

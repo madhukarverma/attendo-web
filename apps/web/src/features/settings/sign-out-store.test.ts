@@ -19,6 +19,7 @@ const sync = vi.hoisted(() => {
 });
 vi.mock('@attendo/sync', () => sync);
 vi.mock('../../lib/supabase/browser', () => ({ createSupabaseBrowserClient: () => ({}) }));
+vi.mock('../../lib/sync/own-session', () => ({ holdsSession: () => true }));
 
 const { checkSignOut, clearDevice } = await import('./sign-out-store');
 const { writeOnDevice } = await import('../../lib/sync/device-write');

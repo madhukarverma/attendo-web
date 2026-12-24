@@ -169,7 +169,8 @@ flowchart LR
 | T | Values the database would refuse | Strict Zod schemas before a row is queued (SEC-S-007), then the tables' own checks | `local-write.test.ts`, `080_sync.test.sql` |
 | D | Very large pushes or pulls | At most 100 ops a push and 500 rows a pull (SEC-S-018) | `080_sync.test.sql`, `push.test.ts` |
 | I | Personal data left on a shared device | One device database per user; sign-out pushes first, warns about changes not synced, refused ones included (SYNC-205), then deletes that database (4.4.9) | `db.test.ts`, `sign-out.test.ts`, `settings.spec.ts` |
-| I | Rows passing between tabs | The Web Lock and the BroadcastChannel are same-origin and carry only the chip's state and sync requests, never rows | `coordinate.test.ts` |
+| I, T | A page of one student open, or kept, after another signed in on the same browser | Before a page opens the device's data it compares its student with the session cookie's, and again whenever the tab comes back into view: another student's page loads again as theirs, and one that never had a session leaves for `/sign-in`. A push or pull needs the session of the database's own student (SYNC-202) | `own-session.test.ts`, `sync-provider.test.tsx`, `transport.test.ts`, `settings.spec.ts` |
+| I | Rows passing between tabs | The Web Locks and the BroadcastChannels are same-origin and carry only the engine's state (what waits, how many, the last error code) and requests, never rows | `coordinate.test.ts` |
 
 ### Public site (`features/public-site/`, `src/app/(public)/`)
 

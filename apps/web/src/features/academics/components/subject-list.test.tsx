@@ -6,8 +6,8 @@ import type { SubjectRow } from '../subject-store';
 import type { SubjectListProps } from './subject-list';
 
 // ONB-F-006: the term's subjects in Settings › Academics. Each change is written on the device
-// (the store) and sync is asked to push it; the form keeps onboarding's checks; focus follows
-// the subject a change moved; what changed is announced; a failed write says SYS-900.
+// (the store); the form keeps onboarding's checks; focus follows the subject a change moved; what
+// changed is announced; a failed write says SYS-900.
 
 vi.hoisted(() => {
   // The onboarding module's entry also brings its pages, which read the public variables.
@@ -15,8 +15,6 @@ vi.hoisted(() => {
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'ci-placeholder-anon-key-not-a-secret');
 });
 vi.mock('next-intl/server', () => import('../../../test/intl'));
-const device = vi.hoisted(() => ({ sync: vi.fn() }));
-vi.mock('../../../lib/sync/sync-provider', () => ({ useDeviceSync: () => device }));
 const store = vi.hoisted(() => ({
   addSubject: vi.fn(),
   editSubject: vi.fn(),
@@ -84,7 +82,7 @@ function status() {
 const user = () => userEvent.setup();
 
 beforeEach(() => {
-  for (const mock of [...Object.values(store), device.sync, sentry.reportError]) mock.mockReset();
+  for (const mock of [...Object.values(store), sentry.reportError]) mock.mockReset();
 });
 afterEach(cleanup);
 
@@ -122,7 +120,7 @@ describe('ONB-F-006 the list', () => {
 });
 
 describe('ONB-F-006 adding a subject', () => {
-  it('checks the fields as onboarding does, then saves it on the device and asks for a push', async () => {
+  it('checks the fields as onboarding does, then saves it on the device', async () => {
     const added = row('Research Methods', { code: 'RM01', type: 'lab' });
     store.addSubject.mockResolvedValue(added);
     const view = render(<SubjectList {...props([ds])} />);
@@ -149,14 +147,13 @@ describe('ONB-F-006 adding a subject', () => {
     await user().click(screen.getByRole('radio', { name: 'Lab' }));
     await user().click(screen.getByRole('button', { name: 'Save' }));
     await vi.waitFor(() => {
-      expect(device.sync).toHaveBeenCalled();
+      expect(status()).toBe('Research Methods added.');
     });
     expect(store.addSubject).toHaveBeenCalledWith(USER, {
       termId: TERM,
       fields: { name: 'Research Methods', code: 'RM01', type: 'lab' },
       targetPercent: 75,
     });
-    expect(status()).toBe('Research Methods added.');
     // The new row arrives from the device database; focus waits for its Edit button.
     view.rerender(<SubjectList {...props([ds, added])} />);
     await vi.waitFor(() => {
@@ -176,7 +173,7 @@ describe('ONB-F-006 adding a subject', () => {
     expect(store.addSubject).not.toHaveBeenCalled();
   });
 
-  it('a write that fails says SYS-900, is reported and asks for no push', async () => {
+  it('a write that fails says SYS-900 and is reported', async () => {
     store.addSubject.mockRejectedValue(new Error('quota'));
     render(<SubjectList {...props([ds])} />);
     await user().click(screen.getByRole('button', { name: 'Add a subject' }));
@@ -191,7 +188,6 @@ describe('ONB-F-006 adding a subject', () => {
     await vi.waitFor(() => {
       expect(sentry.reportError).toHaveBeenCalledWith(expect.any(Error), 'SYS-900');
     });
-    expect(device.sync).not.toHaveBeenCalled();
     // The form stays, with what was typed.
     expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Subject name' }).value).toBe(
       'Seminar',
@@ -220,7 +216,6 @@ describe('ONB-F-006 editing, archiving and restoring', () => {
         type: 'theory',
       });
     });
-    expect(device.sync).toHaveBeenCalled();
     expect(status()).toBe('DSA saved.');
     await vi.waitFor(() => {
       expect(document.activeElement).toBe(
@@ -253,7 +248,6 @@ describe('ONB-F-006 editing, archiving and restoring', () => {
     await vi.waitFor(() => {
       expect(status()).toBe('Data Structures archived.');
     });
-    expect(device.sync).toHaveBeenCalledTimes(1);
     view.rerender(<SubjectList {...props([archivedDs, lab])} />);
     const restore = screen.getByRole('button', { name: 'Restore Data Structures' });
     await vi.waitFor(() => {

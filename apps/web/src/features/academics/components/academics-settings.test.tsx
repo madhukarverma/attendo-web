@@ -17,8 +17,8 @@ import type { SubjectRow } from '../subject-store';
 
 // ONB-F-006 Settings › Academics: the saved college, programme and semester, changed with the
 // onboarding steps; a term with no subjects offers step 3's choices; the term's subjects added,
-// edited, archived and restored on the device, each change asking sync to push; the loading,
-// empty and error states (9.12) and where focus goes.
+// edited, archived and restored on the device; the loading, empty and error states (9.12) and
+// where focus goes.
 
 vi.hoisted(() => {
   // The onboarding module's entry also brings its pages, which read the public variables.
@@ -36,8 +36,9 @@ vi.mock('../../onboarding', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../onboarding')>()),
   ...actions,
 }));
-const device = vi.hoisted(() => ({ sync: vi.fn() }));
-vi.mock('../../../lib/sync/sync-provider', () => ({ useDeviceSync: () => device }));
+vi.mock('../../../lib/sync/sync-provider', () => ({
+  useDeviceSync: () => ({ userId: USER, generation: 0 }),
+}));
 const store = vi.hoisted(() => {
   const watching: {
     listener: ((rows: SubjectRow[]) => void) | null;
@@ -114,7 +115,6 @@ beforeEach(() => {
     store.addSubject,
     store.editSubject,
     store.setArchived,
-    device.sync,
     router.refresh,
     sentry.reportError,
   ]) {
@@ -336,7 +336,6 @@ describe("ONB-F-006 the term's subjects", () => {
     const [userId, drafts] = store.addSubjects.mock.calls[0] as [string, { code: string }[]];
     expect(userId).toBe(USER);
     expect(drafts.map((draft) => draft.code)).toEqual(['CA701', 'CA705']);
-    expect(device.sync).toHaveBeenCalled();
     await deviceHas([row('Data Structures'), row('Data Structures Lab')]);
     const heading = screen.getByRole('heading', { name: 'Subjects' });
     await vi.waitFor(() => {

@@ -18,6 +18,7 @@ const sync = vi.hoisted(() => {
 });
 vi.mock('@attendo/sync', () => sync);
 vi.mock('../supabase/browser', () => ({ createSupabaseBrowserClient: () => ({}) }));
+vi.mock('../sync/own-session', () => ({ holdsSession: () => true }));
 
 const { savePreferences } = await import('./device-preferences');
 

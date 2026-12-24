@@ -1,4 +1,5 @@
-import { openSyncDatabase, watchRow } from '@attendo/sync';
+import { watchRow } from '@attendo/sync';
+import { followDevice } from '../sync/device-read';
 import { mirrorPreferences } from './appearance';
 
 // The user's `user_preferences` row on this device (spec 6.1, 4.4), followed, so the stored
@@ -9,10 +10,7 @@ import { mirrorPreferences } from './appearance';
 
 /** Follows the row into the appearance copy until the returned stop is called. */
 export function watchPreferences(userId: string, report: (error: unknown) => void): () => void {
-  const db = openSyncDatabase(userId);
-  const stop = watchRow(db, 'user_preferences', userId, mirrorPreferences, report);
-  return () => {
-    stop();
-    db.close();
-  };
+  return followDevice(userId, (db) =>
+    watchRow(db, 'user_preferences', userId, mirrorPreferences, report),
+  );
 }

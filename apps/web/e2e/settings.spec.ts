@@ -1,16 +1,17 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { E2E_USER } from '../src/app/e2e/settings/e2e-user';
+import { endMadeUpSession, holdMadeUpSession, MADE_UP_DATABASE } from './made-up-student';
 
 // Stage 1 TG12's proof for Settings (SET-F-010, SET-F-030, AUTH-F-006, spec 4.4.9): theme and
 // motion apply at once and are kept over a reload, set before the first paint; reduced motion
 // shows None unless Apple was picked; sign-out warns about changes that haven't synced, then
-// leaves nothing of the user on the device. The real /app pages need a signed-in user and this
-// job has no Supabase, so these run on /e2e/settings, the same screens inside the app shell, for a
-// made-up user whose pushes find no server (only the Playwright server turns it on).
-
-const USER = '0194f3a2-7c1e-7d3b-9a4f-2b6c8d0e1f20';
+// leaves nothing of the user on the device. These run on /e2e/settings, the same screens inside
+// the app shell, for a made-up student whose pushes no server takes (only the Playwright server
+// turns it on).
 
 async function open(page: Page, section?: 'appearance' | 'account') {
+  await holdMadeUpSession(page);
   const response = await page.goto(section ? `/e2e/settings?section=${section}` : '/e2e/settings');
   expect(response?.status()).toBe(200);
   await expect(page.locator('h1')).toHaveCount(1);
@@ -25,9 +26,9 @@ async function savedOnDevice(page: Page, field: 'theme' | 'motion_mode', value: 
   await expect
     .poll(() =>
       page.evaluate(
-        ([user, key]) =>
+        ([name, user, key]) =>
           new Promise<string | null>((resolve) => {
-            const request = indexedDB.open(`attendo-sync-${user}`);
+            const request = indexedDB.open(name);
             request.onsuccess = () => {
               const db = request.result;
               if (!db.objectStoreNames.contains('user_preferences')) {
@@ -49,7 +50,7 @@ async function savedOnDevice(page: Page, field: 'theme' | 'motion_mode', value: 
               resolve(null);
             };
           }),
-        [USER, field] as const,
+        [MADE_UP_DATABASE, E2E_USER, field] as const,
       ),
     )
     .toBe(value);
@@ -105,6 +106,18 @@ test.describe('8.12 Settings', { tag: '@smoke' }, () => {
     await savedOnDevice(page, 'motion_mode', 'none');
   });
 
+  test('4.4.9 a page whose session ended while it was open still saves; without one it leaves', async ({
+    page,
+  }) => {
+    await open(page, 'appearance');
+    await endMadeUpSession(page);
+    await page.getByText('Dark', { exact: true }).click();
+    await savedOnDevice(page, 'theme', 'dark');
+
+    await page.reload();
+    await expect(page).toHaveURL('/sign-in?next=%2Fe2e%2Fsettings%3Fsection%3Dappearance');
+  });
+
   test('AUTH-F-006 sign-out warns about a change not synced yet (SYNC-205), then forgets the device', async ({
     page,
   }) => {
@@ -126,7 +139,7 @@ test.describe('8.12 Settings', { tag: '@smoke' }, () => {
     const names = await page.evaluate(async () =>
       (await indexedDB.databases()).map(({ name }) => name),
     );
-    expect(names).not.toContain(`attendo-sync-${USER}`);
+    expect(names).not.toContain(MADE_UP_DATABASE);
   });
 
   test('AUTH-F-006 signing out in one tab sends the other tabs to sign-in, and the data stays gone', async ({
@@ -144,7 +157,7 @@ test.describe('8.12 Settings', { tag: '@smoke' }, () => {
       const names = await page.evaluate(async () =>
         (await indexedDB.databases()).map(({ name }) => name),
       );
-      expect(names).not.toContain(`attendo-sync-${USER}`);
+      expect(names).not.toContain(MADE_UP_DATABASE);
       await page.waitForTimeout(200);
     }
   });

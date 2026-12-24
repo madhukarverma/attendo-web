@@ -48,6 +48,7 @@ const sync = vi.hoisted(() => ({
   watchRows: vi.fn(),
 }));
 vi.mock('@attendo/sync', () => sync);
+vi.mock('../../lib/sync/own-session', () => ({ holdsSession: () => true }));
 
 const { addSubject, addSubjects, editSubject, setArchived, watchSubjects } =
   await import('./subject-store');

@@ -286,8 +286,9 @@ production changes only with the release.
     it, after the check of clarification u. Preferences and subjects each have their own copy
     today, and marks would be the third;
   - a write asks for a push 2 seconds after the last change (4.4.4), where today's screens ask at
-    once; a tab of a newer release takes over syncing from an older one (Web Locks can), so marks
-    from other devices don't wait until the old tab closes;
+    once; a tab of a newer release syncs beside an older one, under a lock of its own (0.1.1 would
+    not notice its lock being taken over), so marks from other devices don't wait until the old
+    tab closes;
   - shared data kept on the device (clarification t): the persist client in the shell, set to keep
     it until signing out rather than its usual 24 hours, and its small persister in
     `packages/sync` (3.3), so signing out deletes that copy with the rest;

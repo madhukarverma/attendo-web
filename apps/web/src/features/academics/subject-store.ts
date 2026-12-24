@@ -1,12 +1,12 @@
 import { nextColorIndex, systemClock, type SubjectDraft, type SubjectFields } from '@attendo/core';
-import { openSyncDatabase, watchRows, type SyncRows } from '@attendo/sync';
+import { watchRows, type SyncRows } from '@attendo/sync';
+import { followDevice } from '../../lib/sync/device-read';
 import { writeOnDevice } from '../../lib/sync/device-write';
 import { subjectRow } from '../onboarding';
 
 // A term's subjects on this device (spec 6.4, ONB-F-006): followed as they change, and written
 // like every personal change (4.4.4), to the device database first, so the list shows it at once
-// and it works offline; the tab running sync pushes it when the screen asks. Loaded in a chunk of
-// its own, after the page.
+// and it works offline; sync pushes it soon after. Loaded in a chunk of its own, after the page.
 
 export type SubjectRow = SyncRows['subjects'];
 
@@ -17,12 +17,9 @@ export function watchSubjects(
   listener: (rows: SubjectRow[]) => void,
   onError: (error: unknown) => void,
 ): () => void {
-  const db = openSyncDatabase(userId);
-  const stop = watchRows(db, 'subjects', 'term_id', [termId], listener, onError);
-  return () => {
-    stop();
-    db.close();
-  };
+  return followDevice(userId, (db) =>
+    watchRows(db, 'subjects', 'term_id', [termId], listener, onError),
+  );
 }
 
 /** ONB-F-003's choices for a term that has no subjects yet (Settings shows the same step). */

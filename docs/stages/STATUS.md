@@ -101,14 +101,25 @@ The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24
 
 ## Next action
 
-Stage 2 TG5, what every screen reads and writes on the device
-([stage-02-plan.md](stage-02-plan.md)), then TG6.
+The second half of Stage 2 TG5 ([stage-02-plan.md](stage-02-plan.md)): shared data kept on the
+device, and the banners for SYNC-202 and SYNC-204. Then TG6.
 Release 0.1.1 is live, and the first sign-up on production, then the backups that release 0.2.0
 needs, wait on the Owner (both under "Owner steps").
 
 ## How things work now
 
 What earlier task groups left in place, newest first; read it before changing any of it.
+
+Since the first half of Stage 2 TG5 screens share one way to the student's data on the device
+(`apps/web/src/lib/sync/`, its line in `apps/web/CLAUDE.md`): `useDeviceData` follows it,
+`writeOnDevice` changes it, and the running tab pushes 2 seconds after the last change (4.4.4), so
+no screen asks for a push. A page first compares its student with the session cookie's
+(`own-session.ts`), and asks again whenever the tab comes back into view: with another student's
+session it loads again as theirs, and one whose session ended while it was open goes on saving. A
+new tab syncs beside one still on an older release, each version under its own lock
+(`SYNC_VERSION` in `packages/sync`), rather than taking the lock from it: 0.1.1 wouldn't notice and
+would go on. A sign-out still reaches both and waits for both. The settings harness (`/e2e/settings`)
+needs a session cookie now, which its tests make up (`e2e/made-up-student.ts`).
 
 Since Stage 2 TG4 the offline engine keeps marks on the device and syncs them
 (`packages/sync/CLAUDE.md`); no screen saves one yet. The device database is at version 2 with a
@@ -263,8 +274,8 @@ Dec 2026).
   0.2.0, or a tab left open from before it), it sends them, but it stops syncing at one that lost
   to a newer mark, or whose first try by 0.1.1 itself got no answer: it sends the same changes
   again each time, fetches nothing, and signing out fails with SYS-900. Nothing is lost, and a
-  newer version on that device settles it. TG5 has a newer tab take over from an older one; for a
-  rollback there's no cure but the next release, so v0.2.0's release record must say it
+  newer version on that device settles it, also in a tab beside the old one (TG5). For a rollback
+  there's no cure but the next release, so v0.2.0's release record must say it
   (`docs/runbooks/incident.md` does).
 - Stage 1 TG11: subjects saved for a semester the student then left by going Back in onboarding
   stay on the device and sync as subjects of that term. If the server refuses them (a term of

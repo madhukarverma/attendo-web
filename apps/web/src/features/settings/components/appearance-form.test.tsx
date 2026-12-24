@@ -4,18 +4,12 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { appearanceCopy } from '../copy-server';
 
-// Settings › Appearance (SET-F-010, SET-F-030): a choice applies at once on this device, is saved
-// to the preferences row and pushed; under reduced motion the default shows as None, and Apple
-// picked here wins.
+// Settings › Appearance (SET-F-010, SET-F-030): a choice applies at once on this device and is
+// saved to the preferences row; under reduced motion the default shows as None, and Apple picked
+// here wins.
 
 vi.mock('next-intl/server', () => import('../../../test/intl'));
-const device = vi.hoisted(() => ({
-  userId: 'user-1',
-  sync: vi.fn(),
-  leave: vi.fn(),
-  rejoin: vi.fn(),
-}));
-vi.mock('../../../lib/sync/sync-provider', () => ({ useDeviceSync: () => device }));
+vi.mock('../../../lib/sync/sync-provider', () => ({ useDeviceSync: () => ({ userId: 'user-1' }) }));
 const store = vi.hoisted(() => ({ savePreferences: vi.fn(() => Promise.resolve()) }));
 vi.mock('../../../lib/appearance/device-preferences', () => store);
 const sentry = vi.hoisted(() => ({ reportError: vi.fn() }));
@@ -67,15 +61,14 @@ describe('SET-F-010 SET-F-030 Settings › Appearance', () => {
     expect(screen.queryByText(copy.motion.reduced)).toBeNull();
   });
 
-  it('SET-F-010 a theme applies at once, then is saved and pushed', async () => {
+  it('SET-F-010 a theme applies at once, then is saved', async () => {
     render(<AppearanceForm copy={copy} />);
     await userEvent.click(screen.getByRole('radio', { name: 'Dark' }));
     expect(stored()).toEqual({ theme: 'dark', motion: null, appleHere: false });
     expect(checked('Theme')).toBe('Dark');
     await vi.waitFor(() => {
-      expect(device.sync).toHaveBeenCalledTimes(1);
+      expect(store.savePreferences).toHaveBeenCalledWith('user-1', { theme: 'dark' });
     });
-    expect(store.savePreferences).toHaveBeenCalledWith('user-1', { theme: 'dark' });
   });
 
   it('SET-F-030 reduced motion shows None by default and says why; Apple picked here wins', async () => {
@@ -122,7 +115,6 @@ describe('SET-F-010 SET-F-030 Settings › Appearance', () => {
     await vi.waitFor(() => {
       expect(sentry.reportError).toHaveBeenCalledWith(failure, 'SYS-900');
     });
-    expect(device.sync).not.toHaveBeenCalled();
     expect(checked('Theme')).toBe('Light');
   });
 });

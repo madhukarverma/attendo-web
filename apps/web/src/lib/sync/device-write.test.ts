@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 // Spec 4.4.4: a screen's write goes through an engine of its own that stops at once (the running
-// tab pushes), one write at a time, and the database closes whatever happens.
+// tab pushes, once it is told), one write at a time, and the database closes whatever happens.
 
 const sync = vi.hoisted(() => {
   const engines: { stop: ReturnType<typeof vi.fn>; idle: ReturnType<typeof vi.fn> }[] = [];
@@ -19,7 +19,10 @@ const sync = vi.hoisted(() => {
 });
 vi.mock('@attendo/sync', () => sync);
 vi.mock('../supabase/browser', () => ({ createSupabaseBrowserClient: () => ({}) }));
+const session = vi.hoisted(() => ({ holdsSession: vi.fn(() => true) }));
+vi.mock('./own-session', () => session);
 
+const { onDeviceChange } = await import('./device-changes');
 const { writeOnDevice } = await import('./device-write');
 const USER = '0194f3a2-7c1e-7d3b-9a4f-2b6c8d0e1f20';
 
@@ -68,5 +71,38 @@ describe('4.4.4 writes on this device', () => {
     expect(order).toEqual(['first starts', 'first ends', 'second', 'third']);
     const db = sync.openSyncDatabase.mock.results.at(-2)?.value as { close: () => void };
     expect(db.close).toHaveBeenCalled();
+  });
+
+  it('tells the page of each write, also of one that failed after saving some of its rows', async () => {
+    const heard = vi.fn();
+    const stop = onDeviceChange(heard);
+    await writeOnDevice(USER, () => Promise.resolve());
+    expect(heard).toHaveBeenCalledTimes(1);
+    await expect(writeOnDevice(USER, () => Promise.reject(new Error('full')))).rejects.toThrow();
+    expect(heard).toHaveBeenCalledTimes(2);
+    stop();
+    await writeOnDevice(USER, () => Promise.resolve());
+    expect(heard).toHaveBeenCalledTimes(2);
+  });
+
+  it('closes the database also when a run of its engine failed', async () => {
+    const failure = new Error('run failed');
+    const write = writeOnDevice(USER, () => {
+      sync.engines.at(-1)?.idle.mockRejectedValueOnce(failure);
+      return Promise.resolve();
+    });
+    await expect(write).rejects.toBe(failure);
+    const db = sync.openSyncDatabase.mock.results.at(-1)?.value as { close: () => void };
+    expect(db.close).toHaveBeenCalled();
+  });
+
+  it("4.4.9 a page that isn't the signed-in student's opens nothing and saves nothing", async () => {
+    session.holdsSession.mockReturnValueOnce(false);
+    const opened = sync.openSyncDatabase.mock.calls.length;
+    const task = vi.fn(() => Promise.resolve());
+    await expect(writeOnDevice(USER, task)).rejects.toThrow('signed-in');
+    expect(session.holdsSession).toHaveBeenCalledWith(USER);
+    expect(task).not.toHaveBeenCalled();
+    expect(sync.openSyncDatabase).toHaveBeenCalledTimes(opened);
   });
 });

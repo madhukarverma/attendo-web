@@ -1,7 +1,7 @@
 # Architecture
 
 Spec section 4, kept current with what is built (15.8). The spec is the target; this page says
-how far the code has got. Last updated: Stage 2, TG4 (24 Dec 2026). Decisions behind each
+how far the code has got. Last updated: Stage 2, TG5 (24 Dec 2026). Decisions behind each
 choice are ADRs in `docs/adr/`.
 
 ## System overview (4.1)
@@ -35,7 +35,7 @@ flowchart LR
   GCal["Google Calendar<br/>or any calendar app"] -->|"subscribes"| API
 ```
 
-What exists after Stage 2 TG4:
+What exists after the first half of Stage 2 TG5:
 
 | Box | State |
 |---|---|
@@ -44,7 +44,7 @@ What exists after Stage 2 TG4:
 | Route handlers | `/api/health` (queries the database), `/auth/callback` (Google sign-in), `/api/internal/{tick,daily,weekly}` (cron secret, placeholder jobs), `/api/ical/[file]` (404 until Stage 3) |
 | Postgres | Four migrations: the base (enums, `profiles` with its sign-up trigger, `platform_roles`, `audit_log`, `feature_flags`, `job_runs`, `health()`), the college pack (institutions to courses, writable only by `is_pack_editor()`, with `set_academic_context` and `record_consent`), sync (`subjects`, `user_preferences`, `sync_push`, `sync_pull`, `complete_onboarding`), and `attendance_marks` with its part of sync; RLS on every table, 359 pgTAP assertions. The college pack seed is generated from `seed/` |
 | Auth | Email and Google. The flows are server actions in `apps/web/src/features/auth` with Turnstile (sign-up, forgot password), the Upstash limits and the Pwned Passwords check in front |
-| TanStack Query, Dexie, the sync RPCs | `packages/sync` runs in the tab that holds the sync lock (`apps/web/src/lib/sync/`); screens write through `writeOnDevice`; subjects, marks and preferences sync (no screen saves marks yet); it talks to the server only with the session of the student whose database it is |
+| TanStack Query, Dexie, the sync RPCs | `packages/sync` runs in the tab that holds the sync lock (`apps/web/src/lib/sync/`; a tab still on an older release has its own); screens read through `useDeviceData`, write through `writeOnDevice`, and the running tab pushes 2 seconds after the last write; subjects, marks and preferences sync (no screen saves marks yet); a page opens only the signed-in student's data, and the engine talks to the server only with that student's session |
 | Service worker, manifest | The manifest and icons are built (TG13); the service worker comes in Stage 2 |
 | pg_cron, pg_net, Web Push | Stage 5 (reminders) |
 | Storage | Stage 8 (avatars) |

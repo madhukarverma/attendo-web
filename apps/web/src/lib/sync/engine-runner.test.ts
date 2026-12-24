@@ -20,6 +20,10 @@ const engine = {
     calls.push('sync');
     return Promise.resolve();
   }),
+  changed: vi.fn(() => {
+    calls.push('changed');
+    return Promise.resolve();
+  }),
 };
 const sync = vi.hoisted(() => ({
   openSyncDatabase: vi.fn(),
@@ -29,6 +33,7 @@ const sync = vi.hoisted(() => ({
 }));
 vi.mock('@attendo/sync', () => sync);
 vi.mock('../supabase/browser', () => ({ createSupabaseBrowserClient: () => 'client' }));
+vi.mock('./own-session', () => ({ holdsSession: () => true }));
 
 const { runEngine } = await import('./engine-runner');
 const { sessionUserId } = await import('../supabase/session-user');
@@ -51,8 +56,9 @@ describe('4.4.7 the engine in the leading tab', () => {
     expect(engine.subscribe).toHaveBeenCalledWith(onSnapshot);
     expect(onSnapshot).toHaveBeenCalledWith(snapshot);
     await running.sync();
+    await running.changed();
     await running.stop();
-    expect(calls).toEqual(['start', 'sync', 'unsubscribe', 'stop', 'idle', 'close']);
+    expect(calls).toEqual(['start', 'sync', 'changed', 'unsubscribe', 'stop', 'idle', 'close']);
   });
 
   it('stops the engine and closes the database when the first report throws', async () => {
