@@ -47,6 +47,25 @@ export async function newestPendingChange(
   return newest;
 }
 
+/**
+ * Forgets the changes that a newer one has replaced: once the server has settled a change, what it
+ * refused of the older ones of the same row no longer matters, whether they still wait or are
+ * dead letters. So clearing a mark that the server won't take leaves nothing behind.
+ */
+export async function dropReplacedChanges(
+  db: SyncDatabase,
+  settled: readonly (OutboxEntry & { seq: number })[],
+): Promise<void> {
+  const keyOf = ({ table, rowId }: OutboxEntry) => `${table}|${rowId}`;
+  // Oldest first, so the newest settled change of a row stays in the map.
+  const newest = new Map(settled.map((entry) => [keyOf(entry), entry.seq]));
+  const isReplaced = (entry: OutboxEntry) =>
+    entry.seq !== undefined && entry.seq < (newest.get(keyOf(entry)) ?? 0);
+  const rows = settled.map(({ table, rowId }) => [table, rowId]);
+  await db.outbox.where('[table+rowId]').anyOf(rows).filter(isReplaced).delete();
+  await db.outbox_dead.where('[table+rowId]').anyOf(rows).filter(isReplaced).delete();
+}
+
 /** "Retry" on the SYNC-204 banner: dead entries go back to the outbox with a fresh count. */
 export async function retryDeadEntries(db: SyncDatabase): Promise<number> {
   return db.transaction('rw', db.outbox, db.outbox_dead, async () => {

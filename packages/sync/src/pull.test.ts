@@ -1,7 +1,7 @@
 import { newId } from '@attendo/core';
 import { describe, expect, test } from 'vitest';
 import { saveRow } from './local-write';
-import { PULL_PAGE_SIZE, pullChanges, readCursor } from './pull';
+import { hasPulled, PULL_PAGE_SIZE, pullChanges, readCursor } from './pull';
 import { FakeSyncServer } from './test-support/fake-server';
 import {
   freshDatabase,
@@ -43,6 +43,28 @@ describe('4.4.6 pull', () => {
     ]);
     expect(await db.subjects.count()).toBe(1_200);
     expect(await readCursor(db)).toBe(1_200);
+  });
+
+  test('HOME-U-001 remembers that a first pull has finished, not that one began', async () => {
+    const { clock, db, server } = setup();
+    for (let i = 0; i < 600; i += 1) server.writeAsServer('subjects', subjectInput({}, clock));
+    expect(await hasPulled(db)).toBe(false);
+
+    // The connection drops after the first page.
+    const firstPageOnly = {
+      push: server.push.bind(server),
+      pull: (sinceSeq: number, limit: number) => {
+        if (sinceSeq > 0) server.failWith = 'SYNC-201';
+        return server.pull(sinceSeq, limit);
+      },
+    };
+    await expect(pullChanges(db, firstPageOnly)).rejects.toMatchObject({ code: 'SYNC-201' });
+    expect(await db.subjects.count()).toBe(500);
+    expect(await hasPulled(db)).toBe(false);
+
+    server.failWith = null;
+    expect(await pullChanges(db, server)).toEqual({ stored: 100, kept: 0 });
+    expect(await hasPulled(db)).toBe(true);
   });
 
   test('a later pull asks only for what is new since the cursor', async () => {

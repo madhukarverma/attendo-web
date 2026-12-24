@@ -1,11 +1,24 @@
 // Reading rows as they change (spec 4.4.4: the UI reads Dexie, so a change shows at once). A
 // screen that must follow one row, such as the user's preferences (SET-F-010), or a list, such as
-// a term's subjects (ONB-F-006), watches it here: the listener gets the rows now and again after
-// every change to them, from this tab's writes, a pull, or another tab of the same browser
-// (Dexie's liveQuery). Reading only: writes still go through the engine's save() and remove().
+// a term's subjects (ONB-F-006) or their marks, watches it here: the listener gets the rows now and
+// again after every change to them, from this tab's writes, a pull, or another tab of the same
+// browser (Dexie's liveQuery). Reading only: writes still go through the engine's save() and
+// remove().
 import { liveQuery } from 'dexie';
 import type { SyncDatabase } from './db';
+import { hasPulled } from './pull';
 import type { SyncRows, SyncTable } from './tables';
+
+function follow<T>(
+  read: () => Promise<T>,
+  listener: (value: T) => void,
+  onError: (error: unknown) => void,
+): () => void {
+  const subscription = liveQuery(read).subscribe({ next: listener, error: onError });
+  return () => {
+    subscription.unsubscribe();
+  };
+}
 
 /**
  * Calls `listener` with the row (undefined while the device has none) now and after each change,
@@ -19,12 +32,23 @@ export function watchRow<T extends SyncTable>(
   onError: (error: unknown) => void,
 ): () => void {
   // Async, so a read that throws at once (a closed database) also reaches onError.
-  const subscription = liveQuery(
+  return follow(
     async () => (await db.table(table).get(id)) as SyncRows[T] | undefined,
-  ).subscribe({ next: listener, error: onError });
-  return () => {
-    subscription.unsubscribe();
-  };
+    listener,
+    onError,
+  );
+}
+
+/**
+ * Calls `listener` with whether a first pull has finished on this device (HOME-U-001), now and
+ * once it has, and `onError` if a read fails. Returns the stop.
+ */
+export function watchPulled(
+  db: SyncDatabase,
+  listener: (pulled: boolean) => void,
+  onError: (error: unknown) => void,
+): () => void {
+  return follow(() => hasPulled(db), listener, onError);
 }
 
 /**
@@ -33,27 +57,29 @@ export function watchRow<T extends SyncTable>(
  */
 interface WatchIndexes {
   subjects: 'term_id';
+  attendance_marks: 'date' | 'subject_id';
   user_preferences: never;
 }
 
 /**
- * Calls `listener` with the rows whose `field` equals `value`, soft-deleted ones left out, in the
- * order they were made (UUID v7 ids), now and after each change; `onError` if a read fails.
- * Returns the stop.
+ * Calls `listener` with the rows whose `field` is one of `values`, soft-deleted ones left out, now
+ * and after each change; `onError` if a read fails. Returns the stop. Rows of one value come in
+ * the order of their IDs: subjects (UUID v7) in the order they were made, marks (v5) in none.
  */
 export function watchRows<T extends SyncTable>(
   db: SyncDatabase,
   table: T,
   field: WatchIndexes[T],
-  value: string,
+  values: readonly string[],
   listener: (rows: SyncRows[T][]) => void,
   onError: (error: unknown) => void,
 ): () => void {
-  const subscription = liveQuery(async () => {
-    const rows = (await db.table(table).where(field).equals(value).toArray()) as SyncRows[T][];
-    return rows.filter((row) => row.deleted_at === null);
-  }).subscribe({ next: listener, error: onError });
-  return () => {
-    subscription.unsubscribe();
-  };
+  return follow(
+    async () => {
+      const rows = (await db.table(table).where(field).anyOf(values).toArray()) as SyncRows[T][];
+      return rows.filter((row) => row.deleted_at === null);
+    },
+    listener,
+    onError,
+  );
 }

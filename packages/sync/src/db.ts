@@ -1,8 +1,7 @@
 // The device's database (spec 4.4): one IndexedDB database per signed-in user, through Dexie, with
 // the synced tables, the outbox, the dead letters and the pull cursor.
 import { Dexie, type EntityTable } from 'dexie';
-import type { SubjectRow, UserPreferencesRow } from '@attendo/db';
-import { SYNC_TABLES, type SyncRow, type SyncTable } from './tables';
+import { SYNC_TABLES, type SyncRow, type SyncRows, type SyncTable } from './tables';
 
 export type OutboxOp = 'upsert' | 'delete';
 
@@ -33,9 +32,17 @@ export interface DeadEntry extends OutboxEntry {
 }
 
 export interface MetaEntry {
-  key: 'cursor';
+  key: string;
   value: number;
 }
+
+// How far this device has pulled, and whether a first pull has finished (pull.ts). Both name the
+// database version that last added a synced table or a column the app reads: it starts again at 0,
+// so it gets the rows the server already has. A tab still on an older release skips such rows
+// but moves its own cursor past them (release 0.1.1 keeps it under `cursor`), so sharing one
+// cursor would lose them.
+export const CURSOR_KEY = 'cursor:2';
+export const PULLED_KEY = 'pulled:2';
 
 const DATABASE_PREFIX = 'attendo-sync-';
 
@@ -45,22 +52,27 @@ export function databaseName(userId: string): string {
 }
 
 export class SyncDatabase extends Dexie {
-  subjects!: EntityTable<SubjectRow, 'id'>;
-  user_preferences!: EntityTable<UserPreferencesRow, 'id'>;
+  subjects!: EntityTable<SyncRows['subjects'], 'id'>;
+  attendance_marks!: EntityTable<SyncRows['attendance_marks'], 'id'>;
+  user_preferences!: EntityTable<SyncRows['user_preferences'], 'id'>;
   outbox!: EntityTable<OutboxEntry, 'seq'>;
   outbox_dead!: EntityTable<DeadEntry, 'seq'>;
   meta!: EntityTable<MetaEntry, 'key'>;
 
   constructor(name: string) {
     super(name);
-    // A new synced table is a new version here. Its upgrade sets the cursor back to 0, so the
-    // next pull fetches the rows the server already has for it.
+    // A new synced table is a new version here, with new keys for the pull above. Versions only
+    // add: Dexie lets a tab of an older release go on using the upgraded database.
     this.version(1).stores({
       subjects: 'id, term_id, sync_seq',
       user_preferences: 'id',
       outbox: '++seq, &opId, [table+rowId]',
       outbox_dead: 'seq, &opId',
       meta: 'key',
+    });
+    this.version(2).stores({
+      attendance_marks: 'id, date, subject_id',
+      outbox_dead: 'seq, &opId, [table+rowId]',
     });
   }
 }

@@ -1,6 +1,6 @@
 // Rows and databases for tests. Not exported from the package.
 import { userPreferencesDefaults } from '@attendo/db';
-import { fixedClock, newId, type Clock } from '@attendo/core';
+import { attendanceMarkId, fixedClock, newId, type Clock } from '@attendo/core';
 import { SyncDatabase } from '../db';
 import type { RowInput } from '../local-write';
 
@@ -45,6 +45,23 @@ export function subjectInput(
     deleted_at: null,
     ...overrides,
   };
+}
+
+/** A present mark of one session, on the day of TEST_NOW unless the overrides say otherwise. */
+export function markInput(
+  subjectId: string,
+  overrides: Partial<Omit<RowInput<'attendance_marks'>, 'id' | 'subject_id'>> = {},
+): RowInput<'attendance_marks'> {
+  const mark = {
+    user_id: USER,
+    date: '2026-09-15',
+    status: 'present' as const,
+    sessions: 1 as const,
+    deleted_at: null,
+    ...overrides,
+    subject_id: subjectId,
+  };
+  return { ...mark, id: attendanceMarkId(mark.user_id, subjectId, mark.date) };
 }
 
 export function preferencesInput(

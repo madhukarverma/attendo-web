@@ -23,5 +23,6 @@ export type {
   RpcClient,
   SyncTransport,
   TransportCode,
+  TransportSession,
 } from './transport';
-export { watchRow, watchRows } from './watch';
+export { watchPulled, watchRow, watchRows } from './watch';

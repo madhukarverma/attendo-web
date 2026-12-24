@@ -1,9 +1,10 @@
 import { describe, expect, test } from 'vitest';
-import { saveRow } from './local-write';
-import { pullChanges, readCursor } from './pull';
+import { deleteRow, saveRow } from './local-write';
+import { outboxCounts } from './outbox';
+import { pullChanges, readCursor, writeCursor } from './pull';
 import { MAX_ATTEMPTS, pushOutbox } from './push';
 import { FakeSyncServer } from './test-support/fake-server';
-import { freshDatabase, movableClock, subjectInput, USER } from './test-support/rows';
+import { freshDatabase, markInput, movableClock, subjectInput, USER } from './test-support/rows';
 import { TransportError } from './transport';
 
 function setup() {
@@ -125,7 +126,7 @@ describe('4.4.5 push', () => {
   test('a stale answer pulls the row again when only an earlier, refused change of it waits', async () => {
     const { clock, db, server } = setup();
     const input = subjectInput({}, clock);
-    await db.meta.put({ key: 'cursor', value: 7 });
+    await writeCursor(db, 7);
     await saveRow(db, 'subjects', { ...input, name: 'Refused' }, clock);
     clock.advance(1);
     await saveRow(db, 'subjects', { ...input, name: 'Stale' }, clock);
@@ -139,7 +140,7 @@ describe('4.4.5 push', () => {
   test('a stale answer for a row this device never pulled sends the next pull back to 0', async () => {
     const { clock, db, server } = setup();
     const input = subjectInput({}, clock);
-    await db.meta.put({ key: 'cursor', value: 7 });
+    await writeCursor(db, 7);
     await saveRow(db, 'subjects', input, clock);
     server.writeAsServer('subjects', { ...input, client_updated_at: '2026-09-15T04:30:00Z' });
 
@@ -150,7 +151,7 @@ describe('4.4.5 push', () => {
   test('a stale answer leaves the cursor while a later change of the row still waits', async () => {
     const { clock, db, server } = setup();
     const input = subjectInput({}, clock);
-    await db.meta.put({ key: 'cursor', value: 7 });
+    await writeCursor(db, 7);
     await saveRow(db, 'subjects', { ...input, name: 'First' }, clock);
     server.writeAsServer('subjects', { ...input, client_updated_at: '2026-09-15T03:31:00Z' });
     clock.advance(120_000);
@@ -191,6 +192,75 @@ describe('4.4.5 push', () => {
         code: 'SYNC-203',
         failedAt: '2026-09-15T03:30:00.000Z',
       }),
+    ]);
+  });
+
+  test.each([
+    ['before the first push', 0],
+    [`after ${String(MAX_ATTEMPTS)} refusals`, MAX_ATTEMPTS],
+  ])('a mark the server refuses, cleared %s, leaves nothing waiting', async (_label, pushes) => {
+    const { clock, db, server } = setup();
+    const subject = server.writeAsServer('subjects', subjectInput({}, clock));
+    // The day after tomorrow at the college: a phone whose clock runs ahead.
+    const mark = await saveRow(
+      db,
+      'attendance_marks',
+      markInput(subject.id, { date: '2026-09-17' }),
+      clock,
+    );
+    for (let push = 0; push < pushes; push += 1) await pushOutbox(db, server, clock);
+    expect(await outboxCounts(db)).toEqual(
+      pushes === 0 ? { pending: 1, dead: 0 } : { pending: 0, dead: 1 },
+    );
+
+    clock.advance(1_000);
+    await deleteRow(db, 'attendance_marks', mark.id, clock);
+    expect((await pushOutbox(db, server, clock)).settled).toBe(1);
+    expect(await outboxCounts(db)).toEqual({ pending: 0, dead: 0 });
+    expect(server.row('attendance_marks', mark.id)).toBeUndefined();
+  });
+
+  test('so does a refused subject that the student then unticks in onboarding', async () => {
+    const { clock, db, server } = setup();
+    server.refuse = ({ op }) => op === 'upsert';
+    const subject = await saveRow(db, 'subjects', subjectInput({}, clock), clock);
+    await pushOutbox(db, server, clock);
+    clock.advance(1_000);
+    await deleteRow(db, 'subjects', subject.id, clock);
+    expect(await pushOutbox(db, server, clock)).toEqual({ settled: 1, rejected: 1, dead: 0 });
+    expect(await outboxCounts(db)).toEqual({ pending: 0, dead: 0 });
+  });
+
+  test('only what a settled change replaced is dropped: not a later one, not another row', async () => {
+    const { clock, db, server } = setup();
+    const input = subjectInput({}, clock);
+    const other = subjectInput({ name: 'Refused' }, clock);
+    server.refuse = (op) => 'name' in op.row && op.row.name === 'Refused';
+    for (const row of [
+      { ...input, name: 'Refused' },
+      other,
+      input,
+      { ...input, name: 'Refused' },
+    ]) {
+      await saveRow(db, 'subjects', row, clock);
+      clock.advance(1);
+    }
+
+    expect(await pushOutbox(db, server, clock)).toEqual({ settled: 1, rejected: 3, dead: 0 });
+    const left = await db.outbox.orderBy('seq').toArray();
+    expect(left.map((entry) => entry.rowId)).toEqual([other.id, input.id]);
+    expect(left[1]?.row).toMatchObject({ client_updated_at: '2026-09-15T03:30:00.003Z' });
+  });
+
+  test('ATT-301 a refusal keeps the code of its rule', async () => {
+    const { clock, db, server } = setup();
+    const subject = server.writeAsServer('subjects', subjectInput({}, clock));
+    for (const date of ['2026-09-16', '2026-09-17']) {
+      await saveRow(db, 'attendance_marks', markInput(subject.id, { date }), clock);
+    }
+    expect(await pushOutbox(db, server, clock)).toEqual({ settled: 1, rejected: 1, dead: 0 });
+    expect(await db.outbox.toArray()).toEqual([
+      expect.objectContaining({ code: 'ATT-301', attempts: 1 }),
     ]);
   });
 

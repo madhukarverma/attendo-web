@@ -1,8 +1,9 @@
-// A server for tests with the rules of sync_push and sync_pull (supabase/migrations/*_sync.sql):
-// op IDs deduplicated, the 5-minute clock clamp, the owner check, last writer wins, soft deletes,
-// partial rows merged into the stored one, and pages by sync_seq. Not exported from the package.
-import type { Clock } from '@attendo/core';
-import { isSyncTable } from '../tables';
+// A server for tests with the rules of sync_push and sync_pull (supabase/migrations/*_sync.sql and
+// *_attendance_marks.sql): op IDs deduplicated, the 5-minute clock clamp, the owner check, last
+// writer wins, soft deletes, partial rows merged into the stored one, D2's checks on a mark, and
+// pages by sync_seq. Not exported from the package.
+import { addDays, attendanceMarkId, localDate, type Clock } from '@attendo/core';
+import { isSyncTable, type SyncRows } from '../tables';
 import { timestampMicros } from '../timestamps';
 import {
   TransportError,
@@ -22,6 +23,8 @@ type StoredRow = Record<string, unknown> & {
 };
 
 const FIVE_MINUTES = 5 * 60 * 1000;
+/** The college's time zone (institutions.timezone). */
+const COLLEGE_ZONE = 'Asia/Kolkata';
 
 // Postgres compares timestamptz to the microsecond; a time that doesn't read sorts first.
 function micros(value: string): number {
@@ -74,6 +77,16 @@ export class FakeSyncServer implements SyncTransport {
     return stored;
   }
 
+  /** The code D2 refuses a mark with, or null when it is fine. */
+  private refusalOfMark(mark: SyncRows['attendance_marks']): string | null {
+    const { id, subject_id, date, status, sessions } = mark;
+    if (id !== attendanceMarkId(this.userId, subject_id, date)) return 'SYNC-203';
+    if (this.row('subjects', subject_id)?.user_id !== this.userId) return 'SYNC-203';
+    if (status === 'cancelled' && sessions !== 1) return 'SYNC-203';
+    const lastDate = addDays(localDate(this.clock.now(), COLLEGE_ZONE), 1);
+    return mark.deleted_at === null && date > lastDate ? 'ATT-301' : null;
+  }
+
   push(ops: PushOp[]): Promise<PushResult[]> {
     this.pushCalls.push(structuredClone(ops));
     if (this.failWith) return Promise.reject(new TransportError(this.failWith, 'fake failure'));
@@ -111,6 +124,11 @@ export class FakeSyncServer implements SyncTransport {
         });
       }
     } else {
+      const code =
+        op.table === 'attendance_marks'
+          ? this.refusalOfMark(op.row as SyncRows['attendance_marks'])
+          : null;
+      if (code !== null) return { opId: op.opId, status: 'rejected', code };
       rows.set(op.row.id, {
         ...stored,
         ...structuredClone(op.row),
