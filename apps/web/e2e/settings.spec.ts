@@ -128,7 +128,6 @@ test.describe('8.12 Settings', { tag: '@smoke' }, () => {
 
     await open(page, 'account');
     await page.getByRole('button', { name: 'Sign out', exact: true }).click();
-    // Not Next.js's route announcer, which is an alert too.
     const warning = errorAlert(page, 'SYNC-205');
     await expect(warning).toContainText("You have changes that haven't synced yet. (SYNC-205)");
     await expect(warning).toContainText('1 change on this device will be lost.');

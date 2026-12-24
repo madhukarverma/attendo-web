@@ -1,9 +1,10 @@
 'use client';
+import { Button } from '@attendo/ui/components/button';
 import { ErrorNote } from '@attendo/ui/components/error-note';
 import { Mascot } from '@attendo/ui/components/mascot';
 import type { ErrorInfo } from 'next/error';
 import Link from 'next/link';
-import { useEffect } from 'react';
+import { useEffect, useTransition } from 'react';
 import { helpHref } from './copy';
 import { useErrorCopy } from './error-copy';
 import { reportLazily } from './sentry/report-lazily';
@@ -14,9 +15,9 @@ import { reportLazily } from './sentry/report-lazily';
 
 export function ErrorScreen({ error, reset, retry }: ErrorInfo) {
   const copy = useErrorCopy();
-  // An error of the server's comes with a digest, which finds it in the logs.
-  const fromServer = error instanceof Error && 'digest' in error;
-  const code = fromServer ? 'SYS-500' : 'SYS-900';
+  const [trying, startTrying] = useTransition();
+  // An error of the server's comes with a digest, never with its own text.
+  const code = error instanceof Error && 'digest' in error ? 'SYS-500' : 'SYS-900';
   useEffect(() => {
     reportLazily(error, code);
   }, [error, code]);
@@ -40,14 +41,17 @@ export function ErrorScreen({ error, reset, retry }: ErrorInfo) {
         report={{ href: helpHref(code), label: copy.reportProblem }}
       />
       <div className="flex flex-wrap gap-3">
-        {/* `retry` asks the server for the page again; `reset` only draws it, also offline. */}
-        <button
-          type="button"
-          className="ui-button ui-button--primary"
-          onClick={fromServer ? retry : reset}
+        <Button
+          loading={trying}
+          onClick={() => {
+            // Drawing the page again (`reset`) can't bring a script or an answer that never came,
+            // so the server is asked for it (`retry`). Offline that would leave the app for the
+            // browser's own error page.
+            startTrying(navigator.onLine ? retry : reset);
+          }}
         >
-          <span className="ui-button__label">{copy.retry}</span>
-        </button>
+          {copy.retry}
+        </Button>
         {copy.home !== undefined && (
           <Link href="/" className="ui-button ui-button--secondary">
             <span className="ui-button__label">{copy.home}</span>

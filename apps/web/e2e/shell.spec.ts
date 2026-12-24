@@ -161,6 +161,21 @@ test.describe('9.6 the app shell', { tag: '@smoke' }, () => {
     await expect(page).toHaveURL('/app/tasks');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tasks');
   });
+
+  test('9.12 a screen whose script never arrived opens with "Try again"', async ({ page }) => {
+    const scripts = '**/_next/static/chunks/*.js';
+    await open(page);
+    await appSettled(page);
+    await page.route(scripts, (route) => route.abort());
+    await page
+      .getByRole('navigation', { name: 'Main' })
+      .getByRole('link', { name: 'Classes' })
+      .click();
+    await expect(errorAlert(page, 'SYS-900')).toBeVisible();
+    await page.unroute(scripts);
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Classes');
+  });
 });
 
 for (const colorScheme of ['light', 'dark'] as const) {

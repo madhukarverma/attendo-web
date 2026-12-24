@@ -111,8 +111,9 @@ What earlier task groups left in place, newest first; read it before changing an
 
 A screen of the app that fails while it draws gives way to `lib/error-screen.tsx`, inside the shell
 (`src/app/app/error.tsx`), so the student can open another one; the public pages show the same in
-their own words. An error of the server's is SYS-500, and "Try again" asks it once more; the page's
-own is SYS-900, and is only drawn again, which works offline too.
+their own words. An error of the server's is SYS-500, the page's own SYS-900. "Try again" asks the
+server for the page once more, which a script that never arrived needs too; without a connection it
+only draws the page again, since a request would leave the app for the browser's own error page.
 
 Since Stage 2 TG7 `/app/classes` lists the term's subjects, A to Z by short name, with their numbers
 and their marks on the day it shows (`apps/web/src/features/attendance/`). That day is in the
@@ -372,7 +373,8 @@ Dec 2026).
   features of later stages: check them against what is live before each release. A root
   `global-error.tsx` waits for Stage 10's polish (it renders outside every layout, so its words
   would mean shipping en.json to the browser); until then an error in the root layout, in the app's
-  shell itself or on an auth page (`/sign-up` has no room for an error screen) shows Next's own.
+  shell itself, in the console or on an auth page (`/sign-up` has no room for an error screen) shows
+  Next's own page.
 - Stage 1 TG12: Settings › Academics adds a subject by hand (name, code, type); "Add from my
   programme's courses" (course-linked, with hours and credits) comes with the subject sheet in
   Stage 2 (8.4). Changing the semester keeps each semester's subjects (nothing is archived);
