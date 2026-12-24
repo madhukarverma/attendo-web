@@ -3,7 +3,11 @@ import { getTranslations } from 'next-intl/server';
 import { PRIMARY, SECONDARY, type ShellCopy } from './shell-copy';
 
 export async function shellCopy(): Promise<ShellCopy> {
-  const t = await getTranslations('shell');
+  const [t, errors, settings] = await Promise.all([
+    getTranslations('shell'),
+    getTranslations('errors'),
+    getTranslations('settings'),
+  ]);
   const nav = Object.fromEntries(
     [...PRIMARY, ...SECONDARY].map((destination) => [destination, t(`nav.${destination}`)]),
   ) as ShellCopy['nav'];
@@ -16,6 +20,10 @@ export async function shellCopy(): Promise<ShellCopy> {
       saving: t('sync.saving'),
       offline: t('sync.offline'),
       problem: t('sync.problem', { code: 'SYNC-204' }),
+      problems: { 'SYNC-202': errors('SYNC-202'), 'SYNC-204': errors('SYNC-204') },
+      signIn: t('sync.signIn'),
+      retry: t('sync.retry'),
+      reportProblem: settings('reportProblem'),
     },
   };
 }

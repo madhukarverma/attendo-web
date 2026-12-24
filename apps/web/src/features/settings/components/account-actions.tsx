@@ -4,10 +4,11 @@ import { Card } from '@attendo/ui/components/card';
 import { ErrorNote } from '@attendo/ui/components/error-note';
 import { useEffect, useId, useRef, useState } from 'react';
 import { forgetAppearance } from '../../../lib/appearance/appearance';
+import { fill, helpHref } from '../../../lib/copy';
 import { reportLazily } from '../../../lib/sentry/report-lazily';
 import { useDeviceSync } from '../../../lib/sync/sync-provider';
 import { signOutAction, signOutEverywhereAction, type AuthResult } from '../../auth';
-import { fill, helpHref, type AccountCopy, type SettingsCode } from '../copy';
+import type { AccountCopy, SettingsCode } from '../copy';
 
 // Settings › Account (AUTH-F-006, spec 4.4.9): sign out on this device, or everywhere. First a
 // final push; if changes are still waiting, the student is warned (SYNC-205) and decides. Then

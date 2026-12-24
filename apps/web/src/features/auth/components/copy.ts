@@ -2,6 +2,7 @@
 // passed down as props: the forms run in the browser without next-intl's client runtime, which
 // keeps the sign-in pages inside the 150 KB public budget (PERF-N-003).
 import type { ReactNode } from 'react';
+import { fill } from '../../../lib/copy';
 import { formatDate } from '../../../lib/dates';
 import type { AuthErrorCode } from '../server/result';
 
@@ -48,10 +49,5 @@ export function failureMessage(errors: ErrorCopy, failure: { code: ShownCode; un
   const message = errors[failure.code];
   if (failure.code !== 'AUTH-109') return message;
   const date = failure.until === undefined ? '' : formatDate(new Date(failure.until));
-  return message.replace('{date}', date);
-}
-
-/** The help page for a code (spec 17). */
-export function helpHref(code: ShownCode): string {
-  return `/help/errors/${code}`;
+  return fill(message, { date });
 }

@@ -23,9 +23,9 @@ codes later stages add (ATT, TT, CAL, GRP, NTF, GRD, FRN, DATA, FDB, CON).
 | SYS-503 | Maintenance | Reserved: nothing raises it yet |
 | SYS-900 | Anything unexpected: a form whose request failed, an onboarding step that couldn't load, the device database, a request no page would send, an internal job | Each screen's catch-all (`reportError`), `features/auth/server/result.ts`, `server/internal/job.ts`; Sentry tags any uncaught error with it (`lib/sentry/options.ts`) |
 | SYNC-201 | Onboarding's subjects step (the server out of reach) | `packages/sync/src/transport.ts` |
-| SYNC-202 | Onboarding's subjects step (the session ended) | `packages/sync/src/transport.ts` |
+| SYNC-202 | The banner under the app's header, with "Sign in"; onboarding's subjects step (the session ended) | `packages/sync/src/transport.ts` |
 | SYNC-203 | Onboarding's subjects step (a refused change, retried up to five times) | `packages/sync/src/push.ts`, `features/onboarding/subject-store.ts` |
-| SYNC-204 | The sync chip; onboarding's subjects step, where Continue gives five more tries | `packages/sync/src/status.ts`, `features/onboarding/subject-store.ts` |
+| SYNC-204 | The sync chip and the banner under the app's header, with "Retry"; onboarding's subjects step, where Continue gives five more tries | `packages/sync/src/status.ts`, `apps/web/src/lib/sync/sync-provider.tsx`, `features/onboarding/subject-store.ts` |
 | SYNC-205 | Sign-out with changes waiting | `packages/sync/src/sign-out.ts` |
 
 ## Adding a code

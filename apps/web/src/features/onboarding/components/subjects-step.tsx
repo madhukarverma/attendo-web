@@ -13,10 +13,11 @@ import { Button } from '@attendo/ui/components/button';
 import { SegmentedControl } from '@attendo/ui/components/segmented-control';
 import { TextField } from '@attendo/ui/components/text-field';
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type SubmitEvent } from 'react';
+import { fill } from '../../../lib/copy';
 import { Form } from '../../../lib/forms/form';
 import type { SubjectsData } from '../queries';
 import { ChoiceList } from './choice-list';
-import { fill, type OnboardingCopy } from './copy';
+import type { OnboardingCopy } from './copy';
 import { StepError } from './step-error';
 import { useStep, type StepResult } from './use-step';
 

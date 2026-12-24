@@ -1,7 +1,7 @@
 // The onboarding module's entry (4.5): the /onboarding screen and its loading view, and the
 // steps, their copy, actions, lists and subject rows that Settings › Academics reuses (ONB-F-006).
 export { CollegeStep } from './components/college-step';
-export { fill, type OnboardingCopy } from './components/copy';
+export type { OnboardingCopy } from './components/copy';
 export { onboardingCopy } from './components/copy-server';
 export { OnboardingLoading } from './components/onboarding-loading';
 export { OnboardingScreen } from './components/onboarding-screen';

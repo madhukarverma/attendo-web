@@ -5,6 +5,7 @@ import { ErrorNote } from '@attendo/ui/components/error-note';
 import { Skeleton } from '@attendo/ui/components/skeleton';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, useTransition } from 'react';
+import { helpHref } from '../../../lib/copy';
 import {
   changeCollegeAction,
   changeSemesterAction,
@@ -245,7 +246,7 @@ export function AcademicsSettings({ data, copy, steps }: AcademicsSettingsProps)
             announce
             message={copy.failed}
             code="SYS-900"
-            report={{ href: '/help/errors/SYS-900', label: copy.reportProblem }}
+            report={{ href: helpHref('SYS-900'), label: copy.reportProblem }}
           />
         )}
         {(subjects.state === 'loading' || waiting) && (

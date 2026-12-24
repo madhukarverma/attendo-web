@@ -56,8 +56,11 @@ export interface RpcClient {
 }
 
 // PostgREST answers a bad or missing JWT with PGRST301 and PGRST302, an expired one (a failed
-// claims check) with PGRST303, and sync_push a caller without a user with 42501.
-const SESSION_CODES = new Set(['PGRST301', 'PGRST302', 'PGRST303', '42501']);
+// claims check) with PGRST303.
+const SESSION_CODES = new Set(['PGRST301', 'PGRST302', 'PGRST303']);
+
+/** Postgres's answer to a request without a user. */
+const NO_USER = '42501';
 
 const pushResultsSchema = z.array(
   z.object({
@@ -102,9 +105,11 @@ async function call(
     throw new TransportError('SYNC-201', `${fn} could not reach the server`);
   }
   if (answer.error) {
-    const code = SESSION_CODES.has(answer.error.code ?? '') ? 'SYNC-202' : 'SYNC-201';
-    // The message is the server's, never a row's content, so it is safe to keep.
-    throw new TransportError(code, `${fn} failed: ${answer.error.code ?? 'no code'}`);
+    const { code: reason = 'no code' } = answer.error;
+    // While the browser still holds the session, a request without a user means only that the
+    // session couldn't be refreshed just now, as on a weak connection: the next run tries again.
+    const ended = SESSION_CODES.has(reason) || (reason === NO_USER && sessionUserId() !== userId);
+    throw new TransportError(ended ? 'SYNC-202' : 'SYNC-201', `${fn} failed: ${reason}`);
   }
   return answer.data;
 }

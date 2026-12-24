@@ -51,12 +51,25 @@ describe('4.4.5 and 4.4.6 the RPC transport', () => {
   test.each([
     ['PGRST301', 'SYNC-202'],
     ['PGRST303', 'SYNC-202'],
-    ['42501', 'SYNC-202'],
     ['22023', 'SYNC-201'],
     [undefined, 'SYNC-201'],
   ])('a server error %s becomes %s', async (code, expected) => {
     const { rpc } = client({ data: null, error: { code, message: 'refused' } });
     await expect(createRpcTransport(rpc, SESSION).pull(0, 500)).rejects.toMatchObject({
+      code: expected,
+    });
+  });
+
+  test.each([
+    ['still there: only its refresh failed', USER, 'SYNC-201'],
+    ['gone', null, 'SYNC-202'],
+    ["another student's now", OTHER_USER, 'SYNC-202'],
+  ])('a request that went without a user, the session %s', async (_label, after, expected) => {
+    const { rpc } = client({ data: null, error: { code: '42501', message: 'not signed in' } });
+    // Whose session the browser holds before the request, and after it.
+    const seen = [USER, after];
+    const session = { userId: USER, sessionUserId: () => seen.shift() ?? null };
+    await expect(createRpcTransport(rpc, session).push([op])).rejects.toMatchObject({
       code: expected,
     });
   });

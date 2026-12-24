@@ -3,8 +3,9 @@ import type { SubjectFields } from '@attendo/core';
 import { Button } from '@attendo/ui/components/button';
 import { ErrorNote } from '@attendo/ui/components/error-note';
 import { useEffect, useId, useRef, useState } from 'react';
+import { fill, helpHref } from '../../../lib/copy';
 import { reportLazily } from '../../../lib/sentry/report-lazily';
-import { fill, type OnboardingCopy } from '../../onboarding';
+import type { OnboardingCopy } from '../../onboarding';
 import type { SubjectRow } from '../subject-store';
 import type { AcademicsCopy } from './copy';
 import { SubjectForm } from './subject-form';
@@ -233,7 +234,7 @@ export function SubjectList({
           announce
           message={copy.failed}
           code="SYS-900"
-          report={{ href: '/help/errors/SYS-900', label: copy.reportProblem }}
+          report={{ href: helpHref('SYS-900'), label: copy.reportProblem }}
         />
       )}
 

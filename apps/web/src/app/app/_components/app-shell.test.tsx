@@ -158,6 +158,20 @@ describe('9.6 the app shell', () => {
     }
   });
 
+  it('4.4.5 the banner sits under the header, and knows the page', () => {
+    renderShell('/app/classes');
+    expect(screen.queryByRole('alert')).toBeNull();
+    act(() => {
+      sync.report({ chip: { state: 'saved' }, pending: 0, dead: 0, lastError: 'SYNC-202' });
+    });
+    const banner = screen.getByRole('alert');
+    expect(within(banner).getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe(
+      '/sign-in?next=%2Fapp%2Fclasses',
+    );
+    const order = screen.getByRole('banner').compareDocumentPosition(banner);
+    expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("4.4.9 another student's page starts afresh, with nothing of the first one's", () => {
     const { rerender } = renderShell();
     const status = () => screen.getByRole('status', { name: 'Sync status' }).textContent;

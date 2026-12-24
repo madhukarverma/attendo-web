@@ -1,5 +1,5 @@
 // The device's database (spec 4.4): one IndexedDB database per signed-in user, through Dexie, with
-// the synced tables, the outbox, the dead letters and the pull cursor.
+// the synced tables, the outbox, the dead letters, the pull cursor and the last copy of shared data.
 import { Dexie, type EntityTable } from 'dexie';
 import { SYNC_TABLES, type SyncRow, type SyncRows, type SyncTable } from './tables';
 import { SYNC_VERSION } from './version';
@@ -46,6 +46,12 @@ export interface MetaEntry {
   value: number;
 }
 
+/** Shared data as the app last read it (shared-copy.ts). */
+export interface SharedEntry {
+  key: string;
+  value: unknown;
+}
+
 // How far this device has pulled, and whether a first pull has finished (pull.ts). A version that
 // knows a new synced table or column starts again at 0, so it gets the rows the server already has.
 // A tab still on an older release skips such rows but moves its own cursor past them (release 0.1.1
@@ -67,11 +73,12 @@ export class SyncDatabase extends Dexie {
   outbox!: EntityTable<OutboxEntry, 'seq'>;
   outbox_dead!: EntityTable<DeadEntry, 'seq'>;
   meta!: EntityTable<MetaEntry, 'key'>;
+  shared!: EntityTable<SharedEntry, 'key'>;
 
   constructor(name: string) {
     super(name);
-    // A new synced table is a new version here and a new SYNC_VERSION. Versions only add: Dexie lets
-    // a tab of an older release go on using the upgraded database.
+    // A new table is a new version here; a synced one is also a new SYNC_VERSION. Versions only add:
+    // Dexie lets a tab of an older release go on using the upgraded database.
     this.version(1).stores({
       subjects: 'id, term_id, sync_seq',
       user_preferences: 'id',
@@ -83,6 +90,7 @@ export class SyncDatabase extends Dexie {
       attendance_marks: 'id, date, subject_id',
       outbox_dead: 'seq, &opId, [table+rowId]',
     });
+    this.version(3).stores({ shared: 'key' });
     // Another tab deletes the database: the student signed out (4.4.9). This connection closes for
     // good; Dexie's own answer would let the next read or write make the database again. (Dexie
     // calls the newest listener first, and `false` ends it there.)

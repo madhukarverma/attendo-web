@@ -16,6 +16,17 @@ export type Destination = (typeof PRIMARY)[number] | (typeof SECONDARY)[number];
 export interface ShellCopy {
   navLabel: string;
   nav: Record<Destination, string>;
-  /** The chip's words for each state (4.4.8); `problem` already ends with its code. */
-  sync: { label: string; saved: string; saving: string; offline: string; problem: string };
+  sync: {
+    /** The chip's words for each state (4.4.8); `problem` already ends with its code. */
+    label: string;
+    saved: string;
+    saving: string;
+    offline: string;
+    problem: string;
+    /** The banner's (4.4.5): what stops the changes, and what the student can do. */
+    problems: Record<'SYNC-202' | 'SYNC-204', string>;
+    signIn: string;
+    retry: string;
+    reportProblem: string;
+  };
 }

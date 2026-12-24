@@ -212,8 +212,18 @@ Versions checked with `pnpm view` on 12 Dec 2026.
 | `@tanstack/react-query` | 5         | 5.108.9 | `apps/web`: the query client under `/app` (4.6, PERF-N-008) |
 
 `@attendo/sync` (the workspace package) is now a dependency of `apps/web`; its engine loads in a
-chunk of its own after the shell. `@tanstack/react-query-persist-client` (3.3) arrives with the
-first shared-data query (onboarding's college pack, TG11).
+chunk of its own after the shell.
+
+### Installed in Stage 2 TG5
+
+Versions checked with `pnpm view` on 24 Dec 2026.
+
+| Package                                | 3.3 major | Pin     | Note                                                                                                  |
+| -------------------------------------- | --------- | ------- | ----------------------------------------------------------------------------------------------------- |
+| `@tanstack/react-query-persist-client` | 5         | 5.108.9 | `apps/web`: shared data kept on the device (ADR-0008); always the version of `@tanstack/react-query` |
+
+`fake-indexeddb` 6.2.9 (above) is now also a dev dependency of `apps/web`, for the tests of what the
+app keeps on the device.
 
 ### Overrides
 
