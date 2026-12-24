@@ -104,7 +104,7 @@ export {
 export type { DayBlock, DayBlockInput, MarkBlock, MarkBlockInput } from './attendance/marking';
 export { SWIPE_MARKS, swipeCommit, swipedBy, swipeKeyAction, swipeLean } from './attendance/swipe';
 export type { SwipeDirection } from './attendance/swipe';
-export { dropUndo, recordUndo } from './attendance/undo';
+export { dropUndo, recordUndo, returnUndo } from './attendance/undo';
 export type { UndoEntry, UndoHistory } from './attendance/undo';
 
 // The mascots' moods (spec 9.7).

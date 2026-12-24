@@ -240,6 +240,11 @@ test('14.2-3 8.4 ATT-F-020 ATT-F-030 ATT-U-021 A11Y-N-001 a student swipes a day
     await show('Swipe');
     await expect(page).toHaveURL('/app/classes?date=2026-09-10&mode=swipe');
     await expect(inFront(page)).toHaveText('DLCO');
+    // The mouse left the focus on the switch, but the arrows are the cards' at once.
+    await page.keyboard.press('ArrowRight');
+    await expect(inFront(page)).toHaveText('DS Lab');
+    await undo.click();
+    await expect(inFront(page)).toHaveText('DLCO');
     await undo.click();
     await expect(inFront(page)).toHaveText('DSA');
     await expect(undo).toHaveAttribute('aria-disabled', 'true');
@@ -269,12 +274,16 @@ test('14.2-3 8.4 ATT-F-020 ATT-F-030 ATT-U-021 A11Y-N-001 a student swipes a day
 
   await test.step('ATT-U-021 the buttons are above the navigation on small phones', async () => {
     const size = page.viewportSize();
-    for (const [width, height] of [
-      [320, 568],
-      [360, 640],
-      [390, 664],
+    for (const [width, height, scrolls] of [
+      [320, 568, true],
+      [360, 640, false],
+      [390, 664, false],
     ] as const) {
       await page.setViewportSize({ width, height });
+      // The card takes the height that is left; on the smallest it doesn't fit above the buttons.
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight))
+        .toBe(scrolls);
       const top = async (locator: Locator) => (await locator.boundingBox())?.y ?? 0;
       const navigation = page.getByRole('navigation', { name: 'Main' });
       for (const name of ['Undo', 'Absent', 'No class', 'Present', 'Present ×2']) {
@@ -321,6 +330,9 @@ test('14.2-3 8.4 ATT-F-020 ATT-F-030 ATT-U-021 A11Y-N-001 a student swipes a day
 
   await test.step('the marks are saved, and the address keeps the view', async () => {
     await expect(page).toHaveURL('/app/classes?date=2026-09-10&mode=swipe');
+    await expect(page.getByRole('status', { name: 'Sync status' })).toHaveText('Saved', {
+      timeout: 15_000,
+    });
     await page.reload();
     await expect(inFront(page)).toHaveText('Python');
     // The visit's changes are over, and with them their undo.

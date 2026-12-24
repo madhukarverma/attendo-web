@@ -235,11 +235,23 @@ describe('8.4 the switch between List and Swipe', () => {
     expect(markOf('dsa')).toBeNull();
   });
 
-  it('ATT-F-020 a key marks once however long it is held, and leaves other places alone', async () => {
+  it('A11Y-N-001 the switch keeps them too when a screen reader moved the focus there', async () => {
+    await openSwipe();
+    screen.getByRole('radio', { name: 'Swipe' }).focus();
+    await userEvent.setup().keyboard('{ArrowLeft}');
+    expect(screen.getAllByRole('listitem')).toHaveLength(3);
+    expect(markOf('dsa')).toBeNull();
+  });
+
+  it('ATT-F-020 a key acts once however long it is held, and leaves other places alone', async () => {
     await openSwipe();
     key('ArrowRight');
     // Still kept from the page, which would scroll.
     expect(key('ArrowRight', { repeat: true })).toBe(false);
+    expect(inFront()).toBe('Maths');
+    key('ArrowRight');
+    undoKey();
+    expect(key('z', { ctrlKey: true, repeat: true })).toBe(false);
     expect(inFront()).toBe('Maths');
     const elsewhere = document.body.appendChild(document.createElement('button'));
     expect(key('ArrowRight', {}, elsewhere)).toBe(true);
@@ -330,6 +342,7 @@ describe('ATT-F-030 one undo for both modes', () => {
       true,
     );
     expect(inFront()).toBe('Maths');
+    expect(heard()).toMatch(/^Undone\. Maths: 0%\. .+Mon, 14 Sept?Next: Maths$/u);
     await waitFor(() => {
       expect(markOf('maths', YESTERDAY)).toBeNull();
     });
@@ -391,6 +404,7 @@ describe('ATT-F-030 one undo for both modes', () => {
     device.broken = true;
     await press('Undo');
     expect((await screen.findByRole('alert')).textContent).toContain('DSA: ');
+    expect(heard()).toBe('');
     // Still marked, so it is not in the stack.
     expect(inFront()).toBe('Maths');
     device.broken = false;
@@ -400,6 +414,26 @@ describe('ATT-F-030 one undo for both modes', () => {
       expect(screen.queryByRole('alert')).toBeNull();
     });
     expect(markOf('dsa')).toBeNull();
+  });
+
+  it('SYS-900 one that a later undo has overtaken doesn’t come back', async () => {
+    const user = userEvent.setup();
+    await openClasses();
+    await user.click(inList('DSA').getByRole('button', { name: 'Present' }));
+    await user.click(inList('DSA').getByRole('button', { name: 'Absent' }));
+    await swipe();
+    await waitFor(() => {
+      expect(inFront()).toBe('Maths');
+    });
+    // Two quick ones, of which only the first can't be saved: DSA is unmarked, as at the start.
+    device.broken = 'once';
+    undoKey();
+    undoKey();
+    expect(inFront()).toBe('DSA');
+    await waitFor(() => {
+      expect(markOf('dsa')).toBeNull();
+    });
+    expect(off('Undo')).toBe(true);
   });
 
   it('ATT-302 one whose subject is archived isn’t tried again, so the ones before it can be', async () => {
@@ -415,6 +449,7 @@ describe('ATT-F-030 one undo for both modes', () => {
     expect((await screen.findByRole('alert')).textContent).toContain(
       'Maths: That subject was archived. Restore it to mark attendance. (ATT-302)',
     );
+    expect(heard()).toBe('');
     expect(inFront()).toBe('OS');
     device.refusal = null;
     await press('Undo');
@@ -441,7 +476,11 @@ describe('9.12 A11Y-N-001 what Swipe says', () => {
     expect(document.activeElement).toBe(button('No class'));
     const marks = device.term?.marks;
     await press('Present');
-    key('ArrowRight');
+    // The page may scroll with them now, but the switch doesn't move.
+    expect(key('ArrowRight')).toBe(true);
+    const swipe = screen.getByRole('radio', { name: 'Swipe' });
+    await userEvent.setup().click(swipe);
+    expect(key('ArrowRight', {}, swipe)).toBe(false);
     expect(device.term?.marks).toBe(marks);
     undoKey();
     expect(inFront()).toBe('OS');
@@ -477,12 +516,17 @@ describe('9.12 A11Y-N-001 what Swipe says', () => {
     expect(heard()).toBe("DSA: 80%. Don't miss the next classNext: Maths");
     expect(group()).toEqual([expect.stringMatching(/^Maths, Tue, 15 Sept?$/u)]);
     await press('Undo');
-    expect(heard()).toBe("Undone. DSA: 75%. Don't miss the next classNext: DSA");
+    // With its day, which may be another one.
+    expect(heard()).toMatch(
+      /^Undone\. DSA: 75%\. Don't miss the next classTue, 15 Sept?Next: DSA$/u,
+    );
     for (let subject = 0; subject < 3; subject += 1) key('ArrowRight');
     expect(heard()).toBe('OS: 40%. Attend the next 10All caught up!');
     expect(group()).toEqual([expect.stringMatching(/^Tue, 15 Sept?$/u)]);
-    // Another day has nothing to tell yet.
+    // Another day has nothing to tell yet, and this one doesn't tell it twice.
     await userEvent.setup().click(screen.getByRole('radio', { name: /^Mon, 14 Sep/u }));
+    expect(heard()).toBe('');
+    await userEvent.setup().click(screen.getByRole('radio', { name: /, today/u }));
     expect(heard()).toBe('');
   });
 
@@ -493,6 +537,7 @@ describe('9.12 A11Y-N-001 what Swipe says', () => {
     const note = await screen.findByRole('alert');
     expect(note.textContent).toContain('DSA: ');
     expect(note.textContent).toContain('(SYS-900)');
+    expect(heard()).toBe('');
     // It waits behind the one that is in front by now.
     expect(inFront()).toBe('Maths');
     device.broken = false;

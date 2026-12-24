@@ -30,7 +30,8 @@ interface Device {
   term: TermMarks | null;
   /** What the store answers instead of saving. */
   refusal: MarkRefusal | null;
-  broken: boolean;
+  /** It can't save: for good, or only the next time. */
+  broken: boolean | 'once';
   tell: ((term: TermMarks | null) => void) | null;
   fail: ((error: unknown) => void) | null;
 }
@@ -57,7 +58,10 @@ export function watchTermMarks(
 }
 
 export function saveMark(_user: string, target: MarkTarget, mark: Mark | null) {
-  if (device.broken) return Promise.reject(new Error('QuotaExceededError'));
+  if (device.broken !== false) {
+    if (device.broken === 'once') device.broken = false;
+    return Promise.reject(new Error('QuotaExceededError'));
+  }
   if (device.refusal !== null) return Promise.resolve(device.refusal);
   device.term = withMark(device.term ?? { subjects: [], marks: [] }, target, mark);
   device.tell?.(device.term);

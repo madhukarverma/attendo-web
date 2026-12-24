@@ -421,7 +421,8 @@ describe('ATT-F-030 undo', () => {
     device.refusal = 'ATT-302';
     await user.click(await undo());
     await card('DSA').findByRole('alert');
-    // Nothing was undone.
+    // Nothing was undone, and the note says so, not the line that tells what a mark did.
+    expect(screen.getByRole('status').textContent).toBe('');
     expect(pressed('DSA')).toEqual(['Present']);
     expect(card('DSA').getByText('80%')).toBeTruthy();
   });
@@ -448,11 +449,11 @@ describe('ATT-F-030 undo', () => {
     device.refusal = 'ATT-301';
     await user.click(card('OS').getByRole('button', { name: 'Absent' }));
     await card('OS').findByRole('alert');
-    expect(heard()).toBe('OS: 40%. Attend the next 10');
+    expect(heard()).toBe('');
     device.refusal = null;
     await user.click(await undo());
-    // It says that it undid something: after "No class" no number would change.
-    expect(heard()).toBe("Undone. DSA: 75%. Don't miss the next class");
+    // It says that it undid something, since after "No class" no number would change, and the day.
+    expect(heard()).toMatch(/^Undone\. DSA: 75%\. Don't miss the next classTue, 15 Sept?$/u);
   });
 });
 

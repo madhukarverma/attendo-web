@@ -30,3 +30,20 @@ export function dropUndo<Entry extends UndoEntry>(
 ): UndoHistory<Entry> {
   return history.filter((one) => one !== entry);
 }
+
+/**
+ * The history with a change whose undo wasn't saved, as the next to undo again. `left` is the
+ * history as that undo left it: if its subject's day has been changed since, by a mark or by an
+ * older one's undo, the change is over.
+ */
+export function returnUndo<Entry extends UndoEntry>(
+  history: UndoHistory<Entry>,
+  entry: Entry,
+  left: UndoHistory<Entry>,
+): UndoHistory<Entry> {
+  const sameDay = (one: Entry) => one.subjectId === entry.subjectId && one.date === entry.date;
+  const before = left.filter(sameDay);
+  const now = history.filter(sameDay);
+  const unchanged = now.length === before.length && now.every((one, at) => one === before[at]);
+  return unchanged ? recordUndo(history, entry) : history;
+}

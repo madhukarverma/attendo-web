@@ -1,9 +1,11 @@
 'use client';
 import type { Mark } from '@attendo/core';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
+import { formatDay } from '../../../lib/dates';
 import { useToast } from '../../../lib/toasts';
 import type { ClassRow } from '../class-rows';
 import type { ClassesDay } from '../hooks/use-classes';
+import { useTold } from '../hooks/use-told';
 import { ClassNote } from './class-note';
 import type { ClassesCopy } from './copy';
 import { LIST } from './layout';
@@ -15,8 +17,7 @@ import { SubjectCard } from './subject-card';
 
 export function ClassList({ copy, day }: { copy: ClassesCopy; day: ClassesDay }) {
   const toast = useToast('marked');
-  const [told, setTold] = useState<{ id: string; undone: boolean } | null>(null);
-  const changed = day.rows.find((row) => row.id === told?.id);
+  const [told, tell] = useTold(day);
   // For "Undo", which may be pressed when tomorrow is today.
   const latest = useRef(day);
   useEffect(() => {
@@ -24,14 +25,14 @@ export function ClassList({ copy, day }: { copy: ClassesCopy; day: ClassesDay })
   });
 
   function press(row: ClassRow, next: Mark | null) {
-    setTold({ id: row.id, undone: false });
+    tell({ subjectId: row.id, date: day.date, undone: false });
     void day.mark(row, next).then((change) => {
       if (change === null) return;
       toast(markedText(row.shortName, next, copy.marked), {
         label: copy.marked.undo,
         onClick() {
           latest.current.undo(change);
-          setTold({ id: row.id, undone: true });
+          tell({ subjectId: row.id, date: change.date, undone: true });
         },
       });
     });
@@ -56,9 +57,11 @@ export function ClassList({ copy, day }: { copy: ClassesCopy; day: ClassesDay })
         })}
       </ul>
       {/* What the mark or its undo did, for a student who can't see the card change. */}
-      <p role="status" className="sr-only">
-        {changed && numbersText(changed, told?.undone === true, copy)}
-      </p>
+      <div role="status" className="sr-only">
+        {told && <p>{numbersText(told.row, told.undone, copy)}</p>}
+        {/* An undo may have come back to another day. */}
+        {told?.undone && <p>{formatDay(day.date)}</p>}
+      </div>
     </>
   );
 }

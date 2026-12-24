@@ -5,6 +5,7 @@ import {
   dropUndo,
   isWeekend,
   recordUndo,
+  returnUndo,
   type DayBlock,
   type IsoDate,
   type Mark,
@@ -110,11 +111,12 @@ export function useClasses(): ClassesView {
       lastChange: history.at(-1) ?? null,
       undo(change) {
         const { previous, ...place } = change;
+        const left = dropUndo(history, change);
         choose(place.date);
         setHistory((all) => dropUndo(all, change));
         void marking.mark({ ...place, timezone }, previous).then((failure) => {
           // The next undo tries it again, unless its subject is archived.
-          if (failure === 'SYS-900') setHistory((all) => recordUndo(all, change));
+          if (failure === 'SYS-900') setHistory((all) => returnUndo(all, change, left));
         });
       },
       failures: new Map(failures.map(({ target, code }) => [target.subjectId, code])),

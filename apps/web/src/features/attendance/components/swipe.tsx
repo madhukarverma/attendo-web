@@ -24,6 +24,7 @@ import { formatDay } from '../../../lib/dates';
 import type { ClassRow } from '../class-rows';
 import type { ClassesDay } from '../hooks/use-classes';
 import { useSwipeKeys } from '../hooks/use-swipe-keys';
+import { useTold } from '../hooks/use-told';
 import { ClassNote } from './class-note';
 import type { ClassesCopy } from './copy';
 import { STACK, SWIPE } from './layout';
@@ -37,7 +38,7 @@ import { ToneChip } from './tone-chip';
 
 export function Swipe({ copy, day }: { copy: ClassesCopy; day: ClassesDay }) {
   const { date, block, lastChange } = day;
-  const [told, setTold] = useState<{ id: string; date: IsoDate; undone: boolean } | null>(null);
+  const [told, tell] = useTold(day);
   const [kept, setKept] = useState<{ id: string; date: IsoDate } | null>(null);
   const subjects = day.rows.filter((row) => !row.archived);
   const waiting = subjects.filter((row) => row.mark === null);
@@ -49,27 +50,25 @@ export function Swipe({ copy, day }: { copy: ClassesCopy; day: ClassesDay }) {
   }
   const canMark = front !== null && block === null;
 
-  function swipe(direction: SwipeDirection) {
-    if (!canMark) return;
-    setTold({ id: front.id, date, undone: false });
+  // Both say whether there was something to do.
+  function swipe(direction: SwipeDirection): boolean {
+    if (!canMark) return false;
+    tell({ subjectId: front.id, date, undone: false });
     void day.mark(front, SWIPE_MARKS[direction]);
+    return true;
   }
-  function undo() {
-    if (lastChange === null) return;
-    const place = { id: lastChange.subjectId, date: lastChange.date };
-    setTold({ ...place, undone: true });
+  function undo(): boolean {
+    if (lastChange === null) return false;
+    tell({ subjectId: lastChange.subjectId, date: lastChange.date, undone: true });
     // What was undone lies on top, if it is unmarked again.
-    if (lastChange.previous === null) setKept(place);
+    if (lastChange.previous === null) setKept({ id: lastChange.subjectId, date: lastChange.date });
     day.undo(lastChange);
+    return true;
   }
-  useSwipeKeys((action) => {
-    if (action === 'undo') undo();
-    else swipe(action);
-  });
+  useSwipeKeys((action) => (action === 'undo' ? undo() : swipe(action)));
 
   const { stamps, allMarked } = copy.swipe;
   const dayText = formatDay(date);
-  const changed = told?.date === date ? day.rows.find((row) => row.id === told.id) : undefined;
   return (
     <div className={SWIPE}>
       {day.rows.map((row) => {
@@ -111,9 +110,11 @@ export function Swipe({ copy, day }: { copy: ClassesCopy; day: ClassesDay }) {
         role="status"
         className="min-h-[1.25rem] text-center text-small text-ink-2 [@media(height<41rem)]:sr-only"
       >
-        {changed && (
+        {told && (
           <>
-            <p>{numbersText(changed, told?.undone === true, copy)}</p>
+            <p>{numbersText(told.row, told.undone, copy)}</p>
+            {/* An undo may have come back to another day. */}
+            {told.undone && <p className="sr-only">{dayText}</p>}
             <p className="sr-only">
               {front ? fill(copy.swipe.next, { name: front.shortName }) : allMarked.title}
             </p>

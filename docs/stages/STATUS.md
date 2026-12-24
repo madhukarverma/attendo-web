@@ -114,15 +114,18 @@ Since Stage 2 TG8 Classes has two views, List and Swipe, and the address keeps w
 (`?mode=swipe`). Both mark through `day.mark` (`use-classes.ts`), which puts the change in the
 visit's one history of 50, and takes it out again when nothing was saved. `day.undo` gives a
 change's day back what it held, and shows that day; an undo that couldn't be saved is the next one
-again, unless its subject is archived (ATT-302).
+again, unless its subject is archived (ATT-302) or was changed on that day since (`returnUndo`).
 
 In Swipe the card in front stays there until it is marked, whatever comes back before it in the
-alphabet, and an undone one lies on top. The arrow keys are the cards', except in a field that the
-student reached with the Tab key; a held one marks once. Its four mark buttons are off with
-`aria-disabled`, so the focus isn't lost with the last card. The stack takes the height that its
-page leaves it, so the buttons are above the navigation from 320 by 568 pixels on (ATT-U-021): a
-page of the app can fill that height now (`grow`, `app-shell.tsx`), and on a screen lower than 760
-pixels a card shows its percentage smaller (`tall:`).
+alphabet, and an undone one lies on top. The arrow keys and Ctrl+Z are the cards' wherever in `main`
+the focus is. The strip of days, the date field and the view switch keep their own arrows, unless a
+mouse or a finger put the focus there; the header, the navigation and toasts keep all their keys. A
+held key acts once, and arrows with nothing to mark scroll the page.
+
+Swipe's four mark buttons are off with `aria-disabled`, so the focus isn't lost with the last card.
+The stack takes the height that its page leaves it, so the buttons are above the navigation from 320
+by 568 pixels on (ATT-U-021): a page of the app can fill that height now (`grow`, `app-shell.tsx`),
+and on a screen lower than 760 pixels a card shows its percentage smaller (`tall:`).
 
 Swipe is a chunk of its own, because Motion comes with it. `usePart` (`lib/use-part.ts`) loads such
 a part of a screen when it is first wanted, and can ask again for one that didn't arrive, which
