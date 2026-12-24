@@ -1,7 +1,7 @@
 # Stage 2 plan: Attendance core (release 0.2.0)
 
-- Status: Written by the Agent on 24 Dec 2026, after the Owner chose "Start Stage 2" (24 Dec 2026).
-  It waits for the Owner's approval; no Stage 2 code is written before that (spec 0.2 step 3).
+- Status: Approved by the Owner on 24 Dec 2026 ("Approve and build"), with the recommended option of
+  each decision. Written by the Agent the same day, after the Owner chose "Start Stage 2".
 - It replaces the draft of 10 Dec 2026 in pull request 12, written before Stages 0 and 1 existed.
   That draft's tested rules are reused, not written again.
 - Stage 1 is accepted. Stage 0 still waits for the Owner's steps (the restore drill, the LSP step
@@ -15,7 +15,7 @@
   undo; their percentage and what it means in plain words ("Can miss 5", "Attend the next 8"); a
   page per subject with its history; a real Home; and all of it with no connection, installed on
   the phone like an app.
-- **What it needs from the Owner:** this approval, which includes two build tools outside the
+- **What it needs from the Owner:** the approval, which includes two build tools outside the
   spec's list (D1); the backups set up before release 0.2.0; and a test at the end, on a phone and
   a laptop.
 - **What it leaves for later:** the timetable, holidays and moving to the next semester (Stage 3),
@@ -49,7 +49,7 @@ in WebKit 27.2 (Playwright's image):
 
 ---
 
-## Decisions (numbered options, the recommended one first; approving the plan takes them)
+## Decisions (numbered options, the recommended one first; the Owner's approval took them)
 
 **D1. Tools that build the service worker** (3.3 lists `@serwist/next` and `serwist`; anything
 else needs an ADR the Owner approves, 0.4 rule 5)
@@ -219,7 +219,7 @@ production changes only with the release.
 
 **TG1 `docs/stage2-plan`: save the plan**
 - Files: this plan; STATUS.md; the CLAUDE.md map row.
-- Proof: docs only, reviewed in the PR, merged once the Owner approves.
+- Proof: docs only, reviewed in the PR, merged once the Owner approved.
 
 **TG2 `feat/stage2-core-attendance`: the 5.1 rules, marking, undo and the college's dates**
 - IDs: 5.1, ATT-F-010, ATT-F-011, ATT-F-012, ATT-F-030, 9.2 (status meaning), 0.6, PERF-N-016;
@@ -454,7 +454,7 @@ production changes only with the release.
 
 | When | Step |
 |---|---|
-| Now | Approve this plan, or say what to change |
+| Done, 24 Dec 2026 | Approved this plan |
 | Before release 0.2.0 | The backups (`docs/runbooks/restore.md`, One-time setup): the Release workflow stops once production has a student and no backup. Claude prepares all but the key and the secret pastes |
 | After TG14 | The test above |
 

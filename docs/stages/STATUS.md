@@ -12,7 +12,7 @@ Last updated: 24 Dec 2026
 |---|---|---|
 | 0 | Foundations | Awaiting the Owner's UAT: TG1 to TG19 merged; the drill, the LSP step and UAT are yours |
 | 1 | Identity, onboarding, college pack, public landing | Accepted 23 Dec 2026: TG1 to TG16 merged, live since the same day (0.1.0, then 0.1.1 on 24 Dec) |
-| 2 | Attendance core | In progress: plan written 24 Dec 2026, awaiting the Owner's approval |
+| 2 | Attendance core | In progress: plan approved 24 Dec 2026 |
 | 3 | Timetable and calendar | Not started |
 | 4 | Class groups, roles, moderation | Not started |
 | 5 | Notifications | Not started |
@@ -82,9 +82,9 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 
 ## Stage 2 task groups
 
-The plan is in [stage-02-plan.md](stage-02-plan.md). The Owner started the stage on 24 Dec 2026.
+The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24 Dec 2026.
 
-- [ ] TG1 `docs/stage2-plan`: save the plan
+- [x] TG1 `docs/stage2-plan`: save the plan
 - [ ] TG2 `feat/stage2-core-attendance`: the 5.1 rules, marking, undo and the college's dates
 - [ ] TG3 `feat/stage2-marks-db`: the marks table and the sync functions
 - [ ] TG4 `feat/stage2-marks-sync`: marks in the offline engine
@@ -101,9 +101,9 @@ The plan is in [stage-02-plan.md](stage-02-plan.md). The Owner started the stage
 
 ## Next action
 
-The Stage 2 plan ([stage-02-plan.md](stage-02-plan.md)) waits for the Owner's approval; TG2, the
-attendance rules, comes next. Release 0.1.1 is live, and the first sign-up on production, then the
-backups that release 0.2.0 needs, wait on the Owner too (all under "Owner steps").
+Stage 2 TG2, the attendance rules in `packages/core` ([stage-02-plan.md](stage-02-plan.md)), then
+TG3. Release 0.1.1 is live, and the first sign-up on production, then the backups that release
+0.2.0 needs, wait on the Owner (both under "Owner steps").
 
 ## How things work now
 
@@ -213,8 +213,6 @@ Dec 2026).
 
 ## Owner steps coming up
 
-- Stage 2: approve [stage-02-plan.md](stage-02-plan.md), or say what to change. Its D1 adds two
-  build tools outside spec 3.3 (`@serwist/cli` and `esbuild`), so ADR-0036 rests on this approval.
 - Be the first student on https://attendo-web-lovat.vercel.app: sign up with your email address
   and open the link in the mail, sign out, then continue with Google on the same address. It proves
   production's Turnstile secret, emails and Google secret, which nothing has used yet. Then Claude
