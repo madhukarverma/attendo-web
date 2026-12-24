@@ -15,7 +15,7 @@ import {
 } from '@attendo/core';
 import type { Database } from '@attendo/db';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { rows } from '../../lib/supabase/rows';
+import { queryError, rows } from '../../lib/supabase/rows';
 
 // What /onboarding shows (spec 8.2), read through supabase-js as the student, so RLS decides
 // what they see (4.6): their own profile and subjects, active colleges, and the pack of the
@@ -154,8 +154,8 @@ export async function countSubjects(
     .eq('term_id', termId)
     .is('deleted_at', null);
   if (!withArchived) query = query.is('archived_at', null);
-  const { count, error } = await query;
-  if (error) throw error;
+  const { count, error, status } = await query;
+  if (error) throw queryError(error, status);
   return count ?? 0;
 }
 

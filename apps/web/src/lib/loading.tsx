@@ -4,7 +4,8 @@ import type { ReactNode } from 'react';
 // stand for after 150 ms, so a fast load doesn't flash, and "Still loading. Check your
 // connection." after 10 seconds, kept in sight above a phone's navigation when the blocks are
 // longer than the screen. The delays are CSS (globals.css), so this adds no JavaScript to a server
-// page. It says it's busy, and a screen reader hears "Loading" once.
+// page. A screen reader hears both words: they stand outside the part that is busy, since it may
+// keep quiet about that one.
 
 export interface LoadingProps {
   label: string;
@@ -18,15 +19,17 @@ export interface LoadingProps {
 
 export function Loading({ label, slowNote, className, testId, children }: LoadingProps) {
   return (
-    <div aria-busy="true" className={className}>
+    <div className={className}>
       <p role="status" className="sr-only">
         {label}
       </p>
-      <div className={`reveal-after-150ms ${className}`} data-testid={testId}>
+      <div aria-busy="true" className={`reveal-after-150ms ${className}`} data-testid={testId}>
         {children}
       </div>
-      <p className="reveal-after-10s sticky bottom-(--ui-nav-clearance) -mx-3 self-start rounded-full bg-paper px-3 py-1 text-ink-2">
-        {slowNote}
+      <p role="status" className="sticky bottom-(--ui-nav-clearance) -mx-3 self-start">
+        <span className="reveal-after-10s block rounded-full bg-paper px-3 py-1 text-ink-2">
+          {slowNote}
+        </span>
       </p>
     </div>
   );

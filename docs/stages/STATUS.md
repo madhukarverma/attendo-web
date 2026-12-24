@@ -110,12 +110,15 @@ needs, wait on the Owner (both under "Owner steps").
 
 What earlier task groups left in place, newest first; read it before changing any of it.
 
-Since Stage 2 TG7 every screen waits and fails in the same way (9.12). `lib/loading.tsx` draws its
-blocks and "Still loading. Check your connection."; a device that can't be read gives a `retry` for
-"Try again". While the server can't be reached, a query of shared data goes on asking, and an error
-the server answers with ends it at once and is reported (`lib/sync/query-client.ts`). The seed makes
-18 students now: a journey that changes data takes its own for each browser from `studentFor` in
-`e2e/journeys.ts`, and wants them new.
+Since Stage 2 TG7 the screens that wait for the student's data share one way to do it (9.12).
+`lib/loading.tsx` draws the blocks and "Still loading. Check your connection."; a device that can't
+be read gives a `retry` for "Try again", which goes with its note, so the screen moves the focus.
+While the server can't be reached for the student (no connection, or a session that couldn't be
+refreshed on a weak one) a query of shared data goes on asking; any other error ends it at once and
+is reported (`lib/sync/query-client.ts`). supabase-js gives an error as a plain object: throw it
+through `lib/supabase/rows.ts`, or the report says nothing. The seed makes 18 students now: a
+journey that changes data takes its own for each browser from `studentFor` in `e2e/journeys.ts`, and
+wants them new.
 
 Since Stage 2 TG6 `packages/ui` has the mascots' movements and the components that Classes, the
 subject page and the header need; no screen uses them yet. `Sheet` (9.6) asks to be closed through

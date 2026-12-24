@@ -357,6 +357,8 @@ describe("ONB-F-006 the term's subjects", () => {
     });
     store.watching.listener = null;
     await user().click(screen.getByRole('button', { name: 'Try again' }));
+    // The button is gone: the focus waits at the heading for what comes.
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Subjects' }));
     await deviceHas([row('Data Structures')]);
     expect(screen.getByText('Data Structures')).toBeTruthy();
   });

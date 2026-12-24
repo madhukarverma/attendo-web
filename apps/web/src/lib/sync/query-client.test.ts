@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { QueryObserver } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Spec 4.6 and 9.12: a screen's shared data goes on loading while the server can't be reached,
@@ -9,7 +10,7 @@ const sentry = vi.hoisted(() => ({ reportError: vi.fn() }));
 vi.mock('../sentry/report', () => sentry);
 
 const { createQueryClient } = await import('./query-client');
-const { UnreachableError } = await import('../supabase/rows');
+const { TryLaterError } = await import('../supabase/rows');
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -24,7 +25,7 @@ describe('4.6 the queries of shared data', () => {
     const client = createQueryClient();
     let reachable = false;
     const queryFn = vi.fn(() =>
-      reachable ? Promise.resolve('Asha') : Promise.reject(new UnreachableError('Failed to fetch')),
+      reachable ? Promise.resolve('Asha') : Promise.reject(new TryLaterError('Failed to fetch')),
     );
     const answer = client.query({ queryKey: ['student'], queryFn });
     await vi.advanceTimersByTimeAsync(5 * 60_000);
@@ -34,6 +35,20 @@ describe('4.6 the queries of shared data', () => {
     reachable = true;
     await vi.advanceTimersByTimeAsync(30_000);
     await expect(answer).resolves.toBe('Asha');
+    expect(sentry.reportError).not.toHaveBeenCalled();
+  });
+
+  it('9.12 reports nothing either when its screen goes meanwhile', async () => {
+    const client = createQueryClient();
+    const queryFn = vi.fn(() => Promise.reject(new TryLaterError('Failed to fetch')));
+    const screen = new QueryObserver(client, { queryKey: ['student'], queryFn });
+    const leave = screen.subscribe(() => undefined);
+    await vi.advanceTimersByTimeAsync(1_500);
+    leave();
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    // It was waiting to ask a third time.
+    expect(queryFn).toHaveBeenCalledTimes(2);
+    expect(client.getQueryState(['student'])?.status).toBe('error');
     expect(sentry.reportError).not.toHaveBeenCalled();
   });
 

@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { E2E_USER } from '../src/app/e2e/settings/e2e-user';
 import { endMadeUpSession, holdMadeUpSession, MADE_UP_DATABASE } from './made-up-student';
+import { appSettled } from './page-checks';
 
 // Stage 1 TG12's proof for Settings (SET-F-010, SET-F-030, AUTH-F-006, spec 4.4.9): theme and
 // motion apply at once and are kept over a reload, set before the first paint; reduced motion
@@ -170,7 +171,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     for (const section of [undefined, 'appearance', 'account'] as const) {
       test(`A11Y-N-001 ${section ?? 'the list'} has no axe issues`, async ({ page }) => {
         await open(page, section);
-        await expect(page.getByRole('status', { name: 'Sync status' })).not.toBeEmpty();
+        await appSettled(page);
         const { violations } = await new AxeBuilder({ page }).analyze();
         expect(violations.map(({ id, nodes }) => `${id} (${String(nodes.length)})`)).toEqual([]);
       });

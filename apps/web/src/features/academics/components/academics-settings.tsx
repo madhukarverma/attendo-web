@@ -249,7 +249,14 @@ export function AcademicsSettings({ data, copy, steps }: AcademicsSettingsProps)
             code="SYS-900"
             report={{ href: helpHref('SYS-900'), label: copy.reportProblem }}
             action={
-              <Button variant="secondary" onClick={subjects.retry}>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  // The note goes, and this button with it.
+                  focusNext.current = 'subjects-title';
+                  subjects.retry();
+                }}
+              >
                 {steps.retry}
               </Button>
             }
