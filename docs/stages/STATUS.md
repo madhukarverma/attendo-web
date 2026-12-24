@@ -114,8 +114,10 @@ Since Stage 2 TG6 `packages/ui` has the mascots' movements and two components th
 screen uses them yet. `MovingMascot` plays the idle loop of its mood (9.7) while it can be seen;
 `Mascot` stays still and needs no JavaScript, for public pages. `Nucleotide` is the onboarding
 finish, for Home's welcome card (TG10): at 96 px a shape it fits every phone while it slides.
-`MarkButtons` reports every press, so the screen decides with core's `tapStatus`. The mascots'
-moods are core's (`packages/core/src/mascots/mood.ts`), from each subject's `attendanceTone`.
+`MarkButtons` reports every press, so the screen decides with core's `tapStatus`; its `key` must
+change with the day, or every row moves at once when the student picks another. It needs the whole
+width of a row on a 320 px phone, so ×2 goes elsewhere in the row. The mascots' moods are core's
+(`packages/core/src/mascots/mood.ts`), from each subject's `attendanceTone`.
 
 Since Stage 2 TG5 what TanStack Query holds (shared data, ADR-0008) is kept in the student's device
 database until they sign out, however old (`apps/web/src/lib/sync/shared-data.ts`); queries wait

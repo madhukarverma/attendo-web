@@ -18,7 +18,7 @@ export interface ProgressBarProps {
 }
 
 /** A percent as a share of the bar: past either end stays at that end. */
-export function barShare(percent: number): number {
+function barShare(percent: number): number {
   return Math.min(Math.max(percent, 0), 100) / 100;
 }
 

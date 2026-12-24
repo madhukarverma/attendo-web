@@ -36,7 +36,7 @@ export interface MotionTokens {
   readonly tab: TimedToken;
   /** Marking attendance (MOT-U-002): the button's colour. Its check icon pops on `snappy`. */
   readonly mark: TimedToken;
-  /** The onboarding finish (9.7), played once: the only transition longer than 300 ms. */
+  /** The onboarding finish (9.7), played once: the exception that MOT-U-001's 300 ms names. */
   readonly finish: TimedToken;
   /** Idle loops and shimmer. */
   readonly idle: boolean;

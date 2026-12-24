@@ -508,12 +508,10 @@ describe('Mascot (9.7)', () => {
     expect(html(<MovingMascot kind="pentose" />)).toContain('data-loop="happy"');
   });
 
-  it('9.7 the onboarding finish joins the three shapes, and plays only when asked', () => {
+  it("9.7 the onboarding finish joins the three shapes in a nucleotide's order", () => {
     const out = html(<Nucleotide size={60} label="All joined" />);
     expect(out).toContain('class="ui-nucleotide" style="--ui-part-size:60px" role="img"');
     expect(out).toMatch(/ui-mascot--phosphate.*ui-mascot--pentose.*ui-mascot--base/);
-    expect(html(<Nucleotide play />)).toContain(
-      'class="ui-nucleotide ui-nucleotide--play" style="--ui-part-size:120px" aria-hidden="true"',
-    );
+    expect(html(<Nucleotide />)).toContain('style="--ui-part-size:120px" aria-hidden="true"');
   });
 });

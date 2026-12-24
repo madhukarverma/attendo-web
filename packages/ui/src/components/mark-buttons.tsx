@@ -1,21 +1,18 @@
 import { CheckIcon } from '@phosphor-icons/react/ssr';
 import type { CSSProperties } from 'react';
 import { cx } from './helpers';
+import type { Segment } from './segmented-control';
 
 // The buttons that mark attendance (spec 8.4). They look like the segmented control, but a radio
 // group can't be cleared by pressing its choice again (ATT-F-010), so these are buttons that are
 // pressed or not. Marking happens many times a day, so only two things move (MOT-U-002): the
-// colour, in 100 ms, and the check icon, which pops once.
-
-export interface MarkOption<T extends string> {
-  value: T;
-  label: string;
-}
+// colour, in 100 ms, and the check icon, which pops once. Give the group a `key` with what it
+// marks and the day: another day's marks then show at once, instead of every row moving.
 
 export interface MarkButtonsProps<T extends string> {
   /** Names the group for screen readers: what is marked, and for which day. */
   label: string;
-  options: readonly MarkOption<T>[];
+  options: readonly Segment<T>[];
   /** The pressed one, or null while nothing is marked. */
   value: T | null;
   /** Every press, the pressed button's own too: the caller's rule says what it means. */
@@ -51,7 +48,7 @@ export function MarkButtons<T extends string>({
             onPress(option.value);
           }}
         >
-          <CheckIcon size={16} weight="bold" className="ui-mark__check" aria-hidden />
+          <CheckIcon size={20} weight="bold" className="ui-mark__check" aria-hidden />
           {option.label}
         </button>
       ))}

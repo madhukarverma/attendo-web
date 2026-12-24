@@ -6,9 +6,9 @@ import { Mascot, type MascotProps } from './mascot';
 
 // A mascot with its idle loop (spec 9.7): happy hops and lands with a squash (MOT-U-005), sad sways
 // around its feet, neutral breathes. components.css has the loops: transform only (13.4), still
-// in None mode, paused while nobody can see them. Each starts and ends at rest, so a new mood
-// shows on the face at once and in the movement when the current loop ends, without a jump
-// (MOT-U-009).
+// in None mode, paused while nobody can see them. Each starts and ends in the same pose, upright
+// on its feet, so a new mood shows on the face at once and in the movement when the current loop
+// ends, without a jump (MOT-U-009).
 
 export function MovingMascot({ mood = 'happy', className, ...rest }: MascotProps) {
   const stage = useRef<HTMLSpanElement>(null);

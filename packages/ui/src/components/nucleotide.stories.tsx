@@ -18,13 +18,13 @@ export const Joined: Story = {};
 
 export const Small: Story = { args: { size: 64 } };
 
-/** Plays as it appears; "Play again" puts a new one in its place. */
-export const Plays: Story = {
-  render: function Plays() {
+/** It plays as it appears, so "Play again" puts a new one in its place. */
+export const PlayAgain: Story = {
+  render: function PlayAgain() {
     const [run, setRun] = useState(1);
     return (
       <div style={{ display: 'grid', gap: 24, justifyItems: 'start' }}>
-        <Nucleotide key={run} play />
+        <Nucleotide key={run} />
         <Button
           variant="secondary"
           onClick={() => {
