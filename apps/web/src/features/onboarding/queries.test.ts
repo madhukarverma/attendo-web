@@ -1,6 +1,6 @@
 import { fixedClock } from '@attendo/core';
 import { describe, expect, it } from 'vitest';
-import { dateIn, loadOnboarding } from './queries';
+import { loadOnboarding } from './queries';
 import {
   fakeSupabase,
   HIDDEN,
@@ -53,6 +53,26 @@ describe('8.2 what each onboarding step shows', () => {
     );
   });
 
+  it('ONB-F-002 a term ends at midnight in the college time zone, not at midnight UTC', async () => {
+    const tables = pack({ ...empty, institution_id: NITT });
+    const july2027 = {
+      ...tables.terms?.[0],
+      id: '0194f3a2-7c1e-7d3b-9a4f-000000000022',
+      name: 'July 2027 session',
+      session: '2027-07',
+      starts_on: '2027-08-12',
+      ends_on: '2027-12-16',
+    };
+    const supabase = () => fakeSupabase({ ...tables, terms: [...(tables.terms ?? []), july2027] });
+    const semesterOneAt = async (now: string) => {
+      const data = await loadOnboarding(supabase(), USER, fixedClock(now));
+      return data.semesters[MCA]?.[0]?.termName;
+    };
+    // 18:30 UTC is midnight in Asia/Kolkata, when 17 Dec 2026, the term's last day, is over.
+    expect(await semesterOneAt('2026-12-17T18:29:00Z')).toBe('July 2026 session');
+    expect(await semesterOneAt('2026-12-17T18:30:00Z')).toBe('July 2027 session');
+  });
+
   it('ONB-F-003 with a term and no subjects, step 3 gets the courses, slots and the target', async () => {
     const data = await loadOnboarding(fakeSupabase(pack(chosen)), USER, clock);
     expect(data.step).toBe(3);
@@ -95,10 +115,5 @@ describe('8.2 what each onboarding step shows', () => {
     await expect(
       loadOnboarding(fakeSupabase(pack(chosen), 'subjects'), USER, clock),
     ).rejects.toThrow('query failed');
-  });
-
-  it('8.2 today is the college time zone date', () => {
-    expect(dateIn('Asia/Kolkata', fixedClock('2026-09-14T19:00:00Z'))).toBe('2026-09-15');
-    expect(dateIn('UTC', fixedClock('2026-09-14T19:00:00Z'))).toBe('2026-09-14');
   });
 });

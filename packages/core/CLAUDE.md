@@ -13,15 +13,21 @@ step.
 | `src/ids.ts` | `ID_NAMESPACE`, `newId()` (UUID v7), the v5 natural-key helpers, `userPreferencesId()` (spec 4.4.3) | Creating a row ID, a synced table with a natural key |
 | `src/academics/types.ts` | Pack row shapes (6.2) in camelCase | A rule needs a course, slot, term or institution |
 | `src/academics/short-name.ts` | `shortName`, `isLab` (5.2) | Subject short names, the lab test |
+| `src/dates/local.ts` | ISO dates: the date and time in the college's zone (0.6), the real-date check, adding days | Anything that needs "today", or takes a date |
+| `src/dates/day-strip.ts` | The days Classes offers, from the term's dates (5.5) | The day strip, the date picker's limits |
+| `src/attendance/summary.ts` | 5.1's numbers per subject, the overall percent, `EPSILON` | A percent, "can miss", "attend the next", lectures left |
+| `src/attendance/display.ts` | How they read: rounding, the status line, the outlook, on track, close or below (9.2) | Any place that shows a percent or a status |
+| `src/attendance/marking.ts` | Tapping a status, ×2, which days can be marked (ATT-F-010 to 012) | Marking, ATT-301, ATT-302 |
+| `src/attendance/undo.ts` | The undo history, 50 changes (ATT-F-030) | Undo in Classes |
+| `src/attendance/memo.ts` | Summaries memoised by their data (PERF-N-016) | A screen with several subjects |
 | `src/onboarding/institutions.ts` | Active institutions, preselection (ONB-F-001, ONB-F-002) | Step 1, preselecting a sole option |
 | `src/onboarding/terms.ts` | Semesters with a published term, the term for a semester (ONB-F-002) | Step 2, which term a student joins |
 | `src/onboarding/subjects.ts` | Subject checklist, elective pickers, drafts and their checks (ONB-F-003); one subject's checks and the next colour for Settings › Academics (ONB-F-006) | Step 3, "Add another subject", adding or editing a subject later |
 | `src/onboarding/steps.ts` | The step to resume at (ONB-F-005) | Reloading onboarding |
-| `src/onboarding/dates.ts` | ISO date check | A rule takes a date |
 | `src/auth/password.ts` | Password rules and the strength meter (AUTH-F-001) | Sign-up, reset, AUTH-104 |
 | `src/auth/display-name.ts` | Display name rules (AUTH-F-002) | Sign-up, the welcome page |
 | `src/text.ts`, `src/text/graphemes.ts` | Code-point length (Postgres `char_length`); grapheme clusters and the letter-or-digit test | Any length limit, cutting names as a reader sees them |
-| `src/test-fixtures/nitt.ts` | NIT Trichy MCA rows for tests only (not exported, not in coverage) | Writing a test |
+| `src/test-fixtures/` | For tests only (not exported, not in coverage): `nitt.ts` has NIT Trichy MCA rows, `marks.ts` makes marks | Writing a test |
 | `src/**/*.test.ts` | Vitest tests next to the code they prove; names carry the spec ID or section | Changing any rule |
 | `vitest.config.js` | Reporters and the 95% coverage gate (spec 14.1) | Coverage or test output |
 

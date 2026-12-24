@@ -115,3 +115,15 @@ Rows appear as each task group lands; "(part)" names what exists so far
 | PUB-N-013 | Lighthouse mobile on `/`: Performance 95+, Accessibility, Best Practices and SEO 100 | `lighthouserc.cjs` | 1 (on previews "is crawlable" is skipped: Vercel marks them noindex) |
 | DS-F-001 | The wordmark, the app icon and favicon (Pentose's face), and their exports | `scripts/test/brand-images.test.mjs` | 1 |
 
+## Stage 2: Attendance core
+
+Rows appear as each task group lands; "(part)" names what exists so far
+(`docs/stages/stage-02-plan.md`).
+
+| ID | Requirement | Tests | Stage |
+|---|---|---|---|
+| ATT-F-010 | Tapping the active status again clears the mark | `packages/core/src/attendance/marking.test.ts` | 2 (part: the rule, TG2) |
+| ATT-F-011 | ×2 switches between 1 and 2 sessions, for present and absent only | `packages/core/src/attendance/marking.test.ts` | 2 (part: the rule, TG2) |
+| ATT-F-012 | Any day from the term's start to today can be marked; other days are read-only | `packages/core/src/attendance/marking.test.ts` | 2 (part: the rule, TG2) |
+| ATT-F-030 | Undo: one history of 50 changes for List and Swipe, each with its own day | `packages/core/src/attendance/undo.test.ts` | 2 (part: the history, TG2) |
+| PERF-N-016 | Attendance summaries memoised by the version of their data | `packages/core/src/attendance/memo.test.ts` | 2 (part: the memo, TG2) |

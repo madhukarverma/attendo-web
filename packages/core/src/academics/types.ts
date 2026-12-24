@@ -1,5 +1,6 @@
 // Shapes of the college pack rows (spec 6.2) as the pure rules see them, in camelCase. The app
 // maps database rows to these; nothing here knows which institution it is (ACAD-F-001).
+import type { IsoDate } from '../dates/local';
 
 /** `courses.type`. Type `other` is project work. */
 export type CourseType = 'theory' | 'lab' | 'elective' | 'other';
@@ -45,9 +46,7 @@ export interface TermRecord {
   semesterNumber: number;
   /** For example "2027-01". */
   session: string;
-  /** ISO date, `YYYY-MM-DD`. */
-  startsOn: string;
-  /** ISO date, `YYYY-MM-DD`. */
-  endsOn: string;
+  startsOn: IsoDate;
+  endsOn: IsoDate;
   status: PackStatus;
 }

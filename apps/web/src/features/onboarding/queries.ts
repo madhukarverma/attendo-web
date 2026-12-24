@@ -1,6 +1,7 @@
 import 'server-only';
 import {
   availableSemesters,
+  localDate,
   onboardingStep,
   selectableInstitutions,
   soleOptionId,
@@ -59,16 +60,6 @@ export interface OnboardingData {
 }
 
 type Supabase = SupabaseClient<Database>;
-
-/** The date in a time zone, as YYYY-MM-DD. */
-export function dateIn(timeZone: string, clock: Clock): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(clock.now());
-}
 
 /** Throws the query's error, so the caller reports it once. */
 function rows<T>(result: { data: T | null; error: Error | null }): T {
@@ -131,7 +122,7 @@ export async function loadSemesters(
         status: row.status as PackStatus,
       }))
     : [];
-  const today = dateIn(institution.timezone, clock);
+  const today = localDate(clock.now(), institution.timezone);
   const semesters: Record<string, SemesterChoice[]> = {};
   for (const programme of programmes) {
     const own = terms.filter((term) => term.programmeId === programme.id);
