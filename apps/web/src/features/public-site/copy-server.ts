@@ -1,8 +1,8 @@
 import 'server-only';
 import { getTranslations } from 'next-intl/server';
-import type { ErrorCopy } from './components/error-copy';
+import type { ErrorCopy } from '../../lib/error-copy';
 
-/** The public error view's words, resolved on the server (see error-copy.tsx). */
+/** The error screen's words on the public pages, resolved on the server (lib/error-copy.tsx). */
 export async function errorCopy(): Promise<ErrorCopy> {
   const [t, common, errors] = await Promise.all([
     getTranslations('publicSite.error'),
@@ -15,6 +15,6 @@ export async function errorCopy(): Promise<ErrorCopy> {
     retry: common('retry'),
     home: t('home'),
     reportProblem: t('reportProblem'),
-    code: errors('SYS-500'),
+    codes: { 'SYS-500': errors('SYS-500'), 'SYS-900': errors('SYS-900') },
   };
 }

@@ -101,15 +101,18 @@ The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24
 
 ## Next action
 
-An error boundary for `/app`, a small PR of its own: today an error while a screen draws takes the
-whole page, and its navigation, away. Then Stage 2 TG8 ([stage-02-plan.md](stage-02-plan.md)),
-marking by swiping. The Owner can try Classes on staging. Release 0.1.1 is live, and the first
-sign-up on production, then the backups that release 0.2.0 needs, wait on the Owner (both under
-"Owner steps").
+Stage 2 TG8 ([stage-02-plan.md](stage-02-plan.md)), marking by swiping. The Owner can try Classes on
+staging. Release 0.1.1 is live, and the first sign-up on production, then the backups that release
+0.2.0 needs, wait on the Owner (both under "Owner steps").
 
 ## How things work now
 
 What earlier task groups left in place, newest first; read it before changing any of it.
+
+A screen of the app that fails while it draws gives way to `lib/error-screen.tsx`, inside the shell
+(`src/app/app/error.tsx`), so the student can open another one; the public pages show the same in
+their own words. An error of the server's is SYS-500, and "Try again" asks it once more; the page's
+own is SYS-900, and is only drawn again, which works offline too.
 
 Since Stage 2 TG7 `/app/classes` lists the term's subjects, A to Z by short name, with their numbers
 and their marks on the day it shows (`apps/web/src/features/attendance/`). That day is in the
@@ -368,8 +371,8 @@ Dec 2026).
   until the Owner supplies it (19.3). `/help`'s answers describe the whole app (8.x), so some name
   features of later stages: check them against what is live before each release. A root
   `global-error.tsx` waits for Stage 10's polish (it renders outside every layout, so its words
-  would mean shipping en.json to the browser); until then an error in the root layout shows
-  Next's own page.
+  would mean shipping en.json to the browser); until then an error in the root layout, in the app's
+  shell itself or on an auth page (`/sign-up` has no room for an error screen) shows Next's own.
 - Stage 1 TG12: Settings › Academics adds a subject by hand (name, code, type); "Add from my
   programme's courses" (course-linked, with hours and credits) comes with the subject sheet in
   Stage 2 (8.4). Changing the semester keeps each semester's subjects (nothing is archived);

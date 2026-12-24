@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { applyAppearance } from '../../../lib/appearance/appearance';
 import { useAppearance } from '../../../lib/appearance/use-appearance';
+import { ErrorCopyProvider } from '../../../lib/error-copy';
 import { SyncProvider } from '../../../lib/sync/sync-provider';
 import { Toasts } from '../../../lib/toasts';
 import { destination, navItems } from './nav-items';
@@ -110,7 +111,7 @@ export function AppFrame({
           key={pathname}
           className={`app-page${fade} pb-[calc(64px+env(safe-area-inset-bottom))] lg:pb-0`}
         >
-          {children}
+          <ErrorCopyProvider copy={copy.error}>{children}</ErrorCopyProvider>
         </div>
         <Toasts label={copy.messagesLabel} />
       </MotionRoot>
