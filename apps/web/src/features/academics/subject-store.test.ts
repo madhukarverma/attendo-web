@@ -1,5 +1,6 @@
-import type { SubjectDraft } from '@attendo/core';
+import type { SubjectDetails, SubjectDraft } from '@attendo/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { subjectRow } from '../../test/subject-row';
 import type { SubjectRow } from './subject-store';
 
 // ONB-F-006, spec 4.4.4: a term's subjects on the device, followed and written through the sync
@@ -20,21 +21,7 @@ const device = vi.hoisted(() => {
   const engine = { save: vi.fn((_table: string, row: unknown) => Promise.resolve(row)) };
   const db = {
     close: vi.fn(),
-    subjects: {
-      get: vi.fn((id: string) => Promise.resolve(stored.get(id))),
-      where: vi.fn(() => ({
-        equals: (term: string) => ({
-          filter: (keep: (row: SubjectRow) => boolean) => ({
-            toArray: () =>
-              Promise.resolve(
-                [...stored.values()].filter(
-                  (row) => (row as SubjectRow).term_id === term && keep(row as SubjectRow),
-                ),
-              ),
-          }),
-        }),
-      })),
-    },
+    subjects: { get: vi.fn((id: string) => Promise.resolve(stored.get(id))) },
   };
   return { stored, engine, db };
 });
@@ -54,26 +41,29 @@ const { addSubject, addSubjects, editSubject, setArchived, watchSubjects } =
   await import('./subject-store');
 
 function stored(id: string, change: Partial<SubjectRow> = {}): SubjectRow {
-  const row: SubjectRow = {
-    id,
-    user_id: USER,
-    term_id: TERM,
-    course_id: null,
-    name: 'Data Structures',
-    code: 'CA701',
-    type: 'theory',
-    target_percent: 80,
-    lecture_hours: 4,
-    credits: 3,
-    color_index: 0,
-    archived_at: null,
-    deleted_at: null,
-    client_updated_at: '2026-09-15T03:30:00.000Z',
-    ...change,
-  };
+  const row = subjectRow(id, 'Data Structures', { user_id: USER, term_id: TERM, ...change });
   device.stored.set(id, row);
   return row;
 }
+
+const dsa: SubjectDetails = {
+  name: 'DSA',
+  code: null,
+  type: 'lab',
+  targetPercent: 85,
+  lectureHours: 45,
+  credits: 3.5,
+  colorIndex: 6,
+};
+const dsaColumns = {
+  name: 'DSA',
+  code: null,
+  type: 'lab',
+  target_percent: 85,
+  lecture_hours: 45,
+  credits: 3.5,
+  color_index: 6,
+};
 
 beforeEach(() => {
   device.stored.clear();
@@ -145,48 +135,23 @@ describe('ONB-F-006 writing subjects', () => {
     expect(second.course_id).toBeNull();
   });
 
-  it('a subject added by hand takes the target and the colour the term uses least', async () => {
-    stored('a', { color_index: 0 });
-    stored('b', { color_index: 1 });
-    stored('c', { color_index: 2, archived_at: '2026-09-15T03:30:00Z' });
-    stored('d', { color_index: 3, term_id: '0194f3a2-7c1e-7d3b-9a4f-000000000021' });
-    const row = await addSubject(USER, {
-      termId: TERM,
-      fields: { name: 'Research Methods', code: 'RM01', type: 'lab' },
-      targetPercent: 75,
-    });
-    expect(row).toMatchObject({
+  it('a subject added by hand is of no course, with everything the form gave', async () => {
+    const row = await addSubject(USER, TERM, dsa);
+    expect(row).toEqual({
+      ...dsaColumns,
+      id: row.id,
       user_id: USER,
       term_id: TERM,
       course_id: null,
-      name: 'Research Methods',
-      code: 'RM01',
-      type: 'lab',
-      target_percent: 75,
-      lecture_hours: null,
-      credits: null,
-      // 0 and 1 are taken by the active subjects; archived and other terms don't count.
-      color_index: 2,
       archived_at: null,
       deleted_at: null,
     });
   });
 
-  it('an edit changes the name, code and type of the row as stored now, nothing else', async () => {
-    stored('a', { target_percent: 85, sync_seq: 41 });
-    await editSubject(USER, 'a', { name: 'DSA', code: null, type: 'lab' });
-    expect(device.engine.save).toHaveBeenCalledWith(
-      'subjects',
-      expect.objectContaining({
-        id: 'a',
-        name: 'DSA',
-        code: null,
-        type: 'lab',
-        target_percent: 85,
-        lecture_hours: 4,
-        credits: 3,
-      }),
-    );
+  it('8.4 an edit changes what the form has, on the row as stored now, and nothing else', async () => {
+    const row = stored('a', { course_id: '0194f3a2-7c1e-7d3b-9a4f-0000000000c1', sync_seq: 41 });
+    await editSubject(USER, 'a', dsa);
+    expect(device.engine.save).toHaveBeenCalledWith('subjects', { ...row, ...dsaColumns });
   });
 
   it('archiving stamps the time once; restoring clears it; marks stay (6.4)', async () => {
@@ -201,7 +166,7 @@ describe('ONB-F-006 writing subjects', () => {
 
   it('a subject gone from the device (deleted elsewhere) is left alone', async () => {
     stored('gone', { deleted_at: '2026-09-15T03:30:00Z' });
-    expect(await editSubject(USER, 'gone', { name: 'X', code: null, type: 'theory' })).toBeNull();
+    expect(await editSubject(USER, 'gone', dsa)).toBeNull();
     expect(await setArchived(USER, 'missing', true)).toBeNull();
     expect(device.engine.save).not.toHaveBeenCalled();
   });

@@ -1,137 +1,174 @@
 'use client';
 import {
   checkSubject,
+  nextColorIndex,
   SUBJECT_CODE_MAX_LENGTH,
   SUBJECT_NAME_MAX_LENGTH,
+  type SubjectDetails,
   type SubjectError,
-  type SubjectFields,
-  type SubjectType,
+  type SubjectInput,
 } from '@attendo/core';
 import { Button } from '@attendo/ui/components/button';
 import { SegmentedControl } from '@attendo/ui/components/segmented-control';
-import { TextField } from '@attendo/ui/components/text-field';
-import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react';
+import { TextField, type TextFieldProps } from '@attendo/ui/components/text-field';
+import { useRef, useState, type SubmitEvent } from 'react';
+import { fill } from '../../../lib/copy';
 import { Form } from '../../../lib/forms/form';
-import type { OnboardingCopy } from '../../onboarding';
-import type { AcademicsCopy } from './copy';
+import { formatPercent } from '../../../lib/numbers';
+import type { SubjectRow } from '../subject-store';
+import { ColourField } from './colour-field';
+import type { SubjectFormCopy } from './copy';
 
-// A subject's name, code and type (ONB-F-006), to add one or edit one: the checks of onboarding's
-// "Add another subject" (core's checkSubject), and a code no other subject of the term has. The
-// name field takes focus when the form opens; problems are listed under the fields and announced.
-
-interface SubjectFormValues {
-  name: string;
-  code: string;
-  type: SubjectType;
-}
+// The one subject form (8.4, ONB-F-006), for a new subject and for one the student edits. The
+// checks are core's checkSubject: each wrong field says what's wrong, the first one takes the
+// focus, and a screen reader hears them all. Who shows the form gives it its frame and its title,
+// and says which field starts with the focus (`data-focus`).
 
 export interface SubjectFormProps {
-  copy: AcademicsCopy;
-  /** The onboarding step's words for the fields and their problems. */
-  fields: OnboardingCopy['subjects'];
-  title: string;
-  initial: SubjectFormValues;
-  /** The codes of the term's other subjects. */
-  otherCodes: readonly (string | null)[];
+  copy: SubjectFormCopy;
+  /** The id of the form's title, where nothing around the form has it. */
+  labelledBy?: string;
+  /** The subject to edit; null for a new one. */
+  subject: SubjectRow | null;
+  /** The term's subjects, archived ones too. */
+  rows: readonly SubjectRow[];
+  /** The college's minimum attendance, a new subject's target. */
+  minAttendancePercent: number;
   pending: boolean;
-  onSave: (fields: SubjectFields) => void;
+  onSave: (details: SubjectDetails) => void;
   onCancel: () => void;
 }
 
-export function SubjectForm({
-  copy,
-  fields,
-  title,
-  initial,
-  otherCodes,
-  pending,
-  onSave,
-  onCancel,
-}: SubjectFormProps) {
-  const [draft, setDraft] = useState(initial);
-  const [errors, setErrors] = useState<SubjectError[]>([]);
-  const titleId = useId();
-  const problemsId = useId();
-  const nameInput = useRef<HTMLInputElement>(null);
-  const codeInput = useRef<HTMLInputElement>(null);
+/** What the fields start with. A new subject gets the colour its term uses least. */
+function startOf({ subject, rows, minAttendancePercent }: SubjectFormProps): SubjectInput {
+  if (subject === null) {
+    const active = rows.filter((row) => row.archived_at === null);
+    return {
+      name: '',
+      code: '',
+      type: 'theory',
+      target: String(minAttendancePercent),
+      lectureHours: '',
+      credits: '',
+      colorIndex: nextColorIndex(active.map((row) => row.color_index)),
+    };
+  }
+  return {
+    name: subject.name,
+    code: subject.code ?? '',
+    type: subject.type,
+    target: String(subject.target_percent),
+    lectureHours: String(subject.lecture_hours ?? ''),
+    credits: String(subject.credits ?? ''),
+    colorIndex: subject.color_index,
+  };
+}
 
-  useEffect(() => {
-    nameInput.current?.focus();
-  }, []);
+export function SubjectForm(props: SubjectFormProps) {
+  const { copy, labelledBy, subject, rows, minAttendancePercent, pending, onSave, onCancel } =
+    props;
+  const [draft, setDraft] = useState(() => startOf(props));
+  const [errors, setErrors] = useState<SubjectError[]>([]);
+  const form = useRef<HTMLFormElement>(null);
+
+  function change<Field extends keyof SubjectInput>(field: Field, value: SubjectInput[Field]) {
+    setDraft({ ...draft, [field]: value });
+    setErrors(errors.filter((error) => error.path !== field));
+  }
 
   function onSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending) return;
-    const checked = checkSubject(draft, otherCodes);
-    if (!checked.ok) {
-      setErrors(checked.errors);
-      const first = checked.errors[0]?.path;
-      (first === 'code' ? codeInput : nameInput).current?.focus();
+    const others = rows.filter((row) => row.id !== subject?.id);
+    const checked = checkSubject(
+      draft,
+      others.map((row) => row.code),
+    );
+    if (checked.ok) {
+      onSave(checked.fields);
       return;
     }
-    setErrors([]);
-    onSave(checked.fields);
+    setErrors(checked.errors);
+    const wrong = checked.errors.map((error) => `[data-focus="${error.path}"]`);
+    form.current?.querySelector<HTMLElement>(wrong.join())?.focus();
   }
 
-  const describedBy = (field: string) =>
-    errors.some((error) => error.path === field) ? problemsId : undefined;
-  const problems = [...new Set(errors.map((error) => fields.problems[error.problem]))];
+  function field(
+    path: 'name' | 'code' | 'target' | 'lectureHours' | 'credits',
+    settings: Omit<TextFieldProps, 'error' | 'value' | 'onChange'>,
+  ) {
+    const wrong = errors.find((error) => error.path === path);
+    return (
+      <TextField
+        {...settings}
+        data-focus={path}
+        autoComplete="off"
+        error={wrong && { message: copy.problems[wrong.problem] }}
+        value={draft[path]}
+        onChange={(event) => {
+          change(path, event.currentTarget.value);
+        }}
+      />
+    );
+  }
 
   return (
     <Form
-      aria-labelledby={titleId}
+      ref={form}
+      aria-labelledby={labelledBy}
       noValidate
       onSubmit={onSubmit}
-      className="flex flex-col gap-4 rounded-16 border border-line p-4"
+      className="@container flex flex-col gap-4"
     >
-      <h3 id={titleId} className="text-small font-semibold">
-        {title}
-      </h3>
-      <TextField
-        ref={nameInput}
-        label={fields.name}
-        aria-describedby={describedBy('name')}
-        value={draft.name}
-        maxLength={SUBJECT_NAME_MAX_LENGTH}
-        onChange={(event) => {
-          setDraft({ ...draft, name: event.currentTarget.value });
-        }}
-      />
-      <TextField
-        ref={codeInput}
-        label={fields.code}
-        aria-describedby={describedBy('code')}
-        value={draft.code}
-        maxLength={SUBJECT_CODE_MAX_LENGTH}
-        onChange={(event) => {
-          setDraft({ ...draft, code: event.currentTarget.value });
-        }}
-      />
+      {field('name', { label: copy.name, maxLength: SUBJECT_NAME_MAX_LENGTH })}
+      {field('code', { label: copy.code, maxLength: SUBJECT_CODE_MAX_LENGTH })}
       <SegmentedControl
-        label={fields.type}
+        label={copy.type}
         segments={[
-          { value: 'theory', label: fields.types.theory },
-          { value: 'lab', label: fields.types.lab },
-          { value: 'other', label: fields.types.other },
+          { value: 'theory', label: copy.types.theory },
+          { value: 'lab', label: copy.types.lab },
+          { value: 'other', label: copy.types.other },
         ]}
         value={draft.type}
         onChange={(type) => {
-          setDraft({ ...draft, type });
+          change('type', type);
         }}
       />
-      {problems.length > 0 && (
-        <ul id={problemsId} role="alert" className="flex flex-col gap-1 text-small text-bad">
-          {problems.map((message) => (
-            <li key={message}>{message}</li>
-          ))}
-        </ul>
+      <div className="grid items-start gap-4 @xl:grid-cols-3">
+        {field('target', {
+          label: copy.target,
+          helper: fill(copy.targetNote, { percent: formatPercent(minAttendancePercent) }),
+          inputMode: 'numeric',
+          maxLength: 3,
+        })}
+        {field('lectureHours', {
+          label: copy.lectureHours,
+          helper: copy.lectureHoursNote,
+          inputMode: 'numeric',
+          maxLength: 3,
+        })}
+        {field('credits', { label: copy.credits, inputMode: 'decimal', maxLength: 4 })}
+      </div>
+      {subject !== null && (
+        <ColourField
+          legend={copy.colour}
+          names={copy.colours}
+          value={draft.colorIndex}
+          onChange={(index) => {
+            change('colorIndex', index);
+          }}
+        />
+      )}
+      {errors.length > 0 && (
+        <p role="alert" className="sr-only">
+          {errors.map((error) => copy.problems[error.problem]).join(' ')}
+        </p>
       )}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button type="button" variant="ghost" onClick={onCancel} disabled={pending}>
-          {copy.subjects.cancel}
+          {copy.cancel}
         </Button>
         <Button type="submit" loading={pending}>
-          {copy.subjects.save}
+          {copy.save}
         </Button>
       </div>
     </Form>

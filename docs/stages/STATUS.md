@@ -101,14 +101,21 @@ The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24
 
 ## Next action
 
-Stage 2 TG9 ([stage-02-plan.md](stage-02-plan.md)): a page for each subject, with its numbers, its
-marks by date and its settings, and the sheet that adds a subject. The Owner can try Classes on
-staging, List and Swipe. Release 0.1.1 is live, and the first sign-up on production, then the
-backups that release 0.2.0 needs, wait on the Owner (both under "Owner steps").
+Stage 2 TG9 ([stage-02-plan.md](stage-02-plan.md)) in three parts. The one subject form is there;
+next a page for each subject, with its numbers, its marks by date and its settings, then the sheet
+that adds a subject. The Owner can try Classes on staging, List and Swipe. Release 0.1.1 is live,
+and the first sign-up on production, then the backups that release 0.2.0 needs, wait on the Owner
+(both under "Owner steps").
 
 ## How things work now
 
 What earlier task groups left in place, newest first; read it before changing any of it.
+
+Since Stage 2 TG9 a subject has one form (`academics/components/subject-form.tsx`), for a new one
+and for an edited one: name, code, type, target, lecture hours and credits, and the colour once the
+subject is there (a new one gets the colour its term uses least). Core's `checkSubject` checks what
+was typed; each wrong field says why, without an error code, since nothing was sent. The form has no
+title, no frame and no first focus of its own: Settings › Academics gives them, and a sheet can.
 
 Since Stage 2 TG8 Classes has two views, List and Swipe, and the address keeps which
 (`?mode=swipe`). Both mark through `day.mark` (`use-classes.ts`), which puts the change in the

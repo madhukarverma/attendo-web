@@ -169,6 +169,12 @@ describe('TextField (9.6, 9.12)', () => {
     expect(out).toContain('class="ui-field__icon"');
   });
 
+  it('9.6 an error without a code is its message alone', () => {
+    const out = html(<TextField label="Target" error={{ message: 'From 1 to 100.' }} />);
+    expect(out).toContain('aria-invalid="true"');
+    expect(out).toContain('From 1 to 100.</p>');
+  });
+
   it('A11Y-N-001 keeps a line the caller ties to the input after its own note', () => {
     const helped = html(
       <TextField label="Password" helper="At least 10." id="pw" aria-describedby="meter" />,

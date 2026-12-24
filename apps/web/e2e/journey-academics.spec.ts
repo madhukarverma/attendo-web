@@ -44,6 +44,10 @@ test.describe('ONB-F-006 Settings › Academics for a seeded student', { tag: '@
     await page.keyboard.press('Enter');
     await page.getByRole('button', { name: 'Edit Research Methods' }).click();
     await page.getByRole('textbox', { name: 'Subject name' }).fill('Research Methodology');
+    await page.getByRole('textbox', { name: 'Target (%)' }).fill('85');
+    await page.getByRole('textbox', { name: 'Lecture hours (optional)' }).fill('45');
+    await page.getByRole('textbox', { name: 'Credits (optional)' }).fill('2.5');
+    await page.getByRole('radio', { name: 'Violet' }).check();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('button', { name: 'Edit Research Methodology' })).toBeFocused();
     await page.getByRole('button', { name: 'Archive Computer Networks Lab' }).click();
@@ -75,6 +79,13 @@ test.describe('ONB-F-006 Settings › Academics for a seeded student', { tag: '@
         .getByRole('button', { name: 'Restore Computer Networks Lab' }),
     ).toBeVisible();
     await expect(again.getByRole('heading', { name: 'Your subjects' })).toHaveCount(0);
+    await again.getByRole('button', { name: 'Edit Research Methodology' }).click();
+    await expect(again.getByRole('textbox', { name: 'Target (%)' })).toHaveValue('85');
+    await expect(again.getByRole('textbox', { name: 'Lecture hours (optional)' })).toHaveValue(
+      '45',
+    );
+    await expect(again.getByRole('textbox', { name: 'Credits (optional)' })).toHaveValue('2.5');
+    await expect(again.getByRole('radio', { name: 'Violet' })).toBeChecked();
     await fresh.close();
   });
 });

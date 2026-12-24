@@ -1,33 +1,11 @@
 import { createSummaryMemo } from '@attendo/core';
-import type { SyncRows } from '@attendo/sync';
 import { describe, expect, it } from 'vitest';
+import { subjectRow } from '../../test/subject-row';
 import { classRows } from './class-rows';
 import type { DayMark } from './term-marks';
 
 // Spec 8.4, list mode: a row per active subject, with its numbers for the term and its mark for
 // the day; A to Z by short name (Stage 2 D5).
-
-type SubjectRow = SyncRows['subjects'];
-
-function subject(id: string, name: string, change: Partial<SubjectRow> = {}): SubjectRow {
-  return {
-    id,
-    user_id: 'user-1',
-    term_id: 'sem-1',
-    course_id: null,
-    name,
-    code: null,
-    type: 'theory',
-    target_percent: 75,
-    lecture_hours: null,
-    credits: null,
-    color_index: 0,
-    archived_at: null,
-    deleted_at: null,
-    client_updated_at: '2026-09-15T03:30:00.000Z',
-    ...change,
-  };
-}
 
 /** `count` marks of one kind on days before the 15th. */
 function marks(subjectId: string, status: DayMark['status'], count: number, from = 1): DayMark[] {
@@ -46,12 +24,12 @@ const input = () => ({ date: DATE, shortNames, summaryOf: createSummaryMemo(), r
 describe('8.4 the rows of the Classes screen', () => {
   it('8.4 are A to Z by short name: the course’s own, or one made from the name (5.2)', () => {
     const subjects = [
-      subject('os', 'Operating Systems'),
-      subject('maths', 'Probability and Statistics', { course_id: 'course-maths' }),
-      subject('lab', 'Data Structures Lab using C', { course_id: 'course-lab', type: 'lab' }),
-      subject('dsa', 'Data Structures and Applications', { course_id: 'course-dsa' }),
+      subjectRow('os', 'Operating Systems'),
+      subjectRow('maths', 'Probability and Statistics', { course_id: 'course-maths' }),
+      subjectRow('lab', 'Data Structures Lab using C', { course_id: 'course-lab', type: 'lab' }),
+      subjectRow('dsa', 'Data Structures and Applications', { course_id: 'course-dsa' }),
       // Not a course of this programme any more.
-      subject('gone', 'Compilers', { course_id: 'course-gone' }),
+      subjectRow('gone', 'Compilers', { course_id: 'course-gone' }),
     ];
     const rows = classRows({ subjects, marks: [] }, input());
     expect(rows.map((row) => [row.shortName, row.name])).toEqual([
@@ -65,10 +43,10 @@ describe('8.4 the rows of the Classes screen', () => {
 
   it('5.1 9.2 carry the term’s numbers and what they mean for the subject’s own target', () => {
     const subjects = [
-      subject('a', 'Ahead'),
-      subject('b', 'Barely'),
-      subject('c', 'Cutting it', { target_percent: 90 }),
-      subject('d', 'Demanding', { target_percent: 85 }),
+      subjectRow('a', 'Ahead'),
+      subjectRow('b', 'Barely'),
+      subjectRow('c', 'Cutting it', { target_percent: 90 }),
+      subjectRow('d', 'Demanding', { target_percent: 85 }),
     ];
     const all = [
       ...marks('a', 'present', 17),
@@ -91,7 +69,7 @@ describe('8.4 the rows of the Classes screen', () => {
   });
 
   it('ATT-F-010 ATT-F-011 carry the day’s own mark, with its ×2', () => {
-    const subjects = ['none', 'one', 'two'].map((id) => subject(id, id));
+    const subjects = ['none', 'one', 'two'].map((id) => subjectRow(id, id));
     const day = (subjectId: string, status: DayMark['status'], sessions: 1 | 2): DayMark => ({
       subject_id: subjectId,
       date: DATE,
@@ -117,7 +95,11 @@ describe('8.4 the rows of the Classes screen', () => {
   });
 
   it('ATT-302 a row whose press found its subject archived keeps its place and its numbers', () => {
-    const subjects = [subject('a', 'Algebra'), subject('b', 'Biology'), subject('c', 'Chemistry')];
+    const subjects = [
+      subjectRow('a', 'Algebra'),
+      subjectRow('b', 'Biology'),
+      subjectRow('c', 'Chemistry'),
+    ];
     const all = marks('b', 'present', 3);
     const [, biology] = classRows({ subjects, marks: all }, input());
     const refused = biology ? [biology] : [];
@@ -141,7 +123,7 @@ describe('8.4 the rows of the Classes screen', () => {
   });
 
   it('PERF-N-016 a mark leaves the other subjects’ numbers the same objects', () => {
-    const subjects = [subject('a', 'Algebra'), subject('b', 'Biology')];
+    const subjects = [subjectRow('a', 'Algebra'), subjectRow('b', 'Biology')];
     const before = marks('a', 'present', 3).concat(marks('b', 'present', 3));
     const options = input();
     const first = classRows({ subjects, marks: before }, options);

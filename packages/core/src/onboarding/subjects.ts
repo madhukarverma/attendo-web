@@ -142,22 +142,34 @@ export interface SubjectSelection {
   custom: readonly CustomSubjectInput[];
 }
 
-export interface SubjectDraft {
-  courseId: string | null;
-  termId: string;
+/** A subject's own fields, checked: what "Add another subject" gives. */
+interface SubjectFields {
   name: string;
+  /** Null when left empty. */
   code: string | null;
   type: SubjectType;
+}
+
+/** The same with its numbers and its colour: what the subject form gives (8.4). */
+export interface SubjectDetails extends SubjectFields {
   targetPercent: number;
   lectureHours: number | null;
   credits: number | null;
   colorIndex: number;
 }
 
+export interface SubjectDraft extends SubjectDetails {
+  courseId: string | null;
+  termId: string;
+}
+
 export type SubjectProblem =
   | 'required'
   | 'too_long'
   | 'invalid_type'
+  | 'invalid_target'
+  | 'invalid_lecture_hours'
+  | 'invalid_credits'
   | 'unknown_course'
   | 'unknown_slot'
   | 'invalid_elective'
@@ -185,16 +197,7 @@ function isSubjectType(value: string): value is SubjectType {
   return (SUBJECT_TYPES as readonly string[]).includes(value);
 }
 
-/** A subject's own fields, checked: what "Add another subject" and Settings › Academics save. */
-export interface SubjectFields {
-  name: string;
-  /** Null when left empty. */
-  code: string | null;
-  type: SubjectType;
-}
-
-export type CheckSubjectResult =
-  { ok: true; fields: SubjectFields } | { ok: false; errors: SubjectError[] };
+type Checked<Fields> = { ok: true; fields: Fields } | { ok: false; errors: SubjectError[] };
 
 /**
  * The checks on a name, code and type typed by the student: a name of 1 to 80 characters and a
@@ -205,7 +208,7 @@ function checkFields(
   entry: CustomSubjectInput,
   prefix: string,
   claimCode: (code: string) => boolean,
-): CheckSubjectResult {
+): Checked<SubjectFields> {
   const errors: SubjectError[] = [];
   const name = entry.name.trim();
   const code = entry.code.trim();
@@ -226,19 +229,56 @@ function checkFields(
   return { ok: true, fields: { name, code: code === '' ? null : code, type: entry.type } };
 }
 
+/** A subject as its form has it (8.4), with the numbers as they were typed. */
+export interface SubjectInput extends CustomSubjectInput {
+  target: string;
+  /** Empty for none, like the credits. */
+  lectureHours: string;
+  credits: string;
+  colorIndex: number;
+}
+
+const WHOLE_NUMBER = /^\d{1,3}$/u;
+const ONE_DECIMAL = /^\d{1,2}(\.\d)?$/u;
+
+/** A number as typed: null when left empty, undefined when its column doesn't take it. */
+function typedNumber(typed: string, pattern: RegExp, max: number): number | null | undefined {
+  const text = typed.trim();
+  if (text === '') return null;
+  const value = Number(text);
+  return pattern.test(text) && value <= max ? value : undefined;
+}
+
 /**
- * ONB-F-006: a subject added or edited in Settings › Academics gets the checks of "Add another
- * subject" (ONB-F-003). `otherCodes` are the codes of the term's other subjects (archived ones
- * too); the code may not repeat one, in any case. Errors name the field: `name`, `code`, `type`.
+ * ONB-F-006, 8.4: a subject added or edited later gets the checks of "Add another subject"
+ * (ONB-F-003), and its numbers those of their columns. `otherCodes` are the codes of the term's
+ * other subjects (archived ones too); the code may not repeat one, in any case. Errors name the
+ * field, in the form's order.
  */
 export function checkSubject(
-  entry: CustomSubjectInput,
+  entry: SubjectInput,
   otherCodes: readonly (string | null)[],
-): CheckSubjectResult {
+): Checked<SubjectDetails> {
   const taken = new Set(
     otherCodes.flatMap((code) => (code === null ? [] : [code.trim().toLowerCase()])),
   );
-  return checkFields(entry, '', (code) => !taken.has(code.toLowerCase()));
+  const own = checkFields(entry, '', (code) => !taken.has(code.toLowerCase()));
+  const targetPercent = typedNumber(entry.target, WHOLE_NUMBER, 100) ?? 0;
+  const lectureHours = typedNumber(entry.lectureHours, WHOLE_NUMBER, 200);
+  const credits = typedNumber(entry.credits, ONE_DECIMAL, 99.9);
+
+  const errors = own.ok ? [] : own.errors;
+  // A target of 0 would call every subject on track.
+  if (targetPercent === 0) errors.push({ path: 'target', problem: 'invalid_target' });
+  if (lectureHours === undefined) {
+    errors.push({ path: 'lectureHours', problem: 'invalid_lecture_hours' });
+  }
+  if (credits === undefined) errors.push({ path: 'credits', problem: 'invalid_credits' });
+  if (!own.ok || lectureHours === undefined || credits === undefined || errors.length > 0) {
+    return { ok: false, errors };
+  }
+  const { colorIndex } = entry;
+  return { ok: true, fields: { ...own.fields, targetPercent, lectureHours, credits, colorIndex } };
 }
 
 /**

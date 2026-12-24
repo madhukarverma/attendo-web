@@ -1,8 +1,8 @@
-import { nextColorIndex, systemClock, type SubjectDraft, type SubjectFields } from '@attendo/core';
+import { systemClock, type SubjectDetails, type SubjectDraft } from '@attendo/core';
 import { watchRows, type SyncRows } from '@attendo/sync';
 import { followDevice } from '../../lib/sync/device-read';
 import { writeOnDevice } from '../../lib/sync/device-write';
-import { subjectRow } from '../onboarding';
+import { subjectColumns, subjectRow } from '../onboarding';
 
 // A term's subjects on this device (spec 6.4, ONB-F-006): followed as they change, and written
 // like every personal change (4.4.4), to the device database first, so the list shows it at once
@@ -29,34 +29,15 @@ export function addSubjects(userId: string, drafts: readonly SubjectDraft[]): Pr
   });
 }
 
-export interface NewSubject {
-  termId: string;
-  fields: SubjectFields;
-  /** The college's minimum attendance (ONB-F-003). */
-  targetPercent: number;
-}
-
-/** A subject the student adds by hand, in the colour the term's subjects use least. */
-export function addSubject(userId: string, subject: NewSubject): Promise<SubjectRow> {
-  return writeOnDevice(userId, async ({ db, engine }) => {
-    const active = await db.subjects
-      .where('term_id')
-      .equals(subject.termId)
-      .filter((row) => row.deleted_at === null && row.archived_at === null)
-      .toArray();
-    return engine.save(
-      'subjects',
-      subjectRow(userId, {
-        termId: subject.termId,
-        courseId: null,
-        ...subject.fields,
-        targetPercent: subject.targetPercent,
-        lectureHours: null,
-        credits: null,
-        colorIndex: nextColorIndex(active.map((row) => row.color_index)),
-      }),
-    );
-  });
+/** A subject the student adds by hand (ONB-F-006). */
+export function addSubject(
+  userId: string,
+  termId: string,
+  details: SubjectDetails,
+): Promise<SubjectRow> {
+  return writeOnDevice(userId, ({ engine }) =>
+    engine.save('subjects', subjectRow(userId, { ...details, termId, courseId: null })),
+  );
 }
 
 /**
@@ -75,13 +56,13 @@ async function change(
   });
 }
 
-/** A subject's name, code and type, as the student edits them. */
+/** A subject's own fields, as the student edits them (8.4). */
 export function editSubject(
   userId: string,
   id: string,
-  fields: SubjectFields,
+  details: SubjectDetails,
 ): Promise<SubjectRow | null> {
-  return change(userId, id, () => fields);
+  return change(userId, id, () => subjectColumns(details));
 }
 
 /** Archives a subject, or restores it: an archived subject keeps its marks (6.4). */

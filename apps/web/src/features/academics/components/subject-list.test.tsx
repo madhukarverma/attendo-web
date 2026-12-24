@@ -2,12 +2,13 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { subjectRow } from '../../../test/subject-row';
 import type { SubjectRow } from '../subject-store';
 import type { SubjectListProps } from './subject-list';
 
 // ONB-F-006: the term's subjects in Settings › Academics. Each change is written on the device
-// (the store); the form keeps onboarding's checks; focus follows the subject a change moved; what
-// changed is announced; a failed write says SYS-900.
+// (the store); focus follows the subject a change moved; what changed is announced; a failed write
+// says SYS-900. The form itself is proved in subject-form.test.tsx.
 
 vi.hoisted(() => {
   // The onboarding module's entry also brings its pages, which read the public variables.
@@ -25,39 +26,19 @@ const sentry = vi.hoisted(() => ({ reportError: vi.fn() }));
 vi.mock('../../../lib/sentry/report', () => sentry);
 
 const { academicsCopy } = await import('./copy-server');
-const { onboardingCopy } = await import('../../onboarding');
 const { SubjectList } = await import('./subject-list');
 
 const copy = await academicsCopy();
-const fields = (await onboardingCopy()).subjects;
-const USER = '0194f3a2-7c1e-7d3b-9a4f-0000000000aa';
-const TERM = '0194f3a2-7c1e-7d3b-9a4f-000000000020';
+const USER = 'user-1';
+const TERM = 'sem-1';
 
-let counter = 0;
-function row(name: string, change: Partial<SubjectRow> = {}): SubjectRow {
-  counter += 1;
-  return {
-    id: `0194f3a2-7c1e-7d3b-9a4f-${String(counter).padStart(12, '0')}`,
-    user_id: USER,
-    term_id: TERM,
-    course_id: null,
-    name,
-    code: null,
-    type: 'theory',
-    target_percent: 75,
-    lecture_hours: null,
-    credits: null,
-    color_index: 0,
-    archived_at: null,
-    deleted_at: null,
-    client_updated_at: '2026-09-15T03:30:00.000Z',
-    ...change,
-  };
-}
-
-const ds = row('Data Structures', { code: 'CA701' });
-const lab = row('Data Structures Lab', { code: 'CA705', type: 'lab' });
-const old = row('Mini Project', {
+const ds = subjectRow('ds', 'Data Structures', { code: 'CA701' });
+const lab = subjectRow('lab', 'Data Structures Lab', {
+  code: 'CA705',
+  type: 'lab',
+  color_index: 6,
+});
+const old = subjectRow('old', 'Mini Project', {
   code: 'CA799',
   type: 'other',
   archived_at: '2026-09-15T04:00:00Z',
@@ -66,11 +47,10 @@ const old = row('Mini Project', {
 function props(rows: SubjectRow[]): SubjectListProps {
   return {
     copy,
-    fields,
     semesterName: 'Semester I',
     userId: USER,
     termId: TERM,
-    targetPercent: 75,
+    minAttendancePercent: 75,
     rows,
   };
 }
@@ -87,19 +67,20 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('ONB-F-006 the list', () => {
-  it('shows each subject with its code and type, and the archived ones apart', () => {
+  it('shows each subject with its colour, code and type, and the archived ones apart', () => {
     render(<SubjectList {...props([ds, lab, old])} />);
     expect(screen.getByText(/Your subjects for Semester I\./)).toBeTruthy();
     const lists = screen.getAllByRole('list');
     const current = lists[0];
     if (current === undefined) throw new Error('no list');
-    expect(
-      within(current)
-        .getAllByRole('listitem')
-        .map((item) => item.textContent),
-    ).toEqual([
+    const items = within(current).getAllByRole('listitem');
+    expect(items.map((item) => item.textContent)).toEqual([
       expect.stringContaining('CA701 Data Structures Theory'),
       expect.stringContaining('CA705 Data Structures Lab Lab'),
+    ]);
+    expect(items.map((item) => item.querySelector('[style]')?.getAttribute('style'))).toEqual([
+      'background: var(--subject-0);',
+      'background: var(--subject-6);',
     ]);
     expect(screen.getByRole('button', { name: 'Edit Data Structures' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Archive Data Structures Lab' })).toBeTruthy();
@@ -120,39 +101,29 @@ describe('ONB-F-006 the list', () => {
 });
 
 describe('ONB-F-006 adding a subject', () => {
-  it('checks the fields as onboarding does, then saves it on the device', async () => {
-    const added = row('Research Methods', { code: 'RM01', type: 'lab' });
+  it('takes the name first, then saves the subject on the device', async () => {
+    const added = subjectRow('rm', 'Research Methods', { code: 'RM01', type: 'lab' });
     store.addSubject.mockResolvedValue(added);
     const view = render(<SubjectList {...props([ds])} />);
     await user().click(screen.getByRole('button', { name: 'Add a subject' }));
-    const name = screen.getByRole('textbox', { name: 'Subject name' });
+    const form = screen.getByRole('form', { name: 'New subject' });
+    const name = within(form).getByRole('textbox', { name: 'Subject name' });
     expect(document.activeElement).toBe(name);
-
-    await user().click(screen.getByRole('button', { name: 'Save' }));
-    expect(screen.getByRole('alert').textContent).toBe('Give the subject a name.');
-    expect(name.getAttribute('aria-describedby')).toBe(screen.getByRole('alert').id);
-    expect(store.addSubject).not.toHaveBeenCalled();
-
     await user().type(name, 'Research Methods');
-    const code = screen.getByRole('textbox', { name: 'Code (optional)' });
-    await user().type(code, 'ca701');
-    await user().click(screen.getByRole('button', { name: 'Save' }));
-    expect(screen.getByRole('alert').textContent).toBe(
-      'Two subjects have the same code. Change one.',
-    );
-    expect(document.activeElement).toBe(code);
-
-    await user().clear(code);
-    await user().type(code, ' RM01 ');
-    await user().click(screen.getByRole('radio', { name: 'Lab' }));
-    await user().click(screen.getByRole('button', { name: 'Save' }));
+    await user().type(within(form).getByRole('textbox', { name: 'Code (optional)' }), 'RM01');
+    await user().click(within(form).getByRole('radio', { name: 'Lab' }));
+    await user().click(within(form).getByRole('button', { name: 'Save' }));
     await vi.waitFor(() => {
       expect(status()).toBe('Research Methods added.');
     });
-    expect(store.addSubject).toHaveBeenCalledWith(USER, {
-      termId: TERM,
-      fields: { name: 'Research Methods', code: 'RM01', type: 'lab' },
+    expect(store.addSubject).toHaveBeenCalledWith(USER, TERM, {
+      name: 'Research Methods',
+      code: 'RM01',
+      type: 'lab',
       targetPercent: 75,
+      lectureHours: null,
+      credits: null,
+      colorIndex: 1,
     });
     // The new row arrives from the device database; focus waits for its Edit button.
     view.rerender(<SubjectList {...props([ds, added])} />);
@@ -188,24 +159,24 @@ describe('ONB-F-006 adding a subject', () => {
     await vi.waitFor(() => {
       expect(sentry.reportError).toHaveBeenCalledWith(expect.any(Error), 'SYS-900');
     });
-    // The form stays, with what was typed.
+    // The form stays, with what was typed, until it is closed; the note goes with it.
     expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Subject name' }).value).toBe(
       'Seminar',
     );
+    await user().click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByText(/Something unexpected happened/)).toBeNull();
   });
 });
 
 describe('ONB-F-006 editing, archiving and restoring', () => {
-  it('edits the name, code and type; its own code is no clash', async () => {
+  it('edits a subject in its place in the list', async () => {
     store.editSubject.mockResolvedValue({ ...ds, name: 'DSA' });
     render(<SubjectList {...props([ds, lab])} />);
     await user().click(screen.getByRole('button', { name: 'Edit Data Structures' }));
     const form = screen.getByRole('form', { name: 'Edit subject' });
-    const name = within(form).getByRole<HTMLInputElement>('textbox', { name: 'Subject name' });
-    expect(name.value).toBe('Data Structures');
-    expect(
-      within(form).getByRole<HTMLInputElement>('textbox', { name: 'Code (optional)' }).value,
-    ).toBe('CA701');
+    expect(form.closest('li')?.nextElementSibling?.textContent).toContain('Data Structures Lab');
+    const name = within(form).getByRole('textbox', { name: 'Subject name' });
+    expect(document.activeElement).toBe(name);
     await user().clear(name);
     await user().type(name, 'DSA');
     await user().click(within(form).getByRole('button', { name: 'Save' }));
@@ -214,6 +185,10 @@ describe('ONB-F-006 editing, archiving and restoring', () => {
         name: 'DSA',
         code: 'CA701',
         type: 'theory',
+        targetPercent: 75,
+        lectureHours: null,
+        credits: null,
+        colorIndex: 0,
       });
     });
     expect(status()).toBe('DSA saved.');
@@ -224,16 +199,15 @@ describe('ONB-F-006 editing, archiving and restoring', () => {
     });
   });
 
-  it("an edit can't take another subject's code", async () => {
+  it('Cancel closes an edit and returns focus to that subject’s Edit', async () => {
     render(<SubjectList {...props([ds, lab])} />);
-    await user().click(screen.getByRole('button', { name: 'Edit Data Structures' }));
-    const code = screen.getByRole('textbox', { name: 'Code (optional)' });
-    await user().clear(code);
-    await user().type(code, 'CA705');
-    await user().click(screen.getByRole('button', { name: 'Save' }));
-    expect(screen.getByRole('alert').textContent).toBe(
-      'Two subjects have the same code. Change one.',
-    );
+    await user().click(screen.getByRole('button', { name: 'Edit Data Structures Lab' }));
+    await user().click(screen.getByRole('button', { name: 'Cancel' }));
+    await vi.waitFor(() => {
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: 'Edit Data Structures Lab' }),
+      );
+    });
     expect(store.editSubject).not.toHaveBeenCalled();
   });
 

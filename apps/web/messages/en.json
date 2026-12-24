@@ -463,6 +463,9 @@
         "required": "Give the subject a name.",
         "too_long": "That's too long.",
         "invalid_type": "Pick theory, lab or other.",
+        "invalid_target": "The target is a whole number from 1 to 100.",
+        "invalid_lecture_hours": "Lecture hours are a whole number up to 200.",
+        "invalid_credits": "Credits are a number up to 99.9, with one decimal at most.",
         "unknown_course": "That course isn't in your semester any more. Reload the page.",
         "unknown_slot": "That elective isn't in your semester any more. Reload the page.",
         "invalid_elective": "That elective isn't in this group. Reload the page.",
@@ -507,8 +510,6 @@
       "archive": "Archive",
       "restore": "Restore",
       "archived": "Archived",
-      "save": "Save",
-      "cancel": "Cancel",
       "editNamed": "Edit {name}",
       "archiveNamed": "Archive {name}",
       "restoreNamed": "Restore {name}",
@@ -516,6 +517,26 @@
       "saved": "{name} saved.",
       "archivedOne": "{name} archived.",
       "restoredOne": "{name} restored."
+    },
+    "form": {
+      "target": "Target (%)",
+      "targetNote": "Your college's minimum is {percent}.",
+      "lectureHours": "Lecture hours (optional)",
+      "lectureHoursNote": "For the whole semester, such as 40.",
+      "credits": "Credits (optional)",
+      "colour": "Colour",
+      "colours": {
+        "blue": "Blue",
+        "orange": "Orange",
+        "teal": "Teal",
+        "amber": "Amber",
+        "pink": "Pink",
+        "green": "Green",
+        "violet": "Violet",
+        "red": "Red"
+      },
+      "save": "Save",
+      "cancel": "Cancel"
     }
   },
   "home": {

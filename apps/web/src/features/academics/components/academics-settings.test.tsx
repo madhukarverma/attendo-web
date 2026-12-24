@@ -13,6 +13,7 @@ import {
   SEM2_TERM,
   USER,
 } from '../../../test/pack-fixtures';
+import { subjectRow } from '../../../test/subject-row';
 import type { SubjectRow } from '../subject-store';
 
 // ONB-F-006 Settings › Academics: the saved college, programme and semester, changed with the
@@ -73,29 +74,6 @@ const onServer = { user_id: USER, term_id: SEM1_TERM, deleted_at: null, archived
 
 async function data(profile: Record<string, unknown>, subjects: Record<string, unknown>[] = []) {
   return loadAcademics(fakeSupabase(pack(profile, subjects)), USER, clock);
-}
-
-function row(name: string, change: Partial<SubjectRow> = {}): SubjectRow {
-  return {
-    id: `0194f3a2-7c1e-7d3b-9a4f-${name
-      .padStart(12, '0')
-      .slice(-12)
-      .replace(/[^0-9a-f]/g, 'a')}`,
-    user_id: USER,
-    term_id: SEM1_TERM,
-    course_id: null,
-    name,
-    code: null,
-    type: 'theory',
-    target_percent: 75,
-    lecture_hours: null,
-    credits: null,
-    color_index: 0,
-    archived_at: null,
-    deleted_at: null,
-    client_updated_at: '2026-09-15T03:30:00.000Z',
-    ...change,
-  };
 }
 
 /** The device database answers the watch with these rows. */
@@ -325,7 +303,7 @@ describe("ONB-F-006 the term's subjects", () => {
     // The server has one; the device none yet.
     await deviceHas([]);
     expect(screen.getByTestId('subjects-skeleton')).toBeTruthy();
-    await deviceHas([row('Data Structures')]);
+    await deviceHas([subjectRow('ds', 'Data Structures')]);
     expect(screen.queryByTestId('subjects-skeleton')).toBeNull();
     expect(screen.getByText('Data Structures')).toBeTruthy();
   });
@@ -342,7 +320,10 @@ describe("ONB-F-006 the term's subjects", () => {
     const [userId, drafts] = store.addSubjects.mock.calls[0] as [string, { code: string }[]];
     expect(userId).toBe(USER);
     expect(drafts.map((draft) => draft.code)).toEqual(['CA701', 'CA705']);
-    await deviceHas([row('Data Structures'), row('Data Structures Lab')]);
+    await deviceHas([
+      subjectRow('ds', 'Data Structures'),
+      subjectRow('lab', 'Data Structures Lab'),
+    ]);
     const heading = screen.getByRole('heading', { name: 'Subjects' });
     await vi.waitFor(() => {
       expect(document.activeElement).toBe(heading);
@@ -365,7 +346,7 @@ describe("ONB-F-006 the term's subjects", () => {
     await user().click(screen.getByRole('button', { name: 'Try again' }));
     // The button is gone: the focus waits at the heading for what comes.
     expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Subjects' }));
-    await deviceHas([row('Data Structures')]);
+    await deviceHas([subjectRow('ds', 'Data Structures')]);
     expect(screen.getByText('Data Structures')).toBeTruthy();
   });
 
@@ -373,7 +354,7 @@ describe("ONB-F-006 the term's subjects", () => {
     const view = render(
       <AcademicsSettings data={await data(chosen, [onServer])} copy={copy} steps={steps} />,
     );
-    await deviceHas([row('Data Structures')]);
+    await deviceHas([subjectRow('ds', 'Data Structures')]);
     view.unmount();
     expect(store.stop).toHaveBeenCalled();
   });

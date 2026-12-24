@@ -1,5 +1,12 @@
 import { describe, expect, test } from 'vitest';
-import { buildSubjectDrafts, checkSubject, nextColorIndex, subjectChoices } from './subjects';
+import {
+  buildSubjectDrafts,
+  checkSubject,
+  nextColorIndex,
+  subjectChoices,
+  type SubjectInput,
+  type SubjectProblem,
+} from './subjects';
 import type { BuildSubjectDraftsInput, SubjectSelection } from './subjects';
 import { courses, electiveSlots } from '../test-fixtures/nitt';
 
@@ -346,19 +353,50 @@ describe('buildSubjectDrafts', () => {
 });
 
 describe('checkSubject', () => {
-  test('ONB-F-006 a subject added or edited later takes name, code and type, trimmed', () => {
-    expect(checkSubject({ name: '  Research Methods ', code: ' RM01 ', type: 'lab' }, [])).toEqual({
+  const typed = (change: Partial<SubjectInput> = {}): SubjectInput => ({
+    name: 'DS',
+    code: '',
+    type: 'theory',
+    target: '75',
+    lectureHours: '',
+    credits: '',
+    colorIndex: 5,
+    ...change,
+  });
+
+  test('ONB-F-006 8.4 a subject added or edited later: trimmed, empty ones null', () => {
+    const entry = typed({ name: '  Research Methods ', code: ' RM01 ', type: 'lab' });
+    expect(
+      checkSubject({ ...entry, target: ' 80 ', lectureHours: ' 40', credits: '3.5 ' }, []),
+    ).toEqual({
       ok: true,
-      fields: { name: 'Research Methods', code: 'RM01', type: 'lab' },
+      fields: {
+        name: 'Research Methods',
+        code: 'RM01',
+        type: 'lab',
+        targetPercent: 80,
+        lectureHours: 40,
+        credits: 3.5,
+        colorIndex: 5,
+      },
     });
-    expect(checkSubject({ name: 'Seminar', code: '   ', type: 'other' }, ['CA711'])).toEqual({
+    const blank = typed({ code: '   ', type: 'other', lectureHours: ' ', credits: ' ' });
+    expect(checkSubject(blank, ['CA711'])).toEqual({
       ok: true,
-      fields: { name: 'Seminar', code: null, type: 'other' },
+      fields: {
+        name: 'DS',
+        code: null,
+        type: 'other',
+        targetPercent: 75,
+        lectureHours: null,
+        credits: null,
+        colorIndex: 5,
+      },
     });
   });
 
   test('ONB-F-006 the name is required and both fields keep their column limits', () => {
-    expect(checkSubject({ name: ' ', code: 'X'.repeat(13), type: 'theory' }, [])).toEqual({
+    expect(checkSubject(typed({ name: ' ', code: 'X'.repeat(13) }), [])).toEqual({
       ok: false,
       errors: [
         { path: 'name', problem: 'required' },
@@ -366,27 +404,50 @@ describe('checkSubject', () => {
       ],
     });
     // 80 code points pass, 81 don't: an emoji counts once, as in Postgres.
-    expect(checkSubject({ name: '😀'.repeat(80), code: '', type: 'theory' }, []).ok).toBe(true);
-    expect(checkSubject({ name: 'a'.repeat(81), code: '', type: 'theory' }, [])).toEqual({
+    expect(checkSubject(typed({ name: '😀'.repeat(80) }), []).ok).toBe(true);
+    expect(checkSubject(typed({ name: 'a'.repeat(81) }), [])).toEqual({
       ok: false,
       errors: [{ path: 'name', problem: 'too_long' }],
     });
   });
 
   test("ONB-F-006 a code may not repeat another subject's of the term, in any case", () => {
-    expect(checkSubject({ name: 'DS', code: 'ca711', type: 'theory' }, [null, ' CA711 '])).toEqual({
+    expect(checkSubject(typed({ code: 'ca711' }), [null, ' CA711 '])).toEqual({
       ok: false,
       errors: [{ path: 'code', problem: 'duplicate_code' }],
     });
-    expect(checkSubject({ name: 'DS', code: 'CA712', type: 'theory' }, ['CA711']).ok).toBe(true);
+    expect(checkSubject(typed({ code: 'CA712' }), ['CA711']).ok).toBe(true);
   });
 
-  test('ONB-F-006 a type outside theory, lab and other is refused, with the other problems', () => {
-    expect(checkSubject({ name: '', code: '', type: 'elective' }, [])).toEqual({
+  test.each<[string, SubjectProblem, string[], string[]]>([
+    ['target', 'invalid_target', ['1', '75', '100'], ['', '0', '101', '75%', '74.5', '-5', '1e2']],
+    ['lectureHours', 'invalid_lecture_hours', ['0', '40', '200'], ['201', '40.5', '-1', 'forty']],
+    ['credits', 'invalid_credits', ['0', '4', '3.5', '99.9'], ['100', '3.25', '3.', '.5', '-1']],
+  ])('8.4 the %s keeps the limits of its column', (field, problem, good, bad) => {
+    for (const value of good) {
+      expect(checkSubject(typed({ [field]: value }), []).ok, value).toBe(true);
+    }
+    for (const value of bad) {
+      expect(checkSubject(typed({ [field]: value }), []), value).toEqual({
+        ok: false,
+        errors: [{ path: field, problem }],
+      });
+    }
+  });
+
+  test('ONB-F-006 8.4 every problem at once, in the order of the form', () => {
+    const entry = typed({ name: '', code: 'CA711', type: 'elective' });
+    expect(
+      checkSubject({ ...entry, target: '0', lectureHours: 'x', credits: 'x' }, ['CA711']),
+    ).toEqual({
       ok: false,
       errors: [
         { path: 'name', problem: 'required' },
+        { path: 'code', problem: 'duplicate_code' },
         { path: 'type', problem: 'invalid_type' },
+        { path: 'target', problem: 'invalid_target' },
+        { path: 'lectureHours', problem: 'invalid_lecture_hours' },
+        { path: 'credits', problem: 'invalid_credits' },
       ],
     });
   });
