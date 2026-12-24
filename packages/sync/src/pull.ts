@@ -1,8 +1,8 @@
 // Pull (spec 4.4.6): fetch the caller's rows changed since the cursor, 500 at a time, and store
 // them, unless a pending local change of the same row is newer.
-import { syncedTables, type SyncDatabase } from './db';
+import { CURSOR_KEY, PULLED_KEY, syncedTables, type SyncDatabase } from './db';
 import { newestPendingChange } from './outbox';
-import { isSyncTable, ROW_SCHEMAS, type SyncRow, type SyncTable } from './tables';
+import { isSyncTable, type SyncRow } from './tables';
 import { timestampMicros } from './timestamps';
 import type { SyncTransport } from './transport';
 
@@ -25,21 +25,33 @@ function looksLikeRow(row: Record<string, unknown>): row is Record<string, unkno
   );
 }
 
-const KNOWN_COLUMNS = Object.fromEntries(
-  Object.entries(ROW_SCHEMAS).map(([table, schema]) => [table, Object.keys(schema.shape)]),
-) as Record<SyncTable, string[]>;
-
-// A column a newer migration added (15.4's expand step) is left out, so this version's strict
-// schemas still pass when a screen saves the row again. The server keeps that column's value,
-// because keys a pushed row leaves out keep their stored value.
-function knownColumns(table: SyncTable, row: Record<string, unknown>): Record<string, unknown> {
-  return Object.fromEntries(
-    KNOWN_COLUMNS[table].filter((key) => key in row).map((key) => [key, row[key]]),
-  );
+export async function readCursor(db: SyncDatabase): Promise<number> {
+  return (await db.meta.get(CURSOR_KEY))?.value ?? 0;
 }
 
-export async function readCursor(db: SyncDatabase): Promise<number> {
-  return (await db.meta.get('cursor'))?.value ?? 0;
+export async function writeCursor(db: SyncDatabase, value: number): Promise<void> {
+  await db.meta.put({ key: CURSOR_KEY, value });
+}
+
+/**
+ * Sends every other version's pull back to 0. For a change this version settled in a table that only
+ * a newer one knows (this one is back after a rollback): the server may have kept another version
+ * of that row, and only the newer one can fetch it.
+ */
+export async function resetOtherCursors(db: SyncDatabase): Promise<void> {
+  await db.meta
+    .where('key')
+    .startsWith('cursor')
+    .and(({ key }) => key !== CURSOR_KEY)
+    .delete();
+}
+
+/**
+ * Whether a first pull has finished on this device (HOME-U-001). Until then an empty list means
+ * "not fetched yet", not "none".
+ */
+export async function hasPulled(db: SyncDatabase): Promise<boolean> {
+  return (await db.meta.get(PULLED_KEY)) !== undefined;
 }
 
 export async function pullChanges(
@@ -51,11 +63,12 @@ export async function pullChanges(
   for (;;) {
     // Throws a TransportError when the server can't be reached: the cursor stays where it was.
     const page = await transport.pull(cursor, PULL_PAGE_SIZE);
+    const last = page.rows.length < PULL_PAGE_SIZE || page.maxSeq <= cursor;
 
     await db.transaction('rw', [...syncedTables(db), db.outbox, db.meta], async () => {
       for (const { table, row } of page.rows) {
-        // A table a newer version of the app syncs: skipped here (db.ts resets the cursor
-        // when this version learns the table).
+        // A table a newer version of the app syncs: skipped here (that version has a cursor of
+        // its own, db.ts).
         if (!isSyncTable(table) || !looksLikeRow(row)) continue;
         const pending = await newestPendingChange(db, table, row.id);
         // A server time that doesn't read can't be compared: the local change is kept, and its
@@ -65,14 +78,17 @@ export async function pullChanges(
           summary.kept += 1;
           continue;
         }
-        await db.table(table).put(knownColumns(table, row));
+        // Whole, with any column that only a newer release knows: that release may read this
+        // database again. A save here leaves the column out (local-write.ts).
+        await db.table(table).put(row);
         summary.stored += 1;
       }
       // The cursor only moves forward, and only with the rows it covers.
-      if (page.maxSeq > cursor) await db.meta.put({ key: 'cursor', value: page.maxSeq });
+      if (page.maxSeq > cursor) await writeCursor(db, page.maxSeq);
+      if (last && !(await hasPulled(db))) await db.meta.put({ key: PULLED_KEY, value: 1 });
     });
 
-    if (page.rows.length < PULL_PAGE_SIZE || page.maxSeq <= cursor) break;
+    if (last) break;
     cursor = page.maxSeq;
   }
   return summary;

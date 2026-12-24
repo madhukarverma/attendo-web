@@ -1,7 +1,7 @@
 import { newId } from '@attendo/core';
 import { describe, expect, test } from 'vitest';
 import { saveRow } from './local-write';
-import { PULL_PAGE_SIZE, pullChanges, readCursor } from './pull';
+import { hasPulled, PULL_PAGE_SIZE, pullChanges, readCursor } from './pull';
 import { FakeSyncServer } from './test-support/fake-server';
 import {
   freshDatabase,
@@ -43,6 +43,28 @@ describe('4.4.6 pull', () => {
     ]);
     expect(await db.subjects.count()).toBe(1_200);
     expect(await readCursor(db)).toBe(1_200);
+  });
+
+  test('HOME-U-001 remembers that a first pull has finished, not that one began', async () => {
+    const { clock, db, server } = setup();
+    for (let i = 0; i < 600; i += 1) server.writeAsServer('subjects', subjectInput({}, clock));
+    expect(await hasPulled(db)).toBe(false);
+
+    // The connection drops after the first page.
+    const firstPageOnly = {
+      push: server.push.bind(server),
+      pull: (sinceSeq: number, limit: number) => {
+        if (sinceSeq > 0) server.failWith = 'SYNC-201';
+        return server.pull(sinceSeq, limit);
+      },
+    };
+    await expect(pullChanges(db, firstPageOnly)).rejects.toMatchObject({ code: 'SYNC-201' });
+    expect(await db.subjects.count()).toBe(500);
+    expect(await hasPulled(db)).toBe(false);
+
+    server.failWith = null;
+    expect(await pullChanges(db, server)).toEqual({ stored: 100, kept: 0 });
+    expect(await hasPulled(db)).toBe(true);
   });
 
   test('a later pull asks only for what is new since the cursor', async () => {
@@ -113,21 +135,18 @@ describe('4.4.6 pull', () => {
     expect(await readCursor(db)).toBe(7);
   });
 
-  test('leaves out a column this version does not know, so the row can still be saved', async () => {
+  test('keeps a column only a newer release knows, and a save of the row leaves it out', async () => {
     const { clock, db, server } = setup();
     const input = subjectInput({}, clock);
     server.writeAsServer('subjects', { ...input, added_by_a_later_migration: true });
     await pullChanges(db, server);
 
     const stored = await db.subjects.get(input.id);
-    expect(stored).not.toHaveProperty('added_by_a_later_migration');
-    expect(stored?.sync_seq).toBe(1);
     if (!stored) throw new Error('the pulled row is missing');
-    await expect(
-      saveRow(db, 'subjects', { ...stored, name: 'Renamed' }, clock),
-    ).resolves.toMatchObject({
-      name: 'Renamed',
-    });
+    expect(stored).toMatchObject({ sync_seq: 1, added_by_a_later_migration: true });
+    const saved = await saveRow(db, 'subjects', { ...stored, name: 'Renamed' }, clock);
+    expect(saved).toMatchObject({ name: 'Renamed', sync_seq: 1 });
+    expect(saved).not.toHaveProperty('added_by_a_later_migration');
   });
 
   test('a server time that does not read keeps the pending local change', async () => {

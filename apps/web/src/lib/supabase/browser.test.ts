@@ -4,15 +4,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 // sign-in answered by a stubbed Supabase. A minimal window and document stand in for a browser.
 // @supabase/ssr keeps one browser client per page (a singleton that outlives resetModules), so
 // this file has one case; `secure: false` on http is covered in cookies.test.ts.
+const USER = '00000000-0000-4000-8000-000000000001';
 const session = {
-  access_token: 'header.payload.signature',
+  // The payload is {"sub": USER}.
+  access_token: `header.${btoa(JSON.stringify({ sub: USER })).replaceAll('=', '')}.signature`,
   token_type: 'bearer',
   expires_in: 3600,
   // An hour from now: a fixed time would pass, and an expired session makes the client refresh
   // in the background after the fake document is gone.
   expires_at: Math.floor(Date.now() / 1000) + 3600,
   refresh_token: 'refresh-token',
-  user: { id: '00000000-0000-4000-8000-000000000001', aud: 'authenticated', role: 'authenticated' },
+  user: { id: USER, aud: 'authenticated', role: 'authenticated' },
 };
 
 function fakeBrowser(protocol: string) {
@@ -61,7 +63,11 @@ async function signIn(protocol: string) {
   expect(error).toBeNull();
   // No timers left running once the fake browser is taken away.
   await client.auth.stopAutoRefresh();
-  return written.filter((line) => line.startsWith('sb-abcdefghijklmnop-auth-token'));
+  const { sessionUserId } = await import('./session-user');
+  return {
+    written: written.filter((line) => line.startsWith('sb-abcdefghijklmnop-auth-token')),
+    signedIn: sessionUserId(),
+  };
 }
 
 afterEach(() => {
@@ -70,8 +76,9 @@ afterEach(() => {
 });
 
 describe('AUTH-F-005 the session cookie the browser writes', () => {
-  it('AUTH-F-005 lasts 30 days, SameSite Lax and Secure on https', async () => {
-    const written = await signIn('https:');
+  it('AUTH-F-005 lasts 30 days, SameSite Lax and Secure on https; session-user.ts reads it', async () => {
+    const { written, signedIn } = await signIn('https:');
+    expect(signedIn).toBe(USER);
     expect(written.length).toBeGreaterThan(0);
     for (const line of written) {
       expect(line).toContain('Max-Age=2592000');

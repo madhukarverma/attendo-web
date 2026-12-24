@@ -31,6 +31,7 @@ vi.mock('@attendo/sync', () => sync);
 vi.mock('../supabase/browser', () => ({ createSupabaseBrowserClient: () => 'client' }));
 
 const { runEngine } = await import('./engine-runner');
+const { sessionUserId } = await import('../supabase/session-user');
 
 describe('4.4.7 the engine in the leading tab', () => {
   it('opens the user database, starts, reports, and stops in order', async () => {
@@ -39,7 +40,11 @@ describe('4.4.7 the engine in the leading tab', () => {
     const onSnapshot = vi.fn();
     const running = await runEngine('user-1', onSnapshot);
     expect(sync.openSyncDatabase).toHaveBeenCalledWith('user-1');
-    expect(sync.createRpcTransport).toHaveBeenCalledWith('client');
+    // 4.4.9: the transport compares the database's student with the session's before each call.
+    expect(sync.createRpcTransport).toHaveBeenCalledWith('client', {
+      userId: 'user-1',
+      sessionUserId,
+    });
     expect(sync.createSyncEngine).toHaveBeenCalledWith(
       expect.objectContaining({ db, transport: 'transport', environment: 'environment' }),
     );

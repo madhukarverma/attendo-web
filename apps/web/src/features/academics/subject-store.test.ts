@@ -96,7 +96,7 @@ describe('ONB-F-006 following the term on this device', () => {
       device.db,
       'subjects',
       'term_id',
-      TERM,
+      [TERM],
       listener,
       onError,
     );

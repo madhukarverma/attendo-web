@@ -15,7 +15,9 @@ import {
   subjectInput,
   USER,
 } from './test-support/rows';
-import type { SyncTransport } from './transport';
+import { createRpcTransport, type PushOp, type SyncTransport } from './transport';
+
+const OTHER_USER = '0190d6a2-0000-7000-8000-0000000000b2';
 
 type EventName = 'online' | 'focus' | 'visibilitychange';
 
@@ -281,6 +283,37 @@ describe('4.4.8 the sync chip and errors', () => {
     server.failWith = null;
     await engine.sync();
     expect((await engine.snapshot()).lastError).toBeNull();
+  });
+
+  test('4.4.9 while another student is signed in, changes wait here and nothing of theirs comes', async () => {
+    const clock = movableClock();
+    const server = new FakeSyncServer(USER, clock);
+    let signedIn = OTHER_USER;
+    const transport = createRpcTransport(
+      {
+        // The RPCs, over the fake server.
+        async rpc(fn, args) {
+          if (fn === 'sync_push')
+            return { data: await server.push(args.ops as PushOp[]), error: null };
+          const { rows, maxSeq } = await server.pull(Number(args.p_since_seq), 500);
+          return { data: { rows, max_seq: maxSeq }, error: null };
+        },
+      },
+      { userId: USER, sessionUserId: () => signedIn },
+    );
+    const { db, engine } = setup(transport);
+    server.writeAsServer('subjects', subjectInput({}, clock), OTHER_USER);
+    const saved = await engine.save('subjects', subjectInput({}, clock));
+    await engine.sync();
+    expect(server.pushCalls).toHaveLength(0);
+    expect(server.pullCalls).toHaveLength(0);
+    expect(await engine.snapshot()).toMatchObject({ pending: 1, dead: 0, lastError: 'SYNC-202' });
+
+    signedIn = USER;
+    await engine.sync();
+    expect(server.row('subjects', saved.id)).toBeDefined();
+    expect(await db.subjects.toArray()).toEqual([expect.objectContaining({ id: saved.id })]);
+    expect(await engine.snapshot()).toMatchObject({ pending: 0, lastError: null });
   });
 
   test('a bug in the transport is not swallowed', async () => {

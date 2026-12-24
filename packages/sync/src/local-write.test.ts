@@ -84,6 +84,26 @@ describe('4.4.4 local write', () => {
     expect((await db.outbox.toArray())[0]?.row).toMatchObject({ sync_seq: 12 });
   });
 
+  test('a stored column that only a newer release knows is left out, and an invented one refused', async () => {
+    // 15.7: a rollback brings this version back to rows that a newer one stored.
+    const input = subjectInput();
+    const stored = { ...input, client_updated_at: '2026-09-15T03:00:00Z', room: 'Lab 2' };
+    await db.subjects.put(stored);
+    const saved = await saveRow(db, 'subjects', { ...stored, name: 'Renamed' }, clock);
+    expect(saved).toEqual({
+      ...input,
+      name: 'Renamed',
+      client_updated_at: '2026-09-15T03:30:00.000Z',
+    });
+    expect((await db.outbox.toArray())[0]?.row).toEqual(saved);
+
+    await db.subjects.put(stored);
+    expect(await deleteRow(db, 'subjects', input.id, clock)).not.toHaveProperty('room');
+
+    const invented = { ...subjectInput(), room: 'Lab 2' };
+    await expect(saveRow(db, 'subjects', invented, clock)).rejects.toThrow('room');
+  });
+
   test('deleting a row the device does not have does nothing', async () => {
     expect(await deleteRow(db, 'subjects', subjectInput().id, clock)).toBeNull();
     expect(await db.outbox.count()).toBe(0);

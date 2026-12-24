@@ -73,11 +73,27 @@ const pullPageSchema = z.object({
   max_seq: z.int().nonnegative(),
 });
 
+/**
+ * Whose rows a transport carries. A session can end without a sign-out, and another student can
+ * then sign in on the same browser: their session must not send this student's changes, or fill
+ * this student's database with their own.
+ */
+export interface TransportSession {
+  /** The student whose device database this is. */
+  userId: string;
+  /** The student of the browser's session now, or null without one. */
+  sessionUserId: () => string | null;
+}
+
 async function call(
   client: RpcClient,
+  { userId, sessionUserId }: TransportSession,
   fn: 'sync_push' | 'sync_pull',
   args: Record<string, unknown>,
 ) {
+  if (sessionUserId() !== userId) {
+    throw new TransportError('SYNC-202', `${fn} needs the session of the database's student`);
+  }
   let answer: Awaited<ReturnType<RpcClient['rpc']>>;
   try {
     answer = await client.rpc(fn, args);
@@ -93,21 +109,27 @@ async function call(
   return answer.data;
 }
 
-export function createRpcTransport(client: RpcClient): SyncTransport {
+export function createRpcTransport(client: RpcClient, session: TransportSession): SyncTransport {
   return {
     async push(ops) {
-      const parsed = pushResultsSchema.safeParse(await call(client, 'sync_push', { ops }));
+      const parsed = pushResultsSchema.safeParse(await call(client, session, 'sync_push', { ops }));
       if (!parsed.success)
         throw new TransportError('SYNC-201', 'sync_push sent an unexpected answer');
       return parsed.data;
     },
     async pull(sinceSeq, limit) {
       const parsed = pullPageSchema.safeParse(
-        await call(client, 'sync_pull', { p_since_seq: sinceSeq, p_limit: limit }),
+        await call(client, session, 'sync_pull', { p_since_seq: sinceSeq, p_limit: limit }),
       );
       if (!parsed.success)
         throw new TransportError('SYNC-201', 'sync_pull sent an unexpected answer');
-      return { rows: parsed.data.rows, maxSeq: parsed.data.max_seq };
+      const { rows, max_seq: maxSeq } = parsed.data;
+      // The session changed between the check and the answer. (A row that names no student isn't
+      // anyone's: pull.ts skips it.)
+      const isForeign = (owner: unknown) => typeof owner === 'string' && owner !== session.userId;
+      if (rows.some(({ row }) => isForeign(row.user_id)))
+        throw new TransportError('SYNC-202', 'sync_pull sent rows of another student');
+      return { rows, maxSeq };
     },
   };
 }

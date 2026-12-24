@@ -87,7 +87,7 @@ The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24
 - [x] TG1 `docs/stage2-plan`: save the plan
 - [x] TG2 `feat/stage2-core-attendance`: the 5.1 rules, marking, undo and the college's dates
 - [x] TG3 `feat/stage2-marks-db`: the marks table and the sync functions
-- [ ] TG4 `feat/stage2-marks-sync`: marks in the offline engine
+- [x] TG4 `feat/stage2-marks-sync`: marks in the offline engine
 - [ ] TG5 `feat/stage2-device-data`: what every screen reads and writes on the device
 - [ ] TG6 `feat/stage2-ui-kit`: moving mascots and the components still missing
 - [ ] TG7 `feat/stage2-classes`: Classes, list mode
@@ -101,7 +101,8 @@ The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24
 
 ## Next action
 
-Stage 2 TG4, marks in the offline engine ([stage-02-plan.md](stage-02-plan.md)), then TG5.
+Stage 2 TG5, what every screen reads and writes on the device
+([stage-02-plan.md](stage-02-plan.md)), then TG6.
 Release 0.1.1 is live, and the first sign-up on production, then the backups that release 0.2.0
 needs, wait on the Owner (both under "Owner steps").
 
@@ -109,9 +110,22 @@ needs, wait on the Owner (both under "Owner steps").
 
 What earlier task groups left in place, newest first; read it before changing any of it.
 
+Since Stage 2 TG4 the offline engine keeps marks on the device and syncs them
+(`packages/sync/CLAUDE.md`); no screen saves one yet. The device database is at version 2 with a
+pull cursor of its own (`cursor:2`), because a tab still on 0.1.1 shares the database, skips marks
+and moves the old cursor past them. From this version on, the engine steps over what a newer
+release left on the device (a table or a column it doesn't know), so a rollback keeps syncing; 0.1.1
+can't always (Open issues). Tried on 24 Dec 2026 with the real 0.1.1 build beside this version in
+one browser, Chromium and WebKit: both sync, this version gets every mark once it leads, and after
+a rollback 0.1.1 sends the marks made offline. The engine talks to the server only with the session
+of the database's own student (`lib/supabase/session-user.ts` reads it from the cookie; SYNC-202
+otherwise), and a change the server settles drops the older refused ones of the same row.
+`hasPulled` and `watchPulled` say whether a first pull has finished, so a screen can tell "none"
+from "not fetched yet".
+
 Since Stage 2 TG3 the database keeps `attendance_marks`, and `sync_push` and `sync_pull` carry them
 (`supabase/CLAUDE.md`). A refused op comes back with the code of the rule that refused it, such as
-`ATT-301` for a day later than tomorrow at the student's college. The app sends no marks yet.
+`ATT-301` for a day later than tomorrow at the student's college.
 
 Since release 0.1.1 (24 Dec 2026, ADR-0035) every form is the shared `Form`
 (`apps/web/src/lib/forms/`): what is typed, ticked or pressed before the page's scripts load
@@ -245,12 +259,17 @@ Dec 2026).
   became a chunk of its own, ADR-0035). Anything more on those pages, or on every page's shared
   code, needs trimming first (or the Owner's call on the budget, ADR-0026). Loading views use CSS
   delays, not JavaScript.
-- Stage 1 TG11: if the server refuses a subject saved in onboarding (a term or course the
-  student's programme no longer has), the refused save stays queued after the student unticks it,
-  so step 3 keeps showing SYNC-203, then SYNC-204. The sync package has no way yet to drop a
-  queued change the server never had; add one (and use it there) before more than one programme
-  opens. Subjects saved for a semester the student then left by going Back stay on the device and
-  sync as subjects of that term.
+- Stage 2 TG4: 0.1.1 doesn't know marks. When it runs on a device that has them (a rollback from
+  0.2.0, or a tab left open from before it), it sends them, but it stops syncing at one that lost
+  to a newer mark, or whose first try by 0.1.1 itself got no answer: it sends the same changes
+  again each time, fetches nothing, and signing out fails with SYS-900. Nothing is lost, and a
+  newer version on that device settles it. TG5 has a newer tab take over from an older one; for a
+  rollback there's no cure but the next release, so v0.2.0's release record must say it
+  (`docs/runbooks/incident.md` does).
+- Stage 1 TG11: subjects saved for a semester the student then left by going Back in onboarding
+  stay on the device and sync as subjects of that term. If the server refuses them (a term of
+  another programme), they stay queued and step 3 keeps showing SYNC-203, then SYNC-204, since it
+  looks only at the current term's subjects: drop them there before a second programme opens.
 - Stage 1 TG14: the legal templates describe the whole product as specified, each part "when
   you use it". Export and account deletion in Settings arrive in Stage 8, so until then the policy
   asks students to write to the grievance contact, and an account is deleted by hand (Supabase ›

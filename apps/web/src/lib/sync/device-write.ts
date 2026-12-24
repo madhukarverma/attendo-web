@@ -8,6 +8,7 @@ import {
   type SyncEngine,
 } from '@attendo/sync';
 import { createSupabaseBrowserClient } from '../supabase/browser';
+import { sessionUserId } from '../supabase/session-user';
 
 // The user's device database with a sync engine over it (spec 4.4): sync_push and sync_pull
 // through the browser client with the user's session (4.6). openDevice is the one place they are
@@ -30,7 +31,7 @@ export function openDevice(userId: string): DeviceWriter {
   const db = openSyncDatabase(userId);
   const engine = createSyncEngine({
     db,
-    transport: createRpcTransport(createSupabaseBrowserClient()),
+    transport: createRpcTransport(createSupabaseBrowserClient(), { userId, sessionUserId }),
     clock: systemClock,
     environment: browserEnvironment(),
   });

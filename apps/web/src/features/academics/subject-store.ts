@@ -18,7 +18,7 @@ export function watchSubjects(
   onError: (error: unknown) => void,
 ): () => void {
   const db = openSyncDatabase(userId);
-  const stop = watchRows(db, 'subjects', 'term_id', termId, listener, onError);
+  const stop = watchRows(db, 'subjects', 'term_id', [termId], listener, onError);
   return () => {
     stop();
     db.close();

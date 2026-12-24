@@ -15,6 +15,9 @@ paths:
   `outbox_dead` and show `SYNC-204`.
 - Pull (4.4.6): `sync_pull(since_seq, 500)`, keep `max_seq` as the cursor, repeat while the page
   is full. A pending local change with a newer `client_updated_at` wins until it's pushed.
+- A new synced table or column: a new Dexie version that only adds, and new cursor and "pulled"
+  keys, because a tab of an older release may be open on the same database (`src/db.ts`).
+- Push and pull only with the session of the database's own student (4.4.9): the transport checks.
 - IDs and time come from `packages/core` (4.4.3, 14.3): never `Date.now()` or a second ID scheme.
 - Sign-out (4.4.9): final push, warn with `SYNC-205` if entries remain, then clear Dexie and the
   query cache for that user.
