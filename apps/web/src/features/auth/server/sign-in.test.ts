@@ -81,7 +81,8 @@ describe('AUTH-F-009 email sign-in', () => {
     expect(await signIn(valid, deps)).toEqual({
       ok: false,
       code: 'AUTH-109',
-      until: '2027-01-31T18:30:00+00:00',
+      // Midnight in India.
+      until: '1 Feb 2027',
     });
     expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
 

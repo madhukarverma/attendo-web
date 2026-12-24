@@ -7,7 +7,7 @@ import { fingerSpeed, type FingerPoint } from '../motion/finger';
 import { MOTION_MODES, type MotionTokens } from '../motion/modes';
 import { usePresence } from '../motion/presence';
 import { carriedAway, pulledTo } from '../motion/sheet-pull';
-import { IconButton } from './button';
+import { IconButton } from './icon-button';
 import { cx } from './helpers';
 import { MotionRoot, useMotionRootMode } from './motion-root';
 

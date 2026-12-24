@@ -12,6 +12,7 @@ export async function shellCopy(): Promise<ShellCopy> {
     [...PRIMARY, ...SECONDARY].map((destination) => [destination, t(`nav.${destination}`)]),
   ) as ShellCopy['nav'];
   return {
+    messagesLabel: t('messages'),
     navLabel: t('nav.label'),
     nav,
     sync: {

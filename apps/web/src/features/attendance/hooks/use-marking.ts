@@ -30,8 +30,8 @@ interface Failure {
 export interface Marking {
   /** What the device has, with the presses that aren't read back from it yet. */
   shown: TermMarks | null;
-  /** Makes the day's mark this one; null for none. */
-  mark: (target: PressTarget, mark: Mark | null) => void;
+  /** Makes the day's mark this one; null for none. Gives whether it was saved. */
+  mark: (target: PressTarget, mark: Mark | null) => Promise<boolean>;
   /** The presses that saved nothing: a subject's last one, until it is pressed again. */
   failures: readonly Failure[];
 }
@@ -69,7 +69,7 @@ export function useMarking(device: TermMarks | null): Marking {
         all.filter((failure) => failure.target.subjectId !== target.subjectId);
       setPresses((all) => [...all, press]);
       setFailures(ofOthers);
-      void save(userId, target, mark)
+      return save(userId, target, mark)
         .catch((error: unknown) => {
           reportLazily(error);
           return 'SYS-900' as const;
@@ -84,6 +84,7 @@ export function useMarking(device: TermMarks | null): Marking {
             setPresses((all) => all.filter((one) => one !== press));
             setFailures((all) => [...ofOthers(all), { target, code: refusal }]);
           }
+          return refusal === null;
         });
     },
   };

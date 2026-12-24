@@ -7,7 +7,8 @@ import {
 } from '@phosphor-icons/react/ssr';
 import type { Meta, StoryObj } from '@storybook/nextjs';
 import { useState } from 'react';
-import { Button, IconButton } from './button';
+import { Button } from './button';
+import { IconButton } from './icon-button';
 import { Menu } from './menu';
 
 // Menu (MOT-U-008): it grows from its button. Links and actions, in groups. The story checks open

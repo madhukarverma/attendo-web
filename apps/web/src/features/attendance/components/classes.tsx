@@ -1,38 +1,41 @@
 'use client';
-import { phosphateMood, type IsoDate, type Mood } from '@attendo/core';
+import { phosphateMood, type Mark, type Mood } from '@attendo/core';
 import { Button } from '@attendo/ui/components/button';
-import { StaticChip } from '@attendo/ui/components/chip';
+import { Chip } from '@attendo/ui/components/chip';
 import { EmptyState } from '@attendo/ui/components/empty-state';
 import { ErrorNote } from '@attendo/ui/components/error-note';
 import { MovingMascot } from '@attendo/ui/components/moving-mascot';
 import { Skeleton } from '@attendo/ui/components/skeleton';
 import Link from 'next/link';
-import { useRef, type RefObject } from 'react';
-import { helpHref } from '../../../lib/copy';
+import { useRef, useState, type RefObject } from 'react';
+import { fill, helpHref } from '../../../lib/copy';
 import { formatDay } from '../../../lib/dates';
 import { Loading } from '../../../lib/loading';
-import { useClasses } from '../hooks/use-classes';
+import { useToast } from '../../../lib/toasts';
+import type { ClassRow } from '../class-rows';
+import { useClasses, type ClassesDay } from '../hooks/use-classes';
 import type { MarkError } from '../hooks/use-marking';
 import type { ClassesCopy } from './copy';
+import { DatePicker } from './date-picker';
+import { DayStrip } from './day-strip';
+import { lineText, markedText, percentText } from './mark-text';
 import { SubjectCard } from './subject-card';
 
 // The Classes screen (spec 8.4): the header with the day and Phosphate, whose mood follows the
-// day's marks (9.7), then one of the 9.12 states; for the student's subjects, a card each. A press
-// shows at once (use-marking.ts); one that couldn't be saved is taken back, and says why on its
-// own card.
+// day's marks (9.7), then one of the 9.12 states; for the student's subjects, the strip of days
+// and a card each. A press shows at once (use-marking.ts), and once it is saved a toast offers to
+// undo it (ATT-F-030); one that couldn't be saved is taken back, and says why on its own card.
 
 function Header({
   copy,
   titleRef,
-  date,
+  day,
   mood,
-  weekend,
 }: {
   copy: ClassesCopy;
   titleRef: RefObject<HTMLHeadingElement | null>;
-  date: IsoDate | null;
+  day: ClassesDay | null;
   mood: Mood | null;
-  weekend: boolean;
 }) {
   return (
     <header className="flex items-center justify-between gap-4">
@@ -41,17 +44,39 @@ function Header({
           {copy.title}
         </h1>
         {/* Its place is kept, so nothing moves when the day arrives. */}
-        <div className="min-h-8">
-          {date !== null && (
-            <StaticChip>
-              <time dateTime={date}>{formatDay(date)}</time>
-            </StaticChip>
-          )}
+        <div className="flex min-h-[44px] items-center gap-2">
+          {day && <ChosenDay copy={copy} day={day} />}
         </div>
-        {weekend && <p className="font-display text-small font-bold">{copy.weekend}</p>}
+        {day?.weekend && <p className="font-display text-small font-bold">{copy.weekend}</p>}
       </div>
       {mood !== null && <MovingMascot kind="phosphate" mood={mood} size={80} />}
     </header>
+  );
+}
+
+/** The calendar button and the shown day's pill, which goes back to today (8.4). */
+function ChosenDay({ copy, day }: { copy: ClassesCopy; day: ClassesDay }) {
+  const isToday = day.date === day.today;
+  const text = formatDay(day.date);
+  return (
+    <>
+      <DatePicker
+        label={copy.chooseDate}
+        first={day.days.at(0)}
+        last={day.days.at(-1)}
+        chosen={day.date}
+        onChoose={day.choose}
+      />
+      <Chip
+        selected={isToday}
+        aria-label={isToday ? undefined : fill(copy.backToToday, { day: text })}
+        onClick={() => {
+          day.choose(null);
+        }}
+      >
+        <time dateTime={day.date}>{text}</time>
+      </Chip>
+    </>
   );
 }
 
@@ -71,7 +96,25 @@ function CardSkeleton() {
 export function Classes({ copy }: { copy: ClassesCopy }) {
   const view = useClasses();
   const title = useRef<HTMLHeadingElement>(null);
+  const toast = useToast('marked');
+  const [lastMarked, setLastMarked] = useState<string | null>(null);
   const day = view.state === 'ready' ? view.day : null;
+  const heard = day?.rows.find((row) => row.id === lastMarked);
+
+  function press({ date, mark, choose }: ClassesDay, row: ClassRow, next: Mark | null) {
+    setLastMarked(row.id);
+    void mark(row, next).then((saved) => {
+      if (!saved) return;
+      toast(markedText(row.shortName, next, copy.marked), {
+        label: copy.marked.undo,
+        onClick() {
+          choose(date);
+          setLastMarked(row.id);
+          void mark(row, row.mark);
+        },
+      });
+    });
+  }
 
   function note(code: MarkError, retry?: () => void) {
     return (
@@ -103,8 +146,7 @@ export function Classes({ copy }: { copy: ClassesCopy }) {
       <Header
         copy={copy}
         titleRef={title}
-        date={day?.date ?? null}
-        weekend={day?.weekend ?? false}
+        day={day}
         // Without subjects Phosphate stands in the empty state instead.
         mood={
           view.state === 'noSubjects'
@@ -121,6 +163,7 @@ export function Classes({ copy }: { copy: ClassesCopy }) {
           className={LIST}
           testId="classes-skeleton"
         >
+          <Skeleton className="mb-2" height="64px" radius="var(--corner-24)" />
           <CardSkeleton />
           <CardSkeleton />
           <CardSkeleton />
@@ -141,26 +184,45 @@ export function Classes({ copy }: { copy: ClassesCopy }) {
           }
         />
       )}
-      {day !== null && day.block !== null && (
-        <p className="text-ink-2">{copy.blocked[day.block]}</p>
-      )}
       {day !== null && (
-        <ul className={LIST}>
-          {day.rows.map((row) => {
-            const failure = day.failures.get(row.id);
-            return (
-              <SubjectCard
-                key={row.id}
-                copy={copy}
-                row={row}
-                date={day.date}
-                dayReadOnly={day.block !== null}
-                onMark={day.mark}
-                note={failure && note(failure)}
-              />
-            );
-          })}
-        </ul>
+        <>
+          <DayStrip
+            copy={copy}
+            days={day.days}
+            chosen={day.date}
+            today={day.today}
+            marked={day.marked}
+            onChoose={day.choose}
+          />
+          {day.block !== null && <p className="text-ink-2">{copy.blocked[day.block]}</p>}
+          <ul className={LIST}>
+            {day.rows.map((row) => {
+              const failure = day.failures.get(row.id);
+              return (
+                <SubjectCard
+                  key={row.id}
+                  copy={copy}
+                  row={row}
+                  date={day.date}
+                  dayReadOnly={day.block !== null}
+                  onMark={(pressed, next) => {
+                    press(day, pressed, next);
+                  }}
+                  note={failure && note(failure)}
+                />
+              );
+            })}
+          </ul>
+          {/* What the mark did, for a student who can't see the card's numbers change. */}
+          <p role="status" className="sr-only">
+            {heard &&
+              fill(copy.numbersOf, {
+                name: heard.shortName,
+                percent: percentText(heard),
+                line: lineText(heard, copy.lines),
+              })}
+          </p>
+        </>
       )}
     </main>
   );

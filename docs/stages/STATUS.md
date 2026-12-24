@@ -90,7 +90,7 @@ The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24
 - [x] TG4 `feat/stage2-marks-sync`: marks in the offline engine
 - [x] TG5 `feat/stage2-device-data`: what every screen reads and writes on the device
 - [x] TG6 `feat/stage2-ui-kit`: moving mascots and the components still missing
-- [ ] TG7 `feat/stage2-classes`: Classes, list mode
+- [x] TG7 `feat/stage2-classes`: Classes, list mode
 - [ ] TG8 `feat/stage2-swipe`: swipe mode
 - [ ] TG9 `feat/stage2-subject-page`: a page per subject, and adding subjects
 - [ ] TG10 `feat/stage2-home`: Home and the avatar menu
@@ -101,24 +101,39 @@ The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24
 
 ## Next action
 
-The second half of Stage 2 TG7 ([stage-02-plan.md](stage-02-plan.md)): Classes marks today; next
-come the other days (the strip and the date picker) and "Undo", and then the Owner can try it on
-staging. Then TG8, marking by swiping. Release 0.1.1 is live, and the first sign-up on production,
-then the backups that release 0.2.0 needs, wait on the Owner (both under "Owner steps").
+An error boundary for `/app`, a small PR of its own: today an error while a screen draws takes the
+whole page, and its navigation, away. Then Stage 2 TG8 ([stage-02-plan.md](stage-02-plan.md)),
+marking by swiping. The Owner can try Classes on staging. Release 0.1.1 is live, and the first
+sign-up on production, then the backups that release 0.2.0 needs, wait on the Owner (both under
+"Owner steps").
 
 ## How things work now
 
 What earlier task groups left in place, newest first; read it before changing any of it.
 
 Since Stage 2 TG7 `/app/classes` lists the term's subjects, A to Z by short name, with their numbers
-and today's mark (`apps/web/src/features/attendance/`). A press shows at the tap and is taken back
-when it couldn't be saved (`use-marking.ts`): saving and reading back first took up to 154 ms with
-the CPU slowed six times, over PERF-N-004's 100; now it's at most 87. It writes the mark that the
-card showed at the press (`saveMark`), never a change of the stored one: with "Present" just pulled
-from another device, a press on it would clear it. A screen gets the student's name and term, and
-the college's zone, weekend, minimum and short names, from `useStudent()` in `academics`: shared
-data, kept on the device. A semester changed on another device can show "No subjects yet" for a
-moment, until the next pull brings its subjects.
+and their marks on the day it shows (`apps/web/src/features/attendance/`). That day is in the
+address (`?date=`, `use-chosen-day.ts`), so a reload keeps it, choosing another asks the server for
+nothing, and Back still leaves Classes. An address without one, or with a date that isn't on the
+strip, means today. `useAddressParam` (`lib/use-address-param.ts`) does this for any choice: the
+switch to Swipe (TG8) is the next.
+
+A press shows at the tap and is taken back when it couldn't be saved (`use-marking.ts`). It writes
+the mark that the card showed at the press (`saveMark`), never a change of the stored one: with
+"Present" just pulled from another device, a press on it would clear it. Once it's saved, a toast
+offers to undo exactly that press, on its own day (`lib/toasts.tsx`). The history of 50 that both
+modes share comes with Swipe's own "Undo" (TG8); the list's toast must go when the student switches.
+
+PERF-N-004 on Classes with 602 marks (medians of the browser's own Event Timing): with the CPU
+slowed four times, as Lighthouse slows it for a phone, a mark shows in 64 ms and another day in 88;
+with six times, in about 100 and 125, of which 40 pass before the page hears of the tap. Two things
+had made it slower: every mark button was made anew for each day, and React Compiler keeps nothing
+that a hook works out after an early return, so each mark drew all 127 days again. What must stay
+the same between two drawings goes into a hook of its own, as in `use-chosen-day.ts`.
+
+A screen gets the student's name and term, and the college's zone, weekend, minimum and short names,
+from `useStudent()` in `academics`: shared data, kept on the device. A semester changed on another
+device can show "No subjects yet" for a moment, until the next pull brings its subjects.
 
 The screens that wait for the student's data also share one way to do it (9.12).
 `lib/loading.tsx` draws the blocks and "Still loading. Check your connection."; a device that can't
@@ -142,8 +157,8 @@ for example. A gesture reads the motion mode from `useMotionRootMode()` and a fi
 `getAnimations` (`panels.test.tsx`). `MovingMascot` plays the idle loop of its mood (9.7) while it
 can be seen; `Mascot` stays still and needs no JavaScript, for public pages. `Nucleotide` is the
 onboarding finish, for Home's welcome card (TG10): at 96 px a shape it fits every phone while it
-slides. `MarkButtons` reports every press, so the screen decides with core's `tapStatus`; its `key`
-must change with the day, or every row moves at once when the student picks another. It needs the
+slides. `MarkButtons` reports every press, so the screen decides with core's `tapStatus`; it moves
+only after a press, so another day's marks, under a label of their own, show at once. It needs the
 whole width of a row on a 320 px phone, so ×2 goes elsewhere in the row. The mascots' moods are
 core's (`packages/core/src/mascots/mood.ts`), from each subject's `attendanceTone`.
 
@@ -308,11 +323,13 @@ Dec 2026).
 
 ## Open issues
 
-- Stage 1 TG8, TG11: `/sign-up` is at 149.7 KB of the 150 KB public budget; the other auth
-  pages, `/help` and `/onboarding` are between 145.7 and 146.8 KB (`/onboarding` since its step 3
+- Stage 1 TG8, TG11: `/sign-up` is at 149.9 KB of the 150 KB public budget; the other auth
+  pages, `/help` and `/onboarding` are between 146.0 and 147.1 KB (`/onboarding` since its step 3
   became a chunk of its own, ADR-0035). Anything more on those pages, or on every page's shared
   code, needs trimming first (or the Owner's call on the budget, ADR-0026). Loading views use CSS
-  delays, not JavaScript.
+  delays, not JavaScript. A module's whole used code goes to every page that has any of it, so what
+  only `/app` needs goes into a file of its own (`icon-button.tsx`, Stage 2 TG7). A new lazy chunk
+  anywhere can also regroup the shared ones: it cost every page 0.25 KB there.
 - Stage 2 TG4: 0.1.1 doesn't know marks. When it runs on a device that has them (a rollback from
   0.2.0, or a tab left open from before it), it sends them, but it stops syncing at one that lost
   to a newer mark, or whose first try by 0.1.1 itself got no answer: it sends the same changes
@@ -324,6 +341,8 @@ Dec 2026).
   has put to sleep could hold back the upgrade of the device's database, so a new tab would wait
   until the old one is opened or closed. Playwright's WebKit never puts a tab to sleep: try it on a
   real iPhone in Stage 2's UAT. If it does, the new tab must say so.
+- Stage 2 TG7: a script can't open the date picker on an iPhone, so a see-through date field lies
+  over the calendar button and takes the tap. Playwright has no real iPhone: try it in Stage 2's UAT.
 - Stage 1 TG11: subjects saved for a semester the student then left by going Back in onboarding
   stay on the device and sync as subjects of that term. If the server refuses them (a term of
   another programme), they stay queued and step 3 keeps showing SYNC-203, then SYNC-204, since it

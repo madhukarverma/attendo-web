@@ -3,7 +3,6 @@
 // keeps the sign-in pages inside the 150 KB public budget (PERF-N-003).
 import type { ReactNode } from 'react';
 import { fill } from '../../../lib/copy';
-import { formatDate } from '../../../lib/dates';
 import type { AuthErrorCode } from '../server/result';
 
 /** Every code an auth screen can show: the actions' codes and the Google callback's. */
@@ -46,8 +45,5 @@ export const TEXT_LINK = 'font-semibold text-ink underline underline-offset-4';
 
 /** The failure's message, with AUTH-109's date filled in. */
 export function failureMessage(errors: ErrorCopy, failure: { code: ShownCode; until?: string }) {
-  const message = errors[failure.code];
-  if (failure.code !== 'AUTH-109') return message;
-  const date = failure.until === undefined ? '' : formatDate(new Date(failure.until));
-  return fill(message, { date });
+  return fill(errors[failure.code], { date: failure.until ?? '' });
 }

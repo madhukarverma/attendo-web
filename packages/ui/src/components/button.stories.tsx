@@ -1,6 +1,7 @@
 import { ArrowClockwiseIcon, CheckIcon, PlusIcon } from '@phosphor-icons/react';
 import type { Meta, StoryObj } from '@storybook/nextjs';
-import { Button, IconButton } from './button';
+import { Button } from './button';
+import { IconButton } from './icon-button';
 
 // Every Button state of spec 9.6: the four variants, the small size, with an icon, disabled and
 // loading. The story checks (e2e/stories.spec.ts) measure the 48 px and 40 px heights and the

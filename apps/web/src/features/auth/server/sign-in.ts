@@ -1,4 +1,5 @@
 import 'server-only';
+import { formatDate } from '../../../lib/dates';
 import { landingFor, viewerOf } from '../../../lib/routing/access';
 import { safeNextPath } from '../../../lib/security/safe-next';
 import { signInSchema } from '../schemas';
@@ -49,7 +50,8 @@ export async function signIn(input: unknown, deps: AuthDeps): Promise<AuthResult
   if (until && Date.parse(until) > deps.clock.now().getTime()) {
     await deps.supabase.auth.signOut({ scope: 'local' });
     deps.warn(ROUTE, 'suspended');
-    return fail('AUTH-109', { until });
+    // Written out here: the forms are at the limit of their size (PERF-N-003).
+    return fail('AUTH-109', { until: formatDate(new Date(until)) });
   }
 
   // 4.3: `next` only when it's a path on this site, and /welcome or /onboarding first when those

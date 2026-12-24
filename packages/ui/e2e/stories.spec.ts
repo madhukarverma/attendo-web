@@ -230,6 +230,10 @@ test.describe('9.6 sizes', () => {
     expect(Math.abs(found.x + found.width / 2 - 195)).toBeLessThanOrEqual(1);
     // Clear of the 64 px bar and its 16 px gap.
     expect(found.y + found.height).toBeLessThanOrEqual(844 - 64 - 16);
+    // Its action is at the end, 44 px high to press (9.9) in a toast of 52.
+    const undo = await box(page, '.ui-toast__action');
+    expect([found.height, undo.height]).toEqual([52, 44]);
+    expect(found.x + found.width - (undo.x + undo.width)).toBe(8);
   });
 
   test('A11Y-N-001 the toast and its action show the focus ring from the keyboard', async ({
@@ -715,5 +719,15 @@ test.describe('9.8 motion in the browser', () => {
       'ui-mark color 100 ms',
       'ui-mark__check transform scale(0.9) 355 ms',
     ]);
+  });
+
+  test('MOT-U-002 another day’s marks show at once', async ({ page }) => {
+    await open(page, 'components-markbuttons--another-day', 'light', 'apple');
+    expect(await startedBy(page, 'Absent', '.ui-segmented')).not.toEqual([]);
+    for (const pressed of [0, 1]) {
+      await page.waitForFunction(() => document.getAnimations().length === 0);
+      expect(await startedBy(page, 'The other day', '.ui-segmented')).toEqual([]);
+      await expect(page.locator('.ui-segmented [aria-pressed="true"]')).toHaveCount(pressed);
+    }
   });
 });

@@ -24,7 +24,7 @@ export type AuthResult =
       fields?: AuthField[];
       /** AUTH-104 because the password is in a known breach (D1), not because of its length. */
       breached?: true;
-      /** AUTH-109: the end of the suspension, as an ISO timestamp the screen formats. */
+      /** AUTH-109: the day the suspension ends, as the message shows it. */
       until?: string;
     };
 

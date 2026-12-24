@@ -8,6 +8,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { applyAppearance } from '../../../lib/appearance/appearance';
 import { useAppearance } from '../../../lib/appearance/use-appearance';
 import { SyncProvider } from '../../../lib/sync/sync-provider';
+import { Toasts } from '../../../lib/toasts';
 import { destination, navItems } from './nav-items';
 import type { ShellCopy } from './shell-copy';
 import { SyncBanner } from './sync-banner';
@@ -111,6 +112,7 @@ export function AppFrame({
         >
           {children}
         </div>
+        <Toasts label={copy.messagesLabel} />
       </MotionRoot>
     </SyncProvider>
   );

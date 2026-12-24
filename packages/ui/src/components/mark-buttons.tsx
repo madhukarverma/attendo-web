@@ -1,13 +1,14 @@
+'use client';
 import { CheckIcon } from '@phosphor-icons/react/ssr';
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { cx } from './helpers';
 import type { Segment } from './segmented-control';
 
 // The buttons that mark attendance (spec 8.4). They look like the segmented control, but a radio
 // group can't be cleared by pressing its choice again (ATT-F-010), so these are buttons that are
 // pressed or not. Marking happens many times a day, so only two things move (MOT-U-002): the
-// colour, in 100 ms, and the check icon, which pops once. Give the group a `key` with what it
-// marks and the day: another day's marks then show at once, instead of every row moving.
+// colour, in 100 ms, and the check icon, which pops once. And they move only after a press:
+// another day's marks, under another label, show at once, instead of every row moving.
 
 export interface MarkButtonsProps<T extends string> {
   /** Names the group for screen readers: what is marked, and for which day. */
@@ -30,11 +31,13 @@ export function MarkButtons<T extends string>({
   disabled = false,
   className,
 }: MarkButtonsProps<T>) {
+  const [pressedFor, setPressedFor] = useState<string | null>(null);
+  if (pressedFor !== null && pressedFor !== label) setPressedFor(null);
   return (
     <div
       role="group"
       aria-label={label}
-      className={cx('ui-segmented', className)}
+      className={cx('ui-segmented', pressedFor !== null && 'ui-segmented--moves', className)}
       style={{ '--ui-segments': String(options.length) } as CSSProperties}
     >
       {options.map((option) => (
@@ -45,6 +48,7 @@ export function MarkButtons<T extends string>({
           aria-pressed={option.value === value}
           disabled={disabled}
           onClick={() => {
+            setPressedFor(label);
             onPress(option.value);
           }}
         >
