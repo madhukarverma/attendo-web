@@ -120,7 +120,7 @@ In Swipe the card in front stays there until it is marked, whatever comes back b
 alphabet, and an undone one lies on top. The arrow keys and Ctrl+Z are the cards' wherever in `main`
 the focus is. The strip of days, the date field and the view switch keep their own arrows, unless a
 mouse or a finger put the focus there; the header, the navigation and toasts keep all their keys. A
-held key acts once, and arrows with nothing to mark scroll the page.
+held key acts once. Arrows with nothing to mark scroll the page, or do nothing in such a field.
 
 Swipe's four mark buttons are off with `aria-disabled`, so the focus isn't lost with the last card.
 The stack takes the height that its page leaves it, so the buttons are above the navigation from 320

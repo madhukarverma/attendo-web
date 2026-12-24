@@ -209,6 +209,8 @@ describe('8.4 the switch between List and Swipe', () => {
     await user.tab();
     await user.tab({ shift: true });
     expect(document.activeElement).toBe(swipe);
+    // A press that moves no focus, such as a finger that pans the strip, changes nothing.
+    fireEvent.pointerDown(document.body);
     await user.keyboard('{ArrowLeft}');
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
     // Swipe opened from the keyboard: the next arrow is still the switch's.
@@ -233,6 +235,8 @@ describe('8.4 the switch between List and Swipe', () => {
     await user.keyboard('{Control>}z{/Control}');
     expect(inFront()).toBe('DSA');
     expect(markOf('dsa')).toBeNull();
+    // With nothing left to undo it is the browser's.
+    expect(key('z', { ctrlKey: true }, screen.getByRole('radio', { name: 'Swipe' }))).toBe(true);
   });
 
   it('A11Y-N-001 the switch keeps them too when a screen reader moved the focus there', async () => {

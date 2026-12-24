@@ -18,10 +18,11 @@ export function useSwipeKeys(act: (action: SwipeAction) => boolean): void {
     const { activeElement } = document;
     let pointed =
       activeElement !== document.body && activeElement?.matches(':focus-visible') === false;
+    let pressed = false;
     let used = false;
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Tab') pointed = false;
+      pressed = false;
       const action = swipeKeyAction(event);
       const { target } = event;
       if (action === null || event.defaultPrevented || !(target instanceof Element)) return;
@@ -31,16 +32,22 @@ export function useSwipeKeys(act: (action: SwipeAction) => boolean): void {
       // Held down, a key comes again and again: one press marks one subject.
       if (!event.repeat) used = press(action);
       // With nothing to do the arrows scroll the page, but they don't change a field.
-      if (used || field) event.preventDefault();
+      if (used || (field && action !== 'undo')) event.preventDefault();
     };
+    // A press that moves no focus, such as a finger that pans the strip, changes nothing.
     const onPointerDown = () => {
-      pointed = true;
+      pressed = true;
+    };
+    const onFocusIn = () => {
+      pointed = pressed;
     };
     document.addEventListener('keydown', onKeyDown);
     document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('focusin', onFocusIn);
     return () => {
       document.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('focusin', onFocusIn);
     };
   }, []);
 }

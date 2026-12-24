@@ -280,7 +280,7 @@ test('14.2-3 8.4 ATT-F-020 ATT-F-030 ATT-U-021 A11Y-N-001 a student swipes a day
       [390, 664, false],
     ] as const) {
       await page.setViewportSize({ width, height });
-      // The card takes the height that is left; on the smallest it doesn't fit above the buttons.
+      // The card takes exactly the height that is left; the smallest screen has too little for it.
       await expect
         .poll(() => page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight))
         .toBe(scrolls);
@@ -289,9 +289,10 @@ test('14.2-3 8.4 ATT-F-020 ATT-F-030 ATT-U-021 A11Y-N-001 a student swipes a day
       for (const name of ['Undo', 'Absent', 'No class', 'Present', 'Present ×2']) {
         // With its name below it.
         const place = button(name).locator('..');
-        await expect
-          .poll(async () => (await top(place)) + ((await place.boundingBox())?.height ?? 0))
-          .toBeLessThanOrEqual(await top(navigation));
+        const above = async () =>
+          (await top(navigation)) - (await top(place)) - ((await place.boundingBox())?.height ?? 0);
+        await expect.poll(above).toBeGreaterThanOrEqual(0);
+        if (!scrolls) expect(await above()).toBeLessThan(20);
         // Nothing lies over it.
         await button(name).click({ trial: true });
       }
