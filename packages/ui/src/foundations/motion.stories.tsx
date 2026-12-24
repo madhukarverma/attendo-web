@@ -35,6 +35,8 @@ function describe(tokens: MotionTokens): [string, string][] {
     ['enter', timed(tokens.enter)],
     ['exit', timed(tokens.exit)],
     ['tab', timed(tokens.tab)],
+    ['mark', timed(tokens.mark)],
+    ['finish', timed(tokens.finish)],
     ['idle', String(tokens.idle)],
   ];
 }

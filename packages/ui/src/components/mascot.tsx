@@ -1,9 +1,9 @@
-import { cx } from './helpers';
+import { cx, drawingAria } from './helpers';
 
 // Mascot (spec 9.7): the three parts of a DNA nucleotide. Pentose (a rounded pentagon), Phosphate
 // (a circle on two short legs) and Base (a 4:3 rectangle, radius 12, on two short legs), each a
 // flat fill with a 4 px --ink outline, two vertical eye strokes and a mouth, over a soft shadow.
-// Static here: the idle animation and the moods' rules come with their stages (Stage 2 on).
+// Static, so a server page can draw it: moving-mascot.tsx adds the idle loops.
 
 export type MascotKind = 'pentose' | 'phosphate' | 'base';
 export type MascotMood = 'happy' | 'neutral' | 'sad';
@@ -66,18 +66,19 @@ export function Mascot({ kind, mood = 'happy', size = 120, label, className }: M
       viewBox="0 0 120 120"
       width={size}
       height={size}
-      role={label === undefined ? undefined : 'img'}
-      aria-label={label}
-      aria-hidden={label === undefined ? true : undefined}
+      {...drawingAria(label)}
       focusable="false"
     >
       <ellipse className="ui-mascot__shadow" cx="60" cy={shadowY} rx="30" ry="5" />
-      <Body kind={kind} />
-      <path
-        className="ui-mascot__face"
-        d={`M${String(face.x - 10)} ${String(face.y - 9)}v10M${String(face.x + 10)} ${String(face.y - 9)}v10`}
-      />
-      <path className="ui-mascot__face" d={mouthPath(mood, face.x, face.y)} />
+      {/* What moves; the shadow stays on the ground. */}
+      <g className="ui-mascot__figure">
+        <Body kind={kind} />
+        <path
+          className="ui-mascot__face"
+          d={`M${String(face.x - 10)} ${String(face.y - 9)}v10M${String(face.x + 10)} ${String(face.y - 9)}v10`}
+        />
+        <path className="ui-mascot__face" d={mouthPath(mood, face.x, face.y)} />
+      </g>
     </svg>
   );
 }

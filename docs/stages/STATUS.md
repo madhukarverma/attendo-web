@@ -101,13 +101,21 @@ The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24
 
 ## Next action
 
-Stage 2 TG6 ([stage-02-plan.md](stage-02-plan.md)): the moving mascots and the components that
-Classes and Home still need. Release 0.1.1 is live, and the first sign-up on production, then the
-backups that release 0.2.0 needs, wait on the Owner (both under "Owner steps").
+The second half of Stage 2 TG6 ([stage-02-plan.md](stage-02-plan.md)): the sheet and the menu, with
+Motion for React and two Radix packages. Then TG7, Classes.
+Release 0.1.1 is live, and the first sign-up on production, then the backups that release 0.2.0
+needs, wait on the Owner (both under "Owner steps").
 
 ## How things work now
 
 What earlier task groups left in place, newest first; read it before changing any of it.
+
+Since Stage 2 TG6 `packages/ui` has the mascots' movements and two components that Classes needs; no
+screen uses them yet. `MovingMascot` plays the idle loop of its mood (9.7) while it can be seen;
+`Mascot` stays still and needs no JavaScript, for public pages. `Nucleotide` is the onboarding
+finish, for Home's welcome card (TG10): at 96 px a shape it fits every phone while it slides.
+`MarkButtons` reports every press, so the screen decides with core's `tapStatus`. The mascots'
+moods are core's (`packages/core/src/mascots/mood.ts`), from each subject's `attendanceTone`.
 
 Since Stage 2 TG5 what TanStack Query holds (shared data, ADR-0008) is kept in the student's device
 database until they sign out, however old (`apps/web/src/lib/sync/shared-data.ts`); queries wait

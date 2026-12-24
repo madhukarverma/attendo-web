@@ -20,6 +20,7 @@ step.
 | `src/attendance/marking.ts` | Tapping a status, ×2, which days can be marked (ATT-F-010 to 012) | Marking, ATT-301, ATT-302 |
 | `src/attendance/undo.ts` | The undo history, 50 changes (ATT-F-030) | Undo in Classes |
 | `src/attendance/memo.ts` | Summaries memoised by their data (PERF-N-016) | A screen with several subjects |
+| `src/mascots/mood.ts` | Pentose's and Phosphate's moods (9.7) | A mascot on Home, Classes or a subject page |
 | `src/onboarding/institutions.ts` | Active institutions, preselection (ONB-F-001, ONB-F-002) | Step 1, preselecting a sole option |
 | `src/onboarding/terms.ts` | Semesters with a published term, the term for a semester (ONB-F-002) | Step 2, which term a student joins |
 | `src/onboarding/subjects.ts` | Subject checklist, elective pickers, drafts and their checks (ONB-F-003); one subject's checks and the next colour for Settings › Academics (ONB-F-006) | Step 3, "Add another subject", adding or editing a subject later |

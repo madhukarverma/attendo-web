@@ -29,13 +29,18 @@ describe('9.8 motion registry', () => {
     expect(apple.exit).toEqual({ duration: 0.15, ease: [0.4, 0, 1, 1] });
     // MOT-U-002: switching tabs is the shortest fade, on the enter curve.
     expect(apple.tab).toEqual({ duration: 0.12, ease: [0.2, 0.8, 0.2, 1] });
+    // MOT-U-002: marking changes only the colour, in 100 ms.
+    expect(apple.mark).toEqual({ duration: 0.1, ease: [0.2, 0.8, 0.2, 1] });
+    // 9.7: the onboarding finish takes 600 ms.
+    expect(apple.finish).toEqual({ duration: 0.6, ease: [0.2, 0.8, 0.2, 1] });
   });
 
-  it('9.8 Apple tokens all settle within 300 ms (the ceiling MOT-U-001 relies on)', () => {
+  it('MOT-U-001 Apple tokens settle within 300 ms, except the onboarding finish', () => {
     const apple = MOTION_MODES.apple;
     for (const spring of springs(apple)) expect(spring.visualDuration).toBeLessThanOrEqual(0.3);
-    expect(apple.enter.duration).toBeLessThanOrEqual(0.3);
-    expect(apple.exit.duration).toBeLessThanOrEqual(0.3);
+    for (const timed of [apple.enter, apple.exit, apple.tab, apple.mark]) {
+      expect(timed.duration).toBeLessThanOrEqual(0.3);
+    }
   });
 
   it('9.8 None mode disables everything: instant transitions, no idle loops', () => {
@@ -46,9 +51,9 @@ describe('9.8 motion registry', () => {
       expect(spring.visualDuration).toBe(0);
       expect(spring.bounce).toBe(0);
     }
-    expect(none.enter.duration).toBe(0);
-    expect(none.exit.duration).toBe(0);
-    expect(none.tab.duration).toBe(0);
+    for (const timed of [none.enter, none.exit, none.tab, none.mark, none.finish]) {
+      expect(timed.duration).toBe(0);
+    }
   });
 });
 
