@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { SIGNED_IN } from './journeys';
-import { appSettled } from './page-checks';
+import { answer, appSettled, errorAlert } from './page-checks';
 
 // Stage 1 TG10's proof for the app shell (spec 4.3, 9.6, 9.9): the keyboard order, the current
 // item, both breakpoints and axe in both themes, on the real /app pages for a seeded student
@@ -139,6 +139,42 @@ test.describe('9.6 the app shell', { tag: '@smoke' }, () => {
     await page.keyboard.press(nextKey(page));
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/#main$/u);
+  });
+
+  test('9.12 a screen that fails says so inside the shell, and the other tabs still open', async ({
+    page,
+  }) => {
+    // A college in a time zone that no browser knows, so Classes can't work out its date.
+    await page.route('**/rest/v1/institutions?*', (route) =>
+      answer(route, { timezone: 'Asia/Nowhere', weekend_days: [6, 7], min_attendance_percent: 75 }),
+    );
+    await page.goto('/app/classes');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Something went wrong');
+    await expect(errorAlert(page, 'SYS-900')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.map(({ id }) => id)).toEqual([]);
+    await page
+      .getByRole('navigation', { name: 'Main' })
+      .getByRole('link', { name: 'Tasks' })
+      .click();
+    await expect(page).toHaveURL('/app/tasks');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tasks');
+  });
+
+  test('9.12 a screen whose script never arrived opens with "Try again"', async ({ page }) => {
+    const scripts = '**/_next/static/chunks/*.js';
+    await open(page);
+    await appSettled(page);
+    await page.route(scripts, (route) => route.abort());
+    await page
+      .getByRole('navigation', { name: 'Main' })
+      .getByRole('link', { name: 'Classes' })
+      .click();
+    await expect(errorAlert(page, 'SYS-900')).toBeVisible();
+    await page.unroute(scripts);
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Classes');
   });
 });
 

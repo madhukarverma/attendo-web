@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { E2E_USER } from '../src/app/e2e/settings/e2e-user';
 import { endMadeUpSession, holdMadeUpSession, MADE_UP_DATABASE } from './made-up-student';
-import { appSettled } from './page-checks';
+import { appSettled, errorAlert } from './page-checks';
 
 // Stage 1 TG12's proof for Settings (SET-F-010, SET-F-030, AUTH-F-006, spec 4.4.9): theme and
 // motion apply at once and are kept over a reload, set before the first paint; reduced motion
@@ -128,8 +128,7 @@ test.describe('8.12 Settings', { tag: '@smoke' }, () => {
 
     await open(page, 'account');
     await page.getByRole('button', { name: 'Sign out', exact: true }).click();
-    // Not Next.js's route announcer, which is an alert too.
-    const warning = page.getByRole('alert').filter({ hasText: 'SYNC-205' });
+    const warning = errorAlert(page, 'SYNC-205');
     await expect(warning).toContainText("You have changes that haven't synced yet. (SYNC-205)");
     await expect(warning).toContainText('1 change on this device will be lost.');
     await page.getByRole('button', { name: 'Sign out anyway' }).click();

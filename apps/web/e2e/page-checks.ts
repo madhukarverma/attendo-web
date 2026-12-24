@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page, type Route } from '@playwright/test';
 
 // The checks every page in 4.3 gets (A11Y-N-001, PUB-N-012): it answers at its own address with
 // one h1, no console errors or warnings and no serious or critical axe issues. The tests of single
@@ -35,6 +35,16 @@ export function watchConsole(page: Page): string[] {
 export async function appSettled(page: Page): Promise<void> {
   await expect(page.getByRole('status', { name: 'Sync status' })).not.toBeEmpty();
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+}
+
+/** An error the page announces, by its code: Next.js's route announcer is an alert too. */
+export function errorAlert(page: Page, code: string): Locator {
+  return page.getByRole('alert').filter({ hasText: code });
+}
+
+/** Answers a request as the server would; to a sync pull, that there is nothing new. */
+export function answer(route: Route, json: unknown = { rows: [], max_seq: 0 }): Promise<void> {
+  return route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, json });
 }
 
 /**

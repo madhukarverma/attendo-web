@@ -21,9 +21,9 @@ codes later stages add (TT, CAL, GRP, NTF, GRD, FRN, DATA, FDB, CON).
 | ATT-301 | Classes, on the subject's card (a day still to come) | `features/attendance/mark-store.ts`; `sync_push`, for a day later than tomorrow, which the student sees as SYNC-204 |
 | ATT-302 | Classes, on the subject's card (archived meanwhile) | `features/attendance/mark-store.ts` |
 | SYS-429 | Any rate limit but sign-in's (`server/rate-limit.ts`) | `features/auth/server/sign-up.ts`, `features/auth/server/password.ts`, `features/auth/server/verification.ts` |
-| SYS-500 | Any server failure; the 500 page | The auth, onboarding, settings and academics screens and actions, `features/public-site/components/public-error.tsx` |
+| SYS-500 | Any server failure; in place of a public page or a screen of the app that the server couldn't make | The auth, onboarding, settings and academics screens and actions, `lib/error-screen.tsx` |
 | SYS-503 | Maintenance | Reserved: nothing raises it yet |
-| SYS-900 | Anything unexpected: a form whose request failed, an onboarding step that couldn't load, the device database, a request no page would send, an internal job | Each screen's catch-all (`reportError`), `features/auth/server/result.ts`, `server/internal/job.ts`; Sentry tags any uncaught error with it (`lib/sentry/options.ts`) |
+| SYS-900 | Anything unexpected: a form whose request failed, an onboarding step that couldn't load, the device database, a request no page would send, an internal job; in place of a public page or a screen of the app that failed in the browser | Each screen's catch-all (`reportError`), `lib/error-screen.tsx`, `features/auth/server/result.ts`, `server/internal/job.ts`; Sentry tags any uncaught error with it (`lib/sentry/options.ts`) |
 | SYNC-201 | Onboarding's subjects step (the server out of reach) | `packages/sync/src/transport.ts` |
 | SYNC-202 | The banner under the app's header, with "Sign in"; onboarding's subjects step (the session ended) | `packages/sync/src/transport.ts` |
 | SYNC-203 | Onboarding's subjects step (a refused change, retried up to five times) | `packages/sync/src/push.ts`, `features/onboarding/subject-store.ts` |
