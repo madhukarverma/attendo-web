@@ -3,6 +3,64 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      attendance_marks: {
+        Row: {
+          client_updated_at: string;
+          created_at: string;
+          date: string;
+          deleted_at: string | null;
+          id: string;
+          sessions: number;
+          status: Database['public']['Enums']['mark_status'];
+          subject_id: string;
+          sync_seq: number;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          client_updated_at: string;
+          created_at?: string;
+          date: string;
+          deleted_at?: string | null;
+          id: string;
+          sessions?: number;
+          status: Database['public']['Enums']['mark_status'];
+          subject_id: string;
+          sync_seq: number;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          client_updated_at?: string;
+          created_at?: string;
+          date?: string;
+          deleted_at?: string | null;
+          id?: string;
+          sessions?: number;
+          status?: Database['public']['Enums']['mark_status'];
+          subject_id?: string;
+          sync_seq?: number;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'attendance_marks_subject_id_fkey';
+            columns: ['subject_id'];
+            isOneToOne: false;
+            referencedRelation: 'subjects';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'attendance_marks_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       audit_log: {
         Row: {
           action: string;
@@ -877,6 +935,7 @@ export type Database = {
       };
       health: { Args: Record<PropertyKey, never>; Returns: string };
       is_pack_editor: { Args: Record<PropertyKey, never>; Returns: boolean };
+      natural_key_id: { Args: { key: string }; Returns: string };
       new_friend_code: { Args: Record<PropertyKey, never>; Returns: string };
       purge_sync_applied_ops: { Args: Record<PropertyKey, never>; Returns: number };
       record_consent: {
@@ -886,6 +945,10 @@ export type Database = {
       set_academic_context: {
         Args: { p_institution_id: string; p_programme_id?: string; p_term_id?: string };
         Returns: undefined;
+      };
+      sync_apply_attendance_mark: {
+        Args: { caller: string; changed_at: string; item: Json; kind: string };
+        Returns: string;
       };
       sync_apply_op: { Args: { caller: string; op: Json }; Returns: Json };
       sync_apply_subject: {
