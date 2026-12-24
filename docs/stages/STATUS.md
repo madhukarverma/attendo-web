@@ -12,7 +12,7 @@ Last updated: 24 Dec 2026
 |---|---|---|
 | 0 | Foundations | Awaiting the Owner's UAT: TG1 to TG19 merged; the drill, the LSP step and UAT are yours |
 | 1 | Identity, onboarding, college pack, public landing | Accepted 23 Dec 2026: TG1 to TG16 merged, live since the same day (0.1.0, then 0.1.1 on 24 Dec) |
-| 2 | Attendance core | Not started |
+| 2 | Attendance core | In progress: plan approved 24 Dec 2026 |
 | 3 | Timetable and calendar | Not started |
 | 4 | Class groups, roles, moderation | Not started |
 | 5 | Notifications | Not started |
@@ -80,11 +80,30 @@ acceptance. TG1 and TG2 arrive together in one PR; each later task group gets it
 - [x] TG16 `docs/stage1-close`: evidence, traceability, threat model, release 0.1.0 (live since
   23 Dec 2026)
 
+## Stage 2 task groups
+
+The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24 Dec 2026.
+
+- [x] TG1 `docs/stage2-plan`: save the plan
+- [ ] TG2 `feat/stage2-core-attendance`: the 5.1 rules, marking, undo and the college's dates
+- [ ] TG3 `feat/stage2-marks-db`: the marks table and the sync functions
+- [ ] TG4 `feat/stage2-marks-sync`: marks in the offline engine
+- [ ] TG5 `feat/stage2-device-data`: what every screen reads and writes on the device
+- [ ] TG6 `feat/stage2-ui-kit`: moving mascots and the components still missing
+- [ ] TG7 `feat/stage2-classes`: Classes, list mode
+- [ ] TG8 `feat/stage2-swipe`: swipe mode
+- [ ] TG9 `feat/stage2-subject-page`: a page per subject, and adding subjects
+- [ ] TG10 `feat/stage2-home`: Home and the avatar menu
+- [ ] TG11 `feat/stage2-pwa`: the service worker, offline pages and install
+- [ ] TG12 `test/stage2-offline`: journey 4 on every engine, and the speed checks
+- [ ] TG13 `feat/stage2-landing`: real screenshots on the landing page
+- [ ] TG14 `docs/stage2-close`: evidence, version 0.2.0 and the Owner's test
+
 ## Next action
 
-Release 0.1.1 is live ([v0.1.1.md](../releases/v0.1.1.md)). The first sign-up on production, then
-the backups, wait on the Owner (both under "Owner steps"), and Stage 2 starts when the Owner says so
-(17 Dec 2026).
+Stage 2 TG2, the attendance rules in `packages/core` ([stage-02-plan.md](stage-02-plan.md)), then
+TG3. Release 0.1.1 is live, and the first sign-up on production, then the backups that release
+0.2.0 needs, wait on the Owner (both under "Owner steps").
 
 ## How things work now
 
@@ -354,13 +373,14 @@ Dec 2026).
   one small row per synced change.
 - The 6.6 preference shapes (`notification_prefs`, `focus_settings`, `home_layout`) are checked
   in SQL only as JSON objects of at most 2,000 bytes (Stage 1 TG5). The stages that edit them
-  (5, 6 and 2) add field checks, such as `minutes_before` in 5, 10 or 15, to `sync_push` or the
+  (5, 6 and 3) add field checks, such as `minutes_before` in 5, 10 or 15, to `sync_push` or the
   table (4.6, SEC-S-007).
 - Synced row IDs share one primary key per table. A student can't overwrite another's row
   (`sync_push` rejects it), but one could take a predictable UUID v5 first, so its owner's op is
   refused for good. Subjects use v7 and preferences must use the user's ID, so TG5 is safe. Settle
   it before Stage 2 (`attendance_marks`) and Stage 6 (`syllabus_progress`): key those tables by
-  `(user_id, id)`, or have `sync_push` recompute the v5 from the row (4.4.3).
+  `(user_id, id)`, or have `sync_push` recompute the v5 from the row (4.4.3). The Stage 2 plan
+  takes the second way (D2, TG3).
 - Seed cleanup (D5) is deferred: the seed files only upsert, so a row removed from a CSV, or one
   whose natural key changes (an event's title, an outcome's position), stays beside its
   replacement. Until a later task group adds the cleanup (it needs another Semgrep exception you
