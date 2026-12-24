@@ -12,11 +12,10 @@ import { closePage, holdsSession, reopenPage } from './own-session';
 // on the device (shared-data.ts), and the sync engine for personal data, run by one tab at a time
 // (coordinate.ts). What the engine reports is shared through context; null until it has. The
 // user's preferences row is followed into the device's appearance copy (SET-F-010). Whatever a
-// screen saves is passed on to the engine
-// (device-changes.ts), and sign-out stops all of it first (4.4.9); when another tab signs the user
-// out, this one leaves for /sign-in, so nothing here opens the database again. None of it starts on
-// a page that isn't the signed-in student's, and that is asked again whenever the tab comes back
-// into view (own-session.ts).
+// screen saves is passed on to the engine (device-changes.ts), and sign-out stops all of it first
+// (4.4.9); when another tab signs the user out, this one leaves for /sign-in, so nothing here opens
+// the database again. None of it starts on a page that isn't the signed-in student's, and that is
+// asked again whenever the tab comes back into view (own-session.ts).
 
 const SyncSnapshotContext = createContext<SyncSnapshot | null>(null);
 

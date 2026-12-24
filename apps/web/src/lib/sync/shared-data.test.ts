@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // Shared data on this device (spec 4.6, ADR-0008), with the real database and persist client: a
 // page fills its queries from the copy the last one left.
 
-vi.mock('./own-session', () => ({ holdsSession: () => true }));
+const session = vi.hoisted(() => ({ theirs: true }));
+vi.mock('./own-session', () => ({ holdsSession: () => session.theirs }));
 
 const { keepSharedData } = await import('./shared-data');
 const USER = '0194f3a2-7c1e-7d3b-9a4f-2b6c8d0e1f20';
@@ -22,6 +23,7 @@ beforeEach(() => {
 afterEach(async () => {
   for (const stop of stops.splice(0)) stop();
   onlineManager.setOnline(true);
+  session.theirs = true;
   vi.useRealTimers();
   vi.clearAllMocks();
   await openSyncDatabase(USER).delete();
@@ -109,6 +111,18 @@ describe('PERF-N-008 shared data on this device', () => {
     page.close();
     expect(vi.getTimerCount()).toBe(0);
     expect(page.client.getQueryCache().hasListeners()).toBe(false);
+    expect((await openPage()).client.getQueryData(['term'])).toBe('Semester I');
+  });
+
+  it('4.4.9 takes nothing in once another student has signed in', async () => {
+    const page = await openPage();
+    page.client.setQueryData(['term'], 'Semester I');
+    await copyWritten();
+    session.theirs = false;
+    page.client.setQueryData(['term'], "another student's");
+    expect(vi.getTimerCount()).toBe(0);
+    page.close();
+    session.theirs = true;
     expect((await openPage()).client.getQueryData(['term'])).toBe('Semester I');
   });
 

@@ -306,7 +306,7 @@
         },
         "SYNC-202": {
           "happened": "Your sign-in has ended, for example after a long time away, or because you chose to sign out everywhere on another device. Your changes are still on this device.",
-          "next": "Choose Sign in on the message at the top of the page and use the same account: the waiting changes then sync by themselves. If you were setting up Attendo, choose Continue again on the subjects step."
+          "next": "Sign in again with the same account: in the app, choose Sign in on the message at the top of the page. The waiting changes then sync by themselves. If you were setting up Attendo, choose Continue again on the subjects step once you've signed in."
         },
         "SYNC-203": {
           "happened": "The server refused one of your changes because it broke one of the rules the server checks. The change is still on this device.",

@@ -8,7 +8,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // chip, and the theme and motion mode from the student's choice or the device.
 
 const route = vi.hoisted(() => ({ pathname: '/app' }));
-vi.mock('next/navigation', () => ({ usePathname: () => route.pathname }));
+vi.mock('next/navigation', () => ({
+  usePathname: () => route.pathname,
+  useSearchParams: () => new URLSearchParams(),
+}));
 vi.mock('next/link', () => import('../../../test/link'));
 vi.mock('next-intl/server', () => import('../../../test/intl'));
 const sync = vi.hoisted(() => {

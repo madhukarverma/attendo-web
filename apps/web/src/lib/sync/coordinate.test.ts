@@ -178,8 +178,8 @@ function fakeEngine(chip: SyncChip = saved) {
     stop,
     sync,
     changed,
-    report: (next: SyncChip) => {
-      report(snapshot(next));
+    report: (next: SyncChip, lastError: SyncSnapshot['lastError'] = null) => {
+      report({ ...snapshot(next), lastError });
     },
   };
 }
@@ -290,7 +290,7 @@ describe('4.4.7 one tab runs the sync engine', () => {
     expect(second.stop).toHaveBeenCalledTimes(1);
   });
 
-  it('a waiting tab asks the running tab to sync on focus, online, return to view and every minute', async () => {
+  it('a waiting tab asks the running tab to sync as it opens, on focus, online, return to view and every minute', async () => {
     const locks = new FakeLocks();
     const bus = channelBus();
     const first = fakeEngine();
@@ -302,24 +302,25 @@ describe('4.4.7 one tab runs the sync engine', () => {
     const closeSecond = startSync('user-1', listen(), follower.host);
     await flush();
     expect(follower.events.intervals).toEqual([FOLLOWER_INTERVAL_MS]);
+    expect(first.sync).toHaveBeenCalledTimes(1);
 
     follower.events.fire('focus');
     await flush();
-    expect(first.sync).toHaveBeenCalledTimes(1);
+    expect(first.sync).toHaveBeenCalledTimes(2);
     follower.events.fire('online');
     await flush();
-    expect(first.sync).toHaveBeenCalledTimes(2);
+    expect(first.sync).toHaveBeenCalledTimes(3);
     follower.events.setVisible(false);
     follower.events.tick();
     await flush();
     // Hidden, it asks for nothing: neither going out of view nor its interval.
-    expect(first.sync).toHaveBeenCalledTimes(2);
+    expect(first.sync).toHaveBeenCalledTimes(3);
     follower.events.setVisible(true);
     await flush();
-    expect(first.sync).toHaveBeenCalledTimes(3);
+    expect(first.sync).toHaveBeenCalledTimes(4);
     follower.events.tick();
     await flush();
-    expect(first.sync).toHaveBeenCalledTimes(4);
+    expect(first.sync).toHaveBeenCalledTimes(5);
     expect(second.sync).not.toHaveBeenCalled();
     // A sync that fails outside the engine's own handling is reported, not thrown.
     const failure = new Error('sync failed');
@@ -330,6 +331,26 @@ describe('4.4.7 one tab runs the sync engine', () => {
 
     void closeSecond.stop();
     void closeFirst.stop();
+    await flush();
+  });
+
+  it('4.4.9 a tab opened by signing in again hears no failure of before', async () => {
+    const locks = new FakeLocks();
+    const bus = channelBus();
+    const engine = fakeEngine();
+    const leader = startSync('user-1', listen(), tab({ locks, bus }, engine.run).host);
+    await flush();
+    engine.report(saving, 'SYNC-202');
+    const seen = vi.fn();
+    const signedIn = startSync('user-1', listen(seen), tab({ locks, bus }, fakeEngine().run).host);
+    await flush();
+    expect(seen.mock.calls).toEqual([[snapshot(saving)]]);
+    // What the sync it asked for says is news to it again.
+    engine.report(saving, 'SYNC-201');
+    await flush();
+    expect(seen).toHaveBeenLastCalledWith({ ...snapshot(saving), lastError: 'SYNC-201' });
+    void signedIn.stop();
+    void leader.stop();
     await flush();
   });
 
@@ -503,6 +524,8 @@ describe('4.4.7 one tab runs the sync engine', () => {
     expect(first.changed).toHaveBeenCalledTimes(1);
     const follower = startSync('user-1', listen(), tab({ locks, bus }, second.run).host);
     await flush();
+    // The second tab's opening asked for a sync, and nothing below does.
+    first.sync.mockClear();
     leader.changed();
     expect(first.changed).toHaveBeenCalledTimes(2);
     follower.changed();
@@ -543,6 +566,7 @@ describe('4.4.7 one tab runs the sync engine', () => {
     await flush();
     const follower = startSync('user-1', listen(), tab({ locks, bus }, second.run).host);
     await flush();
+    first.sync.mockClear();
     leader.sync();
     expect(first.sync).toHaveBeenCalledTimes(1);
     follower.sync();
@@ -563,6 +587,9 @@ describe('4.4.7 one tab runs the sync engine', () => {
     const second = startSync('user-1', listen(), tab({ locks, bus }, fakeEngine().run).host);
     const third = startSync('user-1', listen(), tab({ locks, bus }, fakeEngine().run).host);
     await flush();
+    // One for each tab that opened.
+    expect(first.sync).toHaveBeenCalledTimes(2);
+    first.sync.mockClear();
     second.sync();
     // The messages travel as microtasks here, so a request that goes round fills these turns.
     for (let turn = 0; turn < 50; turn += 1) await Promise.resolve();

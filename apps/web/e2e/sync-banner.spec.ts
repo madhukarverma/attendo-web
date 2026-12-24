@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Route } from '@playwright/test';
 import { holdMadeUpSession, SYNC_CALLS } from './made-up-student';
 
 // The banner under the app's header (spec 4.4.5, 4.4.9): what keeps a student's changes on this
@@ -8,6 +8,11 @@ import { holdMadeUpSession, SYNC_CALLS } from './made-up-student';
 async function open(page: Page) {
   await holdMadeUpSession(page);
   await page.goto('/e2e/settings?section=appearance');
+}
+
+/** Answers a sync call as the server would; to a pull, that there is nothing new. */
+function answer(route: Route, json: unknown = { rows: [], max_seq: 0 }) {
+  return route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, json });
 }
 
 /** Not Next.js's route announcer, which is an alert too. */
@@ -30,7 +35,25 @@ test.describe('4.4.5 the sync banner', { tag: '@smoke' }, () => {
       expect(violations.map(({ id }) => id)).toEqual([]);
     }
     await expired.getByRole('link', { name: 'Sign in' }).click();
-    await expect(page).toHaveURL('/sign-in?next=%2Fapp%2Fsettings%2Fappearance');
+    const next = encodeURIComponent('/app/settings/appearance?section=appearance');
+    await expect(page).toHaveURL(`/sign-in?next=${next}`);
+  });
+
+  test('SYNC-202 is over in every tab once the student has signed in again in a new one', async ({
+    page,
+    context,
+  }) => {
+    let signedInAgain = false;
+    await page.route(SYNC_CALLS, (route) => (signedInAgain ? answer(route) : route.continue()));
+    await open(page);
+    await expect(banner(page, 'SYNC-202')).toBeVisible();
+    // The first tab still runs sync for both (4.4.7).
+    signedInAgain = true;
+    const second = await context.newPage();
+    await second.goto('/e2e/settings?section=appearance');
+    await expect(second.getByRole('status', { name: 'Sync status' })).toHaveText('Saved');
+    await expect(banner(second, 'SYNC-202')).toHaveCount(0);
+    await expect(banner(page, 'SYNC-202')).toHaveCount(0);
   });
 
   test('SYNC-204 a change refused five times is set aside, until Retry sends it again', async ({
@@ -41,11 +64,10 @@ test.describe('4.4.5 the sync banner', { tag: '@smoke' }, () => {
     await page.route(SYNC_CALLS, async (route) => {
       const sent = route.request().postDataJSON() as { ops?: { opId: string }[] };
       if (sent.ops !== undefined) pushes += 1;
-      const json =
-        sent.ops?.map(({ opId }) => ({ opId, status, code: 'SYNC-203' })) ??
-        // sync_pull: nothing new.
-        ({ rows: [], max_seq: 0 } as const);
-      await route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, json });
+      await answer(
+        route,
+        sent.ops?.map(({ opId }) => ({ opId, status, code: 'SYNC-203' })),
+      );
     });
     await open(page);
     const chip = page.getByRole('status', { name: 'Sync status' });

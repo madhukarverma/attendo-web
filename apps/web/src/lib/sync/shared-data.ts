@@ -2,6 +2,7 @@ import { createSharedCopy } from '@attendo/sync';
 import type { QueryClient } from '@tanstack/react-query';
 import { persistQueryClient, type PersistedClient } from '@tanstack/react-query-persist-client';
 import { followDevice } from './device-read';
+import { holdsSession } from './own-session';
 
 // Shared data on this device (spec 4.6, ADR-0008): what the page's queries hold is kept in the
 // student's device database, so the next page opens with it, also without a connection. Queries
@@ -35,7 +36,14 @@ export function keepSharedData(
     const copy = createSharedCopy<PersistedClient>(db, report);
     const [unsubscribe, restored] = persistQueryClient({
       queryClient,
-      persister: copy,
+      persister: {
+        ...copy,
+        // Another student may have signed in since: what this page still reads is theirs, not this
+        // student's, until it loads again (own-session.ts).
+        persistClient(client) {
+          if (holdsSession(userId)) copy.persistClient(client);
+        },
+      },
       maxAge: Infinity,
       buster: SHAPE,
       dehydrateOptions: {

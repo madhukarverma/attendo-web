@@ -283,6 +283,10 @@ Dec 2026).
   newer version on that device settles it, also in a tab beside the old one (TG5). For a rollback
   there's no cure but the next release, so v0.2.0's release record must say it
   (`docs/runbooks/incident.md` does).
+- Stage 2 TG5: not tried yet, only possible: on an iPhone, a tab of an older release that Safari
+  has put to sleep could hold back the upgrade of the device's database, so a new tab would wait
+  until the old one is opened or closed. Playwright's WebKit never puts a tab to sleep: try it on a
+  real iPhone in Stage 2's UAT. If it does, the new tab must say so.
 - Stage 1 TG11: subjects saved for a semester the student then left by going Back in onboarding
   stay on the device and sync as subjects of that term. If the server refuses them (a term of
   another programme), they stay queued and step 3 keeps showing SYNC-203, then SYNC-204, since it
