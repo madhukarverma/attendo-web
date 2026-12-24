@@ -31,6 +31,12 @@ export function watchConsole(page: Page): string[] {
   return problems;
 }
 
+/** Waits until a page under /app shows what it has: sync has started and nothing loads (9.12). */
+export async function appSettled(page: Page): Promise<void> {
+  await expect(page.getByRole('status', { name: 'Sync status' })).not.toBeEmpty();
+  await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+}
+
 /** The serious and critical axe issues on the page as it is now. */
 export async function seriousAxeIssues(page: Page): Promise<string[]> {
   const { violations } = await new AxeBuilder({ page }).analyze();
@@ -47,7 +53,7 @@ export async function seriousAxeIssues(page: Page): Promise<string[]> {
 export async function expectSoundPage(
   page: Page,
   path: string,
-  ready?: () => Promise<void>,
+  ready?: (page: Page) => Promise<void>,
 ): Promise<void> {
   const problems = watchConsole(page);
   // A blocked `new Function` that its caller catches logs nothing, but the browser fires this.
@@ -60,7 +66,7 @@ export async function expectSoundPage(
   expect(response?.status()).toBe(200);
   await expect(page).toHaveURL(path);
   await expect(page.locator('h1')).toHaveCount(1);
-  await ready?.();
+  await ready?.(page);
   expect(await seriousAxeIssues(page)).toEqual([]);
   expect(problems).toEqual([]);
 }

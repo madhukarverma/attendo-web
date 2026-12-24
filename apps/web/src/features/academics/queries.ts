@@ -2,6 +2,7 @@ import 'server-only';
 import { selectableInstitutions, type Clock } from '@attendo/core';
 import type { Database } from '@attendo/db';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { rows } from '../../lib/supabase/rows';
 import {
   countSubjects,
   loadSemesters,
@@ -44,13 +45,6 @@ export interface AcademicsData {
 }
 
 type Supabase = SupabaseClient<Database>;
-
-/** Throws the query's error, so the caller reports it once. */
-function rows<T>(result: { data: T | null; error: Error | null }): T {
-  if (result.error) throw result.error;
-  if (result.data === null) throw new Error('No data');
-  return result.data;
-}
 
 /** Reads everything the section shows. Throws when a query fails. */
 export async function loadAcademics(

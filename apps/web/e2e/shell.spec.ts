@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { SIGNED_IN } from './journeys';
+import { appSettled } from './page-checks';
 
 // Stage 1 TG10's proof for the app shell (spec 4.3, 9.6, 9.9): the keyboard order, the current
 // item, both breakpoints and axe in both themes, on the real /app pages for a seeded student
@@ -150,8 +151,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       test(`A11Y-N-001 the shell on ${width} has no axe issues`, async ({ page }) => {
         await page.setViewportSize(size);
         await open(page, 'classes');
-        // The sync chip settles first (the student's first pull).
-        await expect(page.getByRole('status', { name: 'Sync status' })).not.toBeEmpty();
+        await appSettled(page);
         const { violations } = await new AxeBuilder({ page }).analyze();
         expect(violations.map(({ id, nodes }) => `${id} (${String(nodes.length)})`)).toEqual([]);
       });

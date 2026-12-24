@@ -15,6 +15,7 @@ import {
 } from '@attendo/core';
 import type { Database } from '@attendo/db';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { rows } from '../../lib/supabase/rows';
 
 // What /onboarding shows (spec 8.2), read through supabase-js as the student, so RLS decides
 // what they see (4.6): their own profile and subjects, active colleges, and the pack of the
@@ -60,13 +61,6 @@ export interface OnboardingData {
 }
 
 type Supabase = SupabaseClient<Database>;
-
-/** Throws the query's error, so the caller reports it once. */
-function rows<T>(result: { data: T | null; error: Error | null }): T {
-  if (result.error) throw result.error;
-  if (result.data === null) throw new Error('No data');
-  return result.data;
-}
 
 /** A published term of the college's programmes, as the semester pickers need it. */
 interface PublishedTerm {

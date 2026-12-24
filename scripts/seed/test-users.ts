@@ -11,11 +11,17 @@ export interface TestUser {
 }
 
 /**
- * student1 to student6, a class rep and a teacher; example.com never reaches a real inbox.
+ * Enough students for each browser of the end-to-end tests to have its own in every journey that
+ * changes one, since the files run side by side.
+ */
+const STUDENTS = 18;
+
+/**
+ * student1 to student18, a class rep and a teacher; example.com never reaches a real inbox.
  * student6 hasn't given consent yet, so signing in leads to "Before you start" (/welcome).
  */
 export const TEST_USERS: readonly TestUser[] = [
-  ...[1, 2, 3, 4, 5, 6].map((n) => ({
+  ...Array.from({ length: STUDENTS }, (_, index) => index + 1).map((n) => ({
     email: `student${String(n)}@example.com`,
     displayName: `Student ${String(n)}`,
     consented: n !== 6,

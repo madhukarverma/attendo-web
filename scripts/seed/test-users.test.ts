@@ -7,7 +7,7 @@ const LOCAL = 'http://127.0.0.1:54321';
 const STAGING = 'https://staging-ref.supabase.co';
 const PRODUCTION = 'https://prod-ref.supabase.co';
 
-test('14.3 the users are student1 to student6, a rep and a teacher, all at example.com', () => {
+test('14.3 the users are student1 to student18, a rep and a teacher, all at example.com', () => {
   assert.deepEqual(
     TEST_USERS.map((user) => user.email),
     [
@@ -17,6 +17,18 @@ test('14.3 the users are student1 to student6, a rep and a teacher, all at examp
       'student4@example.com',
       'student5@example.com',
       'student6@example.com',
+      'student7@example.com',
+      'student8@example.com',
+      'student9@example.com',
+      'student10@example.com',
+      'student11@example.com',
+      'student12@example.com',
+      'student13@example.com',
+      'student14@example.com',
+      'student15@example.com',
+      'student16@example.com',
+      'student17@example.com',
+      'student18@example.com',
       'rep@example.com',
       'teacher@example.com',
     ],

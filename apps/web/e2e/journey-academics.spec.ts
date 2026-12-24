@@ -1,25 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chooseSemesterOne, finishOnboarding, signIn } from './journeys';
+import { chooseSemesterOne, finishOnboarding, signIn, studentFor } from './journeys';
 
 // Settings › Academics for a seeded student (ONB-F-006; Stage 1 TG15, carried from TG12), against
 // the local Supabase (14.1): onboard into Semester I, change to Semester II, take its subjects,
 // then add, edit and archive one. Once the sync chip says all is saved (4.4.8), a new browser,
 // whose device database is empty, signs in as the same student and finds every change: it came
-// back from the server. Each browser project has its own student, so the four in the nightly run
-// never share one.
-
-const STUDENTS: Partial<Record<string, string>> = {
-  chromium: 'student1@example.com',
-  webkit: 'student3@example.com',
-  'pixel-7': 'student4@example.com',
-  'iphone-14': 'student5@example.com',
-};
-
-function studentFor(project: string): string {
-  const student = STUDENTS[project];
-  if (student === undefined) throw new Error(`No seeded student for the ${project} project.`);
-  return student;
-}
+// back from the server.
 
 async function openAcademics(page: Page) {
   await page.goto('/app/settings/academics');
@@ -32,7 +18,7 @@ test.describe('ONB-F-006 Settings › Academics for a seeded student', { tag: '@
     browser,
   }, testInfo) => {
     test.slow();
-    const student = studentFor(testInfo.project.name);
+    const student = studentFor('academics', testInfo.project.name);
     await signIn(page, student);
     await expect(page).toHaveURL('/onboarding');
     await chooseSemesterOne(page);

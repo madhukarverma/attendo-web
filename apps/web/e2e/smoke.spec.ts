@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { NO_CONSENT, SIGNED_IN } from './journeys';
-import { expectSoundPage, watchConsole } from './page-checks';
+import { appSettled, expectSoundPage, watchConsole } from './page-checks';
 import { openPages, signedInPages } from './routes';
 import { standInTurnstile } from './turnstile';
 
@@ -62,10 +62,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       test(`A11Y-N-001 PUB-N-012 SEC-S-028 ${path} has one h1, no console errors or warnings, nothing the CSP blocked and no serious axe issues`, async ({
         page,
       }) => {
-        // The sync chip settles first (the student's first pull on this page).
-        await expectSoundPage(page, path, () =>
-          expect(page.getByRole('status', { name: 'Sync status' })).not.toBeEmpty(),
-        );
+        await expectSoundPage(page, path, appSettled);
       });
     }
   });

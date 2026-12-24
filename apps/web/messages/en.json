@@ -6,7 +6,8 @@
     "skipToContent": "Skip to content",
     "comingSoon": "This page is coming soon.",
     "loading": "Loading",
-    "stillLoading": "Still loading. Check your connection."
+    "stillLoading": "Still loading. Check your connection.",
+    "retry": "Try again"
   },
   "notFound": {
     "title": "This page doesn't exist",
@@ -337,7 +338,6 @@
     "error": {
       "title": "Something went wrong",
       "text": "This page couldn't load. Try again, or go back to the home page.",
-      "retry": "Try again",
       "home": "Go to the home page",
       "reportProblem": "Report this problem"
     }
@@ -409,7 +409,6 @@
   },
   "onboarding": {
     "title": "Set up Attendo",
-    "retry": "Try again",
     "progress": "Step {step} of {count}",
     "continue": "Continue",
     "back": "Back",

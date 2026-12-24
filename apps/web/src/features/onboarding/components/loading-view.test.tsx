@@ -24,7 +24,7 @@ function rule(selector: string): string {
 describe('9.12 the onboarding page while it loads', () => {
   it('9.12 is busy and says "Loading" at once', async () => {
     render(await OnboardingLoading());
-    expect(screen.getByRole('main').getAttribute('aria-busy')).toBe('true');
+    expect(screen.getByRole('main').firstElementChild?.getAttribute('aria-busy')).toBe('true');
     expect(screen.getByRole('status').textContent).toBe('Loading');
   });
 
