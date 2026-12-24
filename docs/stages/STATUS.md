@@ -113,10 +113,12 @@ What earlier task groups left in place, newest first; read it before changing an
 Since Stage 2 TG7 `/app/classes` lists the term's subjects, A to Z by short name, with their numbers
 and today's mark (`apps/web/src/features/attendance/`). A press shows at the tap and is taken back
 when it couldn't be saved (`use-marking.ts`): saving and reading back first took up to 154 ms with
-the CPU slowed six times, over PERF-N-004's 100; now it's at most 87. A screen gets the student's
-name and term, and the college's zone, weekend, minimum and short names, from `useStudent()` in
-`academics`: shared data, kept on the device. A semester changed on another device can show "No
-subjects yet" for a moment, until the next pull brings its subjects.
+the CPU slowed six times, over PERF-N-004's 100; now it's at most 87. It writes the mark that the
+card showed at the press (`saveMark`), never a change of the stored one: with "Present" just pulled
+from another device, a press on it would clear it. A screen gets the student's name and term, and
+the college's zone, weekend, minimum and short names, from `useStudent()` in `academics`: shared
+data, kept on the device. A semester changed on another device can show "No subjects yet" for a
+moment, until the next pull brings its subjects.
 
 The screens that wait for the student's data also share one way to do it (9.12).
 `lib/loading.tsx` draws the blocks and "Still loading. Check your connection."; a device that can't

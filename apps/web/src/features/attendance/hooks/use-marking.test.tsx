@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { tapStatus, toggleDouble, type Mark } from '@attendo/core';
+import type { Mark } from '@attendo/core';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ClassRow } from '../class-rows';
 import type { MarkRefusal } from '../mark-store';
-import { markOn, withMark, type TermMarks } from '../term-marks';
+import { withMark, type TermMarks } from '../term-marks';
 
 // PERF-N-004: a press shows at the tap, before the device has it, and stays until the device has
 // given it back; one that saved nothing is taken back, with the reason.
@@ -11,32 +12,41 @@ import { markOn, withMark, type TermMarks } from '../term-marks';
 vi.mock('../../../lib/sync/sync-provider', () => ({ useDeviceSync: () => ({ userId: 'user-1' }) }));
 const sentry = vi.hoisted(() => ({ reportError: vi.fn() }));
 vi.mock('../../../lib/sentry/report', () => sentry);
-type Saved = { mark: Mark | null } | MarkRefusal;
-const store = vi.hoisted(() => ({ changeMark: vi.fn() }));
+const store = vi.hoisted(() => ({ saveMark: vi.fn() }));
 vi.mock('../mark-store', () => store);
 
 const { useMarking } = await import('./use-marking');
 
-const DATE = '2026-09-15';
-const dsa = { subjectId: 'dsa', date: DATE, timezone: 'Asia/Kolkata' };
-const os = { ...dsa, subjectId: 'os' };
-const present = (current: Mark | null) => tapStatus(current, 'present');
-const absent = (current: Mark | null) => tapStatus(current, 'absent');
+/** A press on this subject's card; the row is only handed back with a failure. */
+const on = (subjectId: string) => ({
+  subjectId,
+  date: '2026-09-15',
+  timezone: 'Asia/Kolkata',
+  row: { id: subjectId } as ClassRow,
+});
+const dsa = on('dsa');
+const os = on('os');
+const maths = on('maths');
 const one: Mark = { status: 'present', sessions: 1 };
 const two: Mark = { status: 'present', sessions: 2 };
+const absent: Mark = { status: 'absent', sessions: 1 };
 
 /** The saves under way, oldest first: each finishes when the test says so. */
-let saves: { finish: (result: Saved) => Promise<void>; fail: (error: Error) => Promise<void> }[];
+let saves: {
+  finish: (refusal?: MarkRefusal) => Promise<void>;
+  fail: (error?: Error) => Promise<void>;
+}[];
 
 function show(device: TermMarks | null = { subjects: [], marks: [] }) {
   const view = renderHook((read: TermMarks | null) => useMarking(read), { initialProps: device });
   return {
+    failures: () =>
+      view.result.current.failures.map(({ target, code }) => [target.subjectId, code]),
     marking: () => view.result.current,
-    /** The day's marks on the screen. */
-    on: (target: typeof dsa) => {
-      const { shown } = view.result.current;
-      const mark = shown && markOn(shown, target);
-      return mark && { status: mark.status, sessions: mark.sessions };
+    /** The day's mark on the screen. */
+    mark: ({ subjectId }: typeof dsa) => {
+      const mark = view.result.current.shown?.marks.find((shown) => shown.subject_id === subjectId);
+      return mark ? { status: mark.status, sessions: mark.sessions } : null;
     },
     press: (...press: Parameters<ReturnType<typeof useMarking>['mark']>) => {
       act(() => {
@@ -58,19 +68,22 @@ const term = (...marks: [typeof dsa, Mark][]) =>
 
 beforeEach(() => {
   saves = [];
-  store.changeMark.mockReset().mockImplementation(
+  store.saveMark.mockReset().mockImplementation(
     () =>
-      new Promise<Saved>((resolve, reject) => {
+      new Promise<MarkRefusal | null>((resolve, reject) => {
+        const settle = (answer: () => void) =>
+          act(async () => {
+            answer();
+            await new Promise((done) => setTimeout(done, 0));
+          });
         saves.push({
-          finish: (result) =>
-            act(async () => {
-              resolve(result);
-              await new Promise((done) => setTimeout(done, 0));
+          finish: (refusal) =>
+            settle(() => {
+              resolve(refusal ?? null);
             }),
-          fail: (error) =>
-            act(async () => {
+          fail: (error = new Error('QuotaExceededError')) =>
+            settle(() => {
               reject(error);
-              await new Promise((done) => setTimeout(done, 0));
             }),
         });
       }),
@@ -89,51 +102,47 @@ const saving = (count: number) =>
 describe('PERF-N-004 marking shows at the tap', () => {
   it('stands from the tap until the device gives it back', async () => {
     const screen = show();
-    screen.press(dsa, present);
-    expect(screen.on(dsa)).toEqual(one);
+    screen.press(dsa, one);
+    expect(screen.mark(dsa)).toEqual(one);
     await saving(1);
-    expect(store.changeMark).toHaveBeenCalledExactlyOnceWith('user-1', dsa, present);
-    await saves[0]?.finish({ mark: one });
+    expect(store.saveMark).toHaveBeenCalledExactlyOnceWith('user-1', dsa, one);
+    await saves[0]?.finish();
     // Saved, but not read back yet: no flash of the old mark.
-    expect(screen.on(dsa)).toEqual(one);
+    expect(screen.mark(dsa)).toEqual(one);
     screen.read(term([dsa, one]));
-    expect(screen.on(dsa)).toEqual(one);
+    expect(screen.mark(dsa)).toEqual(one);
     // From here on it is the device's to say, such as a change made on another device.
     screen.read(term());
-    expect(screen.on(dsa)).toBeNull();
+    expect(screen.mark(dsa)).toBeNull();
   });
 
-  it('a second press starts from the first, and neither waits for the device', async () => {
+  it('a second press doesn’t wait for the first, on the same subject or another', async () => {
     const screen = show();
-    screen.press(dsa, present);
-    screen.press(dsa, toggleDouble);
+    screen.press(dsa, one);
+    screen.press(dsa, two);
     screen.press(os, absent);
-    expect(screen.on(dsa)).toEqual(two);
-    expect(screen.on(os)).toEqual({ status: 'absent', sessions: 1 });
+    expect(screen.mark(dsa)).toEqual(two);
+    expect(screen.mark(os)).toEqual(absent);
     await saving(3);
-    await saves[0]?.finish({ mark: one });
+    await saves[0]?.finish();
     // The device gives back the first press while the others are still being saved.
     screen.read(term([dsa, one]));
-    expect(screen.on(dsa)).toEqual(two);
-    expect(screen.on(os)).toEqual({ status: 'absent', sessions: 1 });
-    screen.press(dsa, present);
-    expect(screen.on(dsa)).toBeNull();
+    expect(screen.mark(dsa)).toEqual(two);
+    expect(screen.mark(os)).toEqual(absent);
+    screen.press(dsa, null);
+    expect(screen.mark(dsa)).toBeNull();
   });
 
-  it('shows what was saved when the device had another mark than the screen', async () => {
+  it('another change on the device meanwhile, such as a pull’s, leaves it standing', async () => {
     const screen = show();
-    screen.press(dsa, present);
+    screen.press(dsa, one);
     await saving(1);
-    // Another device had marked it present meanwhile, so the same press cleared it.
-    await saves[0]?.finish({ mark: null });
-    expect(screen.on(dsa)).toBeNull();
-  });
-
-  it('does nothing before the device has been read', () => {
-    const screen = show(null);
-    screen.press(dsa, present);
-    expect(screen.marking().shown).toBeNull();
-    expect(store.changeMark).not.toHaveBeenCalled();
+    screen.read(term([os, absent]));
+    expect(screen.mark(dsa)).toEqual(one);
+    expect(screen.mark(os)).toEqual(absent);
+    await saves[0]?.finish();
+    screen.read(term([os, absent], [dsa, one]));
+    expect(screen.mark(dsa)).toEqual(one);
   });
 });
 
@@ -143,36 +152,73 @@ describe('ATT-301 ATT-302 SYS-900 a press that saved nothing', () => {
     screen.press(dsa, absent);
     await saving(1);
     await saves[0]?.finish(code);
-    expect(screen.on(dsa)).toEqual(one);
-    expect(screen.marking().failure).toEqual({ target: dsa, code });
+    expect(screen.mark(dsa)).toEqual(one);
+    expect(screen.marking().failures).toEqual([{ target: dsa, code }]);
     expect(sentry.reportError).not.toHaveBeenCalled();
   });
 
   it('SYS-900 a device that can’t save takes it back too, and it is reported', async () => {
     const screen = show();
-    screen.press(dsa, present);
+    screen.press(dsa, one);
     await saving(1);
     const full = new Error('QuotaExceededError');
     await saves[0]?.fail(full);
-    expect(screen.on(dsa)).toBeNull();
-    expect(screen.marking().failure).toEqual({ target: dsa, code: 'SYS-900' });
+    expect(screen.mark(dsa)).toBeNull();
+    expect(screen.failures()).toEqual([['dsa', 'SYS-900']]);
     await vi.waitFor(() => {
       expect(sentry.reportError).toHaveBeenCalledExactlyOnceWith(full, 'SYS-900');
     });
   });
 
-  it('the reason stays until its own subject is marked', async () => {
+  it('SYS-900 every subject says so, each until it is pressed again', async () => {
     const screen = show();
-    screen.press(dsa, present);
-    await saving(1);
-    await saves[0]?.fail(new Error('QuotaExceededError'));
-    screen.press(os, present);
-    await saving(2);
-    await saves[1]?.finish({ mark: one });
-    expect(screen.marking().failure).not.toBeNull();
-    screen.press(dsa, present);
+    for (const target of [dsa, os, maths]) screen.press(target, one);
     await saving(3);
-    await saves[2]?.finish({ mark: one });
-    expect(screen.marking().failure).toBeNull();
+    for (const save of saves) await save.fail();
+    expect(screen.failures()).toEqual([
+      ['dsa', 'SYS-900'],
+      ['os', 'SYS-900'],
+      ['maths', 'SYS-900'],
+    ]);
+    // It goes at the tap, so a screen reader hears it again if this press fails too.
+    screen.press(os, one);
+    expect(screen.failures()).toEqual([
+      ['dsa', 'SYS-900'],
+      ['maths', 'SYS-900'],
+    ]);
+    // Two quick ones that both fail are one reason.
+    screen.press(os, two);
+    await saving(5);
+    await saves[3]?.fail();
+    await saves[4]?.fail();
+    expect(screen.failures()).toHaveLength(3);
+  });
+
+  it('SYS-900 says nothing once a later press on the subject has been saved', async () => {
+    const screen = show();
+    screen.press(dsa, one);
+    screen.press(dsa, two);
+    await saving(2);
+    await saves[0]?.fail();
+    expect(screen.failures()).toEqual([['dsa', 'SYS-900']]);
+    expect(screen.mark(dsa)).toEqual(two);
+    await saves[1]?.finish();
+    expect(screen.failures()).toEqual([]);
+    screen.read(term([dsa, two]));
+    expect(screen.mark(dsa)).toEqual(two);
+  });
+
+  it('a press between two that were saved is the only one taken back', async () => {
+    const screen = show();
+    screen.press(dsa, one);
+    screen.press(dsa, two);
+    screen.press(os, one);
+    await saving(3);
+    await saves[0]?.finish();
+    await saves[1]?.finish('ATT-302');
+    await saves[2]?.finish();
+    expect(screen.mark(dsa)).toEqual(one);
+    expect(screen.mark(os)).toEqual(one);
+    expect(screen.failures()).toEqual([['dsa', 'ATT-302']]);
   });
 });

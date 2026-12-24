@@ -2,7 +2,7 @@ import { attendanceMarkId, localDate, markBlock, systemClock, type Mark } from '
 import { watchPulled, watchRows } from '@attendo/sync';
 import { followDevice } from '../../lib/sync/device-read';
 import { writeOnDevice } from '../../lib/sync/device-write';
-import type { MarkChange, MarkPlace, TermMarks } from './term-marks';
+import type { MarkPlace, TermMarks } from './term-marks';
 
 // Attendance on this device (spec 6.4, 8.4): a term's subjects with their marks, followed as they
 // change, and each press written like every personal change (4.4.4), to the device database first,
@@ -66,16 +66,17 @@ export interface MarkTarget extends MarkPlace {
 export type MarkRefusal = 'ATT-301' | 'ATT-302';
 
 /**
- * Changes a day's mark, starting from what the device has now: a pull may have changed it since
- * the screen showed it. Gives the mark that is there afterwards, or the rule that refused it; then
- * nothing is written. (A day before the term has no buttons to press, and the server takes it, so
- * it isn't looked at here.)
+ * Makes a day's mark this one; null for none. It is written as the student saw it at the press,
+ * whatever a pull has changed here since: worked out from the stored mark, a press on "Present"
+ * could clear one that had just come from another device. Gives the rule that refused it, and
+ * nothing is written then. (A day before the term has no buttons to press, and the server takes
+ * it, so it isn't looked at here.)
  */
-export function changeMark(
+export function saveMark(
   userId: string,
   { subjectId, date, timezone }: MarkTarget,
-  change: MarkChange,
-): Promise<{ mark: Mark | null } | MarkRefusal> {
+  mark: Mark | null,
+): Promise<MarkRefusal | null> {
   return writeOnDevice(userId, async ({ db, engine }) => {
     const subject = await db.subjects.get(subjectId);
     const block = markBlock({
@@ -87,11 +88,6 @@ export function changeMark(
     if (block !== null) return block === 'archived' ? 'ATT-302' : 'ATT-301';
 
     const id = attendanceMarkId(userId, subjectId, date);
-    const stored = await db.attendance_marks.get(id);
-    const current =
-      stored?.deleted_at === null ? { status: stored.status, sessions: stored.sessions } : null;
-    const mark = change(current);
-    if (mark === current) return { mark };
     if (mark === null) {
       await engine.remove('attendance_marks', id);
     } else {
@@ -104,6 +100,6 @@ export function changeMark(
         deleted_at: null,
       });
     }
-    return { mark };
+    return null;
   });
 }

@@ -1,12 +1,11 @@
 import {
   attendanceTone,
-  canToggleDouble,
   shortName,
   type AttendanceSummary,
   type AttendanceTone,
   type createSummaryMemo,
   type IsoDate,
-  type MarkStatus,
+  type Mark,
 } from '@attendo/core';
 import type { DayMark, TermMarks } from './term-marks';
 
@@ -20,10 +19,9 @@ export interface ClassRow {
   summary: AttendanceSummary;
   tone: AttendanceTone;
   /** The day's mark; null for none. */
-  status: MarkStatus | null;
-  /** ×2 is on, and whether it can be pressed (ATT-F-011). */
-  double: boolean;
-  canDouble: boolean;
+  mark: Mark | null;
+  /** The subject was archived while its row was on the screen. */
+  archived: boolean;
 }
 
 export interface ClassRowsInput {
@@ -32,6 +30,8 @@ export interface ClassRowsInput {
   shortNames: Record<string, string | null>;
   /** The screen's memo, kept between renders. */
   summaryOf: ReturnType<typeof createSummaryMemo>;
+  /** Rows whose press found the subject archived (ATT-302). They keep their place, for the note. */
+  refused: readonly ClassRow[];
 }
 
 const BY_NAME = new Intl.Collator('en-IN', { numeric: true });
@@ -39,7 +39,7 @@ const BY_NAME = new Intl.Collator('en-IN', { numeric: true });
 /** The day's rows, A to Z by short name (Stage 2 D5: the timetable's order comes with Stage 3). */
 export function classRows(
   { subjects, marks }: TermMarks,
-  { date, shortNames, summaryOf }: ClassRowsInput,
+  { date, shortNames, summaryOf, refused }: ClassRowsInput,
 ): ClassRow[] {
   const bySubject = new Map<string, DayMark[]>();
   for (const mark of marks) {
@@ -47,29 +47,32 @@ export function classRows(
     if (own) own.push(mark);
     else bySubject.set(mark.subject_id, [mark]);
   }
-  return subjects
-    .map((subject) => {
-      const own = bySubject.get(subject.id) ?? [];
-      const mark = own.find((candidate) => candidate.date === date) ?? null;
-      const summary = summaryOf(subject.id, own, {
-        targetPercent: subject.target_percent,
-        lectureHours: subject.lecture_hours,
-      });
-      return {
-        id: subject.id,
+  const rows = subjects.map((subject): ClassRow => {
+    const own = bySubject.get(subject.id) ?? [];
+    const marked = own.find((mark) => mark.date === date);
+    const summary = summaryOf(subject.id, own, {
+      targetPercent: subject.target_percent,
+      lectureHours: subject.lecture_hours,
+    });
+    return {
+      id: subject.id,
+      name: subject.name,
+      shortName: shortName({
         name: subject.name,
-        shortName: shortName({
-          name: subject.name,
-          courseShortName: subject.course_id === null ? null : shortNames[subject.course_id],
-          subjectType: subject.type,
-        }),
-        targetPercent: subject.target_percent,
-        summary,
-        tone: attendanceTone(summary, subject.target_percent),
-        status: mark?.status ?? null,
-        double: mark?.sessions === 2,
-        canDouble: canToggleDouble(mark),
-      };
-    })
-    .sort((a, b) => BY_NAME.compare(a.shortName, b.shortName) || BY_NAME.compare(a.name, b.name));
+        courseShortName: subject.course_id === null ? null : shortNames[subject.course_id],
+        subjectType: subject.type,
+      }),
+      targetPercent: subject.target_percent,
+      summary,
+      tone: attendanceTone(summary, subject.target_percent),
+      mark: marked ? { status: marked.status, sessions: marked.sessions } : null,
+      archived: false,
+    };
+  });
+  const gone = refused
+    .filter((row) => !subjects.some((subject) => subject.id === row.id))
+    .map((row) => ({ ...row, archived: true }));
+  return [...rows, ...gone].sort(
+    (a, b) => BY_NAME.compare(a.shortName, b.shortName) || BY_NAME.compare(a.name, b.name),
+  );
 }

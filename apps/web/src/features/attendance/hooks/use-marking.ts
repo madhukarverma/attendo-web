@@ -3,31 +3,42 @@ import type { Mark } from '@attendo/core';
 import { useState } from 'react';
 import { reportLazily } from '../../../lib/sentry/report-lazily';
 import { useDeviceSync } from '../../../lib/sync/sync-provider';
+import type { ClassRow } from '../class-rows';
 import type { MarkRefusal, MarkTarget } from '../mark-store';
-import { markOn, withMark, type MarkChange, type TermMarks } from '../term-marks';
+import { withMark, type TermMarks } from '../term-marks';
 
 /** Why a press saved nothing: a rule refused it, or the device couldn't save it. */
 export type MarkError = MarkRefusal | 'SYS-900';
 
+/** What a press was on: the subject's row as the student saw it. */
+interface PressTarget extends MarkTarget {
+  row: ClassRow;
+}
+
 interface Press {
-  target: MarkTarget;
-  /** What the press makes of the day's mark. */
+  target: PressTarget;
   mark: Mark | null;
   /** The device has it, so what is read from it next does too. */
   saved: boolean;
 }
 
+interface Failure {
+  target: PressTarget;
+  code: MarkError;
+}
+
 export interface Marking {
   /** What the device has, with the presses that aren't read back from it yet. */
   shown: TermMarks | null;
-  mark: (target: MarkTarget, change: MarkChange) => void;
-  /** The last press that saved nothing, until its subject is marked. */
-  failure: { target: MarkTarget; code: MarkError } | null;
+  /** Makes the day's mark this one; null for none. */
+  mark: (target: PressTarget, mark: Mark | null) => void;
+  /** The presses that saved nothing: a subject's last one, until it is pressed again. */
+  failures: readonly Failure[];
 }
 
-async function save(userId: string, target: MarkTarget, change: MarkChange) {
-  const { changeMark } = await import('../mark-store');
-  return changeMark(userId, target, change);
+async function save(...press: [userId: string, target: MarkTarget, mark: Mark | null]) {
+  const { saveMark } = await import('../mark-store');
+  return saveMark(...press);
 }
 
 /**
@@ -38,7 +49,7 @@ async function save(userId: string, target: MarkTarget, change: MarkChange) {
 export function useMarking(device: TermMarks | null): Marking {
   const { userId } = useDeviceSync();
   const [presses, setPresses] = useState<readonly Press[]>([]);
-  const [failure, setFailure] = useState<Marking['failure']>(null);
+  const [failures, setFailures] = useState<readonly Failure[]>([]);
 
   const [read, setRead] = useState(device);
   if (device !== read) {
@@ -51,29 +62,28 @@ export function useMarking(device: TermMarks | null): Marking {
 
   return {
     shown,
-    failure,
-    mark(target, change) {
-      if (shown === null) return;
-      const press: Press = { target, mark: change(markOn(shown, target)), saved: false };
+    failures,
+    mark(target, mark) {
+      const press: Press = { target, mark, saved: false };
+      const ofOthers = (all: readonly Failure[]) =>
+        all.filter((failure) => failure.target.subjectId !== target.subjectId);
       setPresses((all) => [...all, press]);
-      void save(userId, target, change)
+      setFailures(ofOthers);
+      void save(userId, target, mark)
         .catch((error: unknown) => {
           reportLazily(error);
           return 'SYS-900' as const;
         })
-        .then((result) => {
-          const refused = typeof result === 'string';
-          setPresses((all) =>
-            refused
-              ? all.filter((one) => one !== press)
-              : all.map((one) =>
-                  one === press ? { target, mark: result.mark, saved: true } : one,
-                ),
-          );
-          setFailure((last) => {
-            if (refused) return { target, code: result };
-            return last?.target.subjectId === target.subjectId ? null : last;
-          });
+        .then((refusal) => {
+          if (refusal === null) {
+            setPresses((all) =>
+              all.map((one) => (one === press ? { ...press, saved: true } : one)),
+            );
+            setFailures(ofOthers);
+          } else {
+            setPresses((all) => all.filter((one) => one !== press));
+            setFailures((all) => [...ofOthers(all), { target, code: refusal }]);
+          }
         });
     },
   };

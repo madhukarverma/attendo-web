@@ -19,13 +19,6 @@ export interface MarkPlace {
   date: IsoDate;
 }
 
-/** What a press makes of the day's mark, by 5.1's rules: core's tapStatus and toggleDouble. */
-export type MarkChange = (current: Mark | null) => Mark | null;
-
-export function markOn({ marks }: TermMarks, { subjectId, date }: MarkPlace): Mark | null {
-  return marks.find((mark) => mark.subject_id === subjectId && mark.date === date) ?? null;
-}
-
 /** The term with that place's mark changed; null takes it away. */
 export function withMark(
   term: TermMarks,

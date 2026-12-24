@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SyncRows } from '@attendo/sync';
@@ -7,7 +7,7 @@ import type { Mark } from '@attendo/core';
 import type { MascotProps } from '@attendo/ui/components/mascot';
 import type { useStudent } from '../../academics';
 import type { MarkRefusal, MarkTarget } from '../mark-store';
-import { markOn, withMark, type MarkChange, type TermMarks } from '../term-marks';
+import { withMark, type TermMarks } from '../term-marks';
 
 // Spec 8.4, list mode, for today: the header with the day and Phosphate, a card per subject with
 // its percent, what it means and its status line, and the marks; every state of 9.12. The device
@@ -57,14 +57,12 @@ vi.mock('../mark-store', () => ({
     listener(device.term);
     return () => undefined;
   },
-  changeMark(_user: string, target: MarkTarget, change: MarkChange) {
+  saveMark(_user: string, target: MarkTarget, mark: Mark | null) {
     if (device.broken) return Promise.reject(new Error('QuotaExceededError'));
     if (device.refusal !== null) return Promise.resolve(device.refusal);
-    const term = device.term ?? { subjects: [], marks: [] };
-    const mark = change(markOn(term, target));
-    device.term = withMark(term, target, mark);
+    device.term = withMark(device.term ?? { subjects: [], marks: [] }, target, mark);
     device.tell?.(device.term);
-    return Promise.resolve({ mark });
+    return Promise.resolve(null);
   },
 }));
 
@@ -212,6 +210,21 @@ describe('8.4 today’s classes', () => {
     expect(card('OS').getByText('25%')).toBeTruthy();
   });
 
+  it('0.4 a press means what the card shows, also when the device knows more by then', async () => {
+    await open();
+    // Another device's "Present" has just been pulled, and the card doesn't show it yet.
+    device.term = withMark(
+      device.term ?? { subjects: [], marks: [] },
+      { subjectId: 'dsa', date: TODAY },
+      { status: 'present', sessions: 1 },
+    );
+    await userEvent.setup().click(card('DSA').getByRole('button', { name: 'Present' }));
+    await waitFor(() => {
+      expect(card('DSA').getByText('80%')).toBeTruthy();
+    });
+    expect(pressed('DSA')).toEqual(['Present']);
+  });
+
   it('ATT-F-011 ×2 waits for a present or absent, then counts it twice', async () => {
     const user = userEvent.setup();
     await open();
@@ -343,30 +356,66 @@ describe('9.12 the other states', () => {
 });
 
 describe('ATT-301 ATT-302 a press that saved nothing', () => {
-  it('ATT-302 says why on its own card, and the mark is as it was', async () => {
-    device.refusal = 'ATT-302';
+  it('ATT-302 says why on its own card, which stays though the device has let its subject go', async () => {
     await open();
-    await userEvent.setup().click(card('OS').getByRole('button', { name: 'Present' }));
-    const note = await card('OS').findByRole('alert');
+    device.refusal = 'ATT-302';
+    await userEvent.setup().click(card('DSA').getByRole('button', { name: 'Present' }));
+    const note = await card('DSA').findByRole('alert');
+    act(() => {
+      device.tell?.({ subjects: [OS], marks: past('os', 1, 4) });
+    });
+    expect(
+      screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
+    ).toEqual(['DSA', 'OS']);
+    expect(note.isConnected).toBe(true);
     expect(note.textContent).toContain(
       'That subject was archived. Restore it to mark attendance. (ATT-302)',
     );
     expect(within(note).getByRole('link').getAttribute('href')).toBe('/help/errors/ATT-302');
-    expect(card('OS').queryAllByRole('button', { pressed: true })).toEqual([]);
-    expect(card('DSA').queryByRole('alert')).toBeNull();
+    // The press was taken back, and an archived subject takes no other.
+    const buttons = card('DSA').getAllByRole<HTMLButtonElement>('button');
+    expect(buttons.map((button) => [button.disabled, button.ariaPressed])).toEqual(
+      Array(4).fill([true, 'false']),
+    );
+    expect(card('DSA').getByText('75%')).toBeTruthy();
+    expect(card('OS').queryByRole('alert')).toBeNull();
+    expect(card('OS').getByRole<HTMLButtonElement>('button', { name: 'Present' }).disabled).toBe(
+      false,
+    );
   });
 
-  it('SYS-900 a device that can’t save says so, until the next press works', async () => {
+  it('SYS-900 a device that can’t save says so on each card, until its next press works', async () => {
     const user = userEvent.setup();
     device.broken = true;
     await open();
-    await user.click(card('DSA').getByRole('button', { name: 'Present' }));
-    expect((await card('DSA').findByRole('alert')).textContent).toContain('(SYS-900)');
+    for (const short of ['DSA', 'OS']) {
+      await user.click(card(short).getByRole('button', { name: 'Present' }));
+      expect((await card(short).findByRole('alert')).textContent).toContain('(SYS-900)');
+    }
     device.broken = false;
     await user.click(card('DSA').getByRole('button', { name: 'Present' }));
     await waitFor(() => {
       expect(card('DSA').queryByRole('alert')).toBeNull();
     });
     expect(pressed('DSA')).toEqual(['Present']);
+    expect(card('OS').getByRole('alert')).toBeTruthy();
+    // Only the note on an archived subject keeps its card.
+    act(() => {
+      device.tell?.({ subjects: [DSA], marks: [] });
+    });
+    expect(screen.queryByRole('heading', { level: 2, name: 'OS' })).toBeNull();
+  });
+
+  it('SYS-900 the note is about its own day, so it goes when the next one begins', async () => {
+    device.broken = true;
+    await open();
+    await userEvent.setup().click(card('DSA').getByRole('button', { name: 'Present' }));
+    await card('DSA').findByRole('alert');
+    on('2026-09-16');
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(screen.getByText(/^Wed, 16 Sep/u)).toBeTruthy();
+    expect(card('DSA').queryByRole('alert')).toBeNull();
   });
 });

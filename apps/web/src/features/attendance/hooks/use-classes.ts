@@ -1,11 +1,17 @@
 'use client';
-import { createSummaryMemo, dayBlock, isWeekend, type DayBlock, type IsoDate } from '@attendo/core';
+import {
+  createSummaryMemo,
+  dayBlock,
+  isWeekend,
+  type DayBlock,
+  type IsoDate,
+  type Mark,
+} from '@attendo/core';
 import { useState } from 'react';
 import { useDeviceData } from '../../../lib/sync/use-device-data';
 import { useToday } from '../../../lib/use-today';
 import { useStudent } from '../../academics';
 import { classRows, type ClassRow } from '../class-rows';
-import type { MarkChange } from '../term-marks';
 import { useMarking, type MarkError } from './use-marking';
 
 async function loadReader() {
@@ -19,9 +25,10 @@ interface ClassesDay {
   /** Why the day can't be marked (ATT-F-012); null when it can. */
   block: DayBlock | null;
   rows: ClassRow[];
-  mark: (subjectId: string, change: MarkChange) => void;
-  /** The last press that saved nothing, if its subject hasn't been marked since. */
-  failure: { subjectId: string; code: MarkError } | null;
+  /** Makes the row's mark for the day this one; null for none. */
+  mark: (row: ClassRow, mark: Mark | null) => void;
+  /** Why a subject's last press saved nothing, by its ID. */
+  failures: ReadonlyMap<string, MarkError>;
 }
 
 /** The Classes screen (spec 8.4) in one of its 9.12 states. */
@@ -48,9 +55,16 @@ export function useClasses(): ClassesView {
   // Settings › Academics lets go of the semester when the college changes.
   if (college === null || term === null) return { state: 'noSubjects' };
   if (device.state !== 'ready') return device;
-  const { shown, mark, failure } = marking;
+  const { shown, mark } = marking;
   if (shown === null || today === null) return { state: 'loading' };
-  if (shown.subjects.length === 0) return { state: 'noSubjects' };
+  const failures = marking.failures.filter(({ target }) => target.date === today);
+  const rows = classRows(shown, {
+    date: today,
+    shortNames: college.shortNames,
+    summaryOf,
+    refused: failures.filter(({ code }) => code === 'ATT-302').map(({ target }) => target.row),
+  });
+  if (rows.length === 0) return { state: 'noSubjects' };
   const { timezone } = college;
   return {
     state: 'ready',
@@ -58,14 +72,11 @@ export function useClasses(): ClassesView {
       date: today,
       weekend: isWeekend(today, college.weekendDays),
       block: dayBlock({ date: today, today, termStartsOn: term.startsOn }),
-      rows: classRows(shown, { date: today, shortNames: college.shortNames, summaryOf }),
-      mark(subjectId, change) {
-        mark({ subjectId, date: today, timezone }, change);
+      rows,
+      mark(row, next) {
+        mark({ subjectId: row.id, date: today, timezone, row }, next);
       },
-      failure:
-        failure?.target.date === today
-          ? { subjectId: failure.target.subjectId, code: failure.code }
-          : null,
+      failures: new Map(failures.map(({ target, code }) => [target.subjectId, code])),
     },
   };
 }

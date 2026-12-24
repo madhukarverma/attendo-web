@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { attendanceMarkId, systemClock, tapStatus, toggleDouble, type Mark } from '@attendo/core';
+import { attendanceMarkId, systemClock, type Mark } from '@attendo/core';
 import {
   createSyncEngine,
   openSyncDatabase,
@@ -10,12 +10,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TermMarks } from './term-marks';
 
 // Spec 5.1, 6.4 and 8.4: marks on this device, with the real database and engine: followed as they
-// change, and changed by the marking rules from what is stored.
+// change, and written as each press made them.
 
 vi.mock('../../lib/sync/own-session', () => ({ holdsSession: () => true }));
 vi.mock('../../lib/supabase/browser', () => ({ createSupabaseBrowserClient: () => ({}) }));
 
-const { changeMark, watchTermMarks } = await import('./mark-store');
+const { saveMark, watchTermMarks } = await import('./mark-store');
 
 const USER = '0194f3a2-7c1e-7d3b-9a4f-0000000000aa';
 const TERM = '0194f3a2-7c1e-7d3b-9a4f-000000000020';
@@ -24,9 +24,8 @@ const OS = '0194f3a2-7c1e-7d3b-9a4f-0000000000c2';
 const TODAY = '2026-09-15';
 const timezone = 'Asia/Kolkata';
 
-const present = (current: Mark | null) => tapStatus(current, 'present');
-const absent = (current: Mark | null) => tapStatus(current, 'absent');
-const cancelled = (current: Mark | null) => tapStatus(current, 'cancelled');
+const present: Mark = { status: 'present', sessions: 1 };
+const twice: Mark = { status: 'absent', sessions: 2 };
 
 let db: SyncDatabase;
 const stops: (() => void)[] = [];
@@ -105,13 +104,13 @@ describe('8.4 following the term on this device', () => {
     });
     expect(latest()?.subjects).toHaveLength(2);
 
-    await changeMark(USER, { subjectId: DSA, date: TODAY, timezone }, present);
+    await saveMark(USER, { subjectId: DSA, date: TODAY, timezone }, present);
     await vi.waitFor(() => {
       expect(latest()?.marks).toMatchObject([
         { subject_id: DSA, date: TODAY, status: 'present', sessions: 1 },
       ]);
     });
-    await changeMark(USER, { subjectId: DSA, date: TODAY, timezone }, present);
+    await saveMark(USER, { subjectId: DSA, date: TODAY, timezone }, null);
     await vi.waitFor(() => {
       expect(latest()?.marks).toEqual([]);
     });
@@ -141,7 +140,7 @@ describe('8.4 following the term on this device', () => {
       expect(seen).toHaveLength(1);
     });
     for (const stop of stops.splice(0)) stop();
-    await changeMark(USER, { subjectId: DSA, date: TODAY, timezone }, present);
+    await saveMark(USER, { subjectId: DSA, date: TODAY, timezone }, present);
     await new Promise((resolve) => setImmediate(resolve));
     expect(seen).toHaveLength(1);
   });
@@ -150,10 +149,8 @@ describe('8.4 following the term on this device', () => {
 describe('5.1 marking a day', () => {
   const target = { subjectId: DSA, date: TODAY, timezone };
 
-  it('ATT-F-010 sets, changes and clears the mark, and queues it for the server', async () => {
-    expect(await changeMark(USER, target, present)).toEqual({
-      mark: { status: 'present', sessions: 1 },
-    });
+  it('ATT-F-010 ATT-F-011 sets, changes, doubles and clears the mark, and queues each for the server', async () => {
+    expect(await saveMark(USER, target, present)).toBeNull();
     expect(await stored(DSA)).toMatchObject({
       user_id: USER,
       subject_id: DSA,
@@ -162,66 +159,72 @@ describe('5.1 marking a day', () => {
       sessions: 1,
       deleted_at: null,
     });
-    expect(await changeMark(USER, target, absent)).toEqual({
-      mark: { status: 'absent', sessions: 1 },
-    });
-    expect(await changeMark(USER, target, absent)).toEqual({ mark: null });
+    await saveMark(USER, target, twice);
+    expect(await stored(DSA)).toMatchObject({ status: 'absent', sessions: 2 });
+    await saveMark(USER, target, null);
     expect((await stored(DSA))?.deleted_at).not.toBeNull();
-    // The same press again: it was cleared, so this marks it, in the one row that the day has.
-    expect(await changeMark(USER, target, absent)).toEqual({
-      mark: { status: 'absent', sessions: 1 },
-    });
+    // Marked again after a clear, it is in the one row that the day has.
+    await saveMark(USER, target, present);
+    expect(await stored(DSA)).toMatchObject({ status: 'present', deleted_at: null });
     expect(await db.attendance_marks.count()).toBe(1);
     const queued = await db.outbox.toArray();
     expect(queued.map(({ op }) => op)).toEqual(['upsert', 'upsert', 'delete', 'upsert']);
   });
 
-  it('ATT-F-011 ×2 counts the day twice and once again; without a mark, or on "No class", it changes and sends nothing', async () => {
-    expect(await changeMark(USER, target, toggleDouble)).toEqual({ mark: null });
-    expect(await db.outbox.count()).toBe(0);
-    await changeMark(USER, target, cancelled);
-    expect(await changeMark(USER, target, toggleDouble)).toEqual({
-      mark: { status: 'cancelled', sessions: 1 },
-    });
-    expect(await db.outbox.count()).toBe(1);
-    await changeMark(USER, target, present);
-    expect(await changeMark(USER, target, toggleDouble)).toEqual({
-      mark: { status: 'present', sessions: 2 },
-    });
-    expect(await changeMark(USER, target, toggleDouble)).toEqual({
-      mark: { status: 'present', sessions: 1 },
-    });
+  it('0.4 writes what the student saw at the press, whatever has come from another device since', async () => {
+    const pulled = async (mark: Mark) => {
+      await db.attendance_marks.put({
+        ...mark,
+        id: attendanceMarkId(USER, DSA, TODAY),
+        user_id: USER,
+        subject_id: DSA,
+        date: TODAY,
+        deleted_at: null,
+        client_updated_at: '2026-09-15T03:29:59.000Z',
+      });
+    };
+    // The card still had no mark: "Present" means present, never the clearing of that one.
+    await pulled(present);
+    await saveMark(USER, target, present);
+    expect(await stored(DSA)).toMatchObject({ ...present, deleted_at: null });
+    await pulled(twice);
+    await saveMark(USER, target, null);
+    expect((await stored(DSA))?.deleted_at).not.toBeNull();
   });
 
-  it('PERF-N-004 two quick presses both count, the second from what the first saved', async () => {
-    const [first, second] = await Promise.all([
-      changeMark(USER, target, present),
-      changeMark(USER, target, toggleDouble),
+  it('sends nothing when there is no mark to clear', async () => {
+    expect(await saveMark(USER, target, null)).toBeNull();
+    expect(await db.outbox.count()).toBe(0);
+  });
+
+  it('PERF-N-004 saves quick presses in their order', async () => {
+    await Promise.all([
+      saveMark(USER, target, present),
+      saveMark(USER, target, null),
+      saveMark(USER, target, twice),
     ]);
-    expect(first).toEqual({ mark: { status: 'present', sessions: 1 } });
-    expect(second).toEqual({ mark: { status: 'present', sessions: 2 } });
+    expect(await stored(DSA)).toMatchObject({ ...twice, deleted_at: null });
   });
 
   it("ATT-301 refuses a day that hasn't come at the college, and writes nothing", async () => {
     const tomorrow = { ...target, date: '2026-09-16' };
-    expect(await changeMark(USER, tomorrow, present)).toBe('ATT-301');
+    expect(await saveMark(USER, tomorrow, present)).toBe('ATT-301');
     // 18:30 UTC on the 15th is midnight in India: the 16th has come there, and only there.
     vi.setSystemTime(new Date('2026-09-15T18:30:00Z'));
-    expect(await changeMark(USER, { ...tomorrow, timezone: 'UTC' }, present)).toBe('ATT-301');
+    expect(await saveMark(USER, { ...tomorrow, timezone: 'UTC' }, present)).toBe('ATT-301');
     expect(await db.outbox.count()).toBe(0);
-    expect(await changeMark(USER, tomorrow, present)).toEqual({
-      mark: { status: 'present', sessions: 1 },
-    });
+    expect(await saveMark(USER, tomorrow, present)).toBeNull();
+    expect(await stored(DSA, '2026-09-16')).toMatchObject(present);
   });
 
   it('ATT-302 refuses a subject archived or deleted meanwhile, and writes nothing', async () => {
     const at = '2026-09-15T03:30:00.000Z';
     await db.subjects.update(DSA, { archived_at: at });
-    expect(await changeMark(USER, target, present)).toBe('ATT-302');
+    expect(await saveMark(USER, target, present)).toBe('ATT-302');
     await db.subjects.update(DSA, { archived_at: null, deleted_at: at });
-    expect(await changeMark(USER, target, present)).toBe('ATT-302');
+    expect(await saveMark(USER, target, present)).toBe('ATT-302');
     await db.subjects.delete(DSA);
-    expect(await changeMark(USER, target, present)).toBe('ATT-302');
+    expect(await saveMark(USER, target, present)).toBe('ATT-302');
     expect(await db.outbox.count()).toBe(0);
   });
 });

@@ -65,15 +65,15 @@ test.describe('9.6 the app shell', { tag: '@smoke' }, () => {
     const header = page.getByRole('banner');
     await expect(header.getByRole('link', { name: 'Notifications' })).toBeVisible();
     await expect(header.getByRole('link', { name: 'Settings' })).toBeVisible();
-    // At the end of the page its last card stands clear of the bar (mobile WebKit has no mouse
-    // wheel, so the page scrolls itself).
+    // Longer than the screen, it ends above the bar (mobile WebKit has no mouse wheel, so the page
+    // scrolls itself, by whole pixels).
     await page.evaluate(() => {
       window.scrollTo(0, document.documentElement.scrollHeight);
     });
-    const main = page.getByRole('main');
-    expect((await main.boundingBox())?.height ?? 0).toBeGreaterThan(PHONE.height);
-    const last = await main.getByRole('listitem').last().boundingBox();
-    expect((last?.y ?? 0) + (last?.height ?? 0)).toBeLessThanOrEqual(PHONE.height - 64);
+    const main = await page.getByRole('main').boundingBox();
+    expect(main?.height ?? 0).toBeGreaterThan(PHONE.height);
+    const end = Math.floor((main?.y ?? 0) + (main?.height ?? 0));
+    expect(end).toBeLessThanOrEqual(PHONE.height - 64);
   });
 
   test('9.6 wide screens get the 248 px sidebar with all 11 items, and no header links', async ({

@@ -41,7 +41,7 @@ function marks(subjectId: string, status: DayMark['status'], count: number, from
 
 const DATE = '2026-09-15';
 const shortNames = { 'course-dsa': 'DSA', 'course-maths': 'Maths', 'course-lab': null };
-const input = () => ({ date: DATE, shortNames, summaryOf: createSummaryMemo() });
+const input = () => ({ date: DATE, shortNames, summaryOf: createSummaryMemo(), refused: [] });
 
 describe('8.4 the rows of the Classes screen', () => {
   it('8.4 are A to Z by short name: the course’s own, or one made from the name (5.2)', () => {
@@ -90,8 +90,8 @@ describe('8.4 the rows of the Classes screen', () => {
     expect(rows[2]?.targetPercent).toBe(90);
   });
 
-  it('ATT-F-010 ATT-F-011 carry the day’s mark, and whether ×2 can be pressed', () => {
-    const subjects = ['none', 'one', 'two', 'off'].map((id) => subject(id, id));
+  it('ATT-F-010 ATT-F-011 carry the day’s own mark, with its ×2', () => {
+    const subjects = ['none', 'one', 'two'].map((id) => subject(id, id));
     const day = (subjectId: string, status: DayMark['status'], sessions: 1 | 2): DayMark => ({
       subject_id: subjectId,
       date: DATE,
@@ -105,20 +105,39 @@ describe('8.4 the rows of the Classes screen', () => {
           { ...day('none', 'present', 2), date: '2026-09-14' },
           day('one', 'absent', 1),
           day('two', 'present', 2),
-          day('off', 'cancelled', 1),
         ],
       },
       input(),
     );
-    const shown = Object.fromEntries(
-      rows.map(({ id, status, double, canDouble }) => [id, [status, double, canDouble]]),
-    );
-    expect(shown).toEqual({
-      none: [null, false, false],
-      one: ['absent', false, true],
-      two: ['present', true, true],
-      off: ['cancelled', false, false],
+    expect(Object.fromEntries(rows.map(({ id, mark }) => [id, mark]))).toEqual({
+      none: null,
+      one: { status: 'absent', sessions: 1 },
+      two: { status: 'present', sessions: 2 },
     });
+  });
+
+  it('ATT-302 a row whose press found its subject archived keeps its place and its numbers', () => {
+    const subjects = [subject('a', 'Algebra'), subject('b', 'Biology'), subject('c', 'Chemistry')];
+    const all = marks('b', 'present', 3);
+    const [, biology] = classRows({ subjects, marks: all }, input());
+    const refused = biology ? [biology] : [];
+    const names = (rows: { name: string; archived: boolean }[]) =>
+      rows.map(({ name, archived }) => [name, archived]);
+    // Not known here yet: it is still one of the term's.
+    const before = classRows({ subjects, marks: all }, { ...input(), refused });
+    expect(names(before)).toEqual([
+      ['Algebra', false],
+      ['Biology', false],
+      ['Chemistry', false],
+    ]);
+    const left = subjects.filter(({ id }) => id !== 'b');
+    const after = classRows({ subjects: left, marks: [] }, { ...input(), refused });
+    expect(names(after)).toEqual([
+      ['Algebra', false],
+      ['Biology', true],
+      ['Chemistry', false],
+    ]);
+    expect(after[1]?.summary.percent).toBe(100);
   });
 
   it('PERF-N-016 a mark leaves the other subjects’ numbers the same objects', () => {

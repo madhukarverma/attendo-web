@@ -1,11 +1,13 @@
 'use client';
 import {
+  canToggleDouble,
   displayPercent,
   statusLine,
   tapStatus,
   toggleDouble,
   type AttendanceSummary,
   type IsoDate,
+  type Mark,
   type MarkStatus,
 } from '@attendo/core';
 import { Card } from '@attendo/ui/components/card';
@@ -16,7 +18,6 @@ import { fill } from '../../../lib/copy';
 import { formatDay } from '../../../lib/dates';
 import { formatPercent } from '../../../lib/numbers';
 import type { ClassRow } from '../class-rows';
-import type { MarkChange } from '../term-marks';
 import type { ClassesCopy } from './copy';
 import { ToneChip } from './tone-chip';
 
@@ -37,14 +38,16 @@ export interface SubjectCardProps {
   row: ClassRow;
   date: IsoDate;
   /** For a day that can't be marked (ATT-F-012); the screen says why, above the cards. */
-  readOnly: boolean;
-  onChange: (subjectId: string, change: MarkChange) => void;
+  dayReadOnly: boolean;
+  /** What a press makes of the day's mark, from the one on the card; null for none. */
+  onMark: (row: ClassRow, mark: Mark | null) => void;
   /** The note on a press that changed nothing. */
   note?: ReactNode;
 }
 
-export function SubjectCard({ copy, row, date, readOnly, onChange, note }: SubjectCardProps) {
-  const { shortName, targetPercent, summary } = row;
+export function SubjectCard({ copy, row, date, dayReadOnly, onMark, note }: SubjectCardProps) {
+  const { shortName, targetPercent, summary, mark } = row;
+  const readOnly = dayReadOnly || row.archived;
   return (
     <Card
       as="li"
@@ -63,11 +66,11 @@ export function SubjectCard({ copy, row, date, readOnly, onChange, note }: Subje
       </div>
       <Chip
         className="self-end justify-self-end @2xl:self-center"
-        selected={row.double}
-        disabled={readOnly || !row.canDouble}
+        selected={mark?.sessions === 2}
+        disabled={readOnly || !canToggleDouble(mark)}
         aria-label={fill(copy.doubleOf, { name: shortName })}
         onClick={() => {
-          onChange(row.id, toggleDouble);
+          onMark(row, toggleDouble(mark));
         }}
       >
         {copy.double}
@@ -77,10 +80,10 @@ export function SubjectCard({ copy, row, date, readOnly, onChange, note }: Subje
         className="col-span-2 @2xl:col-span-1"
         label={fill(copy.marksOf, { name: shortName, day: formatDay(date) })}
         options={STATUSES.map((value) => ({ value, label: copy.statuses[value] }))}
-        value={row.status}
+        value={mark?.status ?? null}
         disabled={readOnly}
         onPress={(status) => {
-          onChange(row.id, (current) => tapStatus(current, status));
+          onMark(row, tapStatus(mark, status));
         }}
       />
       {note !== undefined && <div className="col-span-full">{note}</div>}

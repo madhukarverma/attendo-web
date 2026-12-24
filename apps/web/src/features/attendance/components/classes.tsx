@@ -110,7 +110,7 @@ export function Classes({ copy }: { copy: ClassesCopy }) {
           view.state === 'noSubjects'
             ? null
             : phosphateMood(
-                (day?.rows ?? []).filter((row) => row.status !== null).map((row) => row.tone),
+                (day?.rows ?? []).filter((row) => row.mark !== null).map((row) => row.tone),
               )
         }
       />
@@ -146,17 +146,20 @@ export function Classes({ copy }: { copy: ClassesCopy }) {
       )}
       {day !== null && (
         <ul className={LIST}>
-          {day.rows.map((row) => (
-            <SubjectCard
-              key={row.id}
-              copy={copy}
-              row={row}
-              date={day.date}
-              readOnly={day.block !== null}
-              onChange={day.mark}
-              note={day.failure?.subjectId === row.id ? note(day.failure.code) : undefined}
-            />
-          ))}
+          {day.rows.map((row) => {
+            const failure = day.failures.get(row.id);
+            return (
+              <SubjectCard
+                key={row.id}
+                copy={copy}
+                row={row}
+                date={day.date}
+                dayReadOnly={day.block !== null}
+                onMark={day.mark}
+                note={failure && note(failure)}
+              />
+            );
+          })}
         </ul>
       )}
     </main>
