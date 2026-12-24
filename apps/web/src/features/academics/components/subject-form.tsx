@@ -69,11 +69,15 @@ export function SubjectForm(props: SubjectFormProps) {
     props;
   const [draft, setDraft] = useState(() => startOf(props));
   const [errors, setErrors] = useState<SubjectError[]>([]);
+  // All of them for a screen reader, after each save that found some and until the next change:
+  // it reads an alert again whenever its words change.
+  const [alert, setAlert] = useState({ save: 0, text: '' });
   const form = useRef<HTMLFormElement>(null);
 
   function change<Field extends keyof SubjectInput>(field: Field, value: SubjectInput[Field]) {
     setDraft({ ...draft, [field]: value });
     setErrors(errors.filter((error) => error.path !== field));
+    setAlert({ ...alert, text: '' });
   }
 
   function onSubmit(event: SubmitEvent<HTMLFormElement>) {
@@ -88,6 +92,8 @@ export function SubjectForm(props: SubjectFormProps) {
       return;
     }
     setErrors(checked.errors);
+    const problems = checked.errors.map((error) => copy.problems[error.problem]);
+    setAlert({ save: alert.save + 1, text: problems.join(' ') });
     const wrong = checked.errors.map((error) => `[data-focus="${error.path}"]`);
     form.current?.querySelector<HTMLElement>(wrong.join())?.focus();
   }
@@ -158,9 +164,9 @@ export function SubjectForm(props: SubjectFormProps) {
           }}
         />
       )}
-      {errors.length > 0 && (
-        <p role="alert" className="sr-only">
-          {errors.map((error) => copy.problems[error.problem]).join(' ')}
+      {alert.text !== '' && (
+        <p key={alert.save} role="alert" className="sr-only">
+          {alert.text}
         </p>
       )}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

@@ -152,6 +152,31 @@ describe('ONB-F-006 the checks (8.4)', () => {
     expect(document.activeElement).toBe(field('Subject name'));
   });
 
+  it("an edit can't take another subject's code", async () => {
+    const { onSave } = show({ subject: os });
+    const code = field('Code (optional)');
+    await user.clear(code);
+    await user.type(code, 'ca700');
+    await save();
+    expect(onSave).not.toHaveBeenCalled();
+    expect(note('Code (optional)')).toBe('Two subjects have the same code. Change one.');
+    expect(document.activeElement).toBe(code);
+  });
+
+  it('A11Y-N-001 the problems are said once for each save, not again at every key', async () => {
+    show();
+    await user.type(field('Credits (optional)'), 'three');
+    await save();
+    const alert = screen.getByRole('alert');
+    expect(alert.textContent).toContain('Give the subject a name.');
+    // The same save again says the same again.
+    await save();
+    expect(screen.getByRole('alert')).not.toBe(alert);
+    await user.type(field('Subject name'), 'R');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(field('Credits (optional)').getAttribute('aria-invalid')).toBe('true');
+  });
+
   it('a field that changes is no longer called wrong; the next save checks it again', async () => {
     const { onSave } = show({ subject: os });
     await user.clear(field('Target (%)'));
@@ -167,7 +192,6 @@ describe('ONB-F-006 the checks (8.4)', () => {
     // The other one still is.
     expect(field('Credits (optional)').getAttribute('aria-invalid')).toBe('true');
     await user.clear(field('Credits (optional)'));
-    expect(screen.queryByRole('alert')).toBeNull();
     await save();
     expect(onSave).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ targetPercent: 60, credits: null }),

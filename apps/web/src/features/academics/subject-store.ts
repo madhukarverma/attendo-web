@@ -56,13 +56,19 @@ async function change(
   });
 }
 
-/** A subject's own fields, as the student edits them (8.4). */
+/**
+ * Saves the subject form (8.4): what the student made different from the subject it opened with,
+ * so that what another device changed meanwhile stays.
+ */
 export function editSubject(
   userId: string,
-  id: string,
+  opened: SubjectRow,
   details: SubjectDetails,
 ): Promise<SubjectRow | null> {
-  return change(userId, id, () => subjectColumns(details));
+  const edits = Object.entries(subjectColumns(details)).filter(
+    ([column, value]) => value !== opened[column as keyof SubjectRow],
+  );
+  return change(userId, opened.id, () => Object.fromEntries(edits));
 }
 
 /** Archives a subject, or restores it: an archived subject keeps its marks (6.4). */

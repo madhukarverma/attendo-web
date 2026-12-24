@@ -69,13 +69,14 @@ export function SubjectList({
     if (pending) return;
     setPending(true);
     setFailed(false);
+    // Said again when it's the same as before.
+    setStatus('');
     import('../subject-store')
       .then(task)
       .then(
         (row) => {
           const next = done(row);
           setStatus(next.status);
-          setOpen(null);
           focusNext.current = next.focus;
         },
         (error: unknown) => {
@@ -91,17 +92,26 @@ export function SubjectList({
   function add(subject: SubjectDetails) {
     write(
       (store) => store.addSubject(userId, termId, subject),
-      (row) => ({
-        status: fill(copy.subjects.added, { name: subject.name }),
-        focus: row === null ? 'add' : `edit-${row.id}`,
-      }),
+      (row) => {
+        setOpen(null);
+        return {
+          status: fill(copy.subjects.added, { name: subject.name }),
+          focus: row === null ? 'add' : `edit-${row.id}`,
+        };
+      },
     );
   }
 
-  function edit(id: string, subject: SubjectDetails) {
+  function edit(row: SubjectRow, subject: SubjectDetails) {
     write(
-      (store) => store.editSubject(userId, id, subject),
-      () => ({ status: fill(copy.subjects.saved, { name: subject.name }), focus: `edit-${id}` }),
+      (store) => store.editSubject(userId, row, subject),
+      () => {
+        setOpen(null);
+        return {
+          status: fill(copy.subjects.saved, { name: subject.name }),
+          focus: `edit-${row.id}`,
+        };
+      },
     );
   }
 
@@ -129,6 +139,11 @@ export function SubjectList({
   }
 
   const edited = open === 'new' ? null : open;
+  // Another device archived it meanwhile.
+  if (edited !== null && !active.some((row) => row.id === edited.id)) {
+    setOpen(null);
+    setStatus(fill(copy.subjects.archivedOne, { name: edited.name }));
+  }
   const form = open !== null && (
     <div className="flex flex-col gap-4 rounded-16 border border-line p-4">
       <h3 id={formTitleId} className="text-small font-semibold">
@@ -143,7 +158,7 @@ export function SubjectList({
         pending={pending}
         onSave={(subject) => {
           if (edited === null) add(subject);
-          else edit(edited.id, subject);
+          else edit(edited, subject);
         }}
         onCancel={() => {
           show(null, edited === null ? 'add' : `edit-${edited.id}`);

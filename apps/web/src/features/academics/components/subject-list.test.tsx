@@ -2,6 +2,7 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { later } from '../../../test/later';
 import { subjectRow } from '../../../test/subject-row';
 import type { SubjectRow } from '../subject-store';
 import type { SubjectListProps } from './subject-list';
@@ -181,7 +182,7 @@ describe('ONB-F-006 editing, archiving and restoring', () => {
     await user().type(name, 'DSA');
     await user().click(within(form).getByRole('button', { name: 'Save' }));
     await vi.waitFor(() => {
-      expect(store.editSubject).toHaveBeenCalledWith(USER, ds.id, {
+      expect(store.editSubject).toHaveBeenCalledWith(USER, ds, {
         name: 'DSA',
         code: 'CA701',
         type: 'theory',
@@ -209,6 +210,50 @@ describe('ONB-F-006 editing, archiving and restoring', () => {
       );
     });
     expect(store.editSubject).not.toHaveBeenCalled();
+  });
+
+  it('says that it saved again, when the words are the same as before', async () => {
+    const write = later<SubjectRow>();
+    store.editSubject.mockResolvedValueOnce(ds).mockReturnValueOnce(write.promise);
+    render(<SubjectList {...props([ds])} />);
+    for (const said of ['Data Structures saved.', '']) {
+      await user().click(screen.getByRole('button', { name: 'Edit Data Structures' }));
+      await user().click(screen.getByRole('button', { name: 'Save' }));
+      await vi.waitFor(() => {
+        expect(status()).toBe(said);
+      });
+    }
+    write.settle(ds);
+    await vi.waitFor(() => {
+      expect(status()).toBe('Data Structures saved.');
+    });
+  });
+
+  it('a new subject’s form stays, with its words, while another one is archived', async () => {
+    store.setArchived.mockResolvedValue(lab);
+    render(<SubjectList {...props([ds, lab])} />);
+    await user().click(screen.getByRole('button', { name: 'Add a subject' }));
+    await user().type(screen.getByRole('textbox', { name: 'Subject name' }), 'Seminar');
+    await user().click(screen.getByRole('button', { name: 'Archive Data Structures Lab' }));
+    await vi.waitFor(() => {
+      expect(status()).toBe('Data Structures Lab archived.');
+    });
+    expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Subject name' }).value).toBe(
+      'Seminar',
+    );
+  });
+
+  it('an edit ends when another device archives its subject, and says why', async () => {
+    const view = render(<SubjectList {...props([ds, lab])} />);
+    await user().click(screen.getByRole('button', { name: 'Edit Data Structures' }));
+    view.rerender(
+      <SubjectList {...props([{ ...ds, archived_at: '2026-09-15T05:00:00Z' }, lab])} />,
+    );
+    expect(screen.queryByRole('form')).toBeNull();
+    expect(status()).toBe('Data Structures archived.');
+    // Restored there, it is in the list again, and its form isn't open.
+    view.rerender(<SubjectList {...props([ds, lab])} />);
+    expect(screen.queryByRole('form')).toBeNull();
   });
 
   it('archives a subject, then restores it, with focus on the moved subject', async () => {

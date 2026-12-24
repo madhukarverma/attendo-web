@@ -41,7 +41,7 @@ export function ColourField({ legend, names, value, onChange }: ColourFieldProps
             />
             <span
               aria-hidden="true"
-              className="size-6 rounded-full"
+              className="size-6 rounded-full border border-ink-3"
               style={{ background: subjectColor(index) }}
             />
           </label>

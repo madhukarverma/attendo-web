@@ -58,7 +58,7 @@ const dsa: SubjectDetails = {
 const dsaColumns = {
   name: 'DSA',
   code: null,
-  type: 'lab',
+  type: 'lab' as const,
   target_percent: 85,
   lecture_hours: 45,
   credits: 3.5,
@@ -148,10 +148,22 @@ describe('ONB-F-006 writing subjects', () => {
     });
   });
 
-  it('8.4 an edit changes what the form has, on the row as stored now, and nothing else', async () => {
+  it('8.4 an edit changes what the form has, and nothing else', async () => {
     const row = stored('a', { course_id: '0194f3a2-7c1e-7d3b-9a4f-0000000000c1', sync_seq: 41 });
-    await editSubject(USER, 'a', dsa);
+    await editSubject(USER, row, dsa);
     expect(device.engine.save).toHaveBeenCalledWith('subjects', { ...row, ...dsaColumns });
+  });
+
+  it('8.4 an edit leaves what another device changed since the form opened', async () => {
+    const opened = stored('a', dsaColumns);
+    const pulled = stored('a', { ...dsaColumns, target_percent: 90, color_index: 1 });
+    await editSubject(USER, opened, { ...dsa, lectureHours: 40, colorIndex: 2 });
+    expect(device.engine.save).toHaveBeenCalledWith('subjects', {
+      ...pulled,
+      lecture_hours: 40,
+      // Changed on both: this edit is the later one.
+      color_index: 2,
+    });
   });
 
   it('archiving stamps the time once; restoring clears it; marks stay (6.4)', async () => {
@@ -165,8 +177,8 @@ describe('ONB-F-006 writing subjects', () => {
   });
 
   it('a subject gone from the device (deleted elsewhere) is left alone', async () => {
-    stored('gone', { deleted_at: '2026-09-15T03:30:00Z' });
-    expect(await editSubject(USER, 'gone', dsa)).toBeNull();
+    const gone = stored('gone', { deleted_at: '2026-09-15T03:30:00Z' });
+    expect(await editSubject(USER, gone, dsa)).toBeNull();
     expect(await setArchived(USER, 'missing', true)).toBeNull();
     expect(device.engine.save).not.toHaveBeenCalled();
   });

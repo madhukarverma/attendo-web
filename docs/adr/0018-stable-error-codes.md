@@ -18,6 +18,8 @@ such as stack traces (rule 0.4.7), and must say what the student can do next (sp
   do (4.3).
 - The UI shows "{message} ({CODE})".
 - Any error without a code becomes `SYS-900`: reported to Sentry, with the generic message (0.6).
+- A form's own check is not such an error: "Give the subject a name." has no code, since nothing
+  was sent or saved yet and its words say what to put right (added 24 Dec 2026, Stage 2 TG9).
 - Adding a code means a row in section 17 and `docs/error-codes.md`, a message and a help page
   entry. Codes are never reused or renamed.
 
