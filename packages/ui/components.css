@@ -299,10 +299,14 @@
   .ui-card {
     display: block;
     padding: var(--space-4);
-    border: 1px solid var(--line);
     border-radius: var(--corner-24);
     background: var(--surface);
     color: var(--ink);
+  }
+
+  /* One that opens something has the chunky border above instead (9.5). */
+  .ui-card:not(.ui-card--interactive) {
+    border: 1px solid var(--line);
   }
 
   @media (min-width: 640px) {
@@ -1021,6 +1025,95 @@
     .ui-sheet__handle {
       display: none;
     }
+  }
+
+  /* ---------- SwipeStack ---------- */
+
+  .ui-swipe {
+    position: relative;
+    /* Over what is around the stack, for a card on its way. */
+    z-index: 1;
+  }
+
+  /* As the sheet: `translate`, `scale` and `opacity` are CSS transitions, and `transform` is the
+     finger's (swipe-stack.tsx). */
+  .ui-swipe__card {
+    position: absolute;
+    /* The next one shows below the one in front. */
+    inset: 0 0 var(--space-2);
+    z-index: 2;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    transition:
+      translate var(--motion-settle-duration, 0ms) var(--motion-settle-easing, linear),
+      scale var(--motion-settle-duration, 0ms) var(--motion-settle-easing, linear),
+      opacity var(--motion-enter-duration, 0ms) var(--motion-enter-easing, linear);
+    will-change: transform;
+  }
+
+  .ui-swipe__card:active {
+    cursor: grabbing;
+  }
+
+  .ui-swipe--read-only > .ui-swipe__card {
+    cursor: auto;
+    touch-action: auto;
+  }
+
+  /* MOT-U-006: it grows from 0.92 into its place. */
+  .ui-swipe__card:is(.ui-swipe__card--next, .ui-swipe__card--waiting) {
+    z-index: 1;
+    translate: 0 calc(4% + var(--space-2));
+    scale: 0.92;
+  }
+
+  .ui-swipe__card--waiting {
+    visibility: hidden;
+  }
+
+  .ui-swipe__card--gone {
+    z-index: 3;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity var(--motion-exit-duration, 0ms) var(--motion-exit-easing, linear),
+      visibility var(--motion-exit-duration, 0ms) var(--motion-exit-easing, linear);
+  }
+
+  /* The label stays --ink: the status colours are too light for text (9.2). */
+  .ui-swipe__stamp {
+    --ui-stamp: var(--ok);
+    position: absolute;
+    inset: 0;
+    width: fit-content;
+    height: fit-content;
+    margin: auto;
+    padding: var(--space-1) var(--space-4);
+    border: 4px solid var(--ui-stamp);
+    border-radius: var(--corner-10);
+    background: color-mix(in oklab, var(--ui-stamp) 12%, var(--surface));
+    font-family: var(--type-h2-face);
+    font-size: var(--type-h2-size);
+    line-height: var(--type-h2-leading);
+    font-weight: var(--type-h2-weight);
+    white-space: nowrap;
+    opacity: 0;
+    rotate: -8deg;
+  }
+
+  .ui-swipe__stamp--left {
+    --ui-stamp: var(--bad);
+    rotate: 8deg;
+  }
+
+  .ui-swipe__stamp--down {
+    --ui-stamp: var(--ink-3);
+    rotate: none;
+  }
+
+  .ui-swipe__stamp--up {
+    rotate: none;
   }
 
   /* ---------- Menu ---------- */

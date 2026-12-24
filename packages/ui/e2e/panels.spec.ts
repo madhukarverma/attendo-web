@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { box, open, PHONE, startedBy } from './story';
+import { atRest, box, finger, frames, open, openStepped, PHONE, startedBy } from './story';
 
 // The panels that lie over the page, the sheet and the menu (9.6): their sizes, how they come and
 // go (9.8), and how a finger, a mouse and the keyboard work them.
@@ -11,16 +11,6 @@ const account = (page: Page) => page.getByRole('button', { name: 'Your account' 
 
 const cursor = (page: Page, selector: string) =>
   page.locator(selector).evaluate((element) => getComputedStyle(element).cursor);
-
-/** Lets the browser draw: what a press sets off is done, or on its way. */
-const frames = (page: Page) =>
-  page.evaluate(async () => {
-    for (let frame = 0; frame < 3; frame += 1) await new Promise(requestAnimationFrame);
-  });
-
-/** Waits until nothing on the page moves. */
-const atRest = (page: Page) =>
-  expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
 
 /** Gives the panels a minute to come and to go, so a slow computer can't miss them on their way. */
 const slowly = (page: Page) =>
@@ -41,42 +31,6 @@ function holdAt(page: Page, selector: string, moment: number) {
     }
     return running.length;
   }, moment);
-}
-
-/** A finger, through the browser's own input: it goes down on an element, moves and lifts. Its
- * events carry their own times, so its speed doesn't hang on how busy this computer is. */
-async function finger(page: Page, selector: string, drawn = () => frames(page)) {
-  const client = await page.context().newCDPSession(page);
-  const { x, y, height } = await box(page, selector);
-  const touch = { x: x + 40, y: y + height / 2 };
-  let timestamp = Date.now() / 1000;
-  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel') =>
-    client.send('Input.dispatchTouchEvent', {
-      type,
-      timestamp,
-      touchPoints: type === 'touchStart' || type === 'touchMove' ? [touch] : [],
-    });
-  await send('touchStart');
-  return {
-    /** Moves by some pixels at a time, down or (below 0) up, every 16 ms. */
-    async move(...steps: number[]) {
-      for (const step of steps) {
-        touch.y += step;
-        timestamp += 0.016;
-        await send('touchMove');
-      }
-      await drawn();
-    },
-    /** Lifts, so many ms after its last move. */
-    async lift(rest = 16) {
-      timestamp += rest / 1000;
-      await send('touchEnd');
-    },
-    /** The browser takes it over, for a gesture of its own. */
-    async cancel() {
-      await send('touchCancel');
-    },
-  };
 }
 
 test.describe('9.6 the sheet', () => {
@@ -333,14 +287,11 @@ test.describe('9.6 the sheet', () => {
       await expect(page.getByText('Asked to close: 0')).toBeAttached();
     });
 
-    /** A story whose springs stand still between two frames that the check asks for. */
+    /** The sheet, at rest, whose springs stand still until the check asks for a frame. */
     const stepped = async (page: Page, story: string) => {
-      await page.clock.install();
-      await open(page, story, 'light', 'apple');
-      await atRest(page);
-      await page.clock.pauseAt(Date.now() + 60_000);
+      const { frame } = await openStepped(page, story);
       const top = async () => (await box(page, '.ui-sheet')).y;
-      return { top, rest: await top(), frame: () => page.clock.runFor(20) };
+      return { top, rest: await top(), frame };
     };
 
     test('MOT-U-009 caught on its way back, it follows the finger from there', async ({ page }) => {

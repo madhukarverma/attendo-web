@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { box, open, PHONE, startedBy, type Motion } from './story';
+import { box, frames, open, PHONE, startedBy, type Motion } from './story';
 
 // The story checks (Stage 1 TG9, spec 9.6, 14.1). Every story of the built Storybook opens in
 // Light and Dark, passes axe and matches its screenshot baseline (14.1 Visual, TG15): the
@@ -60,7 +60,23 @@ const LOOKS: Look[] = [
     story: 'components-sheet--long',
     viewport: { width: 320, height: 568 },
   },
+  // ATT-F-020: the stamp of each side a card can be swiped to.
+  ...Object.entries({ right: [90, 0], left: [-90, 0], down: [0, 60], up: [0, -60] }).map(
+    ([side, [across = 0, down = 0]]): Look => ({
+      id: `components-swipestack--held-${side}`,
+      title: `Components/SwipeStack: Held ${side}`,
+      story: 'components-swipestack--full',
+      viewport: PHONE,
+      act: async (page) => {
+        await page.mouse.move(195, 120);
+        await page.mouse.down();
+        await page.mouse.move(195 + across, 120 + down);
+        await frames(page);
+      },
+    }),
+  ),
 ];
+
 test('the built Storybook has the component stories', () => {
   const titles = new Set(STORIES.map((story) => story.title));
   for (const name of [
@@ -82,6 +98,7 @@ test('the built Storybook has the component stories', () => {
     'ProgressBar',
     'Sheet',
     'Menu',
+    'SwipeStack',
   ]) {
     expect(titles).toContain(`Components/${name}`);
   }
@@ -254,6 +271,19 @@ test.describe('9.6 sizes', () => {
     expect(await ring()).toMatch(/^ui-toast .*solid 3px$/);
     await page.keyboard.press('Tab');
     expect(await ring()).toMatch(/^ui-toast__action .*solid 3px$/);
+  });
+
+  test('9.5 a card that does something has a border of 2 px, any other one of 1 px', async ({
+    page,
+  }) => {
+    for (const [story, width] of [
+      ['components-card--interactive', '2px'],
+      ['components-swipestack--full', '2px'],
+      ['components-card--static', '1px'],
+    ] as const) {
+      await open(page, story);
+      await expect(page.locator('.ui-card').first()).toHaveCSS('border-width', width);
+    }
   });
 
   test('the onboarding step dots (8.2) mark done, current and to do', async ({ page }) => {

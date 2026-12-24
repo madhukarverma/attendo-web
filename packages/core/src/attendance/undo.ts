@@ -12,7 +12,7 @@ export interface UndoEntry {
   previous: Mark | null;
 }
 
-/** Oldest first. Recording and taking return a new history. */
+/** Oldest first, so the last one is the next to undo. Changing it gives a new history. */
 export type UndoHistory = readonly UndoEntry[];
 
 /** The history with one more change, keeping the newest 50. */
@@ -20,8 +20,7 @@ export function recordUndo(history: UndoHistory, entry: UndoEntry): UndoHistory 
   return [...history, entry].slice(-UNDO_LIMIT);
 }
 
-/** The newest change and the history without it; null when there is nothing to undo. */
-export function takeUndo(history: UndoHistory): { entry: UndoEntry; rest: UndoHistory } | null {
-  const entry = history.at(-1);
-  return entry === undefined ? null : { entry, rest: history.slice(0, -1) };
+/** The history without that very change: it was undone, or it was never saved. */
+export function dropUndo(history: UndoHistory, entry: UndoEntry): UndoHistory {
+  return history.filter((one) => one !== entry);
 }
