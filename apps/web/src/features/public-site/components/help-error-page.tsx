@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
+import { helpHref } from '../../../lib/copy';
 import { ERROR_CODES, isErrorCode, type ErrorCode } from '../../../lib/errors';
 import { pageMetadata } from '../metadata';
 
@@ -32,7 +33,7 @@ export async function helpErrorMetadata(code: string): Promise<Metadata> {
   return pageMetadata({
     title: t('title', { code: known }),
     description: t('description', { code: known }),
-    path: `/help/errors/${known}`,
+    path: helpHref(known),
     image: 'help',
   });
 }

@@ -9,9 +9,10 @@ import { chooseMotion, chooseTheme } from '../../../lib/appearance/appearance';
 import type { PreferenceChange } from '../../../lib/appearance/device-preferences';
 import { useAppearance } from '../../../lib/appearance/use-appearance';
 import { useReducedMotion } from '../../../lib/appearance/use-reduced-motion';
+import { helpHref } from '../../../lib/copy';
 import { reportLazily } from '../../../lib/sentry/report-lazily';
 import { useDeviceSync } from '../../../lib/sync/sync-provider';
-import { helpHref, type AppearanceCopy } from '../copy';
+import type { AppearanceCopy } from '../copy';
 
 // Settings › Appearance (SET-F-010, SET-F-030): the theme and the motion mode. A choice applies
 // at once on this device (the stored copy, which the shell puts on <html>), then is saved to the

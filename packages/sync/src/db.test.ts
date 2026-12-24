@@ -23,6 +23,7 @@ describe('4.4.1 the device database', () => {
       'meta',
       'outbox',
       'outbox_dead',
+      'shared',
       'subjects',
       'user_preferences',
     ]);
@@ -79,7 +80,7 @@ describe('4.4.9 the database while another tab changes it', () => {
     const db = freshDatabase();
     await saveRow(db, 'subjects', subjectInput({}, clock), clock);
     const next = new Dexie(db.name);
-    next.version(3).stores({ ...Object.fromEntries(openTables(db)), timetable_slots: 'id' });
+    next.version(4).stores({ ...Object.fromEntries(openTables(db)), timetable_slots: 'id' });
     await next.open();
     expect(await db.subjects.count()).toBe(1);
     next.close();
@@ -262,7 +263,7 @@ describe('15.7 a rollback from a newer release to this one', () => {
     const server = new FakeSyncServer(USER, clock);
     const name = `rollback-${newId()}`;
     const next = new Dexie(name);
-    next.version(3).stores({
+    next.version(4).stores({
       ...Object.fromEntries(openTables(new SyncDatabase(name))),
       timetable_slots: 'id',
     });

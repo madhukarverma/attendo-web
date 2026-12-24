@@ -7,12 +7,16 @@ import { E2E_USER } from '../src/app/e2e/settings/e2e-user';
 /** Their device database (packages/sync's databaseName). */
 export const MADE_UP_DATABASE = `attendo-sync-${E2E_USER}`;
 
+/** What their sync asks the server. */
+export const SYNC_CALLS = '**/rest/v1/rpc/sync_*';
+
 /**
  * Gives the browser their session: the cookie that makes the page theirs (spec 4.4.9,
- * src/lib/sync/own-session.ts). No server takes its token, so whatever they change stays queued on
- * the device.
+ * src/lib/sync/own-session.ts). Their sync reaches no server, so whatever they change stays queued
+ * on the device.
  */
 export async function holdMadeUpSession(page: Page): Promise<void> {
+  await page.context().route(SYNC_CALLS, (route) => route.abort());
   const claims = stringToBase64URL(JSON.stringify({ sub: E2E_USER }));
   const session = {
     access_token: `made-up.${claims}.made-up`,

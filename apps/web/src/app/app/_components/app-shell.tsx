@@ -10,11 +10,13 @@ import { useAppearance } from '../../../lib/appearance/use-appearance';
 import { SyncProvider } from '../../../lib/sync/sync-provider';
 import { destination, navItems } from './nav-items';
 import type { ShellCopy } from './shell-copy';
+import { SyncBanner } from './sync-banner';
 import { SyncStatusChip } from './sync-status-chip';
 import { useMotionMode } from './use-motion-mode';
 
-// The app shell (spec 4.3, 9.6, 9.9): the header with the sync chip (4.4.8), the navigation (a
-// bottom bar under 1024 px, the sidebar from 1024 px), and the page. On phones the header also
+// The app shell (spec 4.3, 9.6, 9.9): the header with the sync chip (4.4.8), a banner when sync
+// needs the student (4.4.5), the navigation (a bottom bar under 1024 px, the sidebar from
+// 1024 px), and the page. On phones the header also
 // links to Notifications and Settings, which the bottom bar has no room for (9.9); it comes first
 // in the page, so the keyboard reaches it before the bar, as the eye does. Switching tabs fades
 // the new page in over 120 ms and never slides (MOT-U-002); the first page of a visit shows at
@@ -94,6 +96,7 @@ export function AppFrame({
             <HeaderLink item={destination('settings', copy)} pathname={pathname} />
           </div>
         </header>
+        <SyncBanner copy={copy.sync} pathname={pathname} />
         <Navigation
           label={copy.navLabel}
           primary={primary}

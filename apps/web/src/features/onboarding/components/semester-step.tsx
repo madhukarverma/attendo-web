@@ -2,11 +2,12 @@
 import { Button } from '@attendo/ui/components/button';
 import { EmptyState } from '@attendo/ui/components/empty-state';
 import { useEffect, useState, type SubmitEvent } from 'react';
+import { fill } from '../../../lib/copy';
 import { Form } from '../../../lib/forms/form';
 import type { Choice, SemesterChoice } from '../queries';
 import { chooseSemesterAction } from '../server/actions';
 import { ChoiceList } from './choice-list';
-import { fill, type OnboardingCopy } from './copy';
+import type { OnboardingCopy } from './copy';
 import { StepError } from './step-error';
 import { loadSchemas, preloadSchemas, useStep, type StepResult } from './use-step';
 

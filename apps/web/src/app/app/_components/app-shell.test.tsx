@@ -8,7 +8,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // chip, and the theme and motion mode from the student's choice or the device.
 
 const route = vi.hoisted(() => ({ pathname: '/app' }));
-vi.mock('next/navigation', () => ({ usePathname: () => route.pathname }));
+vi.mock('next/navigation', () => ({
+  usePathname: () => route.pathname,
+  useSearchParams: () => new URLSearchParams(),
+}));
 vi.mock('next/link', () => import('../../../test/link'));
 vi.mock('next-intl/server', () => import('../../../test/intl'));
 const sync = vi.hoisted(() => {
@@ -156,6 +159,20 @@ describe('9.6 the app shell', () => {
       });
       expect(status.textContent).toBe(text);
     }
+  });
+
+  it('4.4.5 the banner sits under the header, and knows the page', () => {
+    renderShell('/app/classes');
+    expect(screen.queryByRole('alert')).toBeNull();
+    act(() => {
+      sync.report({ chip: { state: 'saved' }, pending: 0, dead: 0, lastError: 'SYNC-202' });
+    });
+    const banner = screen.getByRole('alert');
+    expect(within(banner).getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe(
+      '/sign-in?next=%2Fapp%2Fclasses',
+    );
+    const order = screen.getByRole('banner').compareDocumentPosition(banner);
+    expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("4.4.9 another student's page starts afresh, with nothing of the first one's", () => {

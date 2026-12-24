@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { authCopy, fakeTurnstile } from '../../../test/auth-ui';
 import { isRedirectError } from '../hooks/use-auth-submit';
-import { failureMessage, helpHref } from './copy';
+import { failureMessage } from './copy';
 import { GoogleButton, googleRedirect } from './google-button';
 import { PasswordField, PasswordMeter } from './password-field';
 import { Turnstile } from './turnstile';
@@ -172,14 +172,13 @@ describe('AUTH-F-009 Google sign-in', () => {
 });
 
 describe('AUTH-F-008 messages', () => {
-  it('AUTH-F-008 every code has its message and help page', () => {
+  it('AUTH-F-008 every code has its message', () => {
     expect(failureMessage(fields.errors, { code: 'AUTH-105' })).toBe(
       'Too many attempts. Try again in 10 minutes.',
     );
     expect(failureMessage(fields.errors, { code: 'AUTH-109' })).toBe(
       'Your account is suspended until .',
     );
-    expect(helpHref('AUTH-103')).toBe('/help/errors/AUTH-103');
   });
 
   it('AUTH-F-009 only Next.js redirect errors are left alone', () => {

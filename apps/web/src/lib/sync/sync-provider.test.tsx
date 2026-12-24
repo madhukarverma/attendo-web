@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { SyncChip, SyncSnapshot } from '@attendo/sync';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { useEffect } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -42,8 +42,31 @@ vi.mock('../appearance/watch-preferences', () => ({
   watchPreferences: preferences.watchPreferences.mockImplementation(() => preferences.unwatch),
 }));
 
+interface Shared {
+  onRestored: () => void;
+  onError: (error: unknown) => void;
+}
+const shared = vi.hoisted(() => ({
+  listeners: [] as Shared[],
+  stop: vi.fn(),
+  keepSharedData: vi.fn(),
+}));
+vi.mock('./shared-data', () => ({
+  keepSharedData: shared.keepSharedData.mockImplementation(
+    (_userId: string, _client: unknown, listeners: Shared) => {
+      shared.listeners.push(listeners);
+      return shared.stop;
+    },
+  ),
+}));
+const refused = vi.hoisted(() => ({ retryRefused: vi.fn(() => Promise.resolve()) }));
+vi.mock('./retry-refused', () => refused);
+const sentry = vi.hoisted(() => ({ reportError: vi.fn() }));
+vi.mock('../sentry/report', () => sentry);
+
 const { deviceChanged } = await import('./device-changes');
-const { SyncProvider, useDeviceSync, useSyncChip } = await import('./sync-provider');
+const { SyncProvider, useDeviceSync, useSyncChip, useSyncProblem } =
+  await import('./sync-provider');
 
 function report(chip: SyncChip): void {
   coordinate.listeners.onSnapshot({ chip, pending: 0, dead: 0, lastError: null });
@@ -62,6 +85,7 @@ function Probe() {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  shared.listeners.length = 0;
 });
 
 type Device = ReturnType<typeof useDeviceSync>;
@@ -88,6 +112,23 @@ function renderWithDevice() {
       <DeviceProbe onDevice={keepDevice} />
     </SyncProvider>,
   );
+}
+
+/** A screen that shows a query of the shared data. */
+const askServer = vi.fn(() => Promise.resolve('from the server'));
+function SharedScreen() {
+  const { data } = useQuery({ queryKey: ['term'], queryFn: askServer });
+  return <p>{data ?? 'loading'}</p>;
+}
+
+/** The provider has started keeping the shared data `times` times. */
+async function sharedKept(times = 1): Promise<Shared> {
+  await vi.waitFor(() => {
+    expect(shared.listeners).toHaveLength(times);
+  });
+  const last = shared.listeners.at(-1);
+  if (last === undefined) throw new Error('The shared data is not kept.');
+  return last;
 }
 
 describe('4.4.8 the sync provider', () => {
@@ -180,8 +221,10 @@ describe('4.4.8 the sync provider', () => {
     await vi.waitFor(() => {
       expect(preferences.watchPreferences).toHaveBeenCalled();
     });
+    await sharedKept();
     seen.client?.setQueryData(['shared'], 1);
     const clear = vi.fn(() => {
+      expect(shared.stop).toHaveBeenCalledTimes(1);
       // The clearing itself still opens the database.
       expect(session.closePage).not.toHaveBeenCalled();
       return Promise.resolve();
@@ -190,6 +233,7 @@ describe('4.4.8 the sync provider', () => {
     // From now on a late save can't make the database again.
     expect(session.closePage).toHaveBeenCalledTimes(1);
     expect(preferences.unwatch).toHaveBeenCalledTimes(1);
+    expect(shared.stop).toHaveBeenCalledTimes(1);
     expect(coordinate.signOut).toHaveBeenCalledWith(clear);
     expect(clear).toHaveBeenCalledTimes(1);
     expect(seen.client?.getQueryData(['shared'])).toBeUndefined();
@@ -208,9 +252,11 @@ describe('4.4.8 the sync provider', () => {
     await vi.waitFor(() => {
       expect(preferences.watchPreferences).toHaveBeenCalled();
     });
+    await sharedKept();
     window.sessionStorage.setItem('picks', 'x');
     expect(session.closePage).not.toHaveBeenCalled();
     coordinate.listeners.onSignOut();
+    expect(shared.stop).toHaveBeenCalledTimes(1);
     // Nor can a save on this page, while /sign-in loads, make the database again.
     expect(session.closePage).toHaveBeenCalledTimes(1);
     expect(preferences.unwatch).toHaveBeenCalledTimes(1);
@@ -231,6 +277,93 @@ describe('4.4.8 the sync provider', () => {
     expect(device?.generation).toBe(before + 1);
     device?.sync();
     expect(coordinate.sync).toHaveBeenCalledTimes(1);
+  });
+
+  it('PERF-N-008 queries wait for the copy on this device, then ask the server', async () => {
+    const { unmount } = render(
+      <SyncProvider userId="user-1">
+        <SharedScreen />
+        <DeviceProbe onDevice={keepDevice} />
+      </SyncProvider>,
+    );
+    const { onRestored } = await sharedKept();
+    const client = shared.keepSharedData.mock.calls[0]?.[1] as ReturnType<typeof useQueryClient>;
+    expect(shared.keepSharedData).toHaveBeenCalledWith('user-1', client, expect.anything());
+    // Whatever leaves the page's memory would leave the device's copy too.
+    expect(client.getDefaultOptions().queries?.gcTime).toBe(Infinity);
+    expect(askServer).not.toHaveBeenCalled();
+    act(onRestored);
+    expect(askServer).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText('from the server')).toBeTruthy();
+
+    // A new start after a failed sign-out reads the copy again.
+    act(() => {
+      device?.rejoin();
+    });
+    client.removeQueries();
+    const again = await sharedKept(2);
+    expect(shared.stop).toHaveBeenCalledTimes(1);
+    expect(askServer).toHaveBeenCalledTimes(1);
+    act(again.onRestored);
+    expect(askServer).toHaveBeenCalledTimes(2);
+    unmount();
+    expect(shared.stop).toHaveBeenCalledTimes(2);
+  });
+
+  it('PERF-N-008 queries go on when the copy cannot be kept', async () => {
+    const failure = new Error('chunk not loaded');
+    shared.keepSharedData.mockImplementationOnce(() => {
+      throw failure;
+    });
+    render(
+      <SyncProvider userId="user-1">
+        <SharedScreen />
+      </SyncProvider>,
+    );
+    expect(await screen.findByText('from the server')).toBeTruthy();
+    await vi.waitFor(() => {
+      expect(sentry.reportError).toHaveBeenCalledWith(failure, 'SYS-900');
+    });
+  });
+
+  it('SYNC-204 retry() puts the refused changes back, then syncs', async () => {
+    renderWithDevice();
+    refused.retryRefused.mockImplementationOnce(() => {
+      expect(coordinate.sync).not.toHaveBeenCalled();
+      return Promise.resolve();
+    });
+    await device?.retry();
+    expect(refused.retryRefused).toHaveBeenCalledWith('user-1');
+    expect(coordinate.sync).toHaveBeenCalledTimes(1);
+    refused.retryRefused.mockRejectedValueOnce(new Error('no storage'));
+    await expect(device?.retry()).rejects.toThrow('no storage');
+    expect(coordinate.sync).toHaveBeenCalledTimes(1);
+  });
+
+  it('SYNC-202 comes before SYNC-204, and a server out of reach is no problem to solve', () => {
+    function Problem() {
+      return <p>{useSyncProblem() ?? 'none'}</p>;
+    }
+    render(
+      <SyncProvider userId="user-1">
+        <Problem />
+      </SyncProvider>,
+    );
+    expect(screen.getByText('none')).toBeTruthy();
+    const states = [
+      [{ dead: 0, lastError: null }, 'none'],
+      [{ dead: 1, lastError: null }, 'SYNC-204'],
+      [{ dead: 1, lastError: 'SYNC-201' }, 'SYNC-204'],
+      [{ dead: 1, lastError: 'SYNC-202' }, 'SYNC-202'],
+      [{ dead: 0, lastError: 'SYNC-202' }, 'SYNC-202'],
+      [{ dead: 0, lastError: 'SYNC-201' }, 'none'],
+    ] as const;
+    for (const [state, expected] of states) {
+      act(() => {
+        coordinate.listeners.onSnapshot({ chip: { state: 'saved' }, pending: 0, ...state });
+      });
+      expect(screen.getByText(expected)).toBeTruthy();
+    }
   });
 
   it('useDeviceSync needs the provider', () => {

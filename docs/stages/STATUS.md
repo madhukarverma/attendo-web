@@ -88,7 +88,7 @@ The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24
 - [x] TG2 `feat/stage2-core-attendance`: the 5.1 rules, marking, undo and the college's dates
 - [x] TG3 `feat/stage2-marks-db`: the marks table and the sync functions
 - [x] TG4 `feat/stage2-marks-sync`: marks in the offline engine
-- [ ] TG5 `feat/stage2-device-data`: what every screen reads and writes on the device
+- [x] TG5 `feat/stage2-device-data`: what every screen reads and writes on the device
 - [ ] TG6 `feat/stage2-ui-kit`: moving mascots and the components still missing
 - [ ] TG7 `feat/stage2-classes`: Classes, list mode
 - [ ] TG8 `feat/stage2-swipe`: swipe mode
@@ -101,16 +101,22 @@ The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24
 
 ## Next action
 
-The second half of Stage 2 TG5 ([stage-02-plan.md](stage-02-plan.md)): shared data kept on the
-device, and the banners for SYNC-202 and SYNC-204. Then TG6.
-Release 0.1.1 is live, and the first sign-up on production, then the backups that release 0.2.0
-needs, wait on the Owner (both under "Owner steps").
+Stage 2 TG6 ([stage-02-plan.md](stage-02-plan.md)): the moving mascots and the components that
+Classes and Home still need. Release 0.1.1 is live, and the first sign-up on production, then the
+backups that release 0.2.0 needs, wait on the Owner (both under "Owner steps").
 
 ## How things work now
 
 What earlier task groups left in place, newest first; read it before changing any of it.
 
-Since the first half of Stage 2 TG5 screens share one way to the student's data on the device
+Since Stage 2 TG5 what TanStack Query holds (shared data, ADR-0008) is kept in the student's device
+database until they sign out, however old (`apps/web/src/lib/sync/shared-data.ts`); queries wait
+until it has been read. The first of them come with TG7: the student's name and term, and the
+college's rules. A query whose data changes shape takes one more on `SHAPE` there. Under the app's
+header a banner says when changes need the student: a session that has ended (SYNC-202, "Sign in")
+or changes refused five times (SYNC-204, "Retry").
+
+Screens also share one way to the student's data on the device
 (`apps/web/src/lib/sync/`, its line in `apps/web/CLAUDE.md`): `useDeviceData` follows it,
 `writeOnDevice` changes it, and the running tab pushes 2 seconds after the last change (4.4.4), so
 no screen asks for a push. A page first compares its student with the session cookie's
@@ -118,11 +124,11 @@ no screen asks for a push. A page first compares its student with the session co
 session it loads again as theirs, and one whose session ended while it was open goes on saving. A
 new tab syncs beside one still on an older release, each version under its own lock
 (`SYNC_VERSION` in `packages/sync`), rather than taking the lock from it: 0.1.1 wouldn't notice and
-would go on. A sign-out still reaches both and waits for both. The settings harness (`/e2e/settings`)
-needs a session cookie now, which its tests make up (`e2e/made-up-student.ts`).
+would go on. A sign-out still reaches both and waits for both. The settings harness
+(`/e2e/settings`) needs a session cookie now, which its tests make up (`e2e/made-up-student.ts`).
 
 Since Stage 2 TG4 the offline engine keeps marks on the device and syncs them
-(`packages/sync/CLAUDE.md`); no screen saves one yet. The device database is at version 2 with a
+(`packages/sync/CLAUDE.md`); no screen saves one yet. The upgraded device database has a
 pull cursor of its own (`cursor:2`), because a tab still on 0.1.1 shares the database, skips marks
 and moves the old cursor past them. From this version on, the engine steps over what a newer
 release left on the device (a table or a column it doesn't know), so a rollback keeps syncing; 0.1.1
@@ -265,7 +271,7 @@ Dec 2026).
 
 ## Open issues
 
-- Stage 1 TG8, TG11: `/sign-up` is at 149.6 KB of the 150 KB public budget; the other auth
+- Stage 1 TG8, TG11: `/sign-up` is at 149.7 KB of the 150 KB public budget; the other auth
   pages, `/help` and `/onboarding` are between 145.7 and 146.8 KB (`/onboarding` since its step 3
   became a chunk of its own, ADR-0035). Anything more on those pages, or on every page's shared
   code, needs trimming first (or the Owner's call on the budget, ADR-0026). Loading views use CSS
@@ -277,6 +283,10 @@ Dec 2026).
   newer version on that device settles it, also in a tab beside the old one (TG5). For a rollback
   there's no cure but the next release, so v0.2.0's release record must say it
   (`docs/runbooks/incident.md` does).
+- Stage 2 TG5: not tried yet, only possible: on an iPhone, a tab of an older release that Safari
+  has put to sleep could hold back the upgrade of the device's database, so a new tab would wait
+  until the old one is opened or closed. Playwright's WebKit never puts a tab to sleep: try it on a
+  real iPhone in Stage 2's UAT. If it does, the new tab must say so.
 - Stage 1 TG11: subjects saved for a semester the student then left by going Back in onboarding
   stay on the device and sync as subjects of that term. If the server refuses them (a term of
   another programme), they stay queued and step 3 keeps showing SYNC-203, then SYNC-204, since it

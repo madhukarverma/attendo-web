@@ -3,6 +3,7 @@ import { systemClock } from '@attendo/core';
 import { ErrorNote } from '@attendo/ui/components/error-note';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { helpHref } from '../../../lib/copy';
 import { reportError } from '../../../lib/sentry/report';
 import { createSupabaseServerClient } from '../../../lib/supabase/server';
 import { onboardingCopy } from '../../onboarding';
@@ -37,7 +38,7 @@ export async function AcademicsScreen() {
         <ErrorNote
           message={steps.errors['SYS-500']}
           code="SYS-500"
-          report={{ href: '/help/errors/SYS-500', label: steps.reportProblem }}
+          report={{ href: helpHref('SYS-500'), label: steps.reportProblem }}
         />
         <Link href="/app/settings/academics" className="ui-button ui-button--secondary self-start">
           {steps.retry}

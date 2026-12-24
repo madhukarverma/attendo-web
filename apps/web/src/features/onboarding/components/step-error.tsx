@@ -1,5 +1,6 @@
 import { ErrorNote } from '@attendo/ui/components/error-note';
-import { helpHref, type OnboardingCopy, type ShownCode } from './copy';
+import { helpHref } from '../../../lib/copy';
+import type { OnboardingCopy, ShownCode } from './copy';
 
 /** A failed step: "{message} ({CODE})" above its button, announced, with the help link (9.6). */
 export function StepError({ copy, code }: { copy: OnboardingCopy; code: ShownCode | null }) {

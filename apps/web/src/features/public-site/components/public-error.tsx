@@ -3,6 +3,7 @@ import { ErrorNote } from '@attendo/ui/components/error-note';
 import { Mascot } from '@attendo/ui/components/mascot';
 import Link from 'next/link';
 import { useEffect } from 'react';
+import { helpHref } from '../../../lib/copy';
 import { reportLazily } from '../../../lib/sentry/report-lazily';
 import { useErrorCopy } from './error-copy';
 
@@ -35,7 +36,7 @@ export function PublicError({ error, reset }: PublicErrorProps) {
       <ErrorNote
         message={copy.code}
         code="SYS-500"
-        report={{ href: '/help/errors/SYS-500', label: copy.reportProblem }}
+        report={{ href: helpHref('SYS-500'), label: copy.reportProblem }}
       />
       <div className="flex flex-wrap gap-3">
         <button type="button" className="ui-button ui-button--primary" onClick={reset}>

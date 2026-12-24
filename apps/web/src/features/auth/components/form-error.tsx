@@ -1,6 +1,7 @@
 import { ErrorNote } from '@attendo/ui/components/error-note';
 import type { ReactNode } from 'react';
-import { failureMessage, helpHref, type FieldsCopy, type ShownCode } from './copy';
+import { helpHref } from '../../../lib/copy';
+import { failureMessage, type FieldsCopy, type ShownCode } from './copy';
 
 // AUTH-F-008: a failed form shows "{message} ({CODE})" above its button, announced when it
 // appears, with the "Report this problem" link (9.6). Until the feedback form (FDB-F-001, Stage 8)

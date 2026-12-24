@@ -1,7 +1,8 @@
 # packages/sync (`@attendo/sync`)
 
 The offline engine for personal data (spec 4.4): Dexie on the device, the outbox, push and pull
-against `sync_push` and `sync_pull`, the sync chip and sign-out. Read `.claude/rules/sync.md`
+against `sync_push` and `sync_pull`, the sync chip and sign-out; and the device's copy of shared
+data. Read `.claude/rules/sync.md`
 before changing anything here. Apps import it by name; `exports` points at `src/index.ts`.
 
 ## Files
@@ -11,7 +12,8 @@ before changing anything here. Apps import it by name; `exports` points at `src/
 | `src/index.ts` | The public entry | Adding or renaming an export |
 | `src/tables.ts` | The synced tables this version knows and their Zod schemas (from `@attendo/db`) | Adding a synced table |
 | `src/version.ts` | `SYNC_VERSION`: which synced tables and columns this version knows; the pull cursor and the tabs' sync lock carry it | Adding a synced table or column |
-| `src/db.ts` | `SyncDatabase` (Dexie): the tables, `outbox`, `outbox_dead`, `meta` (the pull cursor, and that a first pull has finished); one database per user, closed for good once it is deleted | The device schema, a new Dexie version |
+| `src/db.ts` | `SyncDatabase` (Dexie): the tables, `outbox`, `outbox_dead`, `meta` (the pull cursor, and that a first pull has finished), `shared` (the copy below); one database per user, closed for good once it is deleted | The device schema, a new Dexie version |
+| `src/shared-copy.ts` | `createSharedCopy`: the last copy of shared data (ADR-0008), as the app's persist client saves it (shared-data.ts in apps/web), written at most once a second | Shared data offline |
 | `src/local-write.ts` | `saveRow`, `deleteRow` (4.4.4): validate, stamp `client_updated_at`, write and queue in one transaction | A screen saves or deletes a row |
 | `src/outbox.ts` | Batches, counts, the newest pending change of a row, dropping what a newer settled change replaced, "Retry" for dead entries | Outbox questions, the SYNC-204 banner |
 | `src/push.ts` | `pushOutbox` (4.4.5): 100 at a time, oldest first; applied and stale removed, with older refused changes of the same row (a stale one moves the cursor back so the winner is pulled again); rejected kept, dead after 5 | Push behaviour |
@@ -21,7 +23,7 @@ before changing anything here. Apps import it by name; `exports` points at `src/
 | `src/engine.ts` | `createSyncEngine` (4.4.7): start, focus, `online`, 60 seconds while visible, 2 seconds after the last write (its own, or another engine's: `changed()`), at once when the tab is hidden; one run at a time; `browserEnvironment()` | When sync runs, SYNC-201 and SYNC-202 |
 | `src/watch.ts` | `watchRow`: a row now and after each change, in any tab (Dexie's `liveQuery`); `watchRows`: a list by one of the device's indexes and any of its values (a term's subjects, a day's or several subjects' marks), deleted rows left out; `watchPulled`: whether a first pull has finished; reading only | A screen follows a row or a list |
 | `src/sign-out.ts` | `prepareSignOut` (final push, SYNC-205), `clearLocalData` (deletes the user's database) | Sign-out |
-| `src/transport.ts` | `SyncTransport`, `createRpcTransport` (Supabase `rpc()`, only with the session of the database's own student: SYNC-202 otherwise, 4.4.9), `TransportError` | Talking to the server |
+| `src/transport.ts` | `SyncTransport`, `createRpcTransport` (Supabase `rpc()`, only with the session of the database's own student: SYNC-202 otherwise, 4.4.9; a session that only couldn't be refreshed is SYNC-201), `TransportError` | Talking to the server |
 | `src/test-support/` | `FakeSyncServer` with the SQL rules, test rows and databases, and `release-0-1-1.ts`, an engine that works as release 0.1.1's does (not exported, not in coverage) | Writing a test |
 | `src/*.test.ts` | Vitest with `fake-indexeddb` (set up in `vitest.config.js`), 90% coverage gate (14.1) | Changing any of the above |
 

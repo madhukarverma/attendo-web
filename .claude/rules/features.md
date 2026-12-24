@@ -13,6 +13,10 @@ paths:
 - Data (4.6): the browser uses supabase-js with the user's session; RLS decides. Personal data
   goes through `packages/sync`. Multi-step writes, and writes that touch another user, call an
   RPC. Never import `server/internal` or the service-role key (0.4 rule 4).
+- Shared data is read with TanStack Query, whose data the device keeps until sign-out (ADR-0008):
+  fresh for 60 seconds, or 24 hours for the college's rows (PERF-N-008). Show data a query already
+  has, also after a refresh failed. A query's data that changes shape takes one more on `SHAPE` in
+  `src/lib/sync/shared-data.ts`.
 - Validate every input with the `schemas.ts` Zod schema on the client and again in the server
   action (4.6). Check permission on the server, not only in the UI (15.6).
 - Strings live in `apps/web/messages/en.json`, keyed `feature.area.key`, as ICU messages with

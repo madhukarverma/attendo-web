@@ -306,7 +306,7 @@
         },
         "SYNC-202": {
           "happened": "Your sign-in has ended, for example after a long time away, or because you chose to sign out everywhere on another device. Your changes are still on this device.",
-          "next": "Sign in again with the same account. If you were setting up Attendo, choose Continue again on the subjects step; in the app itself, the waiting changes sync by themselves."
+          "next": "Sign in again with the same account: in the app, choose Sign in on the message at the top of the page. The waiting changes then sync by themselves. If you were setting up Attendo, choose Continue again on the subjects step once you've signed in."
         },
         "SYNC-203": {
           "happened": "The server refused one of your changes because it broke one of the rules the server checks. The change is still on this device.",
@@ -314,7 +314,7 @@
         },
         "SYNC-204": {
           "happened": "Some of your changes were refused five times, so Attendo set them aside on this device instead of trying forever.",
-          "next": "While setting up Attendo, choose Continue again: your changes get five more tries. If they're still refused, or you see this code anywhere else, <privacy>write to us</privacy> with it, and don't sign out meanwhile: signing out would lose them."
+          "next": "Choose Retry on the message at the top of the page, or Continue again while setting up Attendo: your changes get five more tries. If they're still refused, <privacy>write to us</privacy> with this code, and don't sign out meanwhile: signing out would lose them."
         },
         "SYNC-205": {
           "happened": "Some of your changes haven't reached the server yet, and signing out removes everything Attendo keeps on this device, those changes included.",
@@ -539,7 +539,9 @@
       "saved": "Saved",
       "saving": "Saving…",
       "offline": "Offline, changes saved on this device",
-      "problem": "Sync problem ({code})"
+      "problem": "Sync problem ({code})",
+      "signIn": "Sign in",
+      "retry": "Retry"
     },
     "soon": {
       "home": {

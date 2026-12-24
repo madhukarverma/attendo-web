@@ -6,10 +6,10 @@ import { reportLazily } from '../sentry/report-lazily';
 // for the user and runs the engine; when it closes, the browser hands the lock to the next tab.
 // The tabs talk over a BroadcastChannel of the same name, and only about sync, never rows: the
 // leader shares what its engine reports (4.4.8), and the others pass on what this tab's screens
-// saved (4.4.4) and ask it to sync on their own focus, return to view, `online`, and every 60
-// seconds while they are visible, so the tab a student is using syncs on 4.4.7's triggers even
-// when the leading tab sits in the background. A browser without Web Locks runs the engine in each
-// tab, which stays correct (the server applies each change once), only busier.
+// saved (4.4.4) and ask it to sync as they open, on their own focus, return to view, `online`, and
+// every 60 seconds while they are visible, so the tab a student is using syncs on 4.4.7's triggers
+// even when the leading tab sits in the background. A browser without Web Locks runs the engine in
+// each tab, which stays correct (the server applies each change once), only busier.
 //
 // The lock's name carries SYNC_VERSION, so a tab still open on an older release, which skips the
 // tables it doesn't know, never keeps this one from syncing: each version has a running tab.
@@ -175,7 +175,12 @@ export function startSync(
 
   channel?.addEventListener('message', ({ data }) => {
     if (data.type === 'snapshot' && engine === null) onSnapshot(data.snapshot);
-    if (data.type === 'hello' && latest !== null) post({ type: 'snapshot', snapshot: latest });
+    // A tab has just opened: it hears where sync stands, and sync runs at once (4.4.7, app start).
+    // The last failure stays out: signing in again there may have ended it, and that sync tells.
+    if (data.type === 'hello' && latest !== null) {
+      post({ type: 'snapshot', snapshot: { ...latest, lastError: null } });
+      ask('sync');
+    }
     // Only the running tab answers: a waiting one would pass the request on to the other waiting
     // tabs, and those back to it, without end.
     if ((data.type === 'sync' || data.type === 'changed') && engine !== null) ask(data.type);

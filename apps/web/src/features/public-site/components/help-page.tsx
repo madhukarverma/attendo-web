@@ -1,7 +1,7 @@
 import 'server-only';
-import type { Route } from 'next';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
+import { helpHref } from '../../../lib/copy';
 import { siteHref } from '../../../lib/site-url';
 import { helpContent, helpQuestions } from '../help-content';
 import { faqStructuredData } from '../structured-data';
@@ -11,10 +11,6 @@ import { JsonLd } from './json-ld';
 // `/help` (PUB-F-002): at least 12 questions from the 8.x behaviours, grouped by topic, with a
 // search box; then every error code in use, each linking to its own page. The questions also go
 // out as FAQPage JSON-LD (PUB-N-004). Static HTML; the search box is the page's only script.
-
-function errorHelpPath(code: string): Route {
-  return `/help/errors/${code}` as Route;
-}
 
 export async function HelpPage() {
   const [t, content] = await Promise.all([getTranslations('publicSite.help'), helpContent()]);
@@ -41,10 +37,7 @@ export async function HelpPage() {
         <ul className="mt-6 flex flex-col gap-4">
           {content.errors.map(({ code, message }) => (
             <li key={code} className="flex flex-col gap-1">
-              <Link
-                href={errorHelpPath(code)}
-                className="font-semibold underline underline-offset-4"
-              >
+              <Link href={helpHref(code)} className="font-semibold underline underline-offset-4">
                 {code}
               </Link>
               <span className="text-ink-2">{message}</span>
