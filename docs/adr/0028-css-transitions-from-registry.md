@@ -39,11 +39,16 @@ values.
   `MotionRoot`.
 - Taps and state changes (press, select, appear) use these CSS transitions. Interactive elements
   never use CSS keyframes; keyframes are only for idle loops (spinner, shimmer), which the
-  registry turns on or off. So toasts have no swipe to dismiss until Stage 2 (sonner's swipe-out
-  is keyframes); they leave on their own or through their action.
+  registry turns on or off. So toasts have no swipe to dismiss (sonner's swipe-out is keyframes);
+  they leave on their own or through their action.
 - Gestures (drag, swipe, sheets, from Stage 2) use Motion for React and its Motion values, as
-  ADR-0013 says, because they need the gesture's velocity. `motion` is added then (ADR-0021,
-  planned majors).
+  ADR-0013 says, because they need the gesture's velocity.
+- A panel that a finger can move, the sheet (Stage 2 TG6), uses both: CSS transitions of
+  `translate`, `scale` and `opacity` bring it and take it away, as for any other appearance, and a
+  Motion value on `transform` adds the finger's pull to them. The browser adds the two up, so either
+  can start while the other runs, and neither jumps. Motion computes nothing until a finger comes.
+  With `m.*` components the whole sheet weighed 66 KB gzipped, more than a route may add
+  (PERF-N-003: 60 KB); with the value alone (ADR-0013) it is 38 KB.
 
 ## Consequences
 

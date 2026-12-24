@@ -34,7 +34,8 @@ card; on 12 Dec 2026 the Owner chose "Add jsdom for tests only".
   the schema set `novalidate` on the form first.
 - Each component test file calls Testing Library's `cleanup` after each test, because Vitest
   runs without globals here.
-- `packages/ui` can adopt it the same way when a component gains behaviour worth testing.
+- `packages/ui` can adopt it the same way when a component gains behaviour worth testing. It did in
+  Stage 2 TG6, for the sheet and the menu (`src/components/panels.test.tsx`).
 
 ## Alternatives considered
 

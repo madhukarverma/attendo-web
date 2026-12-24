@@ -8,6 +8,7 @@ import {
   COLOR_TOKENS,
   CONTRAST_PAIRS,
   MASCOT_TOKENS,
+  SCRIM_TOKEN,
   SUBJECT_TOKENS,
   THEMES,
   type Theme,
@@ -28,7 +29,7 @@ const DEVICE_DARK = findRule(
   ':root:not([data-theme])',
 );
 
-const THEME_TOKENS = [...COLOR_TOKENS, ...SUBJECT_TOKENS, ...MASCOT_TOKENS].map(
+const THEME_TOKENS = [...COLOR_TOKENS, ...SUBJECT_TOKENS, ...MASCOT_TOKENS, SCRIM_TOKEN].map(
   (name) => `--${name}`,
 );
 

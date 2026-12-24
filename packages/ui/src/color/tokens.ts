@@ -28,6 +28,9 @@ export const SUBJECT_TOKENS = [0, 1, 2, 3, 4, 5, 6, 7].map((index) => `subject-$
 /** Mascot body colours (9.7): drawings only, so not contrast-tested. */
 export const MASCOT_TOKENS = ['mascot-pentose', 'mascot-phosphate', 'mascot-base'] as const;
 
+/** What dims the page behind a sheet (9.6): no text sits on it, so not contrast-tested. */
+export const SCRIM_TOKEN = 'scrim';
+
 /** The themes tokens.css defines. Stage 9 adds more (SET-F-010). */
 export const THEMES = ['light', 'dark'] as const;
 

@@ -3,8 +3,8 @@
 // interruptible: a new target starts from the current value (MOT-U-009). Their timing comes
 // from the registry, never from a number in a component: `springCurve` turns a spring into the
 // same curve Motion for React plays (its visualDuration conversion and rest threshold), as a CSS
-// linear() easing. Gestures (drags, flicks, swipe cards) use Motion values instead, from the
-// first one (Stage 2). None mode gives 0 ms everywhere, and no idle loops.
+// linear() easing. Gestures (drags, flicks, swipe cards) use Motion values instead: the sheet
+// was the first. None mode gives 0 ms everywhere, and no idle loops.
 import type { MotionMode, MotionTokens, SpringToken, TimedToken } from './modes';
 import { MOTION_MODES } from './modes';
 

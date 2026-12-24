@@ -34,6 +34,9 @@
   --on-brand: oklch(0.22 0.03 262);
   --on-bad: oklch(1 0 0);
 
+  /* What dims the page behind a sheet (9.6). No text sits on it (not contrast-tested). */
+  --scrim: oklch(0.22 0.03 262 / 0.45);
+
   /* Subject colours, color_index 0 to 7. Marks only, never text (not contrast-tested, 9.2). */
   --subject-0: #2a78d6;
   --subject-1: #eb6834;
@@ -70,6 +73,8 @@
   --on-brand: oklch(0.22 0.03 262);
   --on-bad: oklch(0.17 0.02 262);
 
+  --scrim: oklch(0 0 0 / 0.6);
+
   --subject-0: #3987e5;
   --subject-1: #d95926;
   --subject-2: #199e70;
@@ -104,6 +109,8 @@
     --bad: oklch(0.7 0.17 27);
     --on-brand: oklch(0.22 0.03 262);
     --on-bad: oklch(0.17 0.02 262);
+
+    --scrim: oklch(0 0 0 / 0.6);
 
     --subject-0: #3987e5;
     --subject-1: #d95926;

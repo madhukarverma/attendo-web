@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
 // The 9.6 components rendered to HTML (react-dom/server, no DOM library): classes, ARIA and
-// structure. Their look, sizes and motion are checked in a browser by e2e/stories.spec.ts.
+// structure. Their look, sizes and motion are checked in a browser by the story checks (e2e/).
 
 const sonner = vi.hoisted(() => ({
   toast: vi.fn<(message: string, options: object) => void>(),
@@ -34,13 +34,15 @@ const { ErrorNote } = await import('./error-note');
 const { GoogleLogoIcon, WarningCircleIcon } = await import('./icons');
 const { MarkButtons } = await import('./mark-buttons');
 const { Mascot, mouthPath } = await import('./mascot');
-const { MotionRoot } = await import('./motion-root');
+const { Menu } = await import('./menu');
+const { MotionRoot, useMotionRootMode } = await import('./motion-root');
 const { MovingMascot } = await import('./moving-mascot');
 const { Navigation } = await import('./navigation');
 const { Nucleotide } = await import('./nucleotide');
 const { ProgressBar } = await import('./progress-bar');
 const { ProgressDots } = await import('./progress-dots');
 const { SegmentedControl } = await import('./segmented-control');
+const { Sheet } = await import('./sheet');
 const { Skeleton } = await import('./skeleton');
 const { TextField } = await import('./text-field');
 const { Toaster, TOAST_DURATION_MS, showToast } = await import('./toast');
@@ -427,6 +429,43 @@ describe('Skeleton, ProgressDots and MotionRoot', () => {
     const none = html(<MotionRoot mode="none">x</MotionRoot>);
     expect(none).toContain('--motion-enter-duration:0ms');
     expect(none).toContain('--motion-idle:paused');
+  });
+
+  it('SET-F-030 it tells its mode to gestures and to panels outside its element', () => {
+    const Mode = () => useMotionRootMode();
+    expect(html(<Mode />)).toBe('none');
+    expect(html(<MotionRoot mode="apple">{<Mode />}</MotionRoot>)).toMatch(/>apple<\/div>$/u);
+  });
+});
+
+describe('Menu and Sheet (9.6), closed', () => {
+  it('A11Y-N-001 a menu is its button, which says that it opens one', () => {
+    const out = html(
+      <Menu
+        trigger={<IconButton label="Your account" icon={<svg />} />}
+        groups={[
+          [{ label: 'Sign out', icon: GoogleLogoIcon as unknown as Icon, onSelect: vi.fn() }],
+        ]}
+      />,
+    );
+    expect(out).toContain('aria-label="Your account"');
+    expect(out).toContain('aria-haspopup="menu" aria-expanded="false"');
+    expect(out).not.toContain('Sign out');
+  });
+
+  it('a sheet is nothing on the page', () => {
+    const sheet = (
+      <Sheet
+        open={false}
+        onClose={vi.fn()}
+        title="Add subject"
+        closeLabel="Close"
+        opener={{ current: null }}
+      >
+        <p>Its fields</p>
+      </Sheet>
+    );
+    expect(html(sheet)).toBe('');
   });
 });
 
