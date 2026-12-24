@@ -161,6 +161,15 @@ describe('4.4.4 a screen follows marks, by day and by subject', () => {
     expect(onError).not.toHaveBeenCalled();
   });
 
+  test('of no subjects, no marks', async () => {
+    const listener = vi.fn();
+    const stop = watchRows(db, 'attendance_marks', 'subject_id', [], listener, vi.fn());
+    await vi.waitFor(() => {
+      expect(listener).toHaveBeenCalledWith([]);
+    });
+    stop();
+  });
+
   test('ATT-F-010 a cleared mark no longer counts in the percentage', async () => {
     const summaryOf = createSummaryMemo();
     const percents: (number | null)[] = [];

@@ -82,44 +82,51 @@ describe('4.4.5 push', () => {
     expect(await readCursor(db)).toBe(1);
   });
 
-  test('an "applied" answer to an entry whose first answer was lost is pulled again too', async () => {
-    const { clock, db, server } = setup();
-    const input = subjectInput({}, clock);
-    server.writeAsServer('subjects', {
-      ...input,
-      name: 'Laptop',
-      client_updated_at: '2026-09-15T04:30:00Z',
-    });
-    await pullChanges(db, server);
-    const pulled = await db.subjects.get(input.id);
-    if (!pulled) throw new Error('the pulled row is missing');
-    await saveRow(db, 'subjects', { ...pulled, name: 'Phone' }, clock);
+  test.each([
+    ['', {}],
+    [' by release 0.1.1', { unanswered: false, sent: true }],
+  ])(
+    'an "applied" answer to an entry whose first answer%s was lost is pulled again too',
+    async (_by, flags) => {
+      const { clock, db, server } = setup();
+      const input = subjectInput({}, clock);
+      server.writeAsServer('subjects', {
+        ...input,
+        name: 'Laptop',
+        client_updated_at: '2026-09-15T04:30:00Z',
+      });
+      await pullChanges(db, server);
+      const pulled = await db.subjects.get(input.id);
+      if (!pulled) throw new Error('the pulled row is missing');
+      await saveRow(db, 'subjects', { ...pulled, name: 'Phone' }, clock);
 
-    // The server answers "stale" and records the op, but the answer never arrives.
-    const lossy = {
-      push: async (ops: Parameters<typeof server.push>[0]) => {
-        await server.push(ops);
-        throw new TransportError('SYNC-201', 'the answer was lost');
-      },
-      pull: server.pull.bind(server),
-    };
-    await expect(pushOutbox(db, lossy, clock)).rejects.toBeInstanceOf(TransportError);
-    expect(await db.outbox.toArray()).toEqual([expect.objectContaining({ sent: true })]);
+      // The server answers "stale" and records the op, but the answer never arrives.
+      const lossy = {
+        push: async (ops: Parameters<typeof server.push>[0]) => {
+          await server.push(ops);
+          throw new TransportError('SYNC-201', 'the answer was lost');
+        },
+        pull: server.pull.bind(server),
+      };
+      await expect(pushOutbox(db, lossy, clock)).rejects.toBeInstanceOf(TransportError);
+      expect(await db.outbox.toArray()).toEqual([expect.objectContaining({ unanswered: true })]);
+      await db.outbox.toCollection().modify(flags);
 
-    // The retry is answered "applied", as sync_push answers every replayed op.
-    expect(await pushOutbox(db, server, clock)).toEqual({ settled: 1, rejected: 0, dead: 0 });
-    expect(await readCursor(db)).toBe(0);
-    await pullChanges(db, server);
-    expect((await db.subjects.get(input.id))?.name).toBe('Laptop');
-  });
+      // The retry is answered "applied", as sync_push answers every replayed op.
+      expect(await pushOutbox(db, server, clock)).toEqual({ settled: 1, rejected: 0, dead: 0 });
+      expect(await readCursor(db)).toBe(0);
+      await pullChanges(db, server);
+      expect((await db.subjects.get(input.id))?.name).toBe('Laptop');
+    },
+  );
 
-  test('a refusal is a definite answer: the entry is no longer marked as sent', async () => {
+  test('a refusal is a definite answer: the entry is no longer marked as unanswered', async () => {
     const { clock, db, server } = setup();
     await saveRow(db, 'subjects', subjectInput({}, clock), clock);
     server.refuse = () => true;
     await pushOutbox(db, server, clock);
     expect(await db.outbox.toArray()).toEqual([
-      expect.objectContaining({ attempts: 1, sent: false }),
+      expect.objectContaining({ attempts: 1, unanswered: false }),
     ]);
   });
 

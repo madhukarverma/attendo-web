@@ -2,7 +2,7 @@
 // them, unless a pending local change of the same row is newer.
 import { CURSOR_KEY, PULLED_KEY, syncedTables, type SyncDatabase } from './db';
 import { newestPendingChange } from './outbox';
-import { isSyncTable, ROW_SCHEMAS, type SyncRow, type SyncTable } from './tables';
+import { isColumn, isSyncTable, type SyncRow } from './tables';
 import { timestampMicros } from './timestamps';
 import type { SyncTransport } from './transport';
 
@@ -25,25 +25,25 @@ function looksLikeRow(row: Record<string, unknown>): row is Record<string, unkno
   );
 }
 
-const KNOWN_COLUMNS = Object.fromEntries(
-  Object.entries(ROW_SCHEMAS).map(([table, schema]) => [table, Object.keys(schema.shape)]),
-) as Record<SyncTable, string[]>;
-
-// A column a newer migration added (15.4's expand step) is left out, so this version's strict
-// schemas still pass when a screen saves the row again. The server keeps that column's value,
-// because keys a pushed row leaves out keep their stored value.
-function knownColumns(table: SyncTable, row: Record<string, unknown>): Record<string, unknown> {
-  return Object.fromEntries(
-    KNOWN_COLUMNS[table].filter((key) => key in row).map((key) => [key, row[key]]),
-  );
-}
-
 export async function readCursor(db: SyncDatabase): Promise<number> {
   return (await db.meta.get(CURSOR_KEY))?.value ?? 0;
 }
 
 export async function writeCursor(db: SyncDatabase, value: number): Promise<void> {
   await db.meta.put({ key: CURSOR_KEY, value });
+}
+
+/**
+ * Sends every other version's pull back to 0. For a change this version settled in a table that only
+ * a newer one knows (this one is back after a rollback): the server may have kept another version
+ * of that row, and only the newer one can fetch it.
+ */
+export async function resetOtherCursors(db: SyncDatabase): Promise<void> {
+  await db.meta
+    .where('key')
+    .startsWith('cursor')
+    .and(({ key }) => key !== CURSOR_KEY)
+    .delete();
 }
 
 /**
@@ -78,7 +78,8 @@ export async function pullChanges(
           summary.kept += 1;
           continue;
         }
-        await db.table(table).put(knownColumns(table, row));
+        const columns = Object.entries(row).filter(([name]) => isColumn(table, name));
+        await db.table(table).put(Object.fromEntries(columns));
         summary.stored += 1;
       }
       // The cursor only moves forward, and only with the rows it covers.

@@ -124,8 +124,10 @@ export function createRpcTransport(client: RpcClient, session: TransportSession)
       if (!parsed.success)
         throw new TransportError('SYNC-201', 'sync_pull sent an unexpected answer');
       const { rows, max_seq: maxSeq } = parsed.data;
-      // The session changed between the check and the answer.
-      if (rows.some(({ row }) => row.user_id !== session.userId))
+      // The session changed between the check and the answer. (A row that names no student isn't
+      // anyone's: pull.ts skips it.)
+      const isForeign = (owner: unknown) => owner !== undefined && owner !== session.userId;
+      if (rows.some(({ row }) => isForeign(row.user_id)))
         throw new TransportError('SYNC-202', 'sync_pull sent rows of another student');
       return { rows, maxSeq };
     },

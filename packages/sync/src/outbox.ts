@@ -1,6 +1,6 @@
 // The outbox (spec 4.4.4 and 4.4.5): local changes in the order they were made, until the server
 // has them.
-import type { DeadEntry, OutboxEntry, SyncDatabase } from './db';
+import { ANSWERED, type DeadEntry, type OutboxEntry, type SyncDatabase } from './db';
 import { timestampMicros } from './timestamps';
 
 /** Up to `limit` entries, oldest first, after the entry `afterSeq` (4.4.5 step 1). */
@@ -71,7 +71,7 @@ export async function retryDeadEntries(db: SyncDatabase): Promise<number> {
   return db.transaction('rw', db.outbox, db.outbox_dead, async () => {
     const dead: DeadEntry[] = await db.outbox_dead.orderBy('seq').toArray();
     for (const { failedAt: _failedAt, code: _code, ...entry } of dead) {
-      await db.outbox.add({ ...entry, attempts: 0, sent: false });
+      await db.outbox.add({ ...entry, ...ANSWERED, attempts: 0 });
     }
     await db.outbox_dead.clear();
     return dead.length;

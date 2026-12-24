@@ -62,6 +62,14 @@ describe('4.4.1 the device database', () => {
   });
 });
 
+/** Each table of a database with its keys and indexes, as Dexie's `stores()` takes them. */
+function openTables(db: Dexie): [string, string][] {
+  return db.tables.map(({ name, schema: { primKey, indexes } }) => [
+    name,
+    [primKey, ...indexes].map(({ src }) => src).join(', '),
+  ]);
+}
+
 describe('4.4.6 a device that ran release 0.1.1', () => {
   // A phone that 0.1.1 filled, with one change waiting and one given up, and a laptop's marks.
   async function phoneWithRelease011() {
@@ -158,6 +166,105 @@ describe('4.4.6 a device that ran release 0.1.1', () => {
       '2026-09-15',
     ]);
     old.close();
+    db.close();
+    await Dexie.delete(name);
+  });
+
+  test('15.7 after a rollback, 0.1.1 sends the marks this version made offline, and syncs on', async () => {
+    const { clock, server, name, old, subject } = await phoneWithRelease011();
+    const db = new SyncDatabase(name);
+    const mark = await saveRow(db, 'attendance_marks', markInput(subject.id), clock);
+    server.failWith = 'SYNC-201';
+    await expect(pushOutbox(db, server, clock)).rejects.toMatchObject({ code: 'SYNC-201' });
+    db.close();
+
+    server.failWith = null;
+    server.writeAsServer('subjects', { ...subject, name: 'Maths II' });
+    await syncRelease011(old, server);
+    expect(await old.table('outbox').count()).toBe(0);
+    expect(server.row('attendance_marks', mark.id)?.status).toBe('present');
+    expect((await old.table('subjects').get(subject.id)) as unknown).toMatchObject({
+      name: 'Maths II',
+    });
+    old.close();
+    await Dexie.delete(name);
+  });
+
+  test.each([
+    ['a newer mark of the day on another device', 'laptop'],
+    ['a first try of its own that got no answer', 'offline'],
+  ])(
+    '0.1.1 stops at a mark after %s; this version goes on, and nothing is lost',
+    async (_label, why) => {
+      const { clock, server, name, old, subject } = await phoneWithRelease011();
+      const db = new SyncDatabase(name);
+      const mark = await saveRow(db, 'attendance_marks', markInput(subject.id), clock);
+      clock.advance(1_000);
+      if (why === 'laptop') {
+        server.writeAsServer('attendance_marks', markInput(subject.id, { status: 'absent' }));
+      } else {
+        server.failWith = 'SYNC-201';
+        await expect(syncRelease011(old, server)).rejects.toMatchObject({ code: 'SYNC-201' });
+        server.failWith = null;
+      }
+      // It doesn't know the table: the change stays in its outbox each time (Stage 2 TG4, STATUS.md).
+      for (let run = 0; run < 2; run += 1) {
+        await expect(syncRelease011(old, server)).rejects.toThrow('attendance_marks');
+        expect(await db.outbox.toArray()).toContainEqual(
+          expect.objectContaining({ rowId: mark.id }),
+        );
+      }
+
+      await pushOutbox(db, server, clock);
+      await pullChanges(db, server);
+      expect(await db.outbox.count()).toBe(0);
+      const status = why === 'laptop' ? 'absent' : 'present';
+      expect(server.row('attendance_marks', mark.id)?.status).toBe(status);
+      expect((await db.attendance_marks.get(mark.id))?.status).toBe(status);
+      await syncRelease011(old, server);
+      old.close();
+      db.close();
+      await Dexie.delete(name);
+    },
+  );
+});
+
+describe('15.7 a rollback from a newer release to this one', () => {
+  test('sends the changes of a table it does not know, and has that release pull again', async () => {
+    const clock = movableClock();
+    const server = new FakeSyncServer(USER, clock);
+    const name = `rollback-${newId()}`;
+    const next = new Dexie(name);
+    next.version(3).stores({
+      ...Object.fromEntries(openTables(new SyncDatabase(name))),
+      timetable_slots: 'id',
+    });
+    await next.table('meta').bulkPut([
+      { key: 'cursor:2', value: 5 },
+      { key: 'cursor:3', value: 9 },
+      { key: 'pulled:3', value: 1 },
+    ]);
+    const row = { id: newId(clock), user_id: USER, client_updated_at: clock.now().toISOString() };
+    const entry = { table: 'timetable_slots', rowId: row.id, op: 'upsert', row, attempts: 0 };
+    await next.table('outbox').add({ ...entry, opId: newId(clock) });
+    await next.table('outbox').add({ ...entry, opId: newId(clock), unanswered: true });
+    next.close();
+
+    const db = new SyncDatabase(name);
+    const sent: string[] = [];
+    const newerServer = {
+      push(ops: { opId: string; table: string }[]) {
+        sent.push(...ops.map(({ table }) => table));
+        return Promise.resolve(ops.map(({ opId }) => ({ opId, status: 'applied' as const })));
+      },
+      pull: server.pull.bind(server),
+    };
+    expect(await pushOutbox(db, newerServer, clock)).toEqual({ settled: 2, rejected: 0, dead: 0 });
+    expect(sent).toEqual(['timetable_slots', 'timetable_slots']);
+    expect(await db.outbox.count()).toBe(0);
+    // The newer release's cursor starts again; this one's stays, and so does the first pull.
+    expect(await db.meta.toCollection().primaryKeys()).toEqual(['cursor:2', 'pulled:3']);
+    expect(await readCursor(db)).toBe(5);
     db.close();
     await Dexie.delete(name);
   });

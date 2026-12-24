@@ -34,3 +34,17 @@ export const ROW_SCHEMAS = {
 export function isSyncTable(value: string): value is SyncTable {
   return (SYNC_TABLES as readonly string[]).includes(value);
 }
+
+const COLUMNS = Object.fromEntries(
+  Object.entries(ROW_SCHEMAS).map(([table, schema]) => [table, new Set(Object.keys(schema.shape))]),
+) as unknown as Record<SyncTable, ReadonlySet<string>>;
+
+/**
+ * Whether this version knows the column. One it doesn't know is a newer release's (15.4's expand
+ * step): it can come in a pull, or still be on the device after a rollback to this version. It is
+ * left out of what this version stores and sends, so the strict schemas pass; the server keeps its
+ * value, because keys a pushed row leaves out keep their stored value.
+ */
+export function isColumn(table: SyncTable, name: string): boolean {
+  return COLUMNS[table].has(name);
+}

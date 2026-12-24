@@ -20,16 +20,28 @@ export function openRelease011(name: string): Dexie {
   return db;
 }
 
-/** Push, then pull. It skips the rows of a table it doesn't know, and moves its cursor past them. */
+/**
+ * Push, then pull. An "applied" or "stale" change leaves the outbox; when it was stale, or marked
+ * `sent` by an earlier try, 0.1.1 also reads the row, which throws for a table it doesn't know:
+ * the change stays and nothing is pulled. A pull skips the rows of such a table and moves the
+ * cursor past them.
+ */
 export async function syncRelease011(db: Dexie, transport: SyncTransport): Promise<void> {
   const outbox = db.table<OutboxEntry, number>('outbox');
   const meta = db.table<MetaEntry, string>('meta');
   const entries = await outbox.orderBy('seq').toArray();
+  await outbox.toCollection().modify({ sent: true });
   const results = await transport.push(
     entries.map(({ opId, table, op, row }) => ({ opId, table, op, row })),
   );
-  const settled = results.filter(({ status }) => status !== 'rejected').map(({ opId }) => opId);
-  await outbox.where('opId').anyOf(settled).delete();
+  await db.transaction('rw', db.tables, async () => {
+    for (const [index, { opId, table, rowId, sent }] of entries.entries()) {
+      const status = results[index]?.status;
+      if (status === undefined || status === 'rejected') continue;
+      await outbox.where('opId').equals(opId).delete();
+      if (status === 'stale' || sent === true) await db.table(table).get(rowId);
+    }
+  });
 
   const cursor = (await meta.get('cursor'))?.value ?? 0;
   const page = await transport.pull(cursor, PULL_PAGE_SIZE);

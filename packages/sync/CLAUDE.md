@@ -36,10 +36,14 @@ before changing anything here. Apps import it by name; `exports` points at `src/
   adds, and new `CURSOR_KEY` and `PULLED_KEY` names with that version's number: the pull starts
   again at 0. Never reuse the old cursor or reset it in an upgrade: a tab still on an older release
   skips the new rows and moves its own cursor past them, on the same upgraded database.
+- A rollback brings this version back to a device that a newer one used (15.7). So never reach a
+  table by an entry's name without `isSyncTable` first, and leave out stored columns that
+  `isColumn` doesn't know: a throw there stops the sync for good, as in 0.1.1.
 - Compare change times with `timestampMicros`, never `Date.parse` (the server writes 6 digits).
 - `stop()` the engine and `await idle()` before closing or deleting its database.
 - A replayed op is answered "applied" whatever its first answer was, so push.ts marks entries
-  `sent` before the call and refetches after an "applied" on a marked one.
+  `unanswered` before the call and refetches after an "applied" on a marked one (`sent` is 0.1.1's
+  name for it: read it, never set it).
 - Error codes, not words: the chip and banners take their text from `apps/web/messages/en.json`.
 - Tests that use timers fake only `setTimeout` and `setInterval`: IndexedDB runs on
   `setImmediate`, which must stay real.

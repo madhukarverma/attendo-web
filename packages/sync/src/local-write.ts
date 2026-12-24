@@ -3,7 +3,7 @@
 // it 2 seconds later.
 import { newId, type Clock } from '@attendo/core';
 import type { OutboxOp, SyncDatabase } from './db';
-import { ROW_SCHEMAS, type SyncRows, type SyncTable } from './tables';
+import { isColumn, ROW_SCHEMAS, type SyncRows, type SyncTable } from './tables';
 
 /** A row as a screen hands it over: the device sets the time itself. */
 export type RowInput<T extends SyncTable> = Omit<SyncRows[T], 'client_updated_at'>;
@@ -15,7 +15,8 @@ const SERVER_COLUMNS = ['sync_seq', 'updated_at', 'created_at'] as const;
 
 /**
  * Builds the row from the stored one (or null to write nothing), keeps the server's columns,
- * validates it and queues the change, all in one transaction.
+ * leaves out the stored ones that only a newer release knows, validates it and queues the change,
+ * all in one transaction.
  */
 async function write<T extends SyncTable>(
   db: SyncDatabase,
@@ -27,8 +28,12 @@ async function write<T extends SyncTable>(
 ): Promise<SyncRows[T] | null> {
   return db.transaction('rw', db.table(table), db.outbox, async () => {
     const stored = (await db.table(table).get(id)) as SyncRows[T] | undefined;
-    const row = build(stored) as Record<string, unknown> | null;
-    if (!row) return null;
+    const built = build(stored);
+    if (!built) return null;
+    const isForeign = (name: string) => !isColumn(table, name) && name in (stored ?? {});
+    const row: Record<string, unknown> = Object.fromEntries(
+      Object.entries(built).filter(([name]) => !isForeign(name)),
+    );
     for (const key of SERVER_COLUMNS) {
       if (row[key] === undefined && stored?.[key] !== undefined) row[key] = stored[key];
     }

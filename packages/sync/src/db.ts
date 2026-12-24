@@ -22,8 +22,16 @@ export interface OutboxEntry {
    * replayed op "applied" even when it was stale the first time, so push.ts treats "applied" on
    * such an entry as a possible stale one.
    */
+  unanswered?: boolean;
+  /**
+   * The same, as release 0.1.1 writes it. This version reads it but never sets it: 0.1.1 would
+   * stop syncing at a mark that has it, and a rollback can bring 0.1.1 back to this outbox.
+   */
   sent?: boolean;
 }
+
+/** What an entry gets with a definite answer, or a fresh start. */
+export const ANSWERED = { unanswered: false, sent: false } as const;
 
 /** An entry refused 5 times (4.4.5), kept for the "Retry" action of the SYNC-204 banner. */
 export interface DeadEntry extends OutboxEntry {

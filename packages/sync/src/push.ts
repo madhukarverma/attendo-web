@@ -2,9 +2,10 @@
 // server's answer. Each entry is sent at most once per call, so a refused one waits for the next
 // sync instead of using up its 5 attempts at once.
 import type { Clock } from '@attendo/core';
-import { syncedTables, type OutboxEntry, type SyncDatabase } from './db';
+import { ANSWERED, syncedTables, type OutboxEntry, type SyncDatabase } from './db';
 import { dropReplacedChanges, nextBatch, pendingEntries } from './outbox';
-import { readCursor, writeCursor } from './pull';
+import { readCursor, resetOtherCursors, writeCursor } from './pull';
+import { isSyncTable } from './tables';
 import type { SyncTransport } from './transport';
 
 export const PUSH_BATCH_SIZE = 100;
@@ -50,7 +51,7 @@ export async function pushOutbox(
 
     // Marked before the call, so an answer lost on the way (or a tab closed mid-push) is known.
     const seqs = batch.map((entry) => entry.seq);
-    await db.outbox.where('seq').anyOf(seqs).modify({ sent: true });
+    await db.outbox.where('seq').anyOf(seqs).modify({ unanswered: true });
 
     // Throws a TransportError when the server can't be reached: the outbox stays as it was.
     const results = await transport.push(
@@ -62,6 +63,7 @@ export async function pushOutbox(
     await db.transaction('rw', tables, async () => {
       const settled: typeof batch = [];
       let refetchFrom: number | null = null;
+      let refetchUnknown = false;
       for (const entry of batch) {
         const result = byOpId.get(entry.opId);
         // No answer for this entry: it stays as it is and goes again next time.
@@ -72,9 +74,13 @@ export async function pushOutbox(
           summary.settled += 1;
           // An "applied" for an entry sent before may be the replay of a stale op, so it is
           // treated the same; a needless pull again costs little.
-          if (result.status === 'stale' || entry.sent === true) {
-            const cursor = await cursorToRefetch(db, entry);
-            if (cursor !== null) refetchFrom = Math.min(refetchFrom ?? cursor, cursor);
+          if (result.status === 'stale' || entry.unanswered === true || entry.sent === true) {
+            if (isSyncTable(entry.table)) {
+              const cursor = await cursorToRefetch(db, entry);
+              if (cursor !== null) refetchFrom = Math.min(refetchFrom ?? cursor, cursor);
+            } else {
+              refetchUnknown = true;
+            }
           }
           continue;
         }
@@ -91,7 +97,7 @@ export async function pushOutbox(
           summary.dead += 1;
         } else {
           // A refusal is a definite answer, and sync_push doesn't record refused ops.
-          await db.outbox.update(entry.seq, { attempts, code, sent: false });
+          await db.outbox.update(entry.seq, { ...ANSWERED, attempts, code });
           summary.rejected += 1;
         }
       }
@@ -100,6 +106,7 @@ export async function pushOutbox(
       if (refetchFrom !== null && refetchFrom < (await readCursor(db))) {
         await writeCursor(db, refetchFrom);
       }
+      if (refetchUnknown) await resetOtherCursors(db);
     });
 
     if (batch.length < PUSH_BATCH_SIZE) break;

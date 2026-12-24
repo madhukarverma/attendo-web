@@ -87,6 +87,15 @@ describe('4.4.5 and 4.4.6 the RPC transport', () => {
     });
   });
 
+  test('a row that names no student does not stop the pull of the others', async () => {
+    const rows = [
+      { table: 'notices', row: { id: 'n1' } },
+      { table: 'subjects', row: { user_id: USER } },
+    ];
+    const { rpc } = client({ data: { rows, max_seq: 9 }, error: null });
+    expect(await createRpcTransport(rpc, SESSION).pull(0, 500)).toEqual({ rows, maxSeq: 9 });
+  });
+
   test('an answer of the wrong shape is SYNC-201', async () => {
     const push = client({ data: { applied: true }, error: null });
     await expect(createRpcTransport(push.rpc, SESSION).push([op])).rejects.toMatchObject({
