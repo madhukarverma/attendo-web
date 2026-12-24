@@ -116,7 +116,9 @@ and their marks on the day it shows (`apps/web/src/features/attendance/`). That 
 address (`?date=`, `use-chosen-day.ts`), so a reload keeps it, choosing another asks the server for
 nothing, and Back still leaves Classes. An address without one, or with a date that isn't on the
 strip, means today. `useAddressParam` (`lib/use-address-param.ts`) does this for any choice: the
-switch to Swipe (TG8) is the next.
+switch to Swipe (TG8) is the next. It shows the choice at once and writes the address 300 ms after
+the last one: Safari lets an address change 100 times in 10 seconds, Next.js changes it twice each
+time, and an arrow key held on the strip crashed the page in 2 seconds.
 
 A press shows at the tap and is taken back when it couldn't be saved (`use-marking.ts`). It writes
 the mark that the card showed at the press (`saveMark`), never a change of the stored one: with
@@ -125,8 +127,8 @@ offers to undo exactly that press, on its own day (`lib/toasts.tsx`). The histor
 modes share comes with Swipe's own "Undo" (TG8); the list's toast must go when the student switches.
 
 PERF-N-004 on Classes with 602 marks (medians of the browser's own Event Timing): with the CPU
-slowed four times, as Lighthouse slows it for a phone, a mark shows in 64 ms and another day in 88;
-with six times, in about 100 and 125, of which 40 pass before the page hears of the tap. Two things
+slowed four times, as Lighthouse slows it for a phone, a mark shows in 72 ms, and another day too;
+with six times, in 96 and 112, of which 30 to 40 pass before the page hears of the tap. Two things
 had made it slower: every mark button was made anew for each day, and React Compiler keeps nothing
 that a hook works out after an early return, so each mark drew all 127 days again. What must stay
 the same between two drawings goes into a hook of its own, as in `use-chosen-day.ts`.

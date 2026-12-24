@@ -30,7 +30,7 @@ export function DatePicker({ label, first, last, chosen, onChoose }: DatePickerP
     }
   }
   return (
-    <div className="relative">
+    <div className="focus-around relative rounded-full">
       <IconButton
         label={label}
         icon={<CalendarBlankIcon size={24} weight="bold" />}

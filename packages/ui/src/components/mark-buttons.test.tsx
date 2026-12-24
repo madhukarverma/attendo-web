@@ -27,11 +27,10 @@ describe('MarkButtons (8.4)', () => {
   it('A11Y-N-001 is a named group of buttons that say which one is pressed', () => {
     render(buttons({ value: 'absent' }));
     expect(screen.getByRole('group', { name: 'Maths, today' })).toBeTruthy();
-    expect(
-      screen.getAllByRole('button').map((button) => [button.textContent, button.ariaPressed]),
-    ).toEqual([
-      ['Present', 'false'],
-      ['Absent', 'true'],
+    const all = screen.getAllByRole<HTMLButtonElement>('button');
+    expect(all.map((button) => [button.textContent, button.ariaPressed, button.type])).toEqual([
+      ['Present', 'false', 'button'],
+      ['Absent', 'true', 'button'],
     ]);
   });
 

@@ -65,5 +65,5 @@ and their Storybook stories.
   `PLAYWRIGHT_CHROMIUM_EXECUTABLE` where the browser download is blocked).
 - Coverage gate: 80% (spec 14.1), over `src/**/*.{ts,tsx}`: the components count, stories and
   `src/foundations/` don't. Component tests render to HTML with `react-dom/server`; the panels'
-  presses, keys and pulls run in jsdom (`panels.test.tsx`, ADR-0030). Tests that prove a spec item
-  name its ID.
+  presses, keys and pulls, and the mark buttons' presses, run in jsdom (`panels.test.tsx`,
+  `mark-buttons.test.tsx`, ADR-0030). Tests that prove a spec item name its ID.

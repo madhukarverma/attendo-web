@@ -7,7 +7,7 @@ import { ErrorNote } from '@attendo/ui/components/error-note';
 import { MovingMascot } from '@attendo/ui/components/moving-mascot';
 import { Skeleton } from '@attendo/ui/components/skeleton';
 import Link from 'next/link';
-import { useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { fill, helpHref } from '../../../lib/copy';
 import { formatDay } from '../../../lib/dates';
 import { Loading } from '../../../lib/loading';
@@ -97,20 +97,27 @@ export function Classes({ copy }: { copy: ClassesCopy }) {
   const view = useClasses();
   const title = useRef<HTMLHeadingElement>(null);
   const toast = useToast('marked');
-  const [lastMarked, setLastMarked] = useState<string | null>(null);
+  const [told, setTold] = useState<{ id: string; undone: boolean } | null>(null);
   const day = view.state === 'ready' ? view.day : null;
-  const heard = day?.rows.find((row) => row.id === lastMarked);
+  const changed = day?.rows.find((row) => row.id === told?.id);
+  // For what comes after the press: the end of its save, and "Undo", by then perhaps tomorrow.
+  const latest = useRef(day);
+  useEffect(() => {
+    latest.current = day;
+  });
 
-  function press({ date, mark, choose }: ClassesDay, row: ClassRow, next: Mark | null) {
-    setLastMarked(row.id);
+  function press({ date, mark }: ClassesDay, row: ClassRow, next: Mark | null) {
+    setTold({ id: row.id, undone: false });
     void mark(row, next).then((saved) => {
       if (!saved) return;
+      // The card with this mark: it is what stays if "Undo" finds its subject archived (ATT-302).
+      const marked = latest.current?.rows.find(({ id }) => id === row.id) ?? row;
       toast(markedText(row.shortName, next, copy.marked), {
         label: copy.marked.undo,
         onClick() {
-          choose(date);
-          setLastMarked(row.id);
-          void mark(row, row.mark);
+          latest.current?.choose(date);
+          setTold({ id: row.id, undone: true });
+          void mark(marked, row.mark);
         },
       });
     });
@@ -213,13 +220,13 @@ export function Classes({ copy }: { copy: ClassesCopy }) {
               );
             })}
           </ul>
-          {/* What the mark did, for a student who can't see the card's numbers change. */}
+          {/* What the mark or its undo did, for a student who can't see the card change. */}
           <p role="status" className="sr-only">
-            {heard &&
-              fill(copy.numbersOf, {
-                name: heard.shortName,
-                percent: percentText(heard),
-                line: lineText(heard, copy.lines),
+            {changed &&
+              fill(told?.undone ? copy.undone : copy.numbersOf, {
+                name: changed.shortName,
+                percent: percentText(changed),
+                line: lineText(changed, copy.lines),
               })}
           </p>
         </>

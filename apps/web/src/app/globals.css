@@ -23,8 +23,10 @@
     text-wrap: pretty;
   }
 
-  /* Focus ring (9.2): 3 px, offset 2 px, in --focus. */
-  :focus-visible {
+  /* Focus ring (9.2): 3 px, offset 2 px, in --focus. Around the whole of a `focus-around` when the
+     see-through field that covers it has the focus. */
+  :focus-visible,
+  .focus-around:has(> input:focus-visible) {
     outline: var(--focus-width) solid var(--focus);
     outline-offset: var(--focus-offset);
   }

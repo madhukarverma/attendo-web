@@ -95,7 +95,7 @@ function Day({ copy, group, day, chosen, today, marked, onChoose }: DayProps) {
       : 'border-transparent';
   return (
     <label
-      className={`relative flex h-[64px] w-[44px] shrink-0 cursor-pointer flex-col items-center justify-center rounded-full border-2 select-none has-focus-visible:outline-(length:--focus-width) has-focus-visible:outline-offset-(--focus-offset) has-focus-visible:outline-(--focus) ${look}`}
+      className={`focus-around relative flex h-[64px] w-[44px] shrink-0 cursor-pointer flex-col items-center justify-center rounded-full border-2 select-none ${look}`}
     >
       {/* As large as the day it stands for, so a finger finds it for a screen reader too. */}
       <input

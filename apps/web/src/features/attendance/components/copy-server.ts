@@ -13,6 +13,7 @@ export async function classesCopy(): Promise<ClassesCopy> {
   const day = { day: '{day}' };
   const target = { target: '{target}' };
   const count = { count: '{count}' };
+  const numbers = { ...name, percent: '{percent}', line: '{line}' };
   return {
     title: t('classes.title'),
     weekend: t('classes.weekend'),
@@ -50,7 +51,8 @@ export async function classesCopy(): Promise<ClassesCopy> {
       attendNext: t('lines.attendNext', count),
       unreachable: t('lines.unreachable'),
     },
-    numbersOf: t('classes.numbersOf', { ...name, percent: '{percent}', line: '{line}' }),
+    numbersOf: t('classes.numbersOf', numbers),
+    undone: t('classes.undone', numbers),
     marked: {
       present: t('marked.present', name),
       absent: t('marked.absent', name),

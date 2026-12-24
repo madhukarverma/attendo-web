@@ -143,6 +143,14 @@ function on(date: string) {
   vi.setSystemTime(new Date(`${date}T09:00:00+05:30`));
 }
 
+/** The day after today begins with the page open. */
+function tomorrow() {
+  on('2026-09-16');
+  act(() => {
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+}
+
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   on(TODAY);
@@ -326,6 +334,13 @@ const chosen = () => days().getByRole<HTMLInputElement>('radio', { checked: true
 /** The shown day's pill. */
 const pill = () => screen.getByText(/^\w{3}, \d/u, { selector: 'time' });
 
+/** What the address keeps, which it has once the student has stopped choosing. */
+async function expectQuery(query: string) {
+  await waitFor(() => {
+    expect(window.location.search).toBe(query);
+  });
+}
+
 function expectReadOnly() {
   const buttons = screen
     .getAllByRole('listitem')
@@ -351,7 +366,7 @@ describe('8.4 the other days', () => {
     await open();
     await user.click(days().getByRole('radio', { name: /^Mon, 14 Sep/u }));
     expect(pill().getAttribute('datetime')).toBe('2026-09-14');
-    expect(window.location.search).toBe('?date=2026-09-14');
+    await expectQuery('?date=2026-09-14');
     await user.click(card('DSA').getByRole('button', { name: 'Present' }));
     expect(pressed('DSA')).toEqual(['Present']);
     expect(card('DSA').getByText('80%')).toBeTruthy();
@@ -362,7 +377,7 @@ describe('8.4 the other days', () => {
     expect(back.ariaPressed).toBe('false');
     await user.click(back);
     expect(chosen()).toMatch(/^Tue, 15 Sept?, today$/u);
-    expect(window.location.search).toBe('');
+    await expectQuery('');
     expect(card('DSA').queryAllByRole('button', { pressed: true })).toEqual([]);
     // Highlighted, and with nothing more to do.
     expect(screen.getByRole('button', { name: /^Tue, 15 Sept?$/u }).ariaPressed).toBe('true');
@@ -408,10 +423,11 @@ describe('8.4 the other days', () => {
     expect(document.activeElement?.ariaLabel).toBe(chosen());
     await user.keyboard('{ArrowRight}');
     expect(pill().getAttribute('datetime')).toBe('2026-09-14');
+    await expectQuery('?date=2026-09-14');
     // Today has no date in the address, so tomorrow it opens on tomorrow.
     await user.keyboard('{ArrowRight}');
     expect(chosen()).toMatch(/, today$/u);
-    expect(window.location.search).toBe('');
+    await expectQuery('');
   });
 
   it('8.4 the date field goes to any day of the strip, and to today when it is cleared', async () => {
@@ -424,12 +440,13 @@ describe('8.4 the other days', () => {
     expect(field.value).toBe(TODAY);
     type('2026-08-20');
     expect(chosen()).toMatch(/^Thu, 20 Aug$/u);
+    await expectQuery('?date=2026-08-20');
     // A picker that lets such a day be chosen all the same.
     type('2026-08-12');
     expect(field.value).toBe('2026-08-20');
     type('');
     expect(chosen()).toMatch(/, today$/u);
-    expect(window.location.search).toBe('');
+    await expectQuery('');
   });
 
   it('8.4 its button opens the browser’s picker, or else the field', async () => {
@@ -508,6 +525,34 @@ describe('ATT-F-030 undo', () => {
     expect(device.term?.marks.some((mark) => mark.date >= '2026-09-14')).toBe(false);
   });
 
+  it('ATT-F-030 goes back to the day that was marked also when it was today, before midnight', async () => {
+    const user = userEvent.setup();
+    await open();
+    await user.click(card('DSA').getByRole('button', { name: 'Present' }));
+    await undo();
+    tomorrow();
+    expect(pill().getAttribute('datetime')).toBe('2026-09-16');
+    await user.click(await undo());
+    expect(pill().getAttribute('datetime')).toBe(TODAY);
+    expect(card('DSA').queryAllByRole('button', { pressed: true })).toEqual([]);
+  });
+
+  it('ATT-302 one that finds its subject archived says so on the card as it was marked', async () => {
+    const user = userEvent.setup();
+    await open();
+    await user.click(card('DSA').getByRole('button', { name: 'Present' }));
+    await undo();
+    act(() => {
+      device.tell?.({ subjects: [OS], marks: past('os', 1, 4) });
+    });
+    device.refusal = 'ATT-302';
+    await user.click(await undo());
+    await card('DSA').findByRole('alert');
+    // Nothing was undone.
+    expect(pressed('DSA')).toEqual(['Present']);
+    expect(card('DSA').getByText('80%')).toBeTruthy();
+  });
+
   it('ATT-F-030 a press that saved nothing has nothing to undo', async () => {
     device.refusal = 'ATT-301';
     await open();
@@ -533,7 +578,8 @@ describe('ATT-F-030 undo', () => {
     expect(heard()).toBe('OS: 40%. Attend the next 10');
     device.refusal = null;
     await user.click(await undo());
-    expect(heard()).toBe("DSA: 75%. Don't miss the next class");
+    // It says that it undid something: after "No class" no number would change.
+    expect(heard()).toBe("Undone. DSA: 75%. Don't miss the next class");
   });
 });
 
@@ -649,10 +695,7 @@ describe('ATT-301 ATT-302 a press that saved nothing', () => {
     await open();
     await userEvent.setup().click(card('DSA').getByRole('button', { name: 'Present' }));
     await card('DSA').findByRole('alert');
-    on('2026-09-16');
-    act(() => {
-      document.dispatchEvent(new Event('visibilitychange'));
-    });
+    tomorrow();
     expect(screen.getByText(/^Wed, 16 Sep/u)).toBeTruthy();
     expect(card('DSA').queryByRole('alert')).toBeNull();
   });

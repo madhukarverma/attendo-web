@@ -27,6 +27,8 @@ export interface ClassesCopy {
   lines: Record<StatusLine['kind'], string>;
   /** What a screen reader hears of a subject's numbers when a mark changes them. */
   numbersOf: string;
+  /** The same after an undo, which may change no number. */
+  undone: string;
   /** The toast after a mark: "Marked DSA present", with " ×2" for {marked} twice. */
   marked: Record<MarkStatus | 'twice' | 'cleared' | 'undo', string>;
   loading: string;

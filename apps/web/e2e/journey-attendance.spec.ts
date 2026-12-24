@@ -156,6 +156,14 @@ test.describe('8.4 marking classes', { tag: '@smoke' }, () => {
       await expect(page.getByText('You can mark this day when it comes.')).toBeVisible();
       await expect(mark(page, 'DSA', 'Present')).toBeDisabled();
 
+      // The arrow key held down, without a connection. Safari stops an address that changes more
+      // than 100 times in 10 seconds.
+      await page.context().setOffline(true);
+      for (let days = 0; days < 90; days++) await page.keyboard.press('ArrowRight');
+      await expect(day(page, '15 Dec')).toBeChecked();
+      await expect(page).toHaveURL('/app/classes?date=2026-12-15');
+      await page.context().setOffline(false);
+
       await page.getByRole('textbox', { name: 'Choose a date' }).fill('2026-08-27');
       await expect(day(page, '27 Aug')).toBeChecked();
       await expectCentred(page);

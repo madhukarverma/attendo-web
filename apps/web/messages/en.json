@@ -611,7 +611,8 @@
       "marksOf": "{name}, {day}",
       "double": "×2",
       "doubleOf": "×2, a double class: {name}",
-      "numbersOf": "{name}: {percent}. {line}"
+      "numbersOf": "{name}: {percent}. {line}",
+      "undone": "Undone. {name}: {percent}. {line}"
     },
     "marked": {
       "present": "Marked {name} present",
