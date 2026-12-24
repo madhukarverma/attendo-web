@@ -98,3 +98,7 @@ export { canToggleDouble, markBlock, tapStatus, toggleDouble } from './attendanc
 export type { MarkBlock, MarkBlockInput } from './attendance/marking';
 export { recordUndo, takeUndo } from './attendance/undo';
 export type { UndoEntry, UndoHistory } from './attendance/undo';
+
+// The mascots' moods (spec 9.7).
+export { pentoseMood, phosphateMood } from './mascots/mood';
+export type { Mood } from './mascots/mood';

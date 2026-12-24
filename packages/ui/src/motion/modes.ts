@@ -34,6 +34,10 @@ export interface MotionTokens {
   readonly exit: TimedToken;
   /** Switching tabs (MOT-U-002): the new page fades in, briefly, and never slides. */
   readonly tab: TimedToken;
+  /** Marking attendance (MOT-U-002): the button's colour. Its check icon pops on `snappy`. */
+  readonly mark: TimedToken;
+  /** The onboarding finish (9.7), played once: the exception that MOT-U-001's 300 ms names. */
+  readonly finish: TimedToken;
   /** Idle loops and shimmer. */
   readonly idle: boolean;
 }
@@ -58,6 +62,8 @@ export const MOTION_MODES: Readonly<Record<MotionMode, MotionTokens>> = {
     enter: { duration: 0.2, ease: [0.2, 0.8, 0.2, 1] },
     exit: { duration: 0.15, ease: [0.4, 0, 1, 1] },
     tab: { duration: 0.12, ease: [0.2, 0.8, 0.2, 1] },
+    mark: { duration: 0.1, ease: [0.2, 0.8, 0.2, 1] },
+    finish: { duration: 0.6, ease: [0.2, 0.8, 0.2, 1] },
     idle: true,
   },
   none: {
@@ -66,6 +72,8 @@ export const MOTION_MODES: Readonly<Record<MotionMode, MotionTokens>> = {
     enter: INSTANT,
     exit: INSTANT,
     tab: INSTANT,
+    mark: INSTANT,
+    finish: INSTANT,
     idle: false,
   },
 };

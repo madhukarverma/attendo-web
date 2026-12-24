@@ -188,6 +188,8 @@ test('4.2 the public entry exports the Clock, the ID helpers and the rules of St
     'onboardingStep',
     'overallPercent',
     'passwordStrength',
+    'pentoseMood',
+    'phosphateMood',
     'recordUndo',
     'selectableInstitutions',
     'shortName',

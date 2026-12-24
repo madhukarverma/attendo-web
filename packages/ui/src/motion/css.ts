@@ -69,9 +69,9 @@ export function timedCurve(token: TimedToken): CssCurve {
 
 /**
  * The custom properties components read: `--motion-<name>-duration` and `-easing` for snappy,
- * settle, enter, exit and tab (the MOT-U-002 fade between tabs), and
- * `--motion-idle` (`running` or `paused`) for idle loops and shimmer. Without them (no
- * MotionRoot above), components fall back to instant.
+ * settle and each timed token (enter, exit, tab, mark, finish), and `--motion-idle` (`running` or
+ * `paused`) for idle loops and shimmer. Without them (no MotionRoot above), components fall back
+ * to instant.
  */
 export function motionVariables(tokens: MotionTokens): Record<`--motion-${string}`, string> {
   const curves: Record<string, CssCurve> = {
@@ -80,6 +80,8 @@ export function motionVariables(tokens: MotionTokens): Record<`--motion-${string
     enter: timedCurve(tokens.enter),
     exit: timedCurve(tokens.exit),
     tab: timedCurve(tokens.tab),
+    mark: timedCurve(tokens.mark),
+    finish: timedCurve(tokens.finish),
   };
   const variables: Record<`--motion-${string}`, string> = {
     '--motion-idle': tokens.enabled && tokens.idle ? 'running' : 'paused',

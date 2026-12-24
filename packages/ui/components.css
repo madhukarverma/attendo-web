@@ -2,7 +2,8 @@
  * @attendo/ui components (spec 9.6). Plain CSS on the tokens in tokens.css, so the app and
  * Storybook need no Tailwind scan of this package. Motion comes from the registry through the
  * --motion-* variables MotionRoot sets (src/motion/css.ts); without them everything is instant.
- * Only transform and opacity animate (13.4). Off-scale sizes are the 9.6 component sizes.
+ * Only transform and opacity animate (13.4), and a mark's colours (MOT-U-002). Off-scale sizes
+ * are the 9.6 component sizes.
  *
  * Everything sits in the `components` cascade layer (the same layer as Tailwind's in the app, so
  * utilities still win), except the toast rules at the end: see there.
@@ -13,9 +14,12 @@
     /* Room the bottom navigation takes on phones and tablets, for toasts (9.6). */
     --ui-nav-clearance: calc(64px + env(safe-area-inset-bottom, 0px) + var(--space-4));
     /* Loop periods. Loops aren't transitions: the registry only turns them on or off (idle, 9.8),
-     through --motion-idle, and the spec gives no period. */
+     through --motion-idle. The spec gives a period for the mascots (9.7) and none for the others. */
     --ui-spin-period: 0.8s;
     --ui-shimmer-period: 1.4s;
+    --ui-hop-period: 1.8s;
+    --ui-breath-period: 1.8s;
+    --ui-sway-period: 3.2s;
   }
 
   @media (min-width: 1024px) {
@@ -48,7 +52,8 @@
     .ui-chip,
     .ui-card--interactive,
     .ui-nav__item,
-    .ui-error-note__report
+    .ui-error-note__report,
+    .ui-mark
   ):focus-visible,
   .ui-field__input:focus-visible,
   .ui-segmented__segment:has(:focus-visible),
@@ -354,6 +359,65 @@
     color: var(--paper);
   }
 
+  /* ---------- MarkButtons: buttons in the segmented control's track ---------- */
+
+  .ui-mark {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-family: var(--face-body);
+    -webkit-tap-highlight-color: transparent;
+    /* MOT-U-002: marking changes the colour, one of the few things that aren't a transform. */
+    transition:
+      background-color var(--motion-mark-duration, 0ms) var(--motion-mark-easing, linear),
+      color var(--motion-mark-duration, 0ms) var(--motion-mark-easing, linear);
+  }
+
+  /* The hit area takes in the track's padding, for 44 px (9.9). */
+  .ui-mark::before {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * var(--space-1)) 0;
+  }
+
+  .ui-mark[aria-pressed='true'] {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  /* The focus ring reaches over the next button, which would cover it when pressed. */
+  .ui-mark:focus-visible {
+    z-index: 1;
+  }
+
+  .ui-mark:disabled {
+    color: var(--ink-3);
+    cursor: not-allowed;
+  }
+
+  .ui-mark[aria-pressed='true']:disabled {
+    background: var(--ink-3);
+    color: var(--paper);
+  }
+
+  /* The check pops from 0.9 when its button is pressed (MOT-U-002), and the label makes room for
+     it at once. It is always there, without a width while the button isn't pressed, so a mark
+     that was already made doesn't pop when the page opens. */
+  .ui-mark__check {
+    flex: none;
+    width: 0;
+    opacity: 0;
+    transform: scale(0.9);
+    transition: transform var(--motion-snappy-duration, 0ms) var(--motion-snappy-easing, linear);
+  }
+
+  [aria-pressed='true'] > .ui-mark__check {
+    width: 20px;
+    margin-right: var(--space-1);
+    opacity: 1;
+    transform: none;
+  }
+
   /* ---------- Chip ---------- */
 
   .ui-chip {
@@ -436,6 +500,199 @@
   .ui-mascot__shadow {
     fill: var(--ink);
     opacity: 0.12;
+  }
+
+  /* The idle loops of a MovingMascot (9.7), around its feet; transforms only (13.4). */
+  .ui-mascot__figure {
+    transform-origin: 60px 100px;
+  }
+
+  .ui-mascot--pentose .ui-mascot__figure {
+    transform-origin: 60px 96px;
+  }
+
+  .ui-mascot-stage {
+    --ui-idle-loop: ui-breathe var(--ui-breath-period);
+    display: block;
+    width: fit-content;
+  }
+
+  .ui-mascot-stage[data-loop='happy'] {
+    --ui-idle-loop: ui-hop var(--ui-hop-period);
+  }
+
+  .ui-mascot-stage[data-loop='sad'] {
+    --ui-idle-loop: ui-sway var(--ui-sway-period);
+  }
+
+  .ui-mascot-stage .ui-mascot__figure {
+    animation: var(--ui-idle-loop) infinite;
+    animation-play-state: paused;
+  }
+
+  .ui-mascot-stage--on-screen .ui-mascot__figure {
+    animation-play-state: var(--motion-idle, paused);
+  }
+
+  [data-motion='none'] .ui-mascot-stage .ui-mascot__figure,
+  .ui-mascot-stage:not(:where([data-motion='apple'] *)) .ui-mascot__figure {
+    animation: none;
+  }
+
+  /* Every loop starts and ends upright, so another can follow it without a jump. Up by 6% of the
+     drawing's 120 px, down with gravity, a 3% squash on landing (MOT-U-005), then a rest. */
+  @keyframes ui-hop {
+    0% {
+      transform: translateY(0) scale(1, 1);
+      animation-timing-function: cubic-bezier(0.5, 1, 0.89, 1);
+    }
+
+    20% {
+      transform: translateY(-7.2px) scale(1, 1);
+      animation-timing-function: cubic-bezier(0.11, 0, 0.5, 0);
+    }
+
+    40% {
+      transform: translateY(0) scale(1, 1);
+      animation-timing-function: ease-out;
+    }
+
+    48% {
+      transform: translateY(0) scale(1.03, 0.97);
+      animation-timing-function: ease-in-out;
+    }
+
+    64%,
+    100% {
+      transform: translateY(0) scale(1, 1);
+    }
+  }
+
+  @keyframes ui-sway {
+    0% {
+      transform: rotate(0);
+      animation-timing-function: ease-out;
+    }
+
+    25% {
+      transform: rotate(6deg);
+      animation-timing-function: ease-in-out;
+    }
+
+    75% {
+      transform: rotate(-6deg);
+      animation-timing-function: ease-in;
+    }
+
+    100% {
+      transform: rotate(0);
+    }
+  }
+
+  @keyframes ui-breathe {
+    0% {
+      transform: scale(1);
+      animation-timing-function: ease-out;
+    }
+
+    25% {
+      transform: scale(1.01);
+      animation-timing-function: ease-in-out;
+    }
+
+    75% {
+      transform: scale(0.99);
+      animation-timing-function: ease-in;
+    }
+
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  /* ---------- Nucleotide: the onboarding finish (9.7) ---------- */
+
+  .ui-nucleotide {
+    display: flex;
+    width: fit-content;
+  }
+
+  /* Each drawing has room around its shape: pulled in until the outlines meet. */
+  .ui-nucleotide > .ui-mascot--pentose {
+    margin-left: calc(var(--ui-part-size) * -0.355);
+  }
+
+  .ui-nucleotide > .ui-mascot--base {
+    margin-left: calc(var(--ui-part-size) * -0.335);
+  }
+
+  .ui-nucleotide > .ui-mascot {
+    transition:
+      transform var(--motion-finish-duration, 0ms) var(--motion-finish-easing, linear),
+      opacity var(--motion-finish-duration, 0ms) var(--motion-finish-easing, linear);
+  }
+
+  /* As the drawing appears, the outer two come in from their sides, by little enough that a
+     drawing of 96 px shapes stays on a 320 px screen. A browser without @starting-style shows the
+     shapes together at once. */
+  @starting-style {
+    .ui-nucleotide > .ui-mascot {
+      opacity: 0;
+    }
+
+    .ui-nucleotide > .ui-mascot--phosphate {
+      transform: translateX(-35%);
+    }
+
+    .ui-nucleotide > .ui-mascot--base {
+      transform: translateX(35%);
+    }
+  }
+
+  /* SET-F-030 on a page that the server drew, before the app has read the setting: the same two
+     rules as the app's fade between pages (globals.css). */
+  :root[data-motion='none'] .ui-nucleotide > .ui-mascot {
+    transition: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion='apple']) .ui-nucleotide > .ui-mascot {
+      transition: none;
+    }
+  }
+
+  /* ---------- ProgressBar ---------- */
+
+  .ui-bar {
+    position: relative;
+    height: 10px;
+  }
+
+  .ui-bar__track {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: var(--corner-full);
+    background: var(--surface-2);
+  }
+
+  .ui-bar__fill {
+    position: absolute;
+    inset: 0;
+    background: var(--ui-bar-color);
+    transform: scaleX(var(--ui-bar-share));
+    transform-origin: left;
+    transition: transform var(--motion-settle-duration, 0ms) var(--motion-settle-easing, linear);
+  }
+
+  /* 9.6: a 2 px --ink line; a little taller than the bar, to stand out from the fill. */
+  .ui-bar__target {
+    position: absolute;
+    top: -2px;
+    bottom: -2px;
+    width: 2px;
+    background: var(--ink);
+    transform: translateX(-50%);
   }
 
   /* ---------- EmptyState ---------- */

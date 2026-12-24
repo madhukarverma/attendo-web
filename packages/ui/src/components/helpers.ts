@@ -6,6 +6,13 @@ export function cx(...names: (string | false | null | undefined)[]): string {
   return names.filter(Boolean).join(' ');
 }
 
+/** What a drawing tells a screen reader: an image named by its label, or nothing when it decorates. */
+export function drawingAria(label: string | undefined) {
+  return label === undefined
+    ? ({ 'aria-hidden': true } as const)
+    : ({ role: 'img', 'aria-label': label } as const);
+}
+
 /** An error as features show it (`.claude/rules/features.md`): "{message} ({CODE})". */
 export function messageWithCode(message: string, code: string): string {
   return `${message} (${code})`;

@@ -32,9 +32,13 @@ const { Chip, StaticChip } = await import('./chip');
 const { EmptyState } = await import('./empty-state');
 const { ErrorNote } = await import('./error-note');
 const { GoogleLogoIcon, WarningCircleIcon } = await import('./icons');
+const { MarkButtons } = await import('./mark-buttons');
 const { Mascot, mouthPath } = await import('./mascot');
 const { MotionRoot } = await import('./motion-root');
+const { MovingMascot } = await import('./moving-mascot');
 const { Navigation } = await import('./navigation');
+const { Nucleotide } = await import('./nucleotide');
+const { ProgressBar } = await import('./progress-bar');
 const { ProgressDots } = await import('./progress-dots');
 const { SegmentedControl } = await import('./segmented-control');
 const { Skeleton } = await import('./skeleton');
@@ -255,6 +259,62 @@ describe('SegmentedControl (9.6)', () => {
   });
 });
 
+describe('MarkButtons (8.4)', () => {
+  const options = [
+    { value: 'present', label: 'Present' },
+    { value: 'absent', label: 'Absent' },
+  ] as const;
+
+  it('A11Y-N-001 is a named group of buttons that say which one is pressed', () => {
+    const out = html(
+      <MarkButtons label="Maths, today" options={options} value="absent" onPress={vi.fn()} />,
+    );
+    expect(out).toContain('role="group" aria-label="Maths, today"');
+    expect(out).toContain('style="--ui-segments:2"');
+    expect(out.match(/type="button"/g)).toHaveLength(2);
+    expect(out).toMatch(/aria-pressed="false">.*Present<\/button>.*aria-pressed="true">.*Absent</);
+    expect(out).not.toContain('disabled');
+  });
+
+  it("ATT-F-010 every press counts, the pressed button's own too, so that can clear the mark", () => {
+    const onPress = vi.fn<(value: string) => void>();
+    const buttons = elements(
+      MarkButtons({ label: 'Maths, today', options, value: 'present', onPress }),
+    ).filter((element) => element.type === 'button');
+    for (const button of buttons) (button.props.onClick as () => void)();
+    expect(onPress.mock.calls).toEqual([['present'], ['absent']]);
+  });
+
+  it('ATT-F-012 a day that cannot be marked disables every button', () => {
+    const out = html(
+      <MarkButtons label="Maths" options={options} value={null} onPress={vi.fn()} disabled />,
+    );
+    expect(out.match(/disabled=""/g)).toHaveLength(2);
+    expect(out).not.toContain('aria-pressed="true"');
+  });
+});
+
+describe('ProgressBar (9.6)', () => {
+  it('9.6 fills its share of the track in the colour it is given, with a marker at the target', () => {
+    const out = html(<ProgressBar value={82.5} color="var(--subject-2)" target={75} />);
+    expect(out).toContain('style="--ui-bar-color:var(--subject-2);--ui-bar-share:0.825"');
+    expect(out).toContain('class="ui-bar__target" style="left:75%"');
+  });
+
+  it('9.6 stays inside the track, and has no marker without a target', () => {
+    expect(html(<ProgressBar value={-3} color="red" />)).toContain('--ui-bar-share:0"');
+    const over = html(<ProgressBar value={104} color="red" />);
+    expect(over).toContain('--ui-bar-share:1"');
+    expect(over).not.toContain('ui-bar__target');
+  });
+
+  it('A11Y-N-001 is an image named by its label, or hidden when the text beside it says it', () => {
+    const named = html(<ProgressBar value={82} color="red" label="82%, target 75%" />);
+    expect(named).toContain('role="img" aria-label="82%, target 75%"');
+    expect(html(<ProgressBar value={82} color="red" />)).toContain('aria-hidden="true"');
+  });
+});
+
 describe('Toast (9.6)', () => {
   it('A11Y-N-001 names its region with the label given, bottom centre, 5 seconds', () => {
     sonner.toasterProps.length = 0;
@@ -433,5 +493,25 @@ describe('Mascot (9.7)', () => {
     expect(mouthPath('neutral', 60, 60)).toBe('M51 73H69');
     expect(mouthPath('sad', 60, 60)).toBe('M50 76Q60 69 70 76');
     expect(html(<Mascot kind="phosphate" mood="sad" />)).toContain(mouthPath('sad', 60, 52));
+  });
+
+  it('9.7 only the shape and its face move: the shadow stays on the ground', () => {
+    const out = html(<Mascot kind="base" />);
+    expect(out).toMatch(/ui-mascot__shadow.*<g class="ui-mascot__figure">.*ui-mascot__body/);
+  });
+
+  it('9.7 the moving one has the loop of its mood and waits until it is on screen', () => {
+    const out = html(<MovingMascot kind="phosphate" mood="sad" size={96} className="extra" />);
+    expect(out).toContain('<span class="ui-mascot-stage extra" data-loop="sad">');
+    expect(out).toContain('width="96" height="96"');
+    expect(out).toContain(mouthPath('sad', 60, 52));
+    expect(html(<MovingMascot kind="pentose" />)).toContain('data-loop="happy"');
+  });
+
+  it("9.7 the onboarding finish joins the three shapes in a nucleotide's order", () => {
+    const out = html(<Nucleotide size={60} label="All joined" />);
+    expect(out).toContain('class="ui-nucleotide" style="--ui-part-size:60px" role="img"');
+    expect(out).toMatch(/ui-mascot--phosphate.*ui-mascot--pentose.*ui-mascot--base/);
+    expect(html(<Nucleotide />)).toContain('style="--ui-part-size:120px" aria-hidden="true"');
   });
 });

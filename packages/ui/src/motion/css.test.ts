@@ -53,7 +53,7 @@ describe('MOT-U-009 the registry as interruptible CSS transitions', () => {
 
   it('SET-F-030 None mode makes every transition instant and stops idle loops', () => {
     const none = motionVariables(MOTION_MODES.none);
-    for (const name of ['snappy', 'settle', 'enter', 'exit']) {
+    for (const name of ['snappy', 'settle', 'enter', 'exit', 'tab', 'mark', 'finish']) {
       expect(none[`--motion-${name}-duration`]).toBe('0ms');
     }
     expect(none['--motion-idle']).toBe('paused');
@@ -74,7 +74,11 @@ describe('MOT-U-009 the registry as interruptible CSS transitions', () => {
       '--motion-enter-easing',
       '--motion-exit-duration',
       '--motion-exit-easing',
+      '--motion-finish-duration',
+      '--motion-finish-easing',
       '--motion-idle',
+      '--motion-mark-duration',
+      '--motion-mark-easing',
       '--motion-settle-duration',
       '--motion-settle-easing',
       '--motion-snappy-duration',
@@ -87,9 +91,16 @@ describe('MOT-U-009 the registry as interruptible CSS transitions', () => {
     expect(apple['--motion-snappy-easing']).toMatch(/^linear\(0, /);
   });
 
-  it('MOT-U-002 switching tabs is a 120 ms fade, instant in None mode', () => {
-    expect(motionStyle('apple')['--motion-tab-duration']).toBe('120ms');
-    expect(motionStyle('apple')['--motion-tab-easing']).toBe('cubic-bezier(0.2, 0.8, 0.2, 1)');
-    expect(motionStyle('none')['--motion-tab-duration']).toBe('0ms');
+  it('MOT-U-002 switching tabs is a 120 ms fade, marking a 100 ms colour change', () => {
+    const apple = motionStyle('apple');
+    expect(apple['--motion-tab-duration']).toBe('120ms');
+    expect(apple['--motion-mark-duration']).toBe('100ms');
+    for (const name of ['tab', 'mark'] as const) {
+      expect(apple[`--motion-${name}-easing`]).toBe('cubic-bezier(0.2, 0.8, 0.2, 1)');
+    }
+  });
+
+  it('9.7 the onboarding finish takes 600 ms', () => {
+    expect(motionStyle('apple')['--motion-finish-duration']).toBe('600ms');
   });
 });

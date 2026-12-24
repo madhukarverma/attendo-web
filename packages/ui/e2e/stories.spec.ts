@@ -64,6 +64,11 @@ test('the built Storybook has the component stories', () => {
     'Skeleton',
     'Navigation',
     'ProgressDots',
+    'Mascot',
+    'MovingMascot',
+    'Nucleotide',
+    'MarkButtons',
+    'ProgressBar',
   ]) {
     expect(titles).toContain(`Components/${name}`);
   }
@@ -239,6 +244,72 @@ test.describe('9.6 sizes', () => {
     await expect(page.locator('.ui-dots__dot--current')).toHaveCount(1);
     await expect(page.locator('.ui-dots__dot--todo')).toHaveCount(2);
   });
+
+  test('mark buttons are one 44 px track, pressed and cleared from the keyboard', async ({
+    page,
+  }) => {
+    await open(page, 'components-markbuttons--nothing-marked');
+    const track = await box(page, '.ui-segmented');
+    expect(track.height).toBe(44);
+    // The whole height of the track belongs to its buttons, also where only the track shows.
+    const hit = await page.evaluate(
+      ([x, top, bottom]) =>
+        [top, bottom].map((y) => document.elementFromPoint(x, y)?.textContent ?? ''),
+      [track.x + track.width / 2, track.y + 1, track.y + track.height - 2] as const,
+    );
+    expect(hit).toEqual(['Absent', 'Absent']);
+
+    const absent = page
+      .getByRole('group', { name: 'Data Structures, 15 September' })
+      .getByRole('button', { name: 'Absent' });
+    await absent.focus();
+    await page.keyboard.press('Enter');
+    await expect(absent).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[aria-pressed="true"]')).toHaveCount(1);
+    await page.keyboard.press('Space');
+    await expect(absent).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test('A11Y-N-001 the focus ring of a mark button lies over a pressed one beside it', async ({
+    page,
+  }) => {
+    await open(page, 'components-markbuttons--nothing-marked');
+    await page.getByRole('button', { name: 'Absent' }).focus();
+    await page.keyboard.press('Space');
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.getByRole('button', { name: 'Present' })).toBeFocused();
+    await expect(page).toHaveScreenshot('components-markbuttons--focus-ring-light.png');
+  });
+
+  test('mark buttons fit their longest label beside its check on a 320 px phone', async ({
+    page,
+  }) => {
+    await open(page, 'components-markbuttons--narrow');
+    const button = page.locator('[aria-pressed="true"]');
+    expect(await button.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+    // One line of 14 px text.
+    const lines = await button.evaluate((element) => {
+      const text = document.createRange();
+      text.selectNodeContents(element);
+      return new Set([...text.getClientRects()].map((rect) => Math.round(rect.bottom))).size;
+    });
+    expect(lines).toBeLessThanOrEqual(2);
+  });
+
+  test('the progress bar is 10 px, filled to its value, with a 2 px mark at the target', async ({
+    page,
+  }) => {
+    await open(page, 'components-progressbar--above-target');
+    const bar = await box(page, '.ui-bar');
+    expect(bar.height).toBe(10);
+    const fill = await page.locator('.ui-bar__fill').boundingBox();
+    expect(fill?.x).toBe(bar.x);
+    expect((fill?.width ?? 0) / bar.width).toBeCloseTo(0.82, 2);
+    const target = await page.locator('.ui-bar__target').boundingBox();
+    expect(target?.width).toBe(2);
+    expect(((target?.x ?? 0) + 1 - bar.x) / bar.width).toBeCloseTo(0.75, 2);
+    await expect(page.getByRole('img', { name: '82%, target 75%' })).toBeVisible();
+  });
 });
 
 test.describe('9.8 motion in the browser', () => {
@@ -373,5 +444,285 @@ test.describe('9.8 motion in the browser', () => {
     expect(await shimmer()).toBe('ui-shimmer running');
     await open(page, 'components-skeleton--line', 'light', 'none');
     expect(await shimmer()).toMatch(/^none /);
+  });
+
+  const figure = (page: Page) => page.locator('.ui-mascot__figure').first();
+
+  /** The mascot's loop as the browser plays it: `none`, or its name and whether it runs. */
+  function loop(page: Page) {
+    return figure(page).evaluate((element) => {
+      const { animationName, animationPlayState } = getComputedStyle(element);
+      return animationName === 'none' ? 'none' : `${animationName} ${animationPlayState}`;
+    });
+  }
+
+  /** The loop's period, what it animates, and how the mascot stands at some moments of it (ms):
+   * how high, how wide and tall against its size, and how far it leans, in degrees. */
+  function poses(page: Page, moments: number[]) {
+    return figure(page).evaluate((element, times) => {
+      const [animation] = element.getAnimations();
+      if (!(animation?.effect instanceof KeyframeEffect)) throw new Error('No loop');
+      animation.pause();
+      const frames = animation.effect.getKeyframes();
+      const notMoving = new Set(['offset', 'computedOffset', 'easing', 'composite']);
+      const round = (value: number) => Math.round(value * 100) / 100 + 0;
+      return {
+        period: animation.effect.getTiming().duration,
+        animates: [...new Set(frames.flatMap((frame) => Object.keys(frame)))].filter(
+          (name) => !notMoving.has(name),
+        ),
+        poses: times.map((time) => {
+          animation.currentTime = time;
+          const { a, b, c, d, f } = new DOMMatrix(getComputedStyle(element).transform);
+          return {
+            up: round(-f),
+            wide: round(Math.hypot(a, b)),
+            tall: round(Math.hypot(c, d)),
+            leans: round((Math.atan2(b, a) * 180) / Math.PI),
+          };
+        }),
+      };
+    }, moments);
+  }
+
+  const UPRIGHT = { up: 0, wide: 1, tall: 1, leans: 0 };
+
+  test('MOT-U-005 9.7 the happy mascot hops 6% of its height and squashes 3% on landing', async ({
+    page,
+  }) => {
+    await open(page, 'components-movingmascot--happy', 'light', 'apple');
+    await expect.poll(() => loop(page)).toBe('ui-hop running');
+    expect(await poses(page, [0, 360, 720, 864, 1_799.99])).toEqual({
+      period: 1_800,
+      animates: ['transform'],
+      poses: [
+        UPRIGHT,
+        { ...UPRIGHT, up: 7.2 },
+        UPRIGHT,
+        { ...UPRIGHT, wide: 1.03, tall: 0.97 },
+        UPRIGHT,
+      ],
+    });
+  });
+
+  test('9.7 the sad one sways 6 degrees around its feet, the neutral one breathes 1%', async ({
+    page,
+  }) => {
+    await open(page, 'components-movingmascot--sad', 'light', 'apple');
+    await expect.poll(() => loop(page)).toBe('ui-sway running');
+    expect(await poses(page, [0, 800, 1_600, 2_400, 3_199.99])).toEqual({
+      period: 3_200,
+      animates: ['transform'],
+      poses: [UPRIGHT, { ...UPRIGHT, leans: 6 }, UPRIGHT, { ...UPRIGHT, leans: -6 }, UPRIGHT],
+    });
+    expect(
+      await figure(page).evaluate((element) => getComputedStyle(element).transformOrigin),
+    ).toBe('60px 100px');
+
+    await open(page, 'components-movingmascot--neutral', 'light', 'apple');
+    await expect.poll(() => loop(page)).toBe('ui-breathe running');
+    expect(await poses(page, [0, 450, 900, 1_350, 1_799.99])).toEqual({
+      period: 1_800,
+      animates: ['transform'],
+      poses: [
+        UPRIGHT,
+        { ...UPRIGHT, wide: 1.01, tall: 1.01 },
+        UPRIGHT,
+        { ...UPRIGHT, wide: 0.99, tall: 0.99 },
+        UPRIGHT,
+      ],
+    });
+  });
+
+  /** Moves the story down by some room above it: 3000 px puts it off screen. */
+  function moveDown(page: Page, by: number) {
+    return page.evaluate((px) => {
+      document.body.style.paddingTop = `${String(px)}px`;
+    }, by);
+  }
+
+  test('9.7 the mascots pause off screen and in a hidden tab, and go on after', async ({
+    page,
+  }) => {
+    await open(page, 'components-movingmascot--happy', 'light', 'apple');
+    await expect.poll(() => loop(page)).toBe('ui-hop running');
+    await moveDown(page, 3_000);
+    await expect.poll(() => loop(page)).toBe('ui-hop paused');
+    await moveDown(page, 0);
+    await expect.poll(() => loop(page)).toBe('ui-hop running');
+
+    const hide = (hidden: boolean) =>
+      page.evaluate((value) => {
+        Object.defineProperty(document, 'hidden', { configurable: true, value });
+        document.dispatchEvent(new Event('visibilitychange'));
+      }, hidden);
+    await hide(true);
+    await expect.poll(() => loop(page)).toBe('ui-hop paused');
+    await hide(false);
+    await expect.poll(() => loop(page)).toBe('ui-hop running');
+  });
+
+  /** The mode on <html>, where the app puts a stored choice before its first paint, and on an
+   * element inside it, where MotionRoot is. */
+  function setModes(page: Page, onHtml: Motion | null, onRoot: Motion | null) {
+    return page.evaluate(
+      (modes) => {
+        for (const [element, mode] of [
+          [document.documentElement, modes[0]],
+          [document.body, modes[1]],
+        ] as const) {
+          if (mode === null) element.removeAttribute('data-motion');
+          else element.setAttribute('data-motion', mode);
+        }
+      },
+      [onHtml, onRoot] as const,
+    );
+  }
+
+  test('SET-F-030 the mascots move in Apple mode only, whatever wraps them', async ({ page }) => {
+    await open(page, 'components-movingmascot--happy', 'light', 'none');
+    await expect(page.locator('.ui-mascot-stage--on-screen')).toBeVisible();
+    expect(await loop(page)).toBe('none');
+
+    await open(page, 'components-movingmascot--happy', 'light', 'apple');
+    for (const [onHtml, onRoot, expected] of [
+      [null, 'apple', 'ui-hop running'],
+      ['apple', 'none', 'none'],
+      ['none', 'apple', 'none'],
+      [null, null, 'none'],
+    ] as const) {
+      await setModes(page, onHtml, onRoot);
+      await expect
+        .poll(() => loop(page), `<html> ${String(onHtml)}, MotionRoot ${String(onRoot)}`)
+        .toBe(expected);
+    }
+  });
+
+  test('MOT-U-009 a new mood shows on the face at once, and in the movement after the loop', async ({
+    page,
+  }) => {
+    await open(page, 'components-movingmascot--new-mood', 'light', 'apple');
+    await expect.poll(() => loop(page)).toBe('ui-hop running');
+    // What happens to the movement, in order.
+    await page.locator('.ui-mascot-stage').evaluate((stage: HTMLElement) => {
+      const log: string[] = [];
+      Object.assign(globalThis, { log });
+      stage.addEventListener('animationiteration', () => log.push('the loop ends'), true);
+      new MutationObserver(() => log.push(String(stage.dataset.loop))).observe(stage, {
+        attributeFilter: ['data-loop'],
+      });
+    });
+    const log = () => page.evaluate(() => (globalThis as unknown as { log: string[] }).log);
+    const mouth = page.locator('.ui-mascot__face').last();
+    const smile = await mouth.getAttribute('d');
+    // In the middle of a hop, which stands still here so the moment can't pass.
+    await poses(page, [360]);
+    await page.getByText('Sad').click();
+    await expect(mouth).not.toHaveAttribute('d', String(smile));
+    expect(await log()).toEqual([]);
+    // The hop goes on, ends on its feet, and the sway takes over.
+    await figure(page).evaluate((element) => {
+      for (const animation of element.getAnimations()) animation.play();
+    });
+    await expect.poll(() => loop(page)).toBe('ui-sway running');
+    expect(await log()).toEqual(['the loop ends', 'sad']);
+
+    // Off screen nobody sees a jump, so the movement changes with the face.
+    await moveDown(page, 3_000);
+    await expect.poll(() => loop(page)).toBe('ui-sway paused');
+    await page.getByRole('radio', { name: 'Neutral' }).evaluate((radio) => {
+      (radio as HTMLInputElement).click();
+    });
+    await expect.poll(() => loop(page)).toBe('ui-breathe paused');
+  });
+
+  /** Presses a button and reads, on their first frame, the transitions it started inside an
+   * element: on what, of which property (a transform with its start) and how long. */
+  function startedBy(page: Page, button: string, inside: string) {
+    return page.evaluate(
+      async ([text, selector]) => {
+        const buttons = [...document.querySelectorAll('button')];
+        buttons.find((candidate) => candidate.textContent === text)?.click();
+        await new Promise(requestAnimationFrame);
+        const running = document.querySelector(selector)?.getAnimations({ subtree: true }) ?? [];
+        return running
+          .map((animation) => {
+            const { effect, transitionProperty: property } = animation as CSSTransition;
+            if (!(effect instanceof KeyframeEffect)) throw new Error('Not a transition');
+            const from =
+              property === 'transform' ? ` ${String(effect.getKeyframes()[0]?.transform)}` : '';
+            const on = [...(effect.target?.classList ?? [])].at(-1) ?? '';
+            return `${on} ${property}${from} ${String(effect.getTiming().duration)} ms`;
+          })
+          .sort();
+      },
+      [button, inside] as const,
+    );
+  }
+
+  const SLIDING_TOGETHER = [
+    'ui-mascot--base opacity 600 ms',
+    'ui-mascot--base transform translateX(35%) 600 ms',
+    'ui-mascot--pentose opacity 600 ms',
+    'ui-mascot--phosphate opacity 600 ms',
+    'ui-mascot--phosphate transform translateX(-35%) 600 ms',
+  ];
+
+  test('9.7 the onboarding finish slides the outer shapes in once, in 600 ms', async ({ page }) => {
+    await open(page, 'components-nucleotide--play-again', 'light', 'apple');
+    const still = await page.locator('.ui-nucleotide').boundingBox();
+    expect(await startedBy(page, 'Play again', '.ui-nucleotide')).toEqual(SLIDING_TOGETHER);
+    // Then it stays: nothing is left running, and the drawing takes the room it always did.
+    await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+    expect(await page.locator('.ui-nucleotide').boundingBox()).toEqual(still);
+  });
+
+  test('SET-F-030 the finish is still in None mode, on the first paint too', async ({ page }) => {
+    await open(page, 'components-nucleotide--play-again', 'light', 'none');
+    expect(await startedBy(page, 'Play again', '.ui-nucleotide')).toEqual([]);
+
+    // The server draws the app in Apple mode; only <html> knows better until the app has read the
+    // setting: a stored None, or no choice on a device that asks for reduced motion.
+    await open(page, 'components-nucleotide--play-again', 'light', 'apple');
+    await setModes(page, 'none', 'apple');
+    expect(await startedBy(page, 'Play again', '.ui-nucleotide')).toEqual([]);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await setModes(page, null, 'apple');
+    expect(await startedBy(page, 'Play again', '.ui-nucleotide')).toEqual([]);
+    // Apple, picked on that device, wins.
+    await setModes(page, 'apple', 'apple');
+    expect(await startedBy(page, 'Play again', '.ui-nucleotide')).toEqual(SLIDING_TOGETHER);
+  });
+
+  test('MOT-U-002 marking changes the colour in 100 ms and pops the check once', async ({
+    page,
+  }) => {
+    // Every transition from the first paint on, with the button it ran in.
+    await page.addInitScript(() => {
+      const ran: string[] = [];
+      Object.assign(globalThis, { ran });
+      document.addEventListener(
+        'transitionrun',
+        ({ target, propertyName }) => {
+          const button = (target as Element).closest('button')?.textContent ?? '';
+          ran.push(`${button} ${propertyName}`);
+        },
+        true,
+      );
+    });
+    const ran = () => page.evaluate(() => (globalThis as unknown as { ran: string[] }).ran.sort());
+    await open(page, 'components-markbuttons--marked', 'light', 'apple');
+    // A mark that was already there doesn't pop when the page opens. The browser reports a
+    // transition on the frame after it starts.
+    await page.evaluate(async () => {
+      for (let frame = 0; frame < 3; frame += 1) await new Promise(requestAnimationFrame);
+    });
+    expect(await ran()).toEqual([]);
+
+    expect(await startedBy(page, 'Absent', '[aria-pressed="true"]')).toEqual([
+      'ui-mark background-color 100 ms',
+      'ui-mark color 100 ms',
+      'ui-mark__check transform scale(0.9) 355 ms',
+    ]);
   });
 });

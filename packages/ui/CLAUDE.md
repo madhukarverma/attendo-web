@@ -17,9 +17,10 @@ and their Storybook stories.
 | `src/motion/modes.ts` | 9.8 motion registry: `MotionMode`, `MotionTokens`, Apple and None values, `resolveMotionMode` (SET-F-030) | Anything that moves; adding a motion mode |
 | `.storybook/` | Storybook 11 with `@storybook/nextjs`: `main.js` (stories glob), `preview.js` (tokens, component styles, and the Theme and Motion switches), `storybook.lock` (Storybook's own record of its first version here, never edited by hand) | Storybook won't build or a story looks unthemed |
 | `src/foundations/` | Foundations stories: colours and contrast pairs in both themes, type, spacing, radius and depth, motion tokens; `theme-panels.tsx` draws Light and Dark side by side | Checking a token by eye; adding a story |
-| `src/components/` | The 9.6 components, one file each with its `*.stories.tsx` (every state): Button and IconButton, TextField, Card, SegmentedControl, Chip, Toast (sonner), EmptyState, ErrorNote, Skeleton, Navigation, ProgressDots, Mascot (9.7, static until Stage 2), and `motion-root.tsx`; `helpers.ts` holds their pure rules; `icons.tsx` holds the bold-only icons that public pages draw (Phosphor's components ship all six weights) | Any button, field, card, toast, navigation; adding a component |
+| `src/components/` | The 9.6 components, one file each with its `*.stories.tsx` (every state): Button and IconButton, TextField, Card, SegmentedControl, Chip, Toast (sonner), EmptyState, ErrorNote, Skeleton, Navigation, ProgressDots, ProgressBar, MarkButtons (8.4), the mascots (9.7): Mascot (still, for server pages), MovingMascot (its idle loops), Nucleotide (the onboarding finish); and `motion-root.tsx`; `helpers.ts` holds their pure rules; `icons.tsx` holds the bold-only icons that public pages draw (Phosphor's components ship all six weights) | Any button, field, card, toast, navigation; adding a component |
 | `components.css` | The components' styles: plain CSS on the tokens, `ui-` classes, motion through the `--motion-*` variables | A component looks wrong; a size or state changes |
 | `src/motion/css.ts` | The registry as CSS: each spring as the `linear()` curve Motion plays, `motionVariables` and `motionStyle` (what `MotionRoot` sets) | A CSS transition's timing; MOT-U-009 |
+| `src/motion/on-screen.ts` | `watchOnScreen`: whether an element can be seen, which idle loops wait for (9.7, 13.4) | A loop that should pause |
 | `src/theme/resolve-theme.ts` | SET-F-010: Light, Dark or Match device to the `data-theme` attribute, and `watchTheme` for live device changes | Theme switching |
 | `e2e/`, `playwright.config.js` | Story checks on the built Storybook: every story in Light and Dark through axe and against its screenshot baseline in `e2e/__screenshots__/` (14.1 Visual), the 9.6 sizes and the 9.8 motion rules (`stories.spec.ts`); `serve-storybook.mjs` serves the built Storybook; `in-container.mjs` runs them in Playwright's container image, where the baselines come from | A story check fails or a component's look changes on purpose; adding a component's size check |
 
@@ -30,7 +31,7 @@ and their Storybook stories.
   sizes are the 9.6 component sizes.
 - Components: no user-facing strings (every label is a prop); the app imports each one by path
   (`@attendo/ui/components/button`), so a server page never pulls in a client component. Only
-  SegmentedControl and Toast are `'use client'`.
+  SegmentedControl, Toast and MovingMascot are `'use client'`.
 - If a contrast pair fails, change only that token's L in steps of 0.01, note it in `tokens.css`,
   and record it in ADR-0014. Never lower a minimum.
 - Themes: `<html data-theme="light|dark">`, or no attribute for "Match device". The dark values
