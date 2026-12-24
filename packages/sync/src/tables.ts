@@ -40,10 +40,10 @@ const COLUMNS = Object.fromEntries(
 ) as unknown as Record<SyncTable, ReadonlySet<string>>;
 
 /**
- * Whether this version knows the column. One it doesn't know is a newer release's (15.4's expand
- * step): it can come in a pull, or still be on the device after a rollback to this version. It is
- * left out of what this version stores and sends, so the strict schemas pass; the server keeps its
- * value, because keys a pushed row leaves out keep their stored value.
+ * Whether this version knows the column. A stored row can have one it doesn't know: a newer
+ * release's (15.4's expand step), from a pull or from before a rollback to this version. A save
+ * leaves it out, so the strict schemas pass; the server keeps its value, because keys a pushed row
+ * leaves out keep their stored value.
  */
 export function isColumn(table: SyncTable, name: string): boolean {
   return COLUMNS[table].has(name);

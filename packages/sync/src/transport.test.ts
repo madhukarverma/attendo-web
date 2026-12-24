@@ -90,6 +90,7 @@ describe('4.4.5 and 4.4.6 the RPC transport', () => {
   test('a row that names no student does not stop the pull of the others', async () => {
     const rows = [
       { table: 'notices', row: { id: 'n1' } },
+      { table: 'notices', row: { id: 'n2', user_id: null } },
       { table: 'subjects', row: { user_id: USER } },
     ];
     const { rpc } = client({ data: { rows, max_seq: 9 }, error: null });

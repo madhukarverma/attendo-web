@@ -123,10 +123,12 @@ describe('4.4.5 push', () => {
   test('a refusal is a definite answer: the entry is no longer marked as unanswered', async () => {
     const { clock, db, server } = setup();
     await saveRow(db, 'subjects', subjectInput({}, clock), clock);
+    // Release 0.1.1 tried it before, without an answer.
+    await db.outbox.toCollection().modify({ sent: true });
     server.refuse = () => true;
     await pushOutbox(db, server, clock);
     expect(await db.outbox.toArray()).toEqual([
-      expect.objectContaining({ attempts: 1, unanswered: false }),
+      expect.objectContaining({ attempts: 1, unanswered: false, sent: false }),
     ]);
   });
 

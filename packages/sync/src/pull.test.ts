@@ -135,21 +135,18 @@ describe('4.4.6 pull', () => {
     expect(await readCursor(db)).toBe(7);
   });
 
-  test('leaves out a column this version does not know, so the row can still be saved', async () => {
+  test('keeps a column only a newer release knows, and a save of the row leaves it out', async () => {
     const { clock, db, server } = setup();
     const input = subjectInput({}, clock);
     server.writeAsServer('subjects', { ...input, added_by_a_later_migration: true });
     await pullChanges(db, server);
 
     const stored = await db.subjects.get(input.id);
-    expect(stored).not.toHaveProperty('added_by_a_later_migration');
-    expect(stored?.sync_seq).toBe(1);
     if (!stored) throw new Error('the pulled row is missing');
-    await expect(
-      saveRow(db, 'subjects', { ...stored, name: 'Renamed' }, clock),
-    ).resolves.toMatchObject({
-      name: 'Renamed',
-    });
+    expect(stored).toMatchObject({ sync_seq: 1, added_by_a_later_migration: true });
+    const saved = await saveRow(db, 'subjects', { ...stored, name: 'Renamed' }, clock);
+    expect(saved).toMatchObject({ name: 'Renamed', sync_seq: 1 });
+    expect(saved).not.toHaveProperty('added_by_a_later_migration');
   });
 
   test('a server time that does not read keeps the pending local change', async () => {

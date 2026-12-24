@@ -2,7 +2,7 @@
 // them, unless a pending local change of the same row is newer.
 import { CURSOR_KEY, PULLED_KEY, syncedTables, type SyncDatabase } from './db';
 import { newestPendingChange } from './outbox';
-import { isColumn, isSyncTable, type SyncRow } from './tables';
+import { isSyncTable, type SyncRow } from './tables';
 import { timestampMicros } from './timestamps';
 import type { SyncTransport } from './transport';
 
@@ -78,8 +78,9 @@ export async function pullChanges(
           summary.kept += 1;
           continue;
         }
-        const columns = Object.entries(row).filter(([name]) => isColumn(table, name));
-        await db.table(table).put(Object.fromEntries(columns));
+        // Whole, with any column that only a newer release knows: that release may read this
+        // database again. A save here leaves the column out (local-write.ts).
+        await db.table(table).put(row);
         summary.stored += 1;
       }
       // The cursor only moves forward, and only with the rows it covers.

@@ -25,7 +25,8 @@ export interface OutboxEntry {
   unanswered?: boolean;
   /**
    * The same, as release 0.1.1 writes it. This version reads it but never sets it: 0.1.1 would
-   * stop syncing at a mark that has it, and a rollback can bring 0.1.1 back to this outbox.
+   * stop syncing at a mark that has it, and a rollback can bring 0.1.1 back to this outbox. (It
+   * then takes "applied" as it is, even for a change that was stale the first time.)
    */
   sent?: boolean;
 }

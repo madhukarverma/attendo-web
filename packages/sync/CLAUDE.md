@@ -14,7 +14,7 @@ before changing anything here. Apps import it by name; `exports` points at `src/
 | `src/local-write.ts` | `saveRow`, `deleteRow` (4.4.4): validate, stamp `client_updated_at`, write and queue in one transaction | A screen saves or deletes a row |
 | `src/outbox.ts` | Batches, counts, the newest pending change of a row, dropping what a newer settled change replaced, "Retry" for dead entries | Outbox questions, the SYNC-204 banner |
 | `src/push.ts` | `pushOutbox` (4.4.5): 100 at a time, oldest first; applied and stale removed, with older refused changes of the same row (a stale one moves the cursor back so the winner is pulled again); rejected kept, dead after 5 | Push behaviour |
-| `src/pull.ts` | `pullChanges` (4.4.6): 500 a page by cursor; a newer pending local change wins; unknown columns left out; `hasPulled`: a first pull has finished (HOME-U-001) | Pull behaviour, "not fetched yet" against "none" |
+| `src/pull.ts` | `pullChanges` (4.4.6): 500 a page by cursor; a newer pending local change wins; `hasPulled`: a first pull has finished (HOME-U-001) | Pull behaviour, "not fetched yet" against "none" |
 | `src/timestamps.ts` | `timestampMicros`: `client_updated_at` to the microsecond, as Postgres compares it | Comparing change times |
 | `src/status.ts` | `syncChip` (4.4.8): saved, saving, offline, problem (SYNC-204) | The header chip |
 | `src/engine.ts` | `createSyncEngine` (4.4.7): start, focus, `online`, 60 seconds while visible, 2 seconds after a write; one run at a time; `browserEnvironment()` | When sync runs, SYNC-201 and SYNC-202 |
@@ -30,15 +30,15 @@ before changing anything here. Apps import it by name; `exports` points at `src/
   their stored value on the server.
 - A local write always goes through `saveRow` or `deleteRow` (through the engine's `save` and
   `remove`, which also schedule the push). Never write a synced Dexie table directly.
-- Pulled rows aren't parsed again, but keep only the columns this version's schema knows; only
-  local writes are parsed with the strict schemas. A table this version doesn't know is skipped.
+- Pulled rows aren't parsed again, and are stored whole; only local writes are parsed with the
+  strict schemas. A table this version doesn't know is skipped.
 - So a new synced table, or a new column the app starts to use, takes a new Dexie version that only
   adds, and new `CURSOR_KEY` and `PULLED_KEY` names with that version's number: the pull starts
   again at 0. Never reuse the old cursor or reset it in an upgrade: a tab still on an older release
   skips the new rows and moves its own cursor past them, on the same upgraded database.
 - A rollback brings this version back to a device that a newer one used (15.7). So never reach a
-  table by an entry's name without `isSyncTable` first, and leave out stored columns that
-  `isColumn` doesn't know: a throw there stops the sync for good, as in 0.1.1.
+  table by an entry's name without `isSyncTable` first (a throw there stops the sync for good, as
+  in 0.1.1), and leave a stored column that `isColumn` doesn't know out of a save.
 - Compare change times with `timestampMicros`, never `Date.parse` (the server writes 6 digits).
 - `stop()` the engine and `await idle()` before closing or deleting its database.
 - A replayed op is answered "applied" whatever its first answer was, so push.ts marks entries

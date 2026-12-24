@@ -261,10 +261,11 @@ Dec 2026).
   delays, not JavaScript.
 - Stage 2 TG4: 0.1.1 doesn't know marks. When it runs on a device that has them (a rollback from
   0.2.0, or a tab left open from before it), it sends them, but it stops syncing at one that lost
-  to a newer mark, or whose first try by 0.1.1 itself got no answer: nothing more is sent or
-  fetched, and signing out fails with SYS-900. Nothing is lost, and a newer version on that device
-  settles it. TG5 has a newer tab take over from an older one; for a rollback there's no cure but
-  the next release, so v0.2.0's release record must say it (`docs/runbooks/incident.md` does).
+  to a newer mark, or whose first try by 0.1.1 itself got no answer: it sends the same changes
+  again each time, fetches nothing, and signing out fails with SYS-900. Nothing is lost, and a
+  newer version on that device settles it. TG5 has a newer tab take over from an older one; for a
+  rollback there's no cure but the next release, so v0.2.0's release record must say it
+  (`docs/runbooks/incident.md` does).
 - Stage 1 TG11: subjects saved for a semester the student then left by going Back in onboarding
   stay on the device and sync as subjects of that term. If the server refuses them (a term of
   another programme), they stay queued and step 3 keeps showing SYNC-203, then SYNC-204, since it
