@@ -123,6 +123,15 @@ describe('5.1 formulas at their edges', () => {
     });
   });
 
+  test('5.1 at target 0 every lecture left can be missed', () => {
+    expect(summarize([], { targetPercent: 0, lectureHours: 10 })).toMatchObject({
+      lecturesLeft: 10,
+      mustAttend: 0,
+      courseSkipsLeft: 10,
+      bestFinalPercent: 100,
+    });
+  });
+
   test('5.1 a course of 0 lectures has no best final percent', () => {
     expect(summarize([], { targetPercent: 75, lectureHours: 0 })).toMatchObject({
       lecturesLeft: 0,

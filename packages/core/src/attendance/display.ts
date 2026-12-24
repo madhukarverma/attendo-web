@@ -51,7 +51,7 @@ export type CourseOutlook =
   /** "Even attending all {left} lectures left ends at {percent}%" */
   | { kind: 'endsAt'; left: number; percent: number };
 
-/** The subject page's outlook; null without lecture hours, or for a course of none at all. */
+/** The subject page's outlook; null without lecture hours. */
 export function courseOutlook(
   {
     lecturesLeft,
@@ -60,13 +60,13 @@ export function courseOutlook(
   }: Pick<AttendanceSummary, 'lecturesLeft' | 'courseSkipsLeft' | 'bestFinalPercent'>,
   targetPercent: number,
 ): CourseOutlook | null {
-  if (lecturesLeft === null || courseSkipsLeft === null || bestFinalPercent === null) return null;
-  if (courseSkipsLeft >= 0) return { kind: 'canMiss', count: courseSkipsLeft, left: lecturesLeft };
-  return {
-    kind: 'endsAt',
-    left: lecturesLeft,
-    percent: displayPercent(bestFinalPercent, targetPercent, 1),
-  };
+  if (lecturesLeft === null || courseSkipsLeft === null) return null;
+  // Only a course without a single lecture has no best percent, and that one can't fall short.
+  if (courseSkipsLeft < 0 && bestFinalPercent !== null) {
+    const percent = displayPercent(bestFinalPercent, targetPercent, 1);
+    return { kind: 'endsAt', left: lecturesLeft, percent };
+  }
+  return { kind: 'canMiss', count: courseSkipsLeft, left: lecturesLeft };
 }
 
 /** What a subject's attendance means by 9.2: its colour, its icon and its label. */

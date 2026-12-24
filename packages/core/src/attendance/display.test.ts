@@ -102,9 +102,12 @@ describe('5.1 outlook', () => {
     });
   });
 
-  test('5.1 no outlook without lecture hours, or for a course of none', () => {
+  test('5.1 a course of 0 lectures: "You can miss 0 of the 0 lectures left"', () => {
+    expect(courseOutlook(at75(0, 0, 0), 75)).toEqual({ kind: 'canMiss', count: 0, left: 0 });
+  });
+
+  test('5.1 no outlook without lecture hours', () => {
     expect(courseOutlook(at75(1, 0), 75)).toBeNull();
-    expect(courseOutlook(at75(0, 0, 0), 75)).toBeNull();
   });
 });
 

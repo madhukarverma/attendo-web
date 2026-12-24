@@ -3,7 +3,9 @@ import type { IsoDate } from '../dates/local';
 import type { Mark, MarkStatus } from './summary';
 
 /** ATT-F-011: ×2 is for present and absent only, so not for "No class" or a day without a mark. */
-export function canToggleDouble(current: Mark | null): current is Mark {
+export function canToggleDouble(
+  current: Mark | null,
+): current is Mark & { status: Exclude<MarkStatus, 'cancelled'> } {
   return current !== null && current.status !== 'cancelled';
 }
 
