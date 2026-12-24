@@ -16,6 +16,7 @@ const store = vi.hoisted(() => ({ saveMark: vi.fn() }));
 vi.mock('../mark-store', () => store);
 
 const { useMarking } = await import('./use-marking');
+type Marking = ReturnType<typeof useMarking>;
 
 /** A press on this subject's card; the row is only handed back with a failure. */
 const on = (subjectId: string) => ({
@@ -48,13 +49,13 @@ function show(device: TermMarks | null = { subjects: [], marks: [] }) {
       const mark = view.result.current.shown?.marks.find((shown) => shown.subject_id === subjectId);
       return mark ? { status: mark.status, sessions: mark.sessions } : null;
     },
-    /** Gives whether it was saved, in the end. */
-    press: (...press: Parameters<ReturnType<typeof useMarking>['mark']>) => {
-      let saved = Promise.resolve(false);
+    /** Gives why nothing was saved, in the end; null once it is. */
+    press: (...press: Parameters<Marking['mark']>) => {
+      let failure: ReturnType<Marking['mark']> = Promise.resolve(null);
       act(() => {
-        saved = view.result.current.mark(...press);
+        failure = view.result.current.mark(...press);
       });
-      return saved;
+      return failure;
     },
     read: (term: TermMarks | null) => {
       view.rerender(term);
@@ -149,15 +150,15 @@ describe('PERF-N-004 marking shows at the tap', () => {
   });
 });
 
-describe('ATT-F-030 a press says whether it was saved', () => {
-  it('ATT-F-030 so only one that was can be undone', async () => {
+describe('ATT-F-030 a press gives its answer', () => {
+  it('ATT-F-030 none when it was saved, else why not, so only one that was can be undone', async () => {
     const screen = show();
     const answers = [screen.press(dsa, one), screen.press(os, one), screen.press(maths, one)];
     await saving(3);
     await saves[0]?.finish();
     await saves[1]?.finish('ATT-301');
     await saves[2]?.fail();
-    expect(await Promise.all(answers)).toEqual([true, false, false]);
+    expect(await Promise.all(answers)).toEqual([null, 'ATT-301', 'SYS-900']);
   });
 });
 

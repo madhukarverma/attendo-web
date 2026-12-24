@@ -2,22 +2,33 @@
 import {
   createSummaryMemo,
   dayBlock,
+  dropUndo,
   isWeekend,
+  recordUndo,
   type DayBlock,
   type IsoDate,
   type Mark,
+  type UndoEntry,
+  type UndoHistory,
 } from '@attendo/core';
 import { useState } from 'react';
 import { useDeviceData } from '../../../lib/sync/use-device-data';
 import { useToday } from '../../../lib/use-today';
 import { useStudent } from '../../academics';
 import { classRows, type ClassRow } from '../class-rows';
+import { withMark, type TermMarks } from '../term-marks';
 import { useChosenDay, type ChosenDay } from './use-chosen-day';
 import { useMarking, type MarkError } from './use-marking';
 
 async function loadReader() {
   const { watchTermMarks } = await import('../mark-store');
   return watchTermMarks;
+}
+
+/** A change of this visit to the screen, for its undo (ATT-F-030). */
+interface ClassChange extends UndoEntry {
+  /** The subject as the change left it: what stays if its undo finds it archived (ATT-302). */
+  row: ClassRow;
 }
 
 export interface ClassesDay extends ChosenDay {
@@ -30,8 +41,13 @@ export interface ClassesDay extends ChosenDay {
   /** Why the day can't be marked (ATT-F-012); null when it can. */
   block: DayBlock | null;
   rows: ClassRow[];
-  /** Makes the row's mark for the day this one; null for none. Gives whether it was saved. */
-  mark: (row: ClassRow, mark: Mark | null) => Promise<boolean>;
+  /** Makes the row's mark for the day this one; null for none. Gives the change once it is saved,
+   * and null when nothing was. */
+  mark: (row: ClassRow, mark: Mark | null) => Promise<ClassChange | null>;
+  /** The visit's last change, however it was made: the next to undo. Null for none. */
+  lastChange: ClassChange | null;
+  /** Gives a change's day back what it held before, and shows that day (ATT-F-030). */
+  undo: (change: ClassChange) => void;
   /** Why a subject's last press saved nothing, by its ID. */
   failures: ReadonlyMap<string, MarkError>;
 }
@@ -57,22 +73,20 @@ export function useClasses(): ClassesView {
   const today = useToday(college?.timezone ?? null);
   const { date, days, choose } = useChosenDay(term, today);
   const [summaryOf] = useState(createSummaryMemo);
+  const [history, setHistory] = useState<UndoHistory<ClassChange>>([]);
 
   if (academic.state !== 'ready') return academic;
   // Settings › Academics lets go of the semester when the college changes.
   if (college === null || term === null) return { state: 'noSubjects' };
   if (device.state !== 'ready') return device;
-  const { shown, mark } = marking;
+  const { shown } = marking;
   if (shown === null || today === null || date === null) return { state: 'loading' };
   const failures = marking.failures.filter(({ target }) => target.date === date);
-  const rows = classRows(shown, {
-    date,
-    shortNames: college.shortNames,
-    summaryOf,
-    refused: failures.filter(({ code }) => code === 'ATT-302').map(({ target }) => target.row),
-  });
+  const { shortNames, timezone } = college;
+  const refused = failures.filter(({ code }) => code === 'ATT-302').map(({ target }) => target.row);
+  const rowsOf = (marks: TermMarks) => classRows(marks, { date, shortNames, summaryOf, refused });
+  const rows = rowsOf(shown);
   if (rows.length === 0) return { state: 'noSubjects' };
-  const { timezone } = college;
   return {
     state: 'ready',
     day: {
@@ -84,7 +98,25 @@ export function useClasses(): ClassesView {
       weekend: date === today && isWeekend(today, college.weekendDays),
       block: dayBlock({ date, today, termStartsOn: term.startsOn }),
       rows,
-      mark: (row, next) => mark({ subjectId: row.id, date, timezone, row }, next),
+      async mark(row, next) {
+        const place = { subjectId: row.id, date };
+        const marked = rowsOf(withMark(shown, place, next)).find(({ id }) => id === row.id);
+        const change = { ...place, previous: row.mark, row: marked ?? row };
+        setHistory((all) => recordUndo(all, change));
+        if ((await marking.mark({ ...place, timezone, row }, next)) === null) return change;
+        setHistory((all) => dropUndo(all, change));
+        return null;
+      },
+      lastChange: history.at(-1) ?? null,
+      undo(change) {
+        const { previous, ...place } = change;
+        choose(place.date);
+        setHistory((all) => dropUndo(all, change));
+        void marking.mark({ ...place, timezone }, previous).then((failure) => {
+          // The next undo tries it again, unless its subject is archived.
+          if (failure === 'SYS-900') setHistory((all) => recordUndo(all, change));
+        });
+      },
       failures: new Map(failures.map(({ target, code }) => [target.subjectId, code])),
     },
   };

@@ -4,6 +4,7 @@ import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadOnboarding, type OnboardingData } from '../queries';
+import { later } from '../../../test/later';
 import { fakeSupabase, MCA, NITT, pack, SEM1_TERM, USER } from '../../../test/pack-fixtures';
 import { onboardingCopy } from './copy-server';
 import { CollegeStep } from './college-step';
@@ -37,15 +38,6 @@ async function data(profile: Record<string, unknown>, change: Partial<Onboarding
 
 function heading() {
   return screen.getByRole('heading', { level: 1 });
-}
-
-/** A promise the test settles, to see a step while its save is pending. */
-function later<T>() {
-  let settle: (value: T) => void = () => undefined;
-  const promise = new Promise<T>((resolve) => {
-    settle = resolve;
-  });
-  return { promise, settle };
 }
 
 beforeEach(() => {

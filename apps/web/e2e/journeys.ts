@@ -52,6 +52,15 @@ export async function signIn(page: Page, email: string): Promise<void> {
   await expect(page).not.toHaveURL(/\/sign-in/u);
 }
 
+/** Signs a seeded student in who may have onboarded in an earlier test. Ends in the app. */
+export async function signInOnboarded(page: Page, email: string): Promise<void> {
+  await signIn(page, email);
+  if (new URL(page.url()).pathname === '/onboarding') {
+    await chooseSemesterOne(page);
+    await finishOnboarding(page);
+  }
+}
+
 /** Signs a new address up with email, as a new student would. Ends on /verify-email. */
 export async function signUp(page: Page, email: string): Promise<void> {
   await standInTurnstile(page);

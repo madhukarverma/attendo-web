@@ -35,7 +35,7 @@ export function SyncBanner({ copy, pathname }: { copy: ShellCopy['sync']; pathna
   }
 
   return (
-    <div ref={place} tabIndex={-1} className="mx-auto max-w-[1200px] px-4 outline-none">
+    <div ref={place} tabIndex={-1} className="mx-auto w-full max-w-[1200px] px-4 outline-none">
       {problem !== null && (
         <ErrorNote
           announce

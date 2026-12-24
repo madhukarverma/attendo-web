@@ -31,6 +31,11 @@ export async function classesCopy(): Promise<ClassesCopy> {
       text: t('classes.noSubjects.text'),
       action: t('classes.noSubjects.action'),
     },
+    views: {
+      label: t('classes.views.label'),
+      list: t('classes.views.list'),
+      swipe: t('classes.views.swipe'),
+    },
     statuses: {
       present: t('statuses.present'),
       absent: t('statuses.absent'),
@@ -61,6 +66,20 @@ export async function classesCopy(): Promise<ClassesCopy> {
       cleared: t('marked.cleared', name),
       undo: t('marked.undo'),
     },
+    swipe: {
+      stamps: {
+        right: t('classes.swipe.stamps.right'),
+        left: t('classes.swipe.stamps.left'),
+        down: t('classes.swipe.stamps.down'),
+        up: t('classes.swipe.stamps.up'),
+      },
+      presentTwice: t('classes.swipe.presentTwice'),
+      next: t('classes.swipe.next', name),
+      allMarked: {
+        title: t('classes.swipe.allMarked.title'),
+        text: t('classes.swipe.allMarked.text', day),
+      },
+    },
     loading: common('loading'),
     stillLoading: common('stillLoading'),
     errors: {
@@ -68,6 +87,7 @@ export async function classesCopy(): Promise<ClassesCopy> {
       'ATT-302': errors('ATT-302'),
       'SYS-900': errors('SYS-900'),
     },
+    about: t('classes.about', { ...name, message: '{message}' }),
     retry: common('retry'),
     reportProblem: settings('reportProblem'),
   };

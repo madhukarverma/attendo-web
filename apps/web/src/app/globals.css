@@ -5,6 +5,10 @@
    still win, and keeps its toast rules unlayered to beat the stylesheet sonner injects. */
 @import '@attendo/ui/components.css';
 
+/* A screen with room for more than the words: most phones have less while the browser's own bars
+   are there (ATT-U-021). */
+@custom-variant tall (@media (height >= 47.5rem));
+
 /* Page defaults from the tokens (spec 9.2, 9.3). */
 @layer base {
   html {

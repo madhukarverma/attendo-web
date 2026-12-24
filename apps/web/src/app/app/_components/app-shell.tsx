@@ -90,8 +90,8 @@ export function AppFrame({
   return (
     // Another student's page starts afresh, also when a refresh brings it into this one.
     <SyncProvider key={userId} userId={userId}>
-      <MotionRoot mode={mode} className="min-h-dvh lg:pl-[248px]">
-        <header className="mx-auto flex max-w-[1200px] items-center justify-end gap-2 px-4 pt-4">
+      <MotionRoot mode={mode} className="flex min-h-dvh flex-col lg:pl-[248px]">
+        <header className="mx-auto flex w-full max-w-[1200px] items-center justify-end gap-2 px-4 pt-4">
           <SyncStatusChip copy={copy.sync} />
           <div className="flex gap-1 lg:hidden">
             <HeaderLink item={destination('notifications', copy)} pathname={pathname} />
@@ -106,10 +106,11 @@ export function AppFrame({
           pathname={pathname}
           link={NavLink}
         />
-        {/* A new element per page, so each tab's page fades in (globals.css, MOT-U-002). */}
+        {/* A new element per page, so each tab's page fades in (globals.css, MOT-U-002). It has all
+            the height that is left, and so has a page that grows (ATT-U-021). */}
         <div
           key={pathname}
-          className={`app-page${fade} pb-[calc(64px+env(safe-area-inset-bottom))] lg:pb-0`}
+          className={`app-page${fade} flex grow flex-col pb-[calc(64px+env(safe-area-inset-bottom))] *:w-full lg:pb-0`}
         >
           <ErrorCopyProvider copy={copy.error}>{children}</ErrorCopyProvider>
         </div>

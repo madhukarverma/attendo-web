@@ -616,7 +616,23 @@
       "double": "×2",
       "doubleOf": "×2, a double class: {name}",
       "numbersOf": "{name}: {percent}. {line}",
-      "undone": "Undone. {name}: {percent}. {line}"
+      "undone": "Undone. {name}: {percent}. {line}",
+      "about": "{name}: {message}",
+      "views": { "label": "View", "list": "List", "swipe": "Swipe" },
+      "swipe": {
+        "stamps": {
+          "right": "PRESENT",
+          "left": "ABSENT",
+          "down": "NO CLASS",
+          "up": "PRESENT ×2"
+        },
+        "presentTwice": "Present ×2",
+        "next": "Next: {name}",
+        "allMarked": {
+          "title": "All caught up!",
+          "text": "Every subject is marked for {day}."
+        }
+      }
     },
     "marked": {
       "present": "Marked {name} present",
