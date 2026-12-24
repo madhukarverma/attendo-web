@@ -144,8 +144,10 @@ Stage 3)
 - h. 8.4, the toast: "Marked DSA present", "Marked DSA absent", "Marked no class for DSA" and
   "Cleared DSA", each with "Undo". ×2 shows in the first two ("Marked DSA present ×2").
 - i. ATT-F-020: if the drag and its projected end point different ways, the projected end wins (a
-  flick back means "no"). The axis with more progress to its threshold decides the direction. The
-  five buttons do everything a drag does.
+  flick back means "no"). The way the card has gone further, in pixels, decides the direction (TG8:
+  not the one with more progress to its threshold, as this said first. A phone's card can be so low
+  that 20% of it is about 30 px, and a thumb that swipes across sinks as much). The five buttons do
+  everything a drag does.
 - j. 3.3 and MOT-U-009: `motion` with `domAnimation` has no drag, so the swipe card follows the
   pointer itself and writes Motion values; core's rules decide. Motion loads only when Swipe is
   opened.
@@ -204,7 +206,7 @@ request.
 | `@serwist/next`, `serwist` | 9.6.0 | `apps/web` | 3.3, the service worker |
 | `@serwist/cli`, `esbuild` | 9.6.0, 0.28.2 | `apps/web`, build only | D1, ADR-0036 |
 | `@tanstack/react-query-persist-client` | 5.108.9 | `apps/web` | 3.3 and ADR-0008, shared data kept on the device; the same version as `@tanstack/react-query` |
-| `motion` | 15.0.3 | `packages/ui` (the sheet, TG6), `apps/web` (the cards, TG8) | 3.3 names major 12, which has had no release since 13.0 (5 Aug 2026), so 3.1 takes the newest major. It still has `LazyMotion`, `domAnimation` and `m`. ADR-0013 and ADR-0021 say 14.x; TG6 updates both |
+| `motion` | 15.0.3 | `packages/ui` (the sheet, TG6, and the cards, TG8) | 3.3 names major 12, which has had no release since 13.0 (5 Aug 2026), so 3.1 takes the newest major. It still has `LazyMotion`, `domAnimation` and `m`. ADR-0013 and ADR-0021 say 14.x; TG6 updates both |
 | `@radix-ui/react-dialog`, `@radix-ui/react-dropdown-menu` | 1.3.6, 2.3.1 | `packages/ui` | 3.3, the sheet and the avatar menu |
 
 ---
@@ -339,9 +341,9 @@ production changes only with the release.
 - Needs: TG7.
 - IDs: ATT-F-020, ATT-U-021, ATT-F-030, MOT-U-003, MOT-U-004, MOT-U-006, MOT-U-007, MOT-U-009,
   13.4, PERF-N-003, PERF-N-007; clarifications i, j.
-- Files: `packages/core/src/attendance/swipe.ts` (from pull request 12); the stack, its five
-  buttons, its keys and "All caught up!" (9.12) in `features/attendance/components/`, a chunk of
-  their own with `motion`.
+- Files: `packages/core/src/attendance/swipe.ts` (from pull request 12); the stack in
+  `packages/ui/src/components/swipe-stack.tsx`; its five buttons, its keys and "All caught up!"
+  (9.12) in `features/attendance/components/`, a chunk of their own with `motion`.
 - Proof: core tests at exactly 28% and 20%, with flicks and flicks back; journey 3: mark three
   subjects by drag and by keyboard, undo across the two modes (8.4's first acceptance test); the
   buttons stay above the navigation on small phones; in None mode the card follows the finger,

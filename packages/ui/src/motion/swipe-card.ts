@@ -41,10 +41,11 @@ export interface OnTheWay {
 export function arc(from: OnTheWay, speed: OnTheWay, to: OnTheWay): (along: number) => number {
   const length = to.along - from.along;
   // From rest, or sent back the way it came, it sets off straight along.
-  const slope = speed.along * length > 0 ? clamp(speed.across / speed.along, 1) : 0;
-  const bend = (to.across - from.across - slope * length) / length ** 2;
+  const straight = speed.along * length > 0 ? clamp(speed.across / speed.along, 1) * length : 0;
+  const bend = to.across - from.across - straight;
   return (along) => {
-    const gone = along - from.along;
-    return from.across + (slope + bend * gone) * gone;
+    // A spring goes a little too far at its end, and may start a little backwards.
+    const share = Math.min(1, Math.max(0, (along - from.along) / length));
+    return from.across + (straight + bend * share) * share;
   };
 }

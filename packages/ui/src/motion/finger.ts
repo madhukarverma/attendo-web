@@ -69,6 +69,11 @@ export function useFinger<Held>({ hold, drag, letGo }: FingerActions<Held>) {
       },
       onPointerMove: (event: PointerEvent) => {
         if (finger.current?.id !== event.pointerId) return;
+        // The mouse's button went up where the page didn't hear of it, over the browser's own menu.
+        if (event.buttons === 0) {
+          end(event);
+          return;
+        }
         const { start, path, held } = finger.current;
         const now = placeOf(event);
         path.push(now);

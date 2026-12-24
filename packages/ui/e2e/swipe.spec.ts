@@ -77,8 +77,8 @@ test.describe('ATT-F-020 under a finger', () => {
       // Not far enough from its place, it goes back there.
       await swipe.move([10, 50]);
       await swipe.lift(200);
-      await expect.poll(() => pose(page)).toEqual(IN_PLACE);
-      expect(await stamps(page)).toEqual([]);
+      await expect.poll(() => stamps(page)).toEqual([]);
+      expect(await pose(page)).toEqual(IN_PLACE);
       await expect(page.getByText('Swiped by hand: 0')).toBeVisible();
     });
 
@@ -154,7 +154,7 @@ test.describe('ATT-F-020 under a finger', () => {
     expect(places).toEqual({ visibility: 'hidden', scale: 'none', translate: 'none', moving: 0 });
   });
 
-  test('MOT-U-003 it flies off along an arc, on in the finger’s own way at first', async ({
+  test('MOT-U-001 MOT-U-003 it flies off along an arc, on in the finger’s own way at first', async ({
     page,
   }) => {
     const { frame } = await openStepped(page, STORY);
@@ -238,7 +238,7 @@ test.describe('ATT-F-020 under a finger', () => {
     await expect(page.getByText('Swiped by hand: 1')).toBeVisible();
   });
 
-  test('ATT-F-012 a card that can’t be marked stays, and the finger scrolls the page', async ({
+  test('ATT-F-012 a card that can’t be marked stays, and leaves the finger to the browser', async ({
     page,
   }) => {
     await open(page, 'components-swipestack--read-only', 'light', 'apple');
@@ -263,7 +263,7 @@ test.describe('ATT-F-020 without a finger', () => {
     // No scroll of the browser's own gets in the way, and the card has a layer to itself (13.4).
     expect(await page.locator(FRONT).evaluate(getStyles)).toEqual({
       cursor: 'grab',
-      touchAction: 'none',
+      touchAction: 'pinch-zoom',
       willChange: 'transform',
     });
     await page.mouse.move(200, 100);

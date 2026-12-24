@@ -54,6 +54,17 @@ describe('MOT-U-003 a swiped card turns and flies along an arc', () => {
     expect(down(0.001)).toBeCloseTo(0.001, 4);
   });
 
+  it('MOT-U-003 stays on its way when a spring goes too far at its end, however short that is', () => {
+    const line = arc(
+      { along: 1.19, across: -0.5 },
+      { along: 4, across: -4 },
+      { along: 1.2, across: 0.2 },
+    );
+    expect(line(1.18)).toBe(-0.5);
+    expect(line(1.2)).toBeCloseTo(0.2);
+    expect(line(1.35)).toBeCloseTo(0.2);
+  });
+
   it('MOT-U-003 sideways it ends past the edge of a phone', () => {
     // A card 358 px wide on a 390 px screen, turned by 14°, is out of sight from 410 px on.
     expect(GONE.right.x * 358).toBeGreaterThan(410);

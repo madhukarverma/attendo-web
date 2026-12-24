@@ -23,6 +23,7 @@ import { useMotionRootMode } from './motion-root';
 //
 // Every card has its element all the time, so one that comes back does so from where it is, also in
 // mid-flight. Motion's values move it (`transform`), and CSS transitions do the rest (ADR-0028).
+// A card on its way leaves the stack's box: the page around it has to clip what is off the screen.
 
 export type { SwipeDirection };
 
@@ -41,10 +42,11 @@ export interface SwipeStackProps {
   /** What a card's stamp says as it goes to a side. */
   stamps: Record<SwipeDirection, string>;
   /** Which side a card leans to, and how clearly its stamp shows, from 0 to 1. Places count in the
-   * card's own widths and heights. Must be the same function at each render. */
-  lean: (at: Point) => { direction: SwipeDirection; progress: number };
+   * card's own widths and heights; `shape` is its height over its width. Must be the same function
+   * at each render. */
+  lean: (at: Point, shape: number) => { direction: SwipeDirection; progress: number };
   /** Where a card goes that is let go there, at this speed per second; null for back. */
-  decide: (at: Point, speed: Point) => SwipeDirection | null;
+  decide: (at: Point, speed: Point, shape: number) => SwipeDirection | null;
   /** The front card was swiped. It leaves when the app says it has gone, else it springs back. */
   onSwipe: (id: string, direction: SwipeDirection) => void;
   /** No finger moves the cards. */
@@ -92,6 +94,8 @@ function flyOff(x: MotionValue<number>, y: MotionValue<number>, to: Point, motio
   return stop;
 }
 
+const shapeOf = ({ offsetWidth, offsetHeight }: HTMLElement) => offsetHeight / offsetWidth;
+
 interface SwipeCardProps extends Omit<
   SwipeStackProps,
   'cards' | 'front' | 'children' | 'className'
@@ -110,9 +114,11 @@ function SwipeCard({ card, place, stamps, lean, decide, onSwipe, readOnly }: Swi
   const stamp = useRef<Partial<Record<SwipeDirection, HTMLElement | null>>>({});
   /** Its width, while a finger that has just picked it up has yet to move it 8 px; else 0. */
   const picked = useRef(0);
+  const shape = useRef(1);
   const inFront = place === 'front';
 
   useLayoutEffect(() => {
+    if (element.current) shape.current = shapeOf(element.current);
     const draw = () => {
       if (!element.current) return;
       const at = { x: x.get(), y: y.get() };
@@ -122,7 +128,7 @@ function SwipeCard({ card, place, stamps, lean, decide, onSwipe, readOnly }: Swi
       const across = `${String(at.x * 100)}%`;
       const down = `${String(at.y * 100)}%`;
       element.current.style.transform = `translate(${across}, ${down}) rotate(${String(degrees)}deg)`;
-      const { direction, progress } = lean(at);
+      const { direction, progress } = lean(at, shape.current);
       for (const [name, one] of Object.entries(stamp.current)) {
         if (one) one.style.opacity = String(name === direction ? progress : 0);
       }
@@ -135,8 +141,10 @@ function SwipeCard({ card, place, stamps, lean, decide, onSwipe, readOnly }: Swi
   }, [x, y, lean, motion]);
 
   const { handlers, drop } = useFinger({
-    hold: ({ currentTarget: { offsetWidth: width, offsetHeight: height } }) => {
+    hold: ({ currentTarget }) => {
       if (readOnly) return null;
+      const { offsetWidth: width, offsetHeight: height } = currentTarget;
+      shape.current = shapeOf(currentTarget);
       x.stop();
       y.stop();
       const from = { x: x.get(), y: y.get() };
@@ -153,11 +161,12 @@ function SwipeCard({ card, place, stamps, lean, decide, onSwipe, readOnly }: Swi
       setOff(y, speed.y);
       // A touch that only stops it on its way back asks for nothing.
       const moved = by.x !== 0 || by.y !== 0;
-      const to = lifted && moved ? decide({ x: x.get(), y: y.get() }, speed) : null;
-      if (to !== null) onSwipe(id, to);
-      // Unless the app has let it go: then the effect below sends it off.
+      const at = { x: x.get(), y: y.get() };
+      const to = lifted && moved ? decide(at, speed, shape.current) : null;
+      // Back it goes, unless the app lets it go: then the effect below sends it off from here.
       moveTo(x, 0, motion.spring.release, motion);
       moveTo(y, 0, motion.spring.release, motion);
+      if (to !== null) onSwipe(id, to);
     },
   });
 

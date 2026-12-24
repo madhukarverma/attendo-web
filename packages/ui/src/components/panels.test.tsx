@@ -124,7 +124,7 @@ describe('Sheet (9.6)', () => {
   /** A finger on the sheet's title: down, then at these places (px, ms), then up. */
   function pull(places: [y: number, at: number][], end = fireEvent.pointerUp, isPrimary = true) {
     const title = screen.getByText('New subject');
-    const finger = { pointerId: 1, isPrimary, button: 0 };
+    const finger = { pointerId: 1, isPrimary, button: 0, buttons: 1 };
     fireEvent.pointerDown(title, { ...finger, clientY: 0 });
     let last = 0;
     for (const [clientY, at] of places) {
@@ -166,9 +166,9 @@ describe('Sheet (9.6)', () => {
     const { dialog } = await opened(true);
     const title = screen.getByText('New subject');
     fireEvent.pointerDown(title, { pointerId: 1, isPrimary: true, button: 0, clientY: 10 });
-    fireEvent.pointerMove(title, { pointerId: 1, clientY: 110 });
+    fireEvent.pointerMove(title, { pointerId: 1, buttons: 1, clientY: 110 });
     // Another finger moves nothing.
-    fireEvent.pointerMove(title, { pointerId: 2, clientY: 300 });
+    fireEvent.pointerMove(title, { pointerId: 2, buttons: 1, clientY: 300 });
     await settle();
     expect(dialog.style.transform).toBe('translateY(25%)');
     fireEvent.pointerUp(title, { pointerId: 1, clientY: 110 });

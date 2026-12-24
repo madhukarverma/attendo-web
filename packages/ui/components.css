@@ -1043,7 +1043,8 @@
     inset: 0 0 var(--space-2);
     z-index: 2;
     cursor: grab;
-    touch-action: none;
+    /* One finger moves the card; two still zoom the page. */
+    touch-action: pinch-zoom;
     user-select: none;
     transition:
       translate var(--motion-settle-duration, 0ms) var(--motion-settle-easing, linear),

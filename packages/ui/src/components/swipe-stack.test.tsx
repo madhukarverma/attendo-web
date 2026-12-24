@@ -34,7 +34,7 @@ const STAMPS = { right: 'PRESENT', left: 'ABSENT', down: 'NO CLASS', up: 'PRESEN
 const lean = ({ x }: Point) => ({ direction: 'right' as const, progress: Math.abs(x) / 2 });
 
 interface Asked {
-  decide?: (at: Point, speed: Point) => SwipeDirection | null;
+  decide?: (at: Point, speed: Point, shape: number) => SwipeDirection | null;
   refuses?: boolean;
   readOnly?: boolean;
   /** Cards that have gone before the stack is there. */
@@ -92,7 +92,7 @@ const drawn = () =>
     await new Promise(requestAnimationFrame);
   });
 
-const finger = { pointerId: 1, isPrimary: true, button: 0 };
+const finger = { pointerId: 1, isPrimary: true, button: 0, buttons: 1 };
 
 /** A finger on a card: down in the middle, at these places from there (px, ms), then up. */
 function swipe(name: string, places: [x: number, y: number, at: number][], how = {}) {
@@ -135,12 +135,7 @@ describe('SwipeStack (8.4)', () => {
       [20, 0, 500],
       [60, 20, 550],
     ]).end();
-    expect(decide.mock.calls).toEqual([
-      [
-        { x: 0.3, y: 0.2 },
-        { x: 4, y: 4 },
-      ],
-    ]);
+    expect(decide.mock.calls).toEqual([[{ x: 0.3, y: 0.2 }, { x: 4, y: 4 }, 0.5]]);
     expect(onSwipe.mock.calls).toEqual([['DSA', 'right']]);
     await drawn();
     expect(place('DSA')).toBe('translate(120%, 20%) rotate(0deg)');
@@ -201,6 +196,18 @@ describe('SwipeStack (8.4)', () => {
     swipe('DSA', [[150, 0, 32]], { button: 2 }).end();
     swipe('DSA', [[150, 0, 48]], { isPrimary: false }).end();
     expect(decide).not.toHaveBeenCalled();
+    expect(onSwipe).not.toHaveBeenCalled();
+  });
+
+  it('springs back when the mouse’s button went up where the page heard nothing of it', async () => {
+    const { onSwipe } = stack();
+    swipe('DSA', [[150, 0, 16]]);
+    // Over the browser's own menu, for one: the mouse comes back with no button down.
+    for (const clientX of [260, 300]) {
+      fireEvent.pointerMove(card('DSA'), { ...finger, buttons: 0, clientX, clientY: 50 });
+    }
+    await drawn();
+    expect(place('DSA')).toBe(IN_PLACE);
     expect(onSwipe).not.toHaveBeenCalled();
   });
 
