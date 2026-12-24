@@ -81,8 +81,6 @@ export function swipeCommit(
 /** A key that is pressed, with the ones held down beside it. */
 export interface SwipeKey {
   key: string;
-  /** Held down, it comes again and again: one press marks one subject. */
-  repeat: boolean;
   altKey: boolean;
   ctrlKey: boolean;
   metaKey: boolean;
@@ -101,7 +99,7 @@ const ARROWS: ReadonlyMap<string, SwipeDirection> = new Map([
  * held down it is the browser's own: Alt and the left arrow go back a page.
  */
 export function swipeKeyAction(pressed: SwipeKey): SwipeDirection | 'undo' | null {
-  if (pressed.repeat || pressed.altKey || pressed.shiftKey) return null;
+  if (pressed.altKey || pressed.shiftKey) return null;
   if (pressed.ctrlKey || pressed.metaKey) {
     return pressed.key.toLowerCase() === 'z' ? 'undo' : null;
   }

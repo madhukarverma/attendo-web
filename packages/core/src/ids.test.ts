@@ -195,6 +195,7 @@ test('4.2 the public entry exports the Clock, the ID helpers and the rules of St
     'pentoseMood',
     'phosphateMood',
     'recordUndo',
+    'returnUndo',
     'selectableInstitutions',
     'shortName',
     'soleOptionId',

@@ -1,41 +1,40 @@
 'use client';
-import { phosphateMood, type Mark, type Mood } from '@attendo/core';
-import { Button } from '@attendo/ui/components/button';
+import { phosphateMood } from '@attendo/core';
 import { Chip } from '@attendo/ui/components/chip';
 import { EmptyState } from '@attendo/ui/components/empty-state';
-import { ErrorNote } from '@attendo/ui/components/error-note';
 import { MovingMascot } from '@attendo/ui/components/moving-mascot';
+import { SegmentedControl } from '@attendo/ui/components/segmented-control';
 import { Skeleton } from '@attendo/ui/components/skeleton';
 import Link from 'next/link';
-import { useEffect, useRef, useState, type RefObject } from 'react';
-import { fill, helpHref } from '../../../lib/copy';
+import { useRef, type ReactNode, type RefObject } from 'react';
+import { fill } from '../../../lib/copy';
 import { formatDay } from '../../../lib/dates';
 import { Loading } from '../../../lib/loading';
-import { useToast } from '../../../lib/toasts';
-import type { ClassRow } from '../class-rows';
+import { useAddressParam } from '../../../lib/use-address-param';
+import { usePart } from '../../../lib/use-part';
 import { useClasses, type ClassesDay } from '../hooks/use-classes';
-import type { MarkError } from '../hooks/use-marking';
+import { ClassList } from './class-list';
+import { ClassNote } from './class-note';
 import type { ClassesCopy } from './copy';
 import { DatePicker } from './date-picker';
 import { DayStrip } from './day-strip';
-import { lineText, markedText, percentText } from './mark-text';
-import { SubjectCard } from './subject-card';
+import { LIST, STACK, SWIPE } from './layout';
 
 // The Classes screen (spec 8.4): the header with the day and Phosphate, whose mood follows the
-// day's marks (9.7), then one of the 9.12 states; for the student's subjects, the strip of days
-// and a card each. A press shows at once (use-marking.ts), and once it is saved a toast offers to
-// undo it (ATT-F-030); one that couldn't be saved is taken back, and says why on its own card.
+// day's marks (9.7), then one of the 9.12 states; for the student's subjects, the strip of days and
+// one of two views, which share the visit's undo history (use-classes.ts). A press shows at once
+// (use-marking.ts). Swipe comes with Motion, so it loads when it is first opened (PERF-N-007).
 
 function Header({
   copy,
   titleRef,
   day,
-  mood,
+  mascot,
 }: {
   copy: ClassesCopy;
   titleRef: RefObject<HTMLHeadingElement | null>;
   day: ClassesDay | null;
-  mood: Mood | null;
+  mascot: ReactNode;
 }) {
   return (
     <header className="flex items-center justify-between gap-4">
@@ -49,7 +48,7 @@ function Header({
         </div>
         {day?.weekend && <p className="font-display text-small font-bold">{copy.weekend}</p>}
       </div>
-      {mood !== null && <MovingMascot kind="phosphate" mood={mood} size={80} />}
+      {mascot}
     </header>
   );
 }
@@ -80,9 +79,26 @@ function ChosenDay({ copy, day }: { copy: ClassesCopy; day: ClassesDay }) {
   );
 }
 
-const LIST = '@container flex flex-col gap-4';
+function loadSwipe() {
+  return import('./swipe');
+}
 
-/** The height of a subject's card whose name takes one line, at each of its layouts. */
+/** The strip of days and the switch between the views. */
+function ControlsSkeleton() {
+  return (
+    <>
+      <Skeleton className="reveal-after-150ms" height="64px" radius="var(--corner-24)" />
+      <Skeleton
+        className="reveal-after-150ms max-w-[26rem] self-center"
+        height="44px"
+        radius="var(--corner-full)"
+      />
+    </>
+  );
+}
+
+/** The height of a subject's card at each of its layouts; a phone's is the middle one, since some
+ * names take two lines there. */
 function CardSkeleton() {
   return (
     <Skeleton
@@ -93,91 +109,84 @@ function CardSkeleton() {
   );
 }
 
+/** Swipe's stack and its row of buttons. */
+function SwipeSkeleton() {
+  return (
+    <>
+      <Skeleton className={STACK} height="auto" radius="var(--corner-24)" />
+      <div className="flex justify-around pt-8 [@media(height<41rem)]:pt-1">
+        {['undo', 'left', 'down', 'right', 'up'].map((button) => (
+          <Skeleton key={button} width="44px" height="44px" radius="var(--corner-full)" />
+        ))}
+      </div>
+    </>
+  );
+}
+
 export function Classes({ copy }: { copy: ClassesCopy }) {
   const view = useClasses();
   const title = useRef<HTMLHeadingElement>(null);
-  const toast = useToast('marked');
-  const [told, setTold] = useState<{ id: string; undone: boolean } | null>(null);
+  const [mode, setMode] = useAddressParam('mode');
+  const swiping = mode === 'swipe';
+  const swipe = usePart(loadSwipe, swiping);
+  const loading = view.state === 'loading';
   const day = view.state === 'ready' ? view.day : null;
-  const changed = day?.rows.find((row) => row.id === told?.id);
-  // For what comes after the press: the end of its save, and "Undo", by then perhaps tomorrow.
-  const latest = useRef(day);
-  useEffect(() => {
-    latest.current = day;
-  });
+  const marked = day?.rows.filter((row) => row.mark !== null) ?? [];
+  // Swipe has no card left then (9.12).
+  const caughtUp = swiping && day?.rows.every((row) => row.mark !== null || row.archived) === true;
 
-  function press({ date, mark }: ClassesDay, row: ClassRow, next: Mark | null) {
-    setTold({ id: row.id, undone: false });
-    void mark(row, next).then((saved) => {
-      if (!saved) return;
-      // The card with this mark: it is what stays if "Undo" finds its subject archived (ATT-302).
-      const marked = latest.current?.rows.find(({ id }) => id === row.id) ?? row;
-      toast(markedText(row.shortName, next, copy.marked), {
-        label: copy.marked.undo,
-        onClick() {
-          latest.current?.choose(date);
-          setTold({ id: row.id, undone: true });
-          void mark(marked, row.mark);
-        },
-      });
-    });
-  }
-
-  function note(code: MarkError, retry?: () => void) {
+  function failed(retry: () => void) {
     return (
-      <ErrorNote
-        announce
-        message={copy.errors[code]}
-        code={code}
-        report={{ href: helpHref(code), label: copy.reportProblem }}
-        action={
-          retry && (
-            <Button
-              variant="secondary"
-              onClick={() => {
-                // The note goes, and this button with it.
-                title.current?.focus();
-                retry();
-              }}
-            >
-              {copy.retry}
-            </Button>
-          )
-        }
+      <ClassNote
+        copy={copy}
+        code="SYS-900"
+        retry={() => {
+          // The note goes, and this button with it.
+          title.current?.focus();
+          retry();
+        }}
       />
     );
   }
 
   return (
-    <main id="main" className="mx-auto flex max-w-[1200px] flex-col gap-6 px-4 pt-6 pb-16">
+    <main
+      id="main"
+      // Clipped: a card that has been swiped away is beside the page.
+      className={`mx-auto flex max-w-[1200px] grow flex-col gap-4 overflow-clip px-4 pt-4 sm:gap-6 sm:pt-6 ${swiping ? 'lg:pb-2' : 'pb-16'}`}
+    >
       <Header
         copy={copy}
         titleRef={title}
         day={day}
-        // Without subjects Phosphate stands in the empty state instead.
-        mood={
-          view.state === 'noSubjects'
-            ? null
-            : phosphateMood(
-                (day?.rows ?? []).filter((row) => row.mark !== null).map((row) => row.tone),
-              )
+        mascot={
+          // Without subjects Phosphate stands in the empty state instead.
+          view.state !== 'noSubjects' && (
+            <MovingMascot
+              kind="phosphate"
+              mood={caughtUp ? 'happy' : phosphateMood(marked.map((row) => row.tone))}
+              size={80}
+              // And where Swipe has room for one, when every subject is marked.
+              className={caughtUp ? 'tall:hidden' : undefined}
+            />
+          )
         }
       />
-      {view.state === 'loading' && (
+      {loading && <ControlsSkeleton />}
+      {loading && !swiping && (
         <Loading
           label={copy.loading}
           slowNote={copy.stillLoading}
           className={LIST}
           testId="classes-skeleton"
         >
-          <Skeleton className="mb-2" height="64px" radius="var(--corner-24)" />
           <CardSkeleton />
           <CardSkeleton />
           <CardSkeleton />
           <CardSkeleton />
         </Loading>
       )}
-      {view.state === 'failed' && note('SYS-900', view.retry)}
+      {view.state === 'failed' && failed(view.retry)}
       {view.state === 'noSubjects' && (
         <EmptyState
           headingLevel={2}
@@ -201,35 +210,38 @@ export function Classes({ copy }: { copy: ClassesCopy }) {
             marked={day.marked}
             onChoose={day.choose}
           />
-          {day.block !== null && <p className="text-ink-2">{copy.blocked[day.block]}</p>}
-          <ul className={LIST}>
-            {day.rows.map((row) => {
-              const failure = day.failures.get(row.id);
-              return (
-                <SubjectCard
-                  key={row.id}
-                  copy={copy}
-                  row={row}
-                  date={day.date}
-                  dayReadOnly={day.block !== null}
-                  onMark={(pressed, next) => {
-                    press(day, pressed, next);
-                  }}
-                  note={failure && note(failure)}
-                />
-              );
-            })}
-          </ul>
-          {/* What the mark or its undo did, for a student who can't see the card change. */}
-          <p role="status" className="sr-only">
-            {changed &&
-              fill(told?.undone ? copy.undone : copy.numbersOf, {
-                name: changed.shortName,
-                percent: percentText(changed),
-                line: lineText(changed, copy.lines),
-              })}
-          </p>
+          <SegmentedControl
+            className="w-full max-w-[26rem] self-center"
+            label={copy.views.label}
+            segments={[
+              { value: 'list', label: copy.views.list },
+              { value: 'swipe', label: copy.views.swipe },
+            ]}
+            value={swiping ? 'swipe' : 'list'}
+            onChange={(next) => {
+              setMode(next === 'swipe' ? next : null);
+            }}
+          />
+          {day.block !== null && (
+            <p className={`text-ink-2 ${swiping ? 'text-center' : ''}`}>
+              {copy.blocked[day.block]}
+            </p>
+          )}
+          {!swiping && <ClassList copy={copy} day={day} />}
+          {swiping && swipe.state === 'ready' && <swipe.value.Swipe copy={copy} day={day} />}
+          {swiping && swipe.state === 'failed' && failed(swipe.retry)}
         </>
+      )}
+      {/* One for its data and its chunk, whichever comes last. */}
+      {swiping && (loading || (day !== null && swipe.state === 'loading')) && (
+        <Loading
+          label={copy.loading}
+          slowNote={copy.stillLoading}
+          className={SWIPE}
+          testId="swipe-skeleton"
+        >
+          <SwipeSkeleton />
+        </Loading>
       )}
     </main>
   );

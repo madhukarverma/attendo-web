@@ -1,12 +1,22 @@
-import { expect, test, type Page } from '@playwright/test';
-import { chooseSemesterOne, finishOnboarding, signIn, studentFor, TEST_MORNING } from './journeys';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import {
+  chooseSemesterOne,
+  finishOnboarding,
+  signIn,
+  signInOnboarded,
+  studentFor,
+  TEST_MORNING,
+} from './journeys';
 import { appSettled, seriousAxeIssues } from './page-checks';
 
-// Journey 2 (14.2) for a seeded student, against the local Supabase (14.1): Classes in list mode,
-// today and the days around it, and undoing with the toast. The page's clock starts at 14.3's
-// fixed time and runs on; the server's is the real one. Once the sync chip says all is saved
-// (4.4.8), a new browser, whose device database is empty, signs in as the same student and finds
-// the marks: they came back from the server.
+// Journeys 2 and 3 (14.2) for a seeded student, against the local Supabase (14.1): Classes in list
+// mode, today and the days around it, and undoing with the toast; then swipe mode on another day,
+// and one undo for both. The page's clock starts at 14.3's fixed time and runs on; the server's is
+// the real one. Once the sync chip says all is saved (4.4.8), a new browser, whose device database
+// is empty, signs in as the same student and finds the marks: they came back from the server.
+
+// In turn: they share the student.
+test.describe.configure({ mode: 'default' });
 
 /** The card of the subject with this short name (8.4). */
 function card(page: Page, shortName: string) {
@@ -186,5 +196,159 @@ test.describe('8.4 marking classes', { tag: '@smoke' }, () => {
     await day(phone, '14 Sep').check();
     await expect(card(phone, 'DSA').getByRole('button', PRESSED)).toHaveText(['Absent']);
     await other.close();
+  });
+});
+
+/** The card in front (8.4), the one a swipe or a button marks. */
+function front(page: Page): Locator {
+  return page.locator('.ui-swipe__card--front');
+}
+
+function inFront(page: Page): Locator {
+  return front(page).getByRole('heading', { level: 2 });
+}
+
+/** Drags it by a part of its width and of its height, and lets go. */
+async function drag(page: Page, [x, y]: readonly [number, number]): Promise<void> {
+  // Waits until it stands still: it may be on its way back.
+  await front(page).hover();
+  const box = await front(page).boundingBox();
+  if (!box) throw new Error('No card in front.');
+  const from = [box.x + box.width / 2, box.y + box.height / 2] as const;
+  await page.mouse.down();
+  await page.mouse.move(from[0] + x * box.width, from[1] + y * box.height, { steps: 5 });
+  await page.mouse.up();
+}
+
+test('14.2-3 8.4 ATT-F-020 ATT-F-030 ATT-U-021 A11Y-N-001 a student swipes a day’s subjects by drag, key and button, and undoes across List and Swipe', async ({
+  page,
+}, testInfo) => {
+  test.slow();
+  await page.clock.install({ time: TEST_MORNING });
+  await signInOnboarded(page, studentFor('attendance', testInfo.project.name));
+  // A day that journey 2 leaves alone.
+  await page.goto('/app/classes?date=2026-09-10');
+  await expect(day(page, '10 Sep')).toBeChecked();
+  const main = page.getByRole('main');
+  const button = (name: string) => main.getByRole('button', { name, exact: true });
+  const undo = button('Undo');
+  const show = (view: 'List' | 'Swipe') => page.getByText(view, { exact: true }).click();
+
+  await test.step('ATT-F-030 DSA, marked in List, is unmarked by "Undo" in Swipe, and back in the stack', async () => {
+    await mark(page, 'DSA', 'Present').click();
+    await expect(card(page, 'DSA').getByRole('button', PRESSED)).toHaveText(['Present']);
+    await show('Swipe');
+    await expect(page).toHaveURL('/app/classes?date=2026-09-10&mode=swipe');
+    await expect(inFront(page)).toHaveText('DLCO');
+    // The mouse left the focus on the switch, but the arrows are the cards' at once.
+    await page.keyboard.press('ArrowRight');
+    await expect(inFront(page)).toHaveText('DS Lab');
+    await undo.click();
+    await expect(inFront(page)).toHaveText('DLCO');
+    await undo.click();
+    await expect(inFront(page)).toHaveText('DSA');
+    await expect(undo).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  const said = main.getByRole('status');
+  await test.step('ATT-F-020 marks by dragging to each side, and with keys and buttons', async () => {
+    await drag(page, [0.5, 0]);
+    await expect(said).toContainText('DSA: ');
+    // The rest, A to Z.
+    await expect(inFront(page)).toHaveText('DLCO');
+    await drag(page, [-0.5, 0]);
+    await expect(inFront(page)).toHaveText('DS Lab');
+    await drag(page, [0, 0.6]);
+    await expect(inFront(page)).toHaveText('Maths');
+    await drag(page, [0, -0.6]);
+    await expect(inFront(page)).toHaveText('OS');
+    await page.keyboard.press('ArrowLeft');
+    await expect(inFront(page)).toHaveText('Python');
+    await page.keyboard.press('ArrowUp');
+    await expect(inFront(page)).toHaveText('Python Lab');
+    // The cards that went are beside the page, not part of it.
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+    ).toBeLessThanOrEqual(0);
+  });
+
+  await test.step('ATT-U-021 the buttons are above the navigation on small phones', async () => {
+    const size = page.viewportSize();
+    for (const [width, height, scrolls] of [
+      [320, 568, true],
+      [360, 640, false],
+      [390, 664, false],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      // The card takes exactly the height that is left; the smallest screen has too little for it.
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight))
+        .toBe(scrolls);
+      const top = async (locator: Locator) => (await locator.boundingBox())?.y ?? 0;
+      const navigation = page.getByRole('navigation', { name: 'Main' });
+      for (const name of ['Undo', 'Absent', 'No class', 'Present', 'Present ×2']) {
+        // With its name below it.
+        const place = button(name).locator('..');
+        const above = async () =>
+          (await top(navigation)) - (await top(place)) - ((await place.boundingBox())?.height ?? 0);
+        await expect.poll(above).toBeGreaterThanOrEqual(0);
+        if (!scrolls) expect(await above()).toBeLessThan(20);
+        // Nothing lies over it.
+        await button(name).click({ trial: true });
+      }
+    }
+    if (size) await page.setViewportSize(size);
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme });
+      expect(await seriousAxeIssues(page), colorScheme).toEqual([]);
+    }
+  });
+
+  await test.step('9.12 says when every subject is marked', async () => {
+    await button('No class').click();
+    await expect(page.getByRole('heading', { level: 2, name: 'All caught up!' })).toBeVisible();
+    await expect(front(page)).toHaveCount(0);
+    await expect(page.getByText(/^Every subject is marked for Thu, 10 Sept?\.$/u)).toBeVisible();
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme });
+      expect(await seriousAxeIssues(page), colorScheme).toEqual([]);
+    }
+  });
+
+  await test.step('ATT-F-030 one undo for both: the last change first, wherever it was made', async () => {
+    await page.keyboard.press('Control+z');
+    await expect(inFront(page)).toHaveText('Python Lab');
+    await show('List');
+    await expect(page).toHaveURL('/app/classes?date=2026-09-10');
+    await expect(card(page, 'Python Lab').getByRole('button', PRESSED)).toHaveCount(0);
+    await mark(page, 'Python Lab', 'Absent').click();
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(card(page, 'Python Lab').getByRole('button', PRESSED)).toHaveCount(0);
+    await show('Swipe');
+    await undo.click();
+    await expect(inFront(page)).toHaveText('Python');
+  });
+
+  await test.step('the marks are saved, and the address keeps the view', async () => {
+    await expect(page).toHaveURL('/app/classes?date=2026-09-10&mode=swipe');
+    await expect(page.getByRole('status', { name: 'Sync status' })).toHaveText('Saved', {
+      timeout: 15_000,
+    });
+    await page.reload();
+    await expect(inFront(page)).toHaveText('Python');
+    // The visit's changes are over, and with them their undo.
+    await expect(undo).toHaveAttribute('aria-disabled', 'true');
+    await show('List');
+    for (const [shortName, pressed] of Object.entries({
+      DLCO: ['Absent'],
+      'DS Lab': ['No class'],
+      DSA: ['Present'],
+      Maths: ['×2', 'Present'],
+      OS: ['Absent'],
+      Python: [],
+      'Python Lab': [],
+    })) {
+      await expect(card(page, shortName).getByRole('button', PRESSED)).toHaveText(pressed);
+    }
   });
 });

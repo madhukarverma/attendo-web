@@ -1,5 +1,12 @@
 import type { ReactNode } from 'react';
 
+/** What a screen waits for (spec 9.12): its data, or a part of it that is a chunk of its own. */
+export type Loaded<T> =
+  | { state: 'loading' }
+  | { state: 'ready'; value: T }
+  /** Reported already. `retry` asks again, for the note's "Try again". */
+  | { state: 'failed'; retry: () => void };
+
 // A screen, or a part of one, whose data isn't there yet (spec 9.12): blocks the size of what they
 // stand for after 150 ms, so a fast load doesn't flash, and "Still loading. Check your
 // connection." after 10 seconds, kept in sight above a phone's navigation when the blocks are

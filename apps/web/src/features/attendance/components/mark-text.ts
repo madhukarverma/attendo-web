@@ -18,6 +18,15 @@ export function lineText({ summary }: ClassRow, lines: ClassesCopy['lines']): st
   return fill(lines[line.kind], 'count' in line ? { count: String(line.count) } : {});
 }
 
+/** What a mark, or its undo, did to the subject's numbers: "DSA: 80%. Can miss 2". */
+export function numbersText(row: ClassRow, undone: boolean, copy: ClassesCopy): string {
+  return fill(undone ? copy.undone : copy.numbersOf, {
+    name: row.shortName,
+    percent: percentText(row),
+    line: lineText(row, copy.lines),
+  });
+}
+
 /** The toast after a mark (ATT-F-030): "Marked DSA present ×2", or "Cleared DSA" for none. */
 export function markedText(name: string, mark: Mark | null, copy: ClassesCopy['marked']): string {
   const marked = fill(copy[mark === null ? 'cleared' : mark.status], { name });

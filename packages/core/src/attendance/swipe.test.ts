@@ -135,7 +135,6 @@ describe('ATT-F-020 the keys', () => {
   const press = (key: string, held: Partial<Parameters<typeof swipeKeyAction>[0]> = {}) =>
     swipeKeyAction({
       key,
-      repeat: false,
       altKey: false,
       ctrlKey: false,
       metaKey: false,
@@ -153,11 +152,6 @@ describe('ATT-F-020 the keys', () => {
     expect(press('z', { ctrlKey: true })).toBe('undo');
     expect(press('z', { metaKey: true })).toBe('undo');
     expect(press('Z', { metaKey: true })).toBe('undo');
-  });
-
-  test('ATT-F-020 a key that is held down does its work once', () => {
-    expect(press('ArrowRight', { repeat: true })).toBeNull();
-    expect(press('z', { ctrlKey: true, repeat: true })).toBeNull();
   });
 
   test('ATT-F-020 the browser and the system keep their own keys', () => {

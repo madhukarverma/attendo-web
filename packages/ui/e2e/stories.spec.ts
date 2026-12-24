@@ -168,6 +168,31 @@ test.describe('9.6 sizes', () => {
     expect((await box(page, '.ui-button')).height).toBe(loading.height);
   });
 
+  test('A11Y-N-001 a button that is off for now looks disabled, and keeps the focus', async ({
+    page,
+  }) => {
+    await open(page, 'components-button--icon-off');
+    const named = (name: string) => page.getByRole('button', { name });
+    const look = (name: string) =>
+      named(name).evaluate((element) => {
+        const { color, backgroundColor, borderColor, boxShadow, cursor } =
+          getComputedStyle(element);
+        return { color, backgroundColor, borderColor, boxShadow, cursor };
+      });
+    const disabled = await look('Redo');
+    for (const name of ['Undo', 'Done']) {
+      await named(name).focus();
+      await expect(named(name)).toBeFocused();
+      expect(await look(name)).toEqual(disabled);
+    }
+    // Pressed, it doesn't go down.
+    await named('Undo').hover();
+    await page.mouse.down();
+    expect(await look('Undo')).toEqual(disabled);
+    await expect(named('Undo')).toHaveCSS('transform', 'none');
+    await page.mouse.up();
+  });
+
   test('icon buttons are 44 by 44 and named', async ({ page }) => {
     await open(page, 'components-button--icon');
     const buttons = page.locator('.ui-icon-button');

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { dropUndo, recordUndo, type UndoEntry, type UndoHistory } from './undo';
+import { dropUndo, recordUndo, returnUndo, type UndoEntry, type UndoHistory } from './undo';
 
 const entry = (n: number): UndoEntry => ({
   subjectId: `subject-${String(n)}`,
@@ -34,6 +34,24 @@ describe('ATT-F-030 undo', () => {
   test('ATT-F-030 keeps the newest 50 changes', () => {
     const all = Array.from({ length: 55 }, (_, index) => entry(index + 1));
     expect(record(all)).toEqual(all.slice(5));
+  });
+
+  test('ATT-F-030 a change whose undo wasn’t saved is the next to undo again', () => {
+    const [older, change] = [entry(1), entry(1)];
+    const left = record([older, entry(2)]);
+    expect(returnUndo(left, change, left)).toEqual([...left, change]);
+    // Another subject was marked meanwhile, and this one on another day.
+    const now = [entry(3), { ...entry(1), date: '2026-09-14' } as const].reduce(recordUndo, left);
+    expect(returnUndo(now, change, left).at(-1)).toBe(change);
+  });
+
+  test('ATT-F-030 unless its day was changed since, by a mark or by an older one’s undo', () => {
+    const [older, change] = [entry(1), entry(1)];
+    const left = record([older]);
+    const undone = dropUndo(left, older);
+    const marked = recordUndo(left, entry(1));
+    const both = recordUndo(undone, entry(1));
+    for (const now of [undone, marked, both]) expect(returnUndo(now, change, left)).toBe(now);
   });
 
   test('ATT-F-030 a history is never changed in place, so React sees each change', () => {

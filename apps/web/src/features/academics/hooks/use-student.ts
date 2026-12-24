@@ -1,7 +1,7 @@
 'use client';
 import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
+import type { Loaded } from '../../../lib/loading';
 import { useDeviceSync } from '../../../lib/sync/sync-provider';
-import type { DeviceData } from '../../../lib/sync/use-device-data';
 import { collegeQuery, studentQuery, type College, type Student } from '../student-queries';
 
 export interface StudentContext {
@@ -10,7 +10,7 @@ export interface StudentContext {
   college: College | null;
 }
 
-function unanswered(query: UseQueryResult): DeviceData<never> {
+function unanswered(query: UseQueryResult): Loaded<never> {
   return query.isError
     ? { state: 'failed', retry: () => void query.refetch() }
     : { state: 'loading' };
@@ -20,7 +20,7 @@ function unanswered(query: UseQueryResult): DeviceData<never> {
  * The student and their college (Stage 2 clarification t), from the copy on this device and
  * refreshed in the background: what was there before stays when a refresh fails.
  */
-export function useStudent(): DeviceData<StudentContext> {
+export function useStudent(): Loaded<StudentContext> {
   const { userId } = useDeviceSync();
   const student = useQuery(studentQuery(userId));
   const institutionId = student.data?.institutionId ?? null;

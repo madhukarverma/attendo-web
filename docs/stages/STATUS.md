@@ -91,7 +91,7 @@ The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24
 - [x] TG5 `feat/stage2-device-data`: what every screen reads and writes on the device
 - [x] TG6 `feat/stage2-ui-kit`: moving mascots and the components still missing
 - [x] TG7 `feat/stage2-classes`: Classes, list mode
-- [ ] TG8 `feat/stage2-swipe`: swipe mode
+- [x] TG8 `feat/stage2-swipe`: swipe mode
 - [ ] TG9 `feat/stage2-subject-page`: a page per subject, and adding subjects
 - [ ] TG10 `feat/stage2-home`: Home and the avatar menu
 - [ ] TG11 `feat/stage2-pwa`: the service worker, offline pages and install
@@ -101,15 +101,35 @@ The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24
 
 ## Next action
 
-Stage 2 TG8 ([stage-02-plan.md](stage-02-plan.md)), marking by swiping, its second part: the switch
-to Swipe on Classes, its buttons and keys, and one undo for both modes. Its first part, the rules
-and the stack of cards, is merged. The Owner can try Classes on staging. Release 0.1.1 is live, and
-the first sign-up on production, then the backups that release 0.2.0 needs, wait on the Owner (both
-under "Owner steps").
+Stage 2 TG9 ([stage-02-plan.md](stage-02-plan.md)): a page for each subject, with its numbers, its
+marks by date and its settings, and the sheet that adds a subject. The Owner can try Classes on
+staging, List and Swipe. Release 0.1.1 is live, and the first sign-up on production, then the
+backups that release 0.2.0 needs, wait on the Owner (both under "Owner steps").
 
 ## How things work now
 
 What earlier task groups left in place, newest first; read it before changing any of it.
+
+Since Stage 2 TG8 Classes has two views, List and Swipe, and the address keeps which
+(`?mode=swipe`). Both mark through `day.mark` (`use-classes.ts`), which puts the change in the
+visit's one history of 50, and takes it out again when nothing was saved. `day.undo` gives a
+change's day back what it held, and shows that day; an undo that couldn't be saved is the next one
+again, unless its subject is archived (ATT-302) or was changed on that day since (`returnUndo`).
+
+In Swipe the card in front stays there until it is marked, whatever comes back before it in the
+alphabet, and an undone one lies on top. The arrow keys and Ctrl+Z are the cards' wherever in `main`
+the focus is. The strip of days, the date field and the view switch keep their own arrows, unless a
+mouse or a finger put the focus there; the header, the navigation and toasts keep all their keys. A
+held key acts once. Arrows with nothing to mark scroll the page, or do nothing in such a field.
+
+Swipe's four mark buttons are off with `aria-disabled`, so the focus isn't lost with the last card.
+The stack takes the height that its page leaves it, so the buttons are above the navigation from 320
+by 568 pixels on (ATT-U-021): a page of the app can fill that height now (`grow`, `app-shell.tsx`),
+and on a screen lower than 760 pixels a card shows its percentage smaller (`tall:`).
+
+Swipe is a chunk of its own, because Motion comes with it. `usePart` (`lib/use-part.ts`) loads such
+a part of a screen when it is first wanted, and can ask again for one that didn't arrive, which
+`React.lazy` can't: for TG9's sheet and TG10's menu too.
 
 Since Stage 2 TG8 `packages/ui` has `SwipeStack` (8.4): cards that a finger or the mouse swipes off,
 each with its element all the time, so an undone one comes back from where it is, in mid-flight too.
@@ -130,22 +150,24 @@ and their marks on the day it shows (`apps/web/src/features/attendance/`). That 
 address (`?date=`, `use-chosen-day.ts`), so a reload keeps it, choosing another asks the server for
 nothing, and Back still leaves Classes. An address without one, or with a date that isn't on the
 strip, means today. `useAddressParam` (`lib/use-address-param.ts`) does this for any choice: the
-switch to Swipe (TG8) is the next. It shows the choice at once and writes the address 300 ms after
+switch to Swipe is another. It shows the choice at once and writes the address 300 ms after
 the last one: Safari lets an address change 100 times in 10 seconds, Next.js changes it twice each
 time, and an arrow key held on the strip crashed the page in 2 seconds.
 
 A press shows at the tap and is taken back when it couldn't be saved (`use-marking.ts`). It writes
 the mark that the card showed at the press (`saveMark`), never a change of the stored one: with
 "Present" just pulled from another device, a press on it would clear it. Once it's saved, a toast
-offers to undo exactly that press, on its own day (`lib/toasts.tsx`). The history of 50 that both
-modes share comes with Swipe's own "Undo" (TG8); the list's toast must go when the student switches.
+offers to undo exactly that press, on its own day (`lib/toasts.tsx`). The toast goes when the
+student switches to Swipe, which has a button for that.
 
 PERF-N-004 on Classes with 602 marks (medians of the browser's own Event Timing): with the CPU
 slowed four times, as Lighthouse slows it for a phone, a mark shows in 72 ms, and another day too;
-with six times, in 96 and 112, of which 30 to 40 pass before the page hears of the tap. Two things
-had made it slower: every mark button was made anew for each day, and React Compiler keeps nothing
-that a hook works out after an early return, so each mark drew all 127 days again. What must stay
-the same between two drawings goes into a hook of its own, as in `use-chosen-day.ts`.
+with six times, in 96 and 112, of which 30 to 40 pass before the page hears of the tap. Swipe's
+buttons and its "Undo" take 72 and 120 ms, and a card stays under the finger at 60 frames a second
+at both speeds. Two things had made it slower: every mark button was made anew for each day, and
+React Compiler keeps nothing that a hook works out after an early return, so each mark drew all 127
+days again. What must stay the same between two drawings goes into a hook of its own, as in
+`use-chosen-day.ts`.
 
 A screen gets the student's name and term, and the college's zone, weekend, minimum and short names,
 from `useStudent()` in `academics`: shared data, kept on the device. A semester changed on another
