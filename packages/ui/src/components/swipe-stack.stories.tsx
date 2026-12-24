@@ -62,6 +62,7 @@ function Demo({
               </>
             ),
           }))}
+          front={SUBJECTS[front]?.id ?? null}
           stamps={STAMPS}
           lean={lean}
           decide={decide}

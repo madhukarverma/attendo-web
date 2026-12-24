@@ -71,7 +71,21 @@ export async function openStepped(page: Page, story: string) {
   await open(page, story, 'light', 'apple');
   await atRest(page);
   await page.clock.pauseAt(Date.now() + 60_000);
-  return { frame: () => page.clock.runFor(FRAME) };
+  return {
+    frame: async () => {
+      // The page hears of a finger's moves with a frame of the browser's own, whatever its clock says.
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) => {
+            new ResizeObserver((_sizes, observer) => {
+              observer.disconnect();
+              resolve();
+            }).observe(document.body);
+          }),
+      );
+      await page.clock.runFor(FRAME);
+    },
+  };
 }
 
 /** A finger, through the browser's own input: it goes down on the middle of an element, moves and

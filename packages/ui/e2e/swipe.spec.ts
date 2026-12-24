@@ -43,6 +43,13 @@ const stamps = (page: Page, name = 'DSA') =>
     );
 
 const inFront = (page: Page) => page.locator(`${FRONT} h2`);
+
+/** Which card lies over which: DSA, Maths and OS. */
+const layers = (page: Page) =>
+  page
+    .locator('.ui-swipe__card')
+    .evaluateAll((all) => all.map((one) => getComputedStyle(one).zIndex));
+
 const press = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click();
 
 test.describe('ATT-F-020 under a finger', () => {
@@ -286,6 +293,8 @@ test.describe('ATT-F-020 without a finger', () => {
       'ui-swipe__card--gone opacity 150 ms',
       'ui-swipe__card--gone visibility 150 ms',
     ]);
+    // The one that goes stays over the others.
+    expect(await layers(page)).toEqual(['3', '2', '1']);
     await atRest(page);
     await expect(card(page, 'DSA')).toBeHidden();
     expect(await pose(page, 'Maths')).toEqual(IN_PLACE);
@@ -296,8 +305,11 @@ test.describe('ATT-F-020 without a finger', () => {
   }) => {
     const { frame } = await openStepped(page, STORY);
     await press(page, 'ABSENT');
-    await page.clock.runFor(1_000);
+    // Sent off by a button, it has left within the 150 ms of `exit`.
+    await page.clock.runFor(180);
     expect(await pose(page)).toMatchObject({ x: Math.round(-12 * WIDTH) / 10, degrees: -14 });
+    // At rest there, not at the speed it left with.
+    await page.clock.runFor(100);
     await press(page, 'Undo');
     await expect(inFront(page)).toHaveText('DSA');
     const path = [(await pose(page)).x];
@@ -308,10 +320,7 @@ test.describe('ATT-F-020 without a finger', () => {
     expect(path.at(0)).toBeLessThan(-WIDTH);
     expect(path).toEqual([...path].sort((a, b) => a - b));
     expect(path.at(-1)).toBe(0);
-    const order = await page.evaluate(() =>
-      [...document.querySelectorAll('.ui-swipe__card')].map((one) => getComputedStyle(one).zIndex),
-    );
-    expect(order).toEqual(['2', '1', '1']);
+    expect(await layers(page)).toEqual(['2', '1', '1']);
   });
 
   test('MOT-U-009 brought back in mid-flight, it turns round where it is', async ({ page }) => {
@@ -349,9 +358,8 @@ test.describe('ATT-F-020 without a finger', () => {
     await frames(page);
     expect(await names()).toEqual(['Maths']);
     // The stamps are for the eye.
-    await expect(page.locator(FRONT)).toMatchAriaSnapshot(`
-      - heading "Maths" [level=2]
-      - paragraph: Mathematical Foundations of Computer Applications
-    `);
+    expect(await page.locator(FRONT).ariaSnapshot()).toBe(
+      '- heading "Maths" [level=2]\n- paragraph: Mathematical Foundations of Computer Applications',
+    );
   });
 });

@@ -89,6 +89,7 @@ describe('ATT-F-020 letting go', () => {
   test('ATT-F-020 of two sides that are far enough, the one further towards marking wins', () => {
     expect(swipeCommit(px(110, 100), still)).toBe('down');
     expect(swipeCommit(px(160, 100), still)).toBe('right');
+    expect(swipeCommit({ x: 0.28, y: -0.2 }, still)).toBe('right');
   });
 
   test('ATT-F-020 a flick back means "no", however far the drag was and however hard the flick', () => {

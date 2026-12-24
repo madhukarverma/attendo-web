@@ -18,7 +18,8 @@ import { useMotionRootMode } from './motion-root';
 // with the finger, 1:1, and the stamp of the side it leans to fades in; let go, it flies off or
 // springs back, at the finger's speed (MOT-U-003, 004, 009). The next one waits behind it and grows
 // into its place (MOT-U-006). The app says which side means what, when a card has come far enough,
-// and which card has gone where: it can send one off, or bring one back, without a finger.
+// which card is in front and which has gone where: it can send one off, or bring one back, without
+// a finger.
 //
 // Every card has its element all the time, so one that comes back does so from where it is, also in
 // mid-flight. Motion's values move it (`transform`), and CSS transitions do the rest (ADR-0028).
@@ -33,8 +34,10 @@ export interface SwipeStackCard {
 }
 
 export interface SwipeStackProps {
-  /** The first one that hasn't gone is in front. */
+  /** In the order they wait in, behind the one in front. */
   cards: readonly SwipeStackCard[];
+  /** The card in front, by its ID; null when none is left. */
+  front: string | null;
   /** What a card's stamp says as it goes to a side. */
   stamps: Record<SwipeDirection, string>;
   /** Which side a card leans to, and how clearly its stamp shows, from 0 to 1. Places count in the
@@ -51,13 +54,18 @@ export interface SwipeStackProps {
   className?: string;
 }
 
-export function SwipeStack({ cards, children, className, ...rest }: SwipeStackProps) {
-  const left = cards.filter((card) => card.gone === null);
+export function SwipeStack({ cards, front, children, className, ...rest }: SwipeStackProps) {
+  const next = cards.find((card) => card.gone === null && card.id !== front);
+  const placeOf = (card: SwipeStackCard) => {
+    if (card.gone !== null) return 'gone';
+    if (card.id === front) return 'front';
+    return card === next ? 'next' : 'waiting';
+  };
   return (
     <div className={cx('ui-swipe', rest.readOnly && 'ui-swipe--read-only', className)}>
       {children}
       {cards.map((card) => (
-        <SwipeCard key={card.id} {...rest} card={card} depth={left.indexOf(card)} />
+        <SwipeCard key={card.id} {...rest} card={card} place={placeOf(card)} />
       ))}
     </div>
   );
@@ -84,13 +92,15 @@ function flyOff(x: MotionValue<number>, y: MotionValue<number>, to: Point, motio
   return stop;
 }
 
-interface SwipeCardProps extends Omit<SwipeStackProps, 'cards' | 'children' | 'className'> {
+interface SwipeCardProps extends Omit<
+  SwipeStackProps,
+  'cards' | 'front' | 'children' | 'className'
+> {
   card: SwipeStackCard;
-  /** How many cards lie on it; -1 when it has gone. */
-  depth: number;
+  place: 'gone' | 'front' | 'next' | 'waiting';
 }
 
-function SwipeCard({ card, depth, stamps, lean, decide, onSwipe, readOnly }: SwipeCardProps) {
+function SwipeCard({ card, place, stamps, lean, decide, onSwipe, readOnly }: SwipeCardProps) {
   const { id, gone, content } = card;
   const motion = MOTION_MODES[useMotionRootMode()];
   const start = gone === null ? { x: 0, y: 0 } : GONE[gone];
@@ -100,7 +110,7 @@ function SwipeCard({ card, depth, stamps, lean, decide, onSwipe, readOnly }: Swi
   const stamp = useRef<Partial<Record<SwipeDirection, HTMLElement | null>>>({});
   /** Its width, while a finger that has just picked it up has yet to move it 8 px; else 0. */
   const picked = useRef(0);
-  const front = depth === 0;
+  const inFront = place === 'front';
 
   useLayoutEffect(() => {
     const draw = () => {
@@ -109,8 +119,9 @@ function SwipeCard({ card, depth, stamps, lean, decide, onSwipe, readOnly }: Swi
       const px = at.x * picked.current;
       if (Math.abs(px) >= LEANS_BACK_FOR) picked.current = 0;
       const degrees = motion.enabled ? tilt(at.x) + leanBack(px) : 0;
-      const place = `${String(at.x * 100)}%, ${String(at.y * 100)}%`;
-      element.current.style.transform = `translate(${place}) rotate(${String(degrees)}deg)`;
+      const across = `${String(at.x * 100)}%`;
+      const down = `${String(at.y * 100)}%`;
+      element.current.style.transform = `translate(${across}, ${down}) rotate(${String(degrees)}deg)`;
       const { direction, progress } = lean(at);
       for (const [name, one] of Object.entries(stamp.current)) {
         if (one) one.style.opacity = String(name === direction ? progress : 0);
@@ -156,14 +167,13 @@ function SwipeCard({ card, depth, stamps, lean, decide, onSwipe, readOnly }: Swi
     moveTo(x, 0, motion.spring.settle, motion);
     moveTo(y, 0, motion.spring.settle, motion);
     return undefined;
-  }, [gone, front, x, y, motion, drop]);
+  }, [gone, inFront, x, y, motion, drop]);
 
-  const place = ['gone', 'front', 'next'][depth + 1] ?? 'waiting';
   return (
     <div
       ref={element}
       className={`ui-card ui-card--interactive ui-swipe__card ui-swipe__card--${place}`}
-      inert={!front}
+      inert={!inFront}
       {...handlers}
     >
       {content}
