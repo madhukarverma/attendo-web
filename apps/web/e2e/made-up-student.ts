@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { stringToBase64URL } from '@supabase/ssr';
 import { E2E_USER } from '../src/app/e2e/settings/e2e-user';
 
@@ -31,4 +31,10 @@ export async function holdMadeUpSession(page: Page): Promise<void> {
       path: '/',
     },
   ]);
+}
+
+/** Ends that session while the page is open, once the page has seen it: its sync has started. */
+export async function endMadeUpSession(page: Page): Promise<void> {
+  await expect(page.getByRole('status', { name: 'Sync status' })).not.toBeEmpty();
+  await page.context().clearCookies();
 }

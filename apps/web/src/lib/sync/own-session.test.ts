@@ -18,10 +18,9 @@ const location = {
 };
 
 /** One load of a page in the tab: the tab's storage lasts, the page's own memory doesn't. */
-async function loadPage(): Promise<(userId: string) => boolean> {
+async function loadPage() {
   vi.resetModules();
-  const { holdsSession } = await import('./own-session');
-  return holdsSession;
+  return import('./own-session');
 }
 
 beforeEach(() => {
@@ -45,7 +44,7 @@ const SIGN_IN = '/sign-in?next=%2Fapp%2Fclasses%3Fday%3D2026-09-15';
 describe("4.4.9 whether a page is the signed-in student's", () => {
   it('is, with their session', async () => {
     cookie.userId = ASHA;
-    const holdsSession = await loadPage();
+    const { holdsSession } = await loadPage();
     expect(holdsSession(ASHA)).toBe(true);
     expect(location.reload).not.toHaveBeenCalled();
     expect(location.replace).not.toHaveBeenCalled();
@@ -53,16 +52,41 @@ describe("4.4.9 whether a page is the signed-in student's", () => {
 
   it('still is when their session ended while the page was open: marks are saved here', async () => {
     cookie.userId = ASHA;
-    const holdsSession = await loadPage();
+    const { holdsSession } = await loadPage();
     holdsSession(ASHA);
     cookie.userId = null;
     expect(holdsSession(ASHA)).toBe(true);
     expect(location.replace).not.toHaveBeenCalled();
   });
 
+  it('also for a second student who signed in without a new page load', async () => {
+    cookie.userId = ASHA;
+    const { holdsSession } = await loadPage();
+    holdsSession(ASHA);
+    // Asha's session ended, a link led to /sign-in, and Ravi signed in there.
+    cookie.userId = RAVI;
+    expect(holdsSession(RAVI)).toBe(true);
+    cookie.userId = null;
+    expect(holdsSession(RAVI)).toBe(true);
+    expect(holdsSession(ASHA)).toBe(false);
+  });
+
+  it('is nobody any more once they sign out, here or in another tab, until that fails', async () => {
+    cookie.userId = ASHA;
+    const { closePage, holdsSession, reopenPage } = await loadPage();
+    holdsSession(ASHA);
+    closePage();
+    expect(holdsSession(ASHA)).toBe(false);
+    // Whoever closed the page sends it on.
+    expect(location.reload).not.toHaveBeenCalled();
+    expect(location.replace).not.toHaveBeenCalled();
+    reopenPage();
+    expect(holdsSession(ASHA)).toBe(true);
+  });
+
   it('a page that never had a session leaves for /sign-in, once, and comes back after it', async () => {
     cookie.userId = null;
-    const holdsSession = await loadPage();
+    const { holdsSession } = await loadPage();
     expect(holdsSession(ASHA)).toBe(false);
     expect(holdsSession(ASHA)).toBe(false);
     expect(location.replace).toHaveBeenCalledTimes(1);
@@ -73,27 +97,27 @@ describe("4.4.9 whether a page is the signed-in student's", () => {
   it("another student's session: the page loads again, as theirs", async () => {
     cookie.userId = ASHA;
     const before = await loadPage();
-    before(ASHA);
+    before.holdsSession(ASHA);
     cookie.userId = RAVI;
-    expect(before(ASHA)).toBe(false);
+    expect(before.holdsSession(ASHA)).toBe(false);
     expect(location.reload).toHaveBeenCalledTimes(1);
     expect(location.replace).not.toHaveBeenCalled();
 
     // The server now renders it for Ravi, and a later change of student loads it again too.
     const theirs = await loadPage();
-    expect(theirs(RAVI)).toBe(true);
+    expect(theirs.holdsSession(RAVI)).toBe(true);
     cookie.userId = ASHA;
-    expect(theirs(RAVI)).toBe(false);
+    expect(theirs.holdsSession(RAVI)).toBe(false);
     expect(location.reload).toHaveBeenCalledTimes(2);
   });
 
   it('a page that comes back as the wrong student again leaves for /sign-in, never in a loop', async () => {
     cookie.userId = RAVI;
     const first = await loadPage();
-    first(ASHA);
+    first.holdsSession(ASHA);
     expect(location.reload).toHaveBeenCalledTimes(1);
     const again = await loadPage();
-    expect(again(ASHA)).toBe(false);
+    expect(again.holdsSession(ASHA)).toBe(false);
     expect(location.reload).toHaveBeenCalledTimes(1);
     expect(location.replace).toHaveBeenCalledWith(SIGN_IN);
   });
@@ -107,7 +131,7 @@ describe("4.4.9 whether a page is the signed-in student's", () => {
       sessionStorage: { getItem: refused, setItem: refused, removeItem: refused },
     });
     cookie.userId = RAVI;
-    const holdsSession = await loadPage();
+    const { holdsSession } = await loadPage();
     expect(holdsSession(RAVI)).toBe(true);
     expect(holdsSession(ASHA)).toBe(false);
     expect(location.reload).not.toHaveBeenCalled();

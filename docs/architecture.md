@@ -1,7 +1,7 @@
 # Architecture
 
 Spec section 4, kept current with what is built (15.8). The spec is the target; this page says
-how far the code has got. Last updated: Stage 2, TG4 (24 Dec 2026). Decisions behind each
+how far the code has got. Last updated: Stage 2, TG5 (24 Dec 2026). Decisions behind each
 choice are ADRs in `docs/adr/`.
 
 ## System overview (4.1)
@@ -35,7 +35,7 @@ flowchart LR
   GCal["Google Calendar<br/>or any calendar app"] -->|"subscribes"| API
 ```
 
-What exists after Stage 2 TG4:
+What exists after the first half of Stage 2 TG5:
 
 | Box | State |
 |---|---|

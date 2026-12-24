@@ -124,10 +124,14 @@ describe('4.4.4 what a screen shows of the data on this device', () => {
 
     render(<Probe of="term-2" />);
     const reader = await current('term-2');
+    const unread = new Error('read failed');
     act(() => {
-      reader.fail(new Error('read failed'));
+      reader.fail(unread);
     });
     expect(shown()).toBe('failed');
+    await vi.waitFor(() => {
+      expect(sentry.reportError).toHaveBeenCalledWith(unread, 'SYS-900');
+    });
   });
 
   it('a screen that goes while its store loads never starts it', async () => {

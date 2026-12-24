@@ -31,7 +31,11 @@ vi.mock('./coordinate', () => ({
     },
   ),
 }));
-const session = vi.hoisted(() => ({ holdsSession: vi.fn(() => true) }));
+const session = vi.hoisted(() => ({
+  holdsSession: vi.fn(() => true),
+  closePage: vi.fn(),
+  reopenPage: vi.fn(),
+}));
 vi.mock('./own-session', () => session);
 const preferences = vi.hoisted(() => ({ unwatch: vi.fn(), watchPreferences: vi.fn() }));
 vi.mock('../appearance/watch-preferences', () => ({
@@ -177,8 +181,14 @@ describe('4.4.8 the sync provider', () => {
       expect(preferences.watchPreferences).toHaveBeenCalled();
     });
     seen.client?.setQueryData(['shared'], 1);
-    const clear = vi.fn(() => Promise.resolve());
+    const clear = vi.fn(() => {
+      // The clearing itself still opens the database.
+      expect(session.closePage).not.toHaveBeenCalled();
+      return Promise.resolve();
+    });
     await device?.leave(clear);
+    // From now on a late save can't make the database again.
+    expect(session.closePage).toHaveBeenCalledTimes(1);
     expect(preferences.unwatch).toHaveBeenCalledTimes(1);
     expect(coordinate.signOut).toHaveBeenCalledWith(clear);
     expect(clear).toHaveBeenCalledTimes(1);
@@ -187,9 +197,10 @@ describe('4.4.8 the sync provider', () => {
     // clears.
     device?.sync();
     expect(coordinate.sync).not.toHaveBeenCalled();
-    await device?.leave(clear);
+    const clearAgain = vi.fn(() => Promise.resolve());
+    await device?.leave(clearAgain);
     expect(coordinate.signOut).toHaveBeenCalledTimes(1);
-    expect(clear).toHaveBeenCalledTimes(2);
+    expect(clearAgain).toHaveBeenCalledTimes(1);
   });
 
   it('4.4.9 another tab signing out: this one stops reading the database and leaves', async () => {
@@ -198,7 +209,10 @@ describe('4.4.8 the sync provider', () => {
       expect(preferences.watchPreferences).toHaveBeenCalled();
     });
     window.sessionStorage.setItem('picks', 'x');
+    expect(session.closePage).not.toHaveBeenCalled();
     coordinate.listeners.onSignOut();
+    // Nor can a save on this page, while /sign-in loads, make the database again.
+    expect(session.closePage).toHaveBeenCalledTimes(1);
     expect(preferences.unwatch).toHaveBeenCalledTimes(1);
     expect(window.sessionStorage.length).toBe(0);
     expect(elsewhere).toHaveBeenCalledTimes(1);
@@ -211,6 +225,7 @@ describe('4.4.8 the sync provider', () => {
     act(() => {
       device?.rejoin();
     });
+    expect(session.reopenPage).toHaveBeenCalledTimes(1);
     expect(coordinate.startSync).toHaveBeenCalledTimes(2);
     // Whoever follows the device's data opens it again (use-device-data.ts).
     expect(device?.generation).toBe(before + 1);

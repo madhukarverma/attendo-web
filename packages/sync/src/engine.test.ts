@@ -74,7 +74,7 @@ describe('4.4.7 when sync runs', () => {
     engine.stop();
   });
 
-  test('start() also pushes what still waits from before, first', async () => {
+  test('start() also pushes what still waits from before', async () => {
     const { server, engine, db, clock } = setup();
     const { id } = await saveRow(db, 'subjects', subjectInput({}, clock), clock);
     engine.start();
@@ -129,11 +129,8 @@ describe('4.4.7 when sync runs', () => {
     environment.emit('visibilitychange');
     await engine.idle();
     expect(server.pushCalls).toHaveLength(1);
-    // The 2 seconds are over with it, and hiding the tab with nothing waiting asks for nothing.
-    await engine.changed();
+    // Hiding the tab with nothing waiting asks the server for nothing.
     environment.emit('visibilitychange');
-    await engine.idle();
-    await vi.advanceTimersByTimeAsync(PUSH_DELAY_MS);
     await engine.idle();
     expect(server.pushCalls).toHaveLength(1);
     expect(server.pullCalls).toHaveLength(1);

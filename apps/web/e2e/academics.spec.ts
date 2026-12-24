@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { holdMadeUpSession, MADE_UP_DATABASE } from './made-up-student';
+import { endMadeUpSession, holdMadeUpSession, MADE_UP_DATABASE } from './made-up-student';
 
 // Stage 1 TG12's proof for Settings › Academics (ONB-F-006): a semester with no subjects offers
 // the onboarding choices; the subjects saved there, and those added, edited, archived and
@@ -158,7 +158,7 @@ test.describe('ONB-F-006 Settings › Academics', { tag: '@smoke' }, () => {
     page,
   }) => {
     await open(page);
-    await page.context().clearCookies();
+    await endMadeUpSession(page);
     await page.getByRole('button', { name: 'Change programme or semester' }).click();
     await page.getByRole('radio', { name: /^Semester II/ }).check();
     await page.getByRole('button', { name: 'Save' }).click();

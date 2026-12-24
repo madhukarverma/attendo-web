@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { E2E_USER } from '../src/app/e2e/settings/e2e-user';
-import { holdMadeUpSession, MADE_UP_DATABASE } from './made-up-student';
+import { endMadeUpSession, holdMadeUpSession, MADE_UP_DATABASE } from './made-up-student';
 
 // Stage 1 TG12's proof for Settings (SET-F-010, SET-F-030, AUTH-F-006, spec 4.4.9): theme and
 // motion apply at once and are kept over a reload, set before the first paint; reduced motion
@@ -110,7 +110,7 @@ test.describe('8.12 Settings', { tag: '@smoke' }, () => {
     page,
   }) => {
     await open(page, 'appearance');
-    await page.context().clearCookies();
+    await endMadeUpSession(page);
     await page.getByText('Dark', { exact: true }).click();
     await savedOnDevice(page, 'theme', 'dark');
 

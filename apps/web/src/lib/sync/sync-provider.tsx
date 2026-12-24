@@ -6,7 +6,7 @@ import { reportLazily } from '../sentry/report-lazily';
 import { startSync, type SyncSession } from './coordinate';
 import { onDeviceChange } from './device-changes';
 import { followLazily } from './follow-lazily';
-import { holdsSession } from './own-session';
+import { closePage, holdsSession, reopenPage } from './own-session';
 
 // The data layer under /app (spec 4.4, 4.6): TanStack Query for shared data read online, and the
 // sync engine for personal data, run by one tab at a time (coordinate.ts). What the engine reports
@@ -97,6 +97,7 @@ export function SyncProvider({
       // Another tab is signing the user out: stop reading the database it is about to delete,
       // and leave.
       onSignOut() {
+        closePage();
         unfollow();
         queryClient.clear();
         try {
@@ -147,9 +148,11 @@ export function SyncProvider({
         current.unfollow();
         await current.session.signOut(clear);
       }
+      closePage();
       queryClient.clear();
     },
     rejoin() {
+      reopenPage();
       setGeneration((value) => value + 1);
     },
   };

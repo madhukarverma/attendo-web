@@ -14,8 +14,20 @@ import { sessionUserId } from '../supabase/session-user';
 /** Kept in the tab while it loads again, so a page can never do that over and over. */
 const RELOADED_KEY = 'attendo-reloaded';
 
+/** Whose session this page has last seen: signing in as another student needs no new load. */
 let held: string | null = null;
-let leaving = false;
+/** The page is leaving: nothing of the student's is opened here any more. */
+let closed = false;
+
+/** 4.4.9: the student has signed out, here or in another tab, and /sign-in is about to load. */
+export function closePage(): void {
+  closed = true;
+}
+
+/** The sign-out failed: the page goes on. */
+export function reopenPage(): void {
+  closed = false;
+}
 
 /** Notes the reload; false when the tab has just made one, or can't note it. */
 function firstReload(): boolean {
@@ -29,8 +41,7 @@ function firstReload(): boolean {
 }
 
 function leave(current: string | null): void {
-  if (leaving) return;
-  leaving = true;
+  closePage();
   const { location } = window;
   if (current !== null && firstReload()) location.reload();
   else location.replace(signInFor(`${location.pathname}${location.search}`));
@@ -38,9 +49,10 @@ function leave(current: string | null): void {
 
 /** Whether this page may open the data of its student. If not, the page is leaving. */
 export function holdsSession(userId: string): boolean {
+  if (closed) return false;
   const current = sessionUserId();
   if (current === userId) {
-    if (held === null) {
+    if (held !== userId) {
       held = userId;
       try {
         window.sessionStorage.removeItem(RELOADED_KEY);
