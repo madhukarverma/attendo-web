@@ -1,11 +1,11 @@
 'use client';
 import { createSummaryMemo, type IsoDate, type Mark } from '@attendo/core';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useDeviceData } from '../../../lib/sync/use-device-data';
 import { useStudent, type SubjectRow } from '../../academics';
 import { subjectNumbers, type SubjectNumbers } from '../class-rows';
-import { dropHandedOver, handedOver } from '../handed-over';
+import { handedOver } from '../handed-over';
 import { useMarking, type MarkError } from './use-marking';
 
 async function loadReader() {
@@ -49,7 +49,6 @@ export function useSubject(): SubjectView {
   const id = usePathname().split('/').at(-1) ?? '';
   const academic = useStudent();
   const device = useDeviceData(loadReader, id, handedOver);
-  useEffect(dropHandedOver, []);
   const marking = useMarking(device.state === 'ready' ? device.value : null);
   const [summaryOf] = useState(createSummaryMemo);
 

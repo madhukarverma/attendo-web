@@ -115,9 +115,9 @@ What earlier task groups left in place, newest first; read it before changing an
 Since Stage 2 TG9 a subject's name grows from its card into its page's title, while the page fades
 in like any other (MOT-U-010). Both show it through `growing-name.tsx`, which is React's
 `<ViewTransition>`, so the browser's View Transitions API. A pair moves only when one goes and the
-other comes in the same commit, before the new page has read the device. So the press hands over
-what Classes shows of the subject (`handed-over.ts`), the page starts from that, and its own read
-replaces it (`use-device-data.ts`, `known`).
+other comes in the same commit, before the new page has read the device. So Classes hands over what
+it shows for as long as it is open (`handed-over.ts`), the page starts from its subject's part of
+that, and its own read replaces it (`use-device-data.ts`, `known`).
 
 React leaves the rest of the page out of such a transition, so it can be used meanwhile; only
 another page waits for the end of the 200 ms. Any navigation that mounts a `<ViewTransition>` starts
@@ -201,9 +201,11 @@ and their marks on the day it shows (`apps/web/src/features/attendance/`). That 
 address (`?date=`, `use-chosen-day.ts`), so a reload keeps it, choosing another asks the server for
 nothing, and Back still leaves Classes. An address without one, or with a date that isn't on the
 strip, means today. `useAddressParam` (`lib/use-address-param.ts`) does this for any choice: the
-switch to Swipe is another. It shows the choice at once and writes the address 300 ms after
-the last one: Safari lets an address change 100 times in 10 seconds, Next.js changes it twice each
-time, and an arrow key held on the strip crashed the page in 2 seconds.
+switch to Swipe is another. It shows the choice at once and writes the address 300 ms after the last
+one: Safari lets an address change 100 times in 10 seconds, Next.js changes it twice each time, and
+an arrow key held on the strip crashed the page in 2 seconds. A link pressed before that writes it
+first (since TG9): Next.js drops a page that is on its way when the address changes meanwhile, so a
+tab pressed right after a day didn't open.
 
 A press shows at the tap and is taken back when it couldn't be saved (`use-marking.ts`). It writes
 the mark that the card showed at the press (`saveMark`), never a change of the stored one: with

@@ -519,6 +519,22 @@ test.describe('9.8 from a subject’s card to its page', { tag: '@smoke' }, () =
     await expect(page.getByRole('dialog', { name: 'Edit subject' })).toBeVisible();
   });
 
+  test('8.4 it opens on a slow connection too when a day was chosen just before', async ({
+    page,
+  }) => {
+    await page.clock.install({ time: TEST_MORNING });
+    await page.goto('/app/classes');
+    // It comes after the time that a choice takes to be in the address.
+    await page.route(/\/app\/classes\/[\da-f-]{36}/u, async (route) => {
+      await new Promise((answer) => setTimeout(answer, 1_000));
+      await route.continue();
+    });
+    await day(page, '14 Sep').check();
+    await card(page, 'DSA').getByRole('link').click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('DSA');
+    await expect(page).toHaveURL(/\?date=2026-09-14$/u);
+  });
+
   test('MOT-U-010 SET-F-030 in None mode nothing grows: the page is there at once', async ({
     page,
   }) => {

@@ -22,15 +22,25 @@ export function useAddressParam(name: string): [string | null, (value: string | 
   }
   useEffect(() => {
     if (chosen === null) return;
-    const writing = setTimeout(() => {
+    const write = () => {
+      stop();
       const address = new URL(window.location.href);
       if (chosen.value === null) address.searchParams.delete(name);
       else address.searchParams.set(name, chosen.value);
       window.history.replaceState(null, '', address);
-    }, WRITE_AFTER_MS);
-    return () => {
-      clearTimeout(writing);
     };
+    const writing = setTimeout(write, WRITE_AFTER_MS);
+    // Next.js drops a page that is on its way when the address changes meanwhile, so a pressed link
+    // comes after it.
+    const atLink = ({ target }: MouseEvent) => {
+      if (target instanceof Element && target.closest('a')) write();
+    };
+    window.addEventListener('click', atLink, true);
+    const stop = () => {
+      clearTimeout(writing);
+      window.removeEventListener('click', atLink, true);
+    };
+    return stop;
   }, [chosen, name]);
   return [
     chosen === null ? inAddress : chosen.value,

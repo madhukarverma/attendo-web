@@ -1,21 +1,24 @@
 import type { TermMarks } from './term-marks';
 
-// What Classes shows of a subject when its name is pressed, for the page that this opens: it stands
-// complete at once, before it has read the device, so the name can grow into its title (MOT-U-010).
+// What Classes shows, for the page that a subject's name opens: that page stands complete at once,
+// before it has read the device, so the name can grow into its title (MOT-U-010).
 
-let handed: TermMarks | null = null;
+let shown: TermMarks | null = null;
 
-/** Keeps one subject with its marks for its page. */
-export function handOver(subject: TermMarks): void {
-  handed = subject;
+/** Keeps what Classes shows now, until the function it returns is called. */
+export function handOver(marks: TermMarks | null): () => void {
+  shown = marks;
+  return () => {
+    shown = null;
+  };
 }
 
-/** What was handed over, if it is this subject. */
+/** What Classes shows of a subject; null when it doesn't have it, or isn't open. */
 export function handedOver(subjectId: string): TermMarks | null {
-  return handed?.subjects.at(0)?.id === subjectId ? handed : null;
-}
-
-/** The page has it. Opened again later, it would be out of date. */
-export function dropHandedOver(): void {
-  handed = null;
+  const subject = shown?.subjects.find(({ id }) => id === subjectId);
+  if (!shown || !subject) return null;
+  return {
+    subjects: [subject],
+    marks: shown.marks.filter((mark) => mark.subject_id === subjectId),
+  };
 }

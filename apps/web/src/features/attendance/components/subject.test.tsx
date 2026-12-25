@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { MotionRoot } from '@attendo/ui/components/motion-root';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import {
   academic,
   broughtIntoView,
@@ -105,6 +105,16 @@ describe('8.4 a subject’s page', () => {
     expect(screen.getByText('Below 80%')).toBeTruthy();
   });
 
+  it('MOT-U-010 opens complete with what Classes shows of it, then as the device has it', async () => {
+    onTestFinished(
+      handOver({ subjects: [OS, DSA], marks: [...past('os', 3, 4), ...past('dsa', 1, 4)] }),
+    );
+    render(await subjectPage('dsa'));
+    expect(title().textContent).toBe('DSA');
+    expect(screen.getByText('25.0%')).toBeTruthy();
+    expect(await screen.findByText('75.0%')).toBeTruthy();
+  });
+
   it('8.4 what changes the subject gets it as it is, and the college’s minimum', async () => {
     await openSubject('os');
     expect(screen.getByTestId('actions').textContent).toBe('os active 75');
@@ -120,19 +130,6 @@ describe('8.4 a subject’s page', () => {
 });
 
 describe('8.4 its history', () => {
-  it('MOT-U-010 opens complete with what Classes showed, then as the device has it, once', async () => {
-    handOver({ subjects: [DSA], marks: past('dsa', 1, 4) });
-    render(await subjectPage('dsa'));
-    expect(title().textContent).toBe('DSA');
-    expect(screen.getByText('25.0%')).toBeTruthy();
-    expect(await screen.findByText('75.0%')).toBeTruthy();
-    cleanup();
-    // By now it would be out of date.
-    render(await subjectPage('dsa'));
-    expect(title().textContent).toBe('Subject');
-    expect(await screen.findByText('75.0%')).toBeTruthy();
-  });
-
   it('8.4 lists every marked day, newest first, by month, with its mark', async () => {
     const mark = (date: string, status: DayMark['status'], sessions: 1 | 2): DayMark => ({
       subject_id: 'dsa',

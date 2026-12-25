@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { Mark } from '@attendo/core';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -99,13 +99,12 @@ describe('8.4 today’s classes', () => {
     expect(name().getAttribute('href')).toBe('/app/classes/dsa?date=2026-09-14');
   });
 
-  it('MOT-U-010 the page that a name opens starts from what the card stands on', async () => {
-    const user = userEvent.setup();
+  it('MOT-U-010 the page that a name opens can start from what its card stands on', async () => {
     device.broken = true;
     await openClasses();
+    expect(handedOver('os')).toEqual({ subjects: [OS], marks: past('os', 1, 4) });
     // On its way to the device, it shows already.
     fireEvent.click(card('DSA').getByRole('button', { name: 'Present' }));
-    fireEvent.click(card('DSA').getByRole('link'));
     expect(handedOver('dsa')).toEqual({
       subjects: [DSA],
       marks: [
@@ -113,9 +112,8 @@ describe('8.4 today’s classes', () => {
         { subject_id: 'dsa', date: TODAY, status: 'present', sessions: 1 },
       ],
     });
-    expect(handedOver('os')).toBeNull();
-    await user.click(card('OS').getByRole('link'));
-    expect(handedOver('os')).toEqual({ subjects: [OS], marks: past('os', 1, 4) });
+    // Another page doesn't keep it, nor the next student.
+    cleanup();
     expect(handedOver('dsa')).toBeNull();
   });
 
@@ -618,7 +616,6 @@ describe('ATT-301 ATT-302 a press that saved nothing', () => {
     );
     expect(card('DSA').getByText('75%')).toBeTruthy();
     // Its page asks the device what became of it.
-    await userEvent.setup().click(card('DSA').getByRole('link', { name: /^DSA/u }));
     expect(handedOver('dsa')).toBeNull();
     expect(card('OS').queryByRole('alert')).toBeNull();
     expect(card('OS').getByRole<HTMLButtonElement>('button', { name: 'Present' }).disabled).toBe(

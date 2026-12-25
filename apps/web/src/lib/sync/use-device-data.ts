@@ -20,8 +20,8 @@ const LOADING: Loaded<never> = { state: 'loading' };
 
 /**
  * Follows what `key` names (null: nothing yet) with the reader that `load` brings. `load` must be
- * the same function at each render. `known` gives what another screen has of it already (null:
- * nothing), to show until the first read.
+ * the same function at each render. `known` is asked once, for the first render's key: what another
+ * screen has of it already (null: nothing), to show until the first read.
  */
 export function useDeviceData<T>(
   load: () => Promise<DeviceReader<T>>,

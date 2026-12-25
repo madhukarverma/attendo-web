@@ -75,10 +75,10 @@ describe('4.4.4 what a screen shows of the data on this device', () => {
     expect(reader.stop).toHaveBeenCalledTimes(1);
   });
 
-  it('shows what is known already until the device answers, but not in place of a failure', async () => {
-    const known = (key: string) => (key === 'term-1' ? 'known' : null);
+  it('shows what is known already until the first answer: not after a failure, nor for another key', async () => {
+    const known = (key: string) => `known of ${key}`;
     const { rerender } = render(<Probe of="term-1" known={known} />);
-    expect(shown()).toBe('known');
+    expect(shown()).toBe('known of term-1');
     const reader = await current('term-1');
     act(() => {
       reader.fail(new Error('InvalidStateError'));
@@ -89,7 +89,7 @@ describe('4.4.4 what a screen shows of the data on this device', () => {
     rerender(<Probe of="term-2" known={known} />);
     expect(shown()).toBe('loading');
     cleanup();
-    render(<Probe of="term-2" known={known} />);
+    render(<Probe of="term-3" known={() => null} />);
     expect(shown()).toBe('loading');
     cleanup();
     render(<Probe of={null} known={known} />);

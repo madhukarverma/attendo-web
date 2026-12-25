@@ -12,7 +12,7 @@ import {
   type UndoEntry,
   type UndoHistory,
 } from '@attendo/core';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useDeviceData } from '../../../lib/sync/use-device-data';
 import { useToday } from '../../../lib/use-today';
 import { useStudent } from '../../academics';
@@ -58,8 +58,6 @@ export interface ClassesDay extends ChosenDay {
   undo: (change: ClassChange) => void;
   /** Why a subject's last press saved nothing, by its ID. */
   failures: ReadonlyMap<string, MarkError>;
-  /** The subject's page is about to open: it starts from what is shown here (MOT-U-010). */
-  open: (row: ClassRow) => void;
 }
 
 /** The Classes screen (spec 8.4) in one of its 9.12 states. */
@@ -84,12 +82,13 @@ export function useClasses(): ClassesView {
   const { date, days, choose } = useChosenDay(term, today);
   const [summaryOf] = useState(createSummaryMemo);
   const [history, setHistory] = useState<UndoHistory<ClassChange>>([]);
+  const { shown } = marking;
+  useEffect(() => handOver(shown), [shown]);
 
   if (academic.state !== 'ready') return academic;
   // Settings › Academics lets go of the semester when the college changes.
   if (college === null || term === null) return { state: 'noSubjects' };
   if (device.state !== 'ready') return device;
-  const { shown } = marking;
   if (shown === null || today === null || date === null) return { state: 'loading' };
   const failures = marking.failures.filter(({ target }) => target.date === date);
   const { shortNames, timezone } = college;
@@ -129,12 +128,6 @@ export function useClasses(): ClassesView {
         });
       },
       failures: new Map(failures.map(({ target, code }) => [target.subjectId, code])),
-      open(row) {
-        const subject = shown.subjects.find(({ id }) => id === row.id);
-        if (subject === undefined) return;
-        const marks = shown.marks.filter((mark) => mark.subject_id === row.id);
-        handOver({ subjects: [subject], marks });
-      },
     },
   };
 }

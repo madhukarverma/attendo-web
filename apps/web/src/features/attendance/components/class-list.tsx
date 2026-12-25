@@ -49,7 +49,6 @@ export function ClassList({ copy, day }: { copy: ClassesCopy; day: ClassesDay })
               href={withDay(`/app/classes/${row.id}`, day.date === day.today ? null : day.date)}
               date={day.date}
               dayReadOnly={day.block !== null}
-              onOpen={day.open}
               onMark={press}
               note={failure && <ClassNote copy={copy} code={failure} />}
             />

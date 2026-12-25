@@ -359,8 +359,8 @@ production changes only with the release.
   - one subject form: academics' own gains target, lecture hours, credits and colour, and serves
     Settings › Academics, this page and the "Add subject" sheet;
   - "Add from my programme's courses", carried from Stage 1 TG12, with onboarding's course list;
-  - the row grows into the page's header with React's `ViewTransition` where the browser can,
-    never in None mode.
+  - the row's name grows into the page's header with React's `ViewTransition` where the browser
+    can, never in None mode (the whole row passed over the page's numbers on its way).
 - Proof: tests of the form and the store; Playwright edits a past day and sees the numbers
   follow, archives a subject (ATT-302 and "Restore"), and adds one from the courses; axe.
 
