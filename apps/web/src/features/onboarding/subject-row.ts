@@ -2,8 +2,8 @@ import { newId, type SubjectDetails, type SubjectDraft } from '@attendo/core';
 import type { RowInput } from '@attendo/sync';
 
 // A chosen subject as the device database stores it (spec 6.4): the one mapping for step 3
-// (ONB-F-003) and for Settings › Academics, which offers the same step and has the subject form
-// (ONB-F-006).
+// (ONB-F-003), for Settings › Academics, which offers the same step (ONB-F-006), and for the
+// subject form there and on a subject's page (8.4).
 
 /** The columns of a subject's own fields, which the student edits. */
 export function subjectColumns(subject: SubjectDetails) {

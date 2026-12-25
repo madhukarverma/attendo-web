@@ -80,6 +80,8 @@ export function SubjectList({
 
   /** Shows the form for a subject or a new one, or closes it (null), and moves the focus. */
   function show(next: SubjectRow | 'new' | null, focus: string) {
+    // What is on its way closes the open form when it ends: that must still be its own.
+    if (changes.pending) return;
     setOpen(next);
     changes.forget();
     focusNext.current = focus;
@@ -90,7 +92,7 @@ export function SubjectList({
     setOpen(null);
     changes.archivedElsewhere(edited);
   }
-  const failure = changes.failed && <DeviceError copy={copy} />;
+  const failedInForm = changes.failed === 'form' && open !== null;
   const form = open !== null && (
     <div className="flex flex-col gap-4 rounded-16 border border-line p-4">
       <h3 id={formTitleId} className="text-small font-semibold">
@@ -103,7 +105,7 @@ export function SubjectList({
         rows={rows}
         minAttendancePercent={minAttendancePercent}
         pending={changes.pending}
-        problem={failure}
+        problem={failedInForm && <DeviceError copy={copy} />}
         onSave={save}
         onCancel={() => {
           show(null, edited === null ? 'add' : `edit-${edited.id}`);
@@ -188,7 +190,7 @@ export function SubjectList({
         </Button>
       )}
 
-      {open === null && failure}
+      {changes.failed !== null && !failedInForm && <DeviceError copy={copy} />}
 
       {archived.length > 0 && (
         <section aria-labelledby={archivedId} className="flex flex-col gap-2">

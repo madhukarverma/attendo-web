@@ -16,12 +16,14 @@ type FieldsProps = Omit<SubjectFormProps, 'copy' | 'labelledBy' | 'rows'> & {
 
 export interface SubjectSheetProps extends Omit<FieldsProps, 'onCancel'> {
   open: boolean;
+  /** Each opening has a form of its own, also when the sheet comes back on its way out. */
+  opening: number;
   onClose: () => void;
   /** Where the focus goes when the sheet has left. */
   opener: RefObject<HTMLElement | null>;
 }
 
-export function SubjectSheet({ open, onClose, opener, ...fields }: SubjectSheetProps) {
+export function SubjectSheet({ open, opening, onClose, opener, ...fields }: SubjectSheetProps) {
   const { subjects, close } = fields.copy;
   return (
     <Sheet
@@ -31,7 +33,7 @@ export function SubjectSheet({ open, onClose, opener, ...fields }: SubjectSheetP
       closeLabel={close}
       opener={opener}
     >
-      <Fields {...fields} onCancel={onClose} />
+      <Fields key={opening} {...fields} onCancel={onClose} />
     </Sheet>
   );
 }

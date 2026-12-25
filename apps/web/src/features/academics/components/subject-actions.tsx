@@ -1,6 +1,7 @@
 'use client';
+import type { SubjectDetails } from '@attendo/core';
 import { Button } from '@attendo/ui/components/button';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useDeviceSync } from '../../../lib/sync/sync-provider';
 import { usePart } from '../../../lib/use-part';
 import { useSubjectChanges } from '../hooks/use-subject-changes';
@@ -25,32 +26,45 @@ function loadSheet() {
 export function SubjectActions({ copy, subject, minAttendancePercent }: SubjectActionsProps) {
   const { userId } = useDeviceSync();
   const changes = useSubjectChanges(userId, copy);
-  const [open, setOpen] = useState(false);
-  /** The subject as the sheet opened with it, which it keeps while it leaves. */
-  const [opened, setOpened] = useState(subject);
-  const sheet = usePart(loadSheet, open);
+  /** The subject as it was when the sheet opened, and which opening that is. */
+  const [form, setForm] = useState({ opening: 0, open: false, subject });
+  const sheet = usePart(loadSheet, form.open);
   const editButton = useRef<HTMLButtonElement>(null);
+  const editFocused = useRef(false);
   const archiveButton = useRef<HTMLButtonElement>(null);
   const archived = subject.archived_at !== null;
+  const failedInForm = changes.failed === 'form' && form.open;
+
+  // An archive, on another device, takes "Edit subject" away, maybe from under the focus.
+  useEffect(() => {
+    if (!archived || !editFocused.current) return;
+    editFocused.current = false;
+    archiveButton.current?.focus();
+  }, [archived]);
 
   function edit() {
-    setOpened(subject);
-    setOpen(true);
+    setForm({ opening: form.opening + 1, open: true, subject });
     changes.forget();
     if (sheet.state === 'failed') sheet.retry();
   }
 
   function close() {
-    setOpen(false);
-    changes.forget();
+    setForm({ ...form, open: false });
+    if (failedInForm) changes.forget();
+  }
+
+  function save(details: SubjectDetails) {
+    changes.edit(form.subject, details, () => {
+      // Closed while this was on its way, the sheet may be open again by now.
+      setForm((now) => (now.opening === form.opening ? { ...now, open: false } : now));
+    });
   }
 
   // Another device archived it meanwhile.
-  if (open && archived) {
-    setOpen(false);
+  if (form.open && archived) {
+    setForm({ ...form, open: false });
     changes.archivedElsewhere(subject);
   }
-  const failure = changes.failed && <DeviceError copy={copy} />;
 
   return (
     <div className="flex flex-col gap-4">
@@ -59,8 +73,14 @@ export function SubjectActions({ copy, subject, minAttendancePercent }: SubjectA
           <Button
             ref={editButton}
             variant="secondary"
-            loading={open && sheet.state === 'loading'}
+            loading={form.open && sheet.state === 'loading'}
             onClick={edit}
+            onFocus={() => {
+              editFocused.current = true;
+            }}
+            onBlur={() => {
+              editFocused.current = false;
+            }}
           >
             {copy.subjects.editTitle}
           </Button>
@@ -68,15 +88,18 @@ export function SubjectActions({ copy, subject, minAttendancePercent }: SubjectA
         <Button
           ref={archiveButton}
           variant={archived ? 'secondary' : 'ghost'}
+          loading={changes.pending && !form.open}
           onClick={() => {
+            // The sheet may still be on its way, or not have arrived.
+            setForm({ ...form, open: false });
             changes.archive(subject, !archived, () => undefined);
           }}
         >
           {archived ? copy.subjects.restore : copy.subjects.archive}
         </Button>
       </div>
-      {!open && failure}
-      {open && sheet.state === 'failed' && (
+      {changes.failed !== null && !failedInForm && <DeviceError copy={copy} />}
+      {form.open && sheet.state === 'failed' && (
         <DeviceError
           copy={copy}
           retry={() => {
@@ -93,17 +116,16 @@ export function SubjectActions({ copy, subject, minAttendancePercent }: SubjectA
       {sheet.state === 'ready' && (
         <sheet.value.SubjectSheet
           copy={copy}
-          open={open}
+          open={form.open}
+          opening={form.opening}
           onClose={close}
           opener={archived ? archiveButton : editButton}
-          subject={opened}
-          termId={opened.term_id}
+          subject={form.subject}
+          termId={form.subject.term_id}
           minAttendancePercent={minAttendancePercent}
           pending={changes.pending}
-          problem={failure}
-          onSave={(details) => {
-            changes.edit(opened, details, close);
-          }}
+          problem={failedInForm && <DeviceError copy={copy} />}
+          onSave={save}
         />
       )}
     </div>

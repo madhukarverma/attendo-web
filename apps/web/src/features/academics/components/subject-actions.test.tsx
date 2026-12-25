@@ -47,6 +47,8 @@ const button = (name: string) => screen.getByRole('button', { name });
 const sheet = () => within(screen.getByRole('dialog', { name: 'Edit subject' }));
 const field = (name: string) => sheet().getByRole<HTMLInputElement>('textbox', { name });
 const status = () => screen.getByRole('status', { hidden: true }).textContent;
+const busy = (name: string) =>
+  screen.getByRole('button', { name, hidden: true }).getAttribute('aria-busy') === 'true';
 
 const actions = (subject: SubjectRow, change: Partial<SubjectActionsProps> = {}) => (
   <SubjectActions copy={copy} subject={subject} minAttendancePercent={75} {...change} />
@@ -87,11 +89,11 @@ describe('8.4 Edit subject', () => {
     let arrival = later<unknown>();
     chunk.arrival = arrival.promise;
     await user.click(button('Edit subject'));
-    expect(button('Edit subject').getAttribute('aria-busy')).toBe('true');
+    expect(busy('Edit subject')).toBe(true);
     arrival.fail(new Error('Failed to load a chunk'));
     const note = await screen.findByRole('alert');
     expect(note.textContent).toContain('Something unexpected happened. (SYS-900)');
-    expect(button('Edit subject').getAttribute('aria-busy')).toBeNull();
+    expect(busy('Edit subject')).toBe(false);
 
     arrival = later<unknown>();
     chunk.arrival = arrival.promise;
@@ -100,6 +102,10 @@ describe('8.4 Edit subject', () => {
     expect(screen.queryByRole('alert')).toBeNull();
     arrival.fail(new Error('Failed to load a chunk'));
     await screen.findByRole('alert');
+    // An archive that fails says so in place of it.
+    store.setArchived.mockRejectedValue(new Error('QuotaExceededError'));
+    await user.click(button('Archive'));
+    expect((await screen.findByRole('alert')).textContent).not.toContain('Try again');
     // As the button itself does.
     arrival = later<unknown>();
     chunk.arrival = arrival.promise;
@@ -121,7 +127,8 @@ describe('8.4 Edit subject', () => {
     await user.clear(field('Target (%)'));
     await user.type(field('Target (%)'), '85');
     await user.click(sheet().getByRole('button', { name: 'Save' }));
-    expect(sheet().getByRole('button', { name: 'Save' }).getAttribute('aria-busy')).toBe('true');
+    expect(busy('Save')).toBe(true);
+    expect(busy('Archive')).toBe(false);
     write.settle(ds);
     await sheetGone();
     expect(store.editSubject).toHaveBeenCalledExactlyOnceWith('user-1', ds, {
@@ -190,6 +197,53 @@ describe('8.4 Edit subject', () => {
     expect(field('Subject name').value).toBe('Data Structures');
   });
 
+  it('SYS-900 a save that fails after the sheet was closed says so on the page', async () => {
+    const write = later<SubjectRow>();
+    store.editSubject.mockReturnValue(write.promise);
+    render(actions(ds));
+    await openSheet();
+    await user.click(sheet().getByRole('button', { name: 'Save' }));
+    await user.keyboard('{Escape}');
+    await sheetGone();
+    // It can't be archived until then.
+    expect(busy('Archive')).toBe(true);
+    write.fail(new Error('QuotaExceededError'));
+    expect((await screen.findByRole('alert')).textContent).toContain('(SYS-900)');
+    expect(busy('Archive')).toBe(false);
+  });
+
+  it('a save that ends late leaves the sheet that has been opened since', async () => {
+    const write = later<SubjectRow>();
+    store.editSubject.mockReturnValue(write.promise);
+    render(actions(ds));
+    await openSheet();
+    await user.click(sheet().getByRole('button', { name: 'Save' }));
+    await user.keyboard('{Escape}');
+    await sheetGone();
+    await openSheet();
+    await user.type(field('Subject name'), ' 1');
+    write.settle(ds);
+    await waitFor(() => {
+      expect(status()).toBe('Data Structures saved.');
+    });
+    expect(field('Subject name').value).toBe('Data Structures 1');
+  });
+
+  it('opened again while it still leaves, the sheet has the subject as it is by then', async () => {
+    store.editSubject.mockResolvedValue(ds);
+    const view = render(actions(ds));
+    await openSheet();
+    const elsewhere = { ...ds, target_percent: 80 };
+    view.rerender(actions(elsewhere));
+    // It never gets out of sight.
+    Element.prototype.getAnimations = () => [{ finished: later().promise } as unknown as Animation];
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: 'Edit subject', hidden: true }));
+    expect(field('Target (%)').value).toBe('80');
+    await user.click(sheet().getByRole('button', { name: 'Save' }));
+    expect(store.editSubject.mock.lastCall?.[1]).toBe(elsewhere);
+  });
+
   it('what another device changes while the sheet is open isn’t the student’s own change', async () => {
     store.editSubject.mockResolvedValue(ds);
     const view = render(actions(ds));
@@ -206,14 +260,32 @@ describe('8.4 Edit subject', () => {
   });
 
   it('ATT-302 the sheet closes when another device archives the subject, and says why', async () => {
+    store.editSubject.mockRejectedValue(new Error('QuotaExceededError'));
     const view = render(actions(ds));
     await openSheet();
+    await user.click(sheet().getByRole('button', { name: 'Save' }));
+    await sheet().findByRole('alert');
     view.rerender(actions({ ...ds, ...away }));
     await sheetGone();
     expect(status()).toBe('Data Structures archived.');
+    // What the sheet couldn't save goes with it.
+    expect(screen.queryByRole('alert')).toBeNull();
     expect(document.activeElement).toBe(button('Restore'));
     view.rerender(actions(ds));
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('ATT-302 A11Y-N-001 the focus moves on when that takes its button away', async () => {
+    const view = render(actions(ds));
+    button('Edit subject').focus();
+    view.rerender(actions({ ...ds, ...away }));
+    expect(document.activeElement).toBe(button('Restore'));
+    // Not when it was elsewhere.
+    view.rerender(actions(ds));
+    button('Edit subject').focus();
+    await user.click(document.body);
+    view.rerender(actions({ ...ds, ...away }));
+    expect(document.activeElement).toBe(document.body);
   });
 });
 
@@ -261,12 +333,20 @@ describe('8.4 Archive and Restore', () => {
     expect(store.setArchived).toHaveBeenCalledTimes(2);
   });
 
-  it('SYS-900 the sheet that opens after one says nothing of it', async () => {
-    store.setArchived.mockRejectedValue(new Error('QuotaExceededError'));
+  it('SYS-900 the sheet says nothing of one that failed, and the page still does after it', async () => {
+    const write = later<SubjectRow>();
+    store.setArchived.mockReturnValue(write.promise);
     render(actions(ds));
     await user.click(button('Archive'));
-    await screen.findByRole('alert');
+    expect(busy('Archive')).toBe(true);
     await openSheet();
-    expect(screen.queryByRole('alert')).toBeNull();
+    // Until that one has ended, the sheet can't save.
+    expect(busy('Save')).toBe(true);
+    write.fail(new Error('QuotaExceededError'));
+    await screen.findByRole('alert', { hidden: true });
+    expect(sheet().queryByRole('alert')).toBeNull();
+    await user.keyboard('{Escape}');
+    await sheetGone();
+    expect(screen.getByRole('alert').textContent).toContain('(SYS-900)');
   });
 });
