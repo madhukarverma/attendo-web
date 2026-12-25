@@ -30,7 +30,8 @@ export function AddSubject({ copy, term, courses, minAttendancePercent }: AddSub
       <Button
         ref={button}
         variant="secondary"
-        className="sm:self-start"
+        // The focus comes back to it with room for what was added, said below it.
+        className="scroll-mb-12 sm:self-start"
         loading={sheet.open && sheet.part.state === 'loading'}
         onClick={sheet.show}
       >
@@ -40,6 +41,7 @@ export function AddSubject({ copy, term, courses, minAttendancePercent }: AddSub
         copy={copy}
         changes={changes}
         sheet={sheet}
+        shown
         onRetry={() => {
           button.current?.focus();
           sheet.show();

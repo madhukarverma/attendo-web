@@ -123,7 +123,12 @@ Classes still leads to Settings, which can restore archived ones as well.
 The list works offline: the college's shared data holds the programme's whole courses for it (59, 3
 KB gzipped, at most once a day). Every sheet with a subject's form opens through `useFormSheet`,
 which gives each opening a form of its own and keeps a save that ends late from closing the next
-one.
+one. What was added is also written below the button, since its card may be out of sight.
+
+On phones and tablets the page scrolls what gets the focus clear of the bottom bar (A11Y-N-001, WCAG
+2.4.11): wherever the navigation is, `components.css` gives `<html>` the bar's room as its scroll
+padding. A button that says something below itself asks for more with a scroll margin
+(`scroll-mb-12` on "Add a subject").
 
 `packages/ui` has `SheetFoot` for a sheet with a long list: the last part stays in sight. It tells
 the sheet how tall it is, so what gets the focus scrolls clear of it, also under a note

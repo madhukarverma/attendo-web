@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { endMadeUpSession, holdMadeUpSession, MADE_UP_DATABASE } from './made-up-student';
 import { seriousAxeIssues } from './page-checks';
 
@@ -291,6 +291,34 @@ test.describe('Academics on the smallest screen', { tag: '@smoke' }, () => {
     await toCourses.click();
     await expect(add).toBeInViewport({ ratio: 1 });
     expect(await widths()).toEqual([320, 320]);
+  });
+
+  test('8.4 what was added is said below the button, never under the bar', async ({ page }) => {
+    await open(page);
+    await chooseSubjects(page);
+    const { button, sheet, toCourses, add } = adding(page);
+    await button.click();
+    await toCourses.click();
+    await sheet.getByRole('checkbox', { name: /^CA752/u }).check();
+    await add.click();
+    await expect(button).toBeFocused();
+    /** The room that is left between one that can be read and the bar. */
+    const above = async (one: Locator) => {
+      const [box, bar] = [await one.boundingBox(), await page.locator('.ui-nav').boundingBox()];
+      return box && bar && box.height > 16 ? bar.y - box.y - box.height : NaN;
+    };
+    const said = page.getByRole('status').filter({ hasText: 'Cloud Computing added.' });
+    await expect.poll(() => above(said)).toBeGreaterThan(0);
+
+    // Where the button alone still shows, the focus brings the words along.
+    const room = await above(button);
+    await button.evaluate((element, down) => {
+      element.blur();
+      window.scrollBy(0, down);
+    }, 4 - room);
+    expect(await above(button)).toBeLessThan(8);
+    await button.focus();
+    await expect.poll(() => above(said)).toBeGreaterThan(0);
   });
 });
 
