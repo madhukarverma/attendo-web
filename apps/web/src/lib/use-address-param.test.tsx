@@ -42,6 +42,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 describe('8.4 a choice in the address', () => {
@@ -93,6 +94,44 @@ describe('8.4 a choice in the address', () => {
     // The Classes tab, whose link has no day.
     goTo('/app/classes');
     expect(day.shown()).toBeNull();
+  });
+
+  it('8.4 is in the address before a link pressed meanwhile opens its page, and only once', () => {
+    const day = open('/app/classes');
+    const written = vi.spyOn(window.history, 'replaceState');
+    const link = document.body.appendChild(document.createElement('a'));
+    let atPress = '';
+    link.addEventListener('click', () => {
+      atPress = query();
+    });
+    day.choose('2026-09-14');
+    act(() => {
+      document.body.click();
+    });
+    expect(written).not.toHaveBeenCalled();
+    act(() => {
+      link.click();
+    });
+    expect(atPress).toBe('?date=2026-09-14');
+    pass(300);
+    expect(written).toHaveBeenCalledTimes(1);
+    link.remove();
+  });
+
+  it('8.4 a link to the same screen has the last word also when it is pressed at once', () => {
+    const day = open('/app/classes');
+    const tab = document.body.appendChild(document.createElement('a'));
+    tab.addEventListener('click', () => {
+      window.history.replaceState(null, '', '/app/classes');
+    });
+    day.choose('2026-09-14');
+    act(() => {
+      tab.click();
+    });
+    expect(day.shown()).toBeNull();
+    pass(300);
+    expect(query()).toBe('');
+    tab.remove();
   });
 
   it('8.4 leaves the address of the page that comes next alone', () => {

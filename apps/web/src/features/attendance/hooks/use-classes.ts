@@ -12,11 +12,12 @@ import {
   type UndoEntry,
   type UndoHistory,
 } from '@attendo/core';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useDeviceData } from '../../../lib/sync/use-device-data';
 import { useToday } from '../../../lib/use-today';
 import { useStudent } from '../../academics';
 import { classRows, type ClassRow } from '../class-rows';
+import { handOver } from '../handed-over';
 import type { MarkTarget } from '../mark-store';
 import { withMark, type TermMarks } from '../term-marks';
 import { useChosenDay, type ChosenDay } from './use-chosen-day';
@@ -81,12 +82,13 @@ export function useClasses(): ClassesView {
   const { date, days, choose } = useChosenDay(term, today);
   const [summaryOf] = useState(createSummaryMemo);
   const [history, setHistory] = useState<UndoHistory<ClassChange>>([]);
+  const { shown } = marking;
+  useEffect(() => handOver(shown), [shown]);
 
   if (academic.state !== 'ready') return academic;
   // Settings › Academics lets go of the semester when the college changes.
   if (college === null || term === null) return { state: 'noSubjects' };
   if (device.state !== 'ready') return device;
-  const { shown } = marking;
   if (shown === null || today === null || date === null) return { state: 'loading' };
   const failures = marking.failures.filter(({ target }) => target.date === date);
   const { shortNames, timezone } = college;

@@ -20,14 +20,19 @@ const LOADING: Loaded<never> = { state: 'loading' };
 
 /**
  * Follows what `key` names (null: nothing yet) with the reader that `load` brings. `load` must be
- * the same function at each render.
+ * the same function at each render. `known` is asked once, for the first render's key: what another
+ * screen has of it already (null: nothing), to show until the first read.
  */
 export function useDeviceData<T>(
   load: () => Promise<DeviceReader<T>>,
   key: string | null,
+  known?: (key: string) => T | null,
 ): Loaded<T> {
   const { userId, generation } = useDeviceSync();
-  const [seen, setSeen] = useState<{ key: string; data: Loaded<T> } | null>(null);
+  const [seen, setSeen] = useState<{ key: string; data: Loaded<T> } | null>(() => {
+    const value = key === null ? null : (known?.(key) ?? null);
+    return key === null || value === null ? null : { key, data: { state: 'ready', value } };
+  });
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { Mark } from '@attendo/core';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -19,6 +19,7 @@ import {
   TODAY,
 } from '../../../test/classes';
 import { later } from '../../../test/later';
+import { handedOver } from '../handed-over';
 import { withMark } from '../term-marks';
 
 // Spec 8.4: the header with the day and Phosphate, the strip of days, and in list mode a card per
@@ -96,6 +97,24 @@ describe('8.4 today’s classes', () => {
     expect(name().dataset.prefetch).toBe('false');
     await userEvent.setup().click(screen.getByRole('radio', { name: /^Mon, 14 Sep/u }));
     expect(name().getAttribute('href')).toBe('/app/classes/dsa?date=2026-09-14');
+  });
+
+  it('MOT-U-010 the page that a name opens can start from what its card stands on', async () => {
+    device.broken = true;
+    await openClasses();
+    expect(handedOver('os')).toEqual({ subjects: [OS], marks: past('os', 1, 4) });
+    // On its way to the device, it shows already.
+    fireEvent.click(card('DSA').getByRole('button', { name: 'Present' }));
+    expect(handedOver('dsa')).toEqual({
+      subjects: [DSA],
+      marks: [
+        ...past('dsa', 3, 4),
+        { subject_id: 'dsa', date: TODAY, status: 'present', sessions: 1 },
+      ],
+    });
+    // Another page doesn't keep it, nor the next student.
+    cleanup();
+    expect(handedOver('dsa')).toBeNull();
   });
 
   it('5.1 a percentage just below the target isn’t rounded up to it', async () => {
@@ -596,6 +615,8 @@ describe('ATT-301 ATT-302 a press that saved nothing', () => {
       Array(4).fill([true, 'false']),
     );
     expect(card('DSA').getByText('75%')).toBeTruthy();
+    // Its page asks the device what became of it.
+    expect(handedOver('dsa')).toBeNull();
     expect(card('OS').queryByRole('alert')).toBeNull();
     expect(card('OS').getByRole<HTMLButtonElement>('button', { name: 'Present' }).disabled).toBe(
       false,

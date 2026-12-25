@@ -102,15 +102,28 @@ The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24
 ## Next action
 
 Stage 2 TG9 ([stage-02-plan.md](stage-02-plan.md)) in five parts. The one subject form, a page for
-each subject, and that page's "Edit subject", "Archive" and "Restore" are there; next its card
-growing into it (MOT-U-010), then the sheet that adds a subject. The Owner can try Classes on
-staging: List, Swipe and a subject's page (press its name). Release 0.1.1 is live, and the first
-sign-up on production, then the backups that release 0.2.0 needs, wait on the Owner (both under
-"Owner steps").
+each subject, that page's "Edit subject", "Archive" and "Restore", and the name that grows from the
+card into it (MOT-U-010) are there; next, "Add subject" on Classes, by hand or from the programme's
+courses. The Owner can try Classes on staging: List, Swipe and a subject's page (press its name).
+Release 0.1.1 is live, and the first sign-up on production, then the backups that release 0.2.0
+needs, wait on the Owner (both under "Owner steps").
 
 ## How things work now
 
 What earlier task groups left in place, newest first; read it before changing any of it.
+
+Since Stage 2 TG9 a subject's name grows from its card into its page's title, while the page fades
+in like any other (MOT-U-010). Both show it through `growing-name.tsx`, which is React's
+`<ViewTransition>`, so the browser's View Transitions API. A pair moves only when one goes and the
+other comes in the same commit, before the new page has read the device. So Classes hands over what
+it shows for as long as it is open (`handed-over.ts`), the page starts from its subject's part of
+that, and its own read replaces it (`use-device-data.ts`, `known`). A `loading.tsx` or a Suspense
+boundary between the two would end it.
+
+React leaves the rest of the page out of such a transition, so it can be used meanwhile; only
+another page waits for the end of the 200 ms. Any navigation that mounts a `<ViewTransition>` starts
+the API, whatever its classes say, so None mode draws none. The way back is the plain fade: Classes
+has read nothing yet when it opens.
 
 Since Stage 2 TG9 a subject can be changed on its own page too (`SubjectActions`, exported by
 `academics` with its words, `subjectsCopy()`). "Edit subject" opens the one form in the kit's sheet
@@ -189,9 +202,11 @@ and their marks on the day it shows (`apps/web/src/features/attendance/`). That 
 address (`?date=`, `use-chosen-day.ts`), so a reload keeps it, choosing another asks the server for
 nothing, and Back still leaves Classes. An address without one, or with a date that isn't on the
 strip, means today. `useAddressParam` (`lib/use-address-param.ts`) does this for any choice: the
-switch to Swipe is another. It shows the choice at once and writes the address 300 ms after
-the last one: Safari lets an address change 100 times in 10 seconds, Next.js changes it twice each
-time, and an arrow key held on the strip crashed the page in 2 seconds.
+switch to Swipe is another. It shows the choice at once and writes the address 300 ms after the last
+one: Safari lets an address change 100 times in 10 seconds, Next.js changes it twice each time, and
+an arrow key held on the strip crashed the page in 2 seconds. A link pressed before that writes it
+first (since TG9): Next.js drops a page that is on its way when the address changes meanwhile, so a
+tab pressed right after a day didn't open.
 
 A press shows at the tap and is taken back when it couldn't be saved (`use-marking.ts`). It writes
 the mark that the card showed at the press (`saveMark`), never a change of the stored one: with
@@ -421,6 +436,10 @@ Dec 2026).
 - Stage 2 TG7: a script can't open the date picker on an iPhone, so a see-through date field lies
   over the calendar button and takes the tap (since TG9; until then it lay beside the button, over
   the day's pill). Playwright has no real iPhone: try it in Stage 2's UAT.
+- Stage 1 TG10: a pressed tab, or a subject's name, shows nothing until its page arrives, which on a
+  slow connection takes longer than the 100 ms of PERF-N-004 (tried on 25 Dec 2026: with the
+  server's answer held back, the bar went on showing the old tab). Stage 2 TG10, which changes the
+  shell, marks what was pressed at once (`useLinkStatus` of Next.js).
 - Stage 2 TG9: a first pull of more than 500 rows is stored page by page, so a new device can show
   percentages from part of the marks until its next page is there. TG10, whose Home needs the same
   (HOME-U-001), stores the pages of a first pull together and says "none" only from the same read

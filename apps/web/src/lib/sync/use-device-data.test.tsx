@@ -28,8 +28,8 @@ const read: DeviceReader<string> = (_userId, key, listener, onError) => {
 };
 const load = vi.fn(() => Promise.resolve(read));
 
-function Probe({ of: key }: { of: string | null }) {
-  const data = useDeviceData(load, key);
+function Probe({ of: key, known }: { of: string | null; known?: (key: string) => string | null }) {
+  const data = useDeviceData(load, key, known);
   return (
     <>
       <p>{data.state === 'ready' ? data.value : data.state}</p>
@@ -73,6 +73,27 @@ describe('4.4.4 what a screen shows of the data on this device', () => {
     expect(shown()).toBe('8 subjects');
     unmount();
     expect(reader.stop).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows what is known already until the first answer: not after a failure, nor for another key', async () => {
+    const known = (key: string) => `known of ${key}`;
+    const { rerender } = render(<Probe of="term-1" known={known} />);
+    expect(shown()).toBe('known of term-1');
+    const reader = await current('term-1');
+    act(() => {
+      reader.fail(new Error('InvalidStateError'));
+    });
+    expect(shown()).toBe('failed');
+    fireEvent.click(screen.getByRole('button'));
+    expect(shown()).toBe('loading');
+    rerender(<Probe of="term-2" known={known} />);
+    expect(shown()).toBe('loading');
+    cleanup();
+    render(<Probe of="term-3" known={() => null} />);
+    expect(shown()).toBe('loading');
+    cleanup();
+    render(<Probe of={null} known={known} />);
+    expect(shown()).toBe('loading');
   });
 
   it('asks for nothing without a key', async () => {

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useDeviceData } from '../../../lib/sync/use-device-data';
 import { useStudent, type SubjectRow } from '../../academics';
 import { subjectNumbers, type SubjectNumbers } from '../class-rows';
+import { handedOver } from '../handed-over';
 import { useMarking, type MarkError } from './use-marking';
 
 async function loadReader() {
@@ -47,7 +48,7 @@ export type SubjectView =
 export function useSubject(): SubjectView {
   const id = usePathname().split('/').at(-1) ?? '';
   const academic = useStudent();
-  const device = useDeviceData(loadReader, id);
+  const device = useDeviceData(loadReader, id, handedOver);
   const marking = useMarking(device.state === 'ready' ? device.value : null);
   const [summaryOf] = useState(createSummaryMemo);
 
