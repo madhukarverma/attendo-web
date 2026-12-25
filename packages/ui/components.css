@@ -1228,6 +1228,11 @@
 
   /* ---------- Navigation ---------- */
 
+  /* What gets the focus is brought clear of the bottom bar (WCAG 2.4.11, A11Y-N-001). */
+  :root:has(.ui-nav) {
+    scroll-padding-bottom: var(--ui-nav-clearance);
+  }
+
   .ui-nav {
     position: fixed;
     inset: auto 0 0;
