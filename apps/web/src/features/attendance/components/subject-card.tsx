@@ -7,6 +7,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { ClassRow } from '../class-rows';
 import type { ClassesCopy } from './copy';
+import { GrowingName } from './growing-name';
 import { MarkControls } from './mark-controls';
 import { lineText, percentText } from './mark-text';
 import { ToneChip } from './tone-chip';
@@ -22,6 +23,8 @@ export interface SubjectCardProps {
   /** The subject's page. */
   href: Route;
   date: IsoDate;
+  /** The page is about to open. */
+  onOpen: (row: ClassRow) => void;
   /** For a day that can't be marked (ATT-F-012); the screen says why, above the cards. */
   dayReadOnly: boolean;
   /** What a press makes of the day's mark, from the one on the card; null for none. */
@@ -35,6 +38,7 @@ export function SubjectCard({
   row,
   href,
   date,
+  onOpen,
   dayReadOnly,
   onMark,
   note,
@@ -48,10 +52,13 @@ export function SubjectCard({
       <Link
         href={href}
         prefetch={false}
+        onNavigate={() => {
+          onOpen(row);
+        }}
         className="min-h-[44px] min-w-0 rounded-6 @2xl:col-span-2 @4xl:col-span-1"
       >
         <h2 className="flex items-center gap-1 text-h3">
-          {row.shortName}
+          <GrowingName id={row.id} name={row.shortName} />
           <CaretRightIcon size={20} weight="bold" className="text-ink-2" aria-hidden />
         </h2>
         <p className="text-small text-ink-2">{row.name}</p>

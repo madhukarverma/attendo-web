@@ -19,6 +19,7 @@ import {
   TODAY,
 } from '../../../test/classes';
 import { later } from '../../../test/later';
+import { handedOver } from '../handed-over';
 import { withMark } from '../term-marks';
 
 // Spec 8.4: the header with the day and Phosphate, the strip of days, and in list mode a card per
@@ -96,6 +97,26 @@ describe('8.4 today’s classes', () => {
     expect(name().dataset.prefetch).toBe('false');
     await userEvent.setup().click(screen.getByRole('radio', { name: /^Mon, 14 Sep/u }));
     expect(name().getAttribute('href')).toBe('/app/classes/dsa?date=2026-09-14');
+  });
+
+  it('MOT-U-010 the page that a name opens starts from what the card stands on', async () => {
+    const user = userEvent.setup();
+    device.broken = true;
+    await openClasses();
+    // On its way to the device, it shows already.
+    fireEvent.click(card('DSA').getByRole('button', { name: 'Present' }));
+    fireEvent.click(card('DSA').getByRole('link'));
+    expect(handedOver('dsa')).toEqual({
+      subjects: [DSA],
+      marks: [
+        ...past('dsa', 3, 4),
+        { subject_id: 'dsa', date: TODAY, status: 'present', sessions: 1 },
+      ],
+    });
+    expect(handedOver('os')).toBeNull();
+    await user.click(card('OS').getByRole('link'));
+    expect(handedOver('os')).toEqual({ subjects: [OS], marks: past('os', 1, 4) });
+    expect(handedOver('dsa')).toBeNull();
   });
 
   it('5.1 a percentage just below the target isn’t rounded up to it', async () => {
@@ -596,6 +617,9 @@ describe('ATT-301 ATT-302 a press that saved nothing', () => {
       Array(4).fill([true, 'false']),
     );
     expect(card('DSA').getByText('75%')).toBeTruthy();
+    // Its page asks the device what became of it.
+    await userEvent.setup().click(card('DSA').getByRole('link', { name: /^DSA/u }));
+    expect(handedOver('dsa')).toBeNull();
     expect(card('OS').queryByRole('alert')).toBeNull();
     expect(card('OS').getByRole<HTMLButtonElement>('button', { name: 'Present' }).disabled).toBe(
       false,

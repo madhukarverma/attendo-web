@@ -17,6 +17,7 @@ import { useDeviceData } from '../../../lib/sync/use-device-data';
 import { useToday } from '../../../lib/use-today';
 import { useStudent } from '../../academics';
 import { classRows, type ClassRow } from '../class-rows';
+import { handOver } from '../handed-over';
 import type { MarkTarget } from '../mark-store';
 import { withMark, type TermMarks } from '../term-marks';
 import { useChosenDay, type ChosenDay } from './use-chosen-day';
@@ -57,6 +58,8 @@ export interface ClassesDay extends ChosenDay {
   undo: (change: ClassChange) => void;
   /** Why a subject's last press saved nothing, by its ID. */
   failures: ReadonlyMap<string, MarkError>;
+  /** The subject's page is about to open: it starts from what is shown here (MOT-U-010). */
+  open: (row: ClassRow) => void;
 }
 
 /** The Classes screen (spec 8.4) in one of its 9.12 states. */
@@ -126,6 +129,12 @@ export function useClasses(): ClassesView {
         });
       },
       failures: new Map(failures.map(({ target, code }) => [target.subjectId, code])),
+      open(row) {
+        const subject = shown.subjects.find(({ id }) => id === row.id);
+        if (subject === undefined) return;
+        const marks = shown.marks.filter((mark) => mark.subject_id === row.id);
+        handOver({ subjects: [subject], marks });
+      },
     },
   };
 }

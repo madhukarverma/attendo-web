@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { compile } from 'tailwindcss';
+import { MOTION_MODES, timedCurve } from '@attendo/ui';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
@@ -98,5 +99,14 @@ describe('9.4 the classes in the code', () => {
       );
     expect(without).toEqual([]);
     expect(lists.filter(isList).length).toBeGreaterThan(300);
+  });
+});
+
+describe('9.8 the motion that the browser draws itself', () => {
+  it('MOT-U-010 a name grows as the registry’s `enter` says', () => {
+    const { durationMs, easing } = timedCurve(MOTION_MODES.apple.enter);
+    const [, rule] = /::view-transition-group\(\*\)[^{]*\{([^}]*)\}/u.exec(css) ?? [];
+    expect(rule).toContain(`animation-duration: ${String(durationMs)}ms;`);
+    expect(rule).toContain(`animation-timing-function: ${easing};`);
   });
 });

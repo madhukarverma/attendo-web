@@ -14,6 +14,7 @@ import { useMarkedToast } from '../hooks/use-marked-toast';
 import { useSubject, type HistoryDay, type SubjectAttendance } from '../hooks/use-subject';
 import { ClassNote } from './class-note';
 import type { SubjectCopy } from './copy';
+import { GrowingName } from './growing-name';
 import { MarkHistory } from './mark-history';
 import { numbersText } from './mark-text';
 import { NumbersCard } from './subject-numbers';
@@ -53,7 +54,11 @@ export function Subject({ copy, actions }: SubjectProps) {
               tabIndex={-1}
               className={loading ? 'sr-only' : 'font-display text-h1 focus:outline-none'}
             >
-              {subject?.numbers.shortName ?? copy.title}
+              {subject ? (
+                <GrowingName id={subject.numbers.id} name={subject.numbers.shortName} />
+              ) : (
+                copy.title
+              )}
             </h1>
             {subject && <p className="text-ink-2">{subject.numbers.name}</p>}
             {loading && (

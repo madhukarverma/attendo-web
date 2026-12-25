@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   chooseSemesterOne,
   finishOnboarding,
+  SIGNED_IN,
   signIn,
   signInOnboarded,
   studentFor,
@@ -11,10 +12,10 @@ import { appSettled, seriousAxeIssues } from './page-checks';
 
 // Journeys 2 and 3 (14.2) for a seeded student, against the local Supabase (14.1): Classes in list
 // mode, today and the days around it, and undoing with the toast; then swipe mode on another day,
-// and one undo for both; and last a subject's page. The page's clock starts at 14.3's fixed time and
-// runs on; the server's is the real one. Once the sync chip says all is saved (4.4.8), a new
-// browser, whose device database is empty, signs in as the same student and finds the marks: they
-// came back from the server.
+// and one undo for both; a subject's page; and last how that page opens. The page's clock starts at
+// 14.3's fixed time and runs on; the server's is the real one. Once the sync chip says all is saved
+// (4.4.8), a new browser, whose device database is empty, signs in as the same student and finds the
+// marks: they came back from the server.
 
 // In turn: they share the student.
 test.describe.configure({ mode: 'default' });
@@ -464,3 +465,66 @@ test(
     });
   },
 );
+
+test.describe('9.8 from a subject’s card to its page', { tag: '@smoke' }, () => {
+  // Nothing is changed here.
+  test.use({ storageState: SIGNED_IN });
+
+  /** Opens DSA's page by its name, with what each view transition moves held at its start. */
+  async function openHeld(page: Page) {
+    await page.clock.install({ time: TEST_MORNING });
+    await page.goto('/app/classes');
+    const name = card(page, 'DSA').getByRole('link');
+    await name.scrollIntoViewIfNeeded();
+    const transitions = await page.evaluateHandle(() => {
+      const started: Animation[][] = [];
+      const start = document.startViewTransition.bind(document);
+      document.startViewTransition = (options) => {
+        const moving: Animation[] = [];
+        started.push(moving);
+        const transition = start(options);
+        void transition.ready.then(() => {
+          for (const animation of document.getAnimations()) {
+            const { effect } = animation;
+            const pseudo = effect instanceof KeyframeEffect ? effect.pseudoElement : null;
+            if (!pseudo?.startsWith('::view-transition-group(subject-')) continue;
+            animation.pause();
+            moving.push(animation);
+          }
+        });
+        return transition;
+      };
+      return started;
+    });
+    await name.click();
+    return transitions;
+  }
+
+  test('MOT-U-009 MOT-U-010 its name grows into the page’s title, and the page can be used meanwhile', async ({
+    page,
+  }) => {
+    const transitions = await openHeld(page);
+    const timing = () =>
+      transitions.evaluate((started) =>
+        started.map((moving) =>
+          moving.map(({ effect }) => [
+            effect?.getTiming().duration,
+            (effect as KeyframeEffect).getKeyframes()[0]?.easing,
+          ]),
+        ),
+      );
+    await expect.poll(timing).toEqual([[[200, 'cubic-bezier(0.2, 0.8, 0.2, 1)']]]);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('DSA');
+    await page.getByRole('button', { name: 'Edit subject' }).click();
+    await expect(page.getByRole('dialog', { name: 'Edit subject' })).toBeVisible();
+  });
+
+  test('MOT-U-010 SET-F-030 in None mode nothing grows: the page is there at once', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const transitions = await openHeld(page);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('DSA');
+    expect(await transitions.evaluate((started) => started.length)).toBe(0);
+  });
+});

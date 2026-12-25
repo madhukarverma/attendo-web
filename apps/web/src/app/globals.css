@@ -85,6 +85,17 @@
   }
 }
 
+/* MOT-U-010: a subject's name grows from its card into its page's title, with the View Transitions
+   API (growing-name.tsx), while the page fades in like any other. The browser draws it on the
+   root, out of reach of the MotionRoot's variables, so the registry's `enter` is written out here;
+   globals.test.ts keeps it the same. */
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 200ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
 /* Spec 9.12, without JavaScript: a loading skeleton appears only after 150 ms (no flash for a
    fast load) and the note "Still loading. Check your connection." after 10 seconds. Nothing
    moves, so the motion mode leaves these alone; hidden, they are also out of the accessibility
