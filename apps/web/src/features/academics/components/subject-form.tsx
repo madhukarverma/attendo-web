@@ -11,7 +11,7 @@ import {
 import { Button } from '@attendo/ui/components/button';
 import { SegmentedControl } from '@attendo/ui/components/segmented-control';
 import { TextField, type TextFieldProps } from '@attendo/ui/components/text-field';
-import { useRef, useState, type SubmitEvent } from 'react';
+import { useRef, useState, type ReactNode, type SubmitEvent } from 'react';
 import { fill } from '../../../lib/copy';
 import { Form } from '../../../lib/forms/form';
 import { formatPercent } from '../../../lib/numbers';
@@ -35,6 +35,8 @@ export interface SubjectFormProps {
   /** The college's minimum attendance, a new subject's target. */
   minAttendancePercent: number;
   pending: boolean;
+  /** Why the last save saved nothing, above the buttons. */
+  problem?: ReactNode;
   onSave: (details: SubjectDetails) => void;
   onCancel: () => void;
 }
@@ -65,8 +67,8 @@ function startOf({ subject, rows, minAttendancePercent }: SubjectFormProps): Sub
 }
 
 export function SubjectForm(props: SubjectFormProps) {
-  const { copy, labelledBy, subject, rows, minAttendancePercent, pending, onSave, onCancel } =
-    props;
+  const { copy, labelledBy, subject, rows, minAttendancePercent } = props;
+  const { pending, problem, onSave, onCancel } = props;
   const [draft, setDraft] = useState(() => startOf(props));
   const [errors, setErrors] = useState<SubjectError[]>([]);
   // All of them for a screen reader, after each save that found some and until the next change:
@@ -169,6 +171,7 @@ export function SubjectForm(props: SubjectFormProps) {
           {alert.text}
         </p>
       )}
+      {problem}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button type="button" variant="ghost" onClick={onCancel} disabled={pending}>
           {copy.cancel}

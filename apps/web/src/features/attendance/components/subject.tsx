@@ -8,6 +8,7 @@ import { useSearchParams } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { BackLink } from '../../../lib/back-link';
 import { Loading } from '../../../lib/loading';
+import { SubjectActions, type SubjectsCopy } from '../../academics';
 import { withDay } from '../day-address';
 import { useMarkedToast } from '../hooks/use-marked-toast';
 import { useSubject, type HistoryDay, type SubjectAttendance } from '../hooks/use-subject';
@@ -17,14 +18,21 @@ import { MarkHistory } from './mark-history';
 import { numbersText } from './mark-text';
 import { NumbersCard } from './subject-numbers';
 
-// A subject's page (spec 8.4): how it stands, and every mark, each to be corrected; Phosphate looks
-// as it stands (9.7). It opens in one of the 9.12 states. From 1024 px the numbers stay in sight
-// beside the history, so they are seen to follow a correction far down.
+// A subject's page (spec 8.4): how it stands, what changes the subject itself, and every mark, each
+// to be corrected; Phosphate looks as it stands (9.7). It opens in one of the 9.12 states. From
+// 1024 px the numbers stay in sight beside the history, so they are seen to follow a correction far
+// down.
 
 /** The numbers and the history, and what stands for them while they load. */
 const COLUMNS = 'flex flex-col gap-8 lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start';
 
-export function Subject({ copy }: { copy: SubjectCopy }) {
+export interface SubjectProps {
+  copy: SubjectCopy;
+  /** The words of what changes the subject itself. */
+  actions: SubjectsCopy;
+}
+
+export function Subject({ copy, actions }: SubjectProps) {
   const view = useSubject();
   const title = useRef<HTMLHeadingElement>(null);
   // The day that Classes showed (day-address.ts).
@@ -74,7 +82,10 @@ export function Subject({ copy }: { copy: SubjectCopy }) {
           testId="subject-skeleton"
         >
           <div className={COLUMNS}>
-            <Skeleton height="16.5rem" radius="var(--corner-24)" />
+            <div className="flex flex-col gap-4">
+              <Skeleton height="16.5rem" radius="var(--corner-24)" />
+              <Skeleton width="15rem" height="3rem" radius="var(--corner-16)" />
+            </div>
             <Skeleton height="16.5rem" radius="var(--corner-16)" />
           </div>
         </Loading>
@@ -95,15 +106,16 @@ export function Subject({ copy }: { copy: SubjectCopy }) {
           }
         />
       )}
-      {subject && <Attendance copy={copy} subject={subject} />}
+      {subject && <Attendance copy={copy} actions={actions} subject={subject} />}
     </main>
   );
 }
 
 /** The numbers and the history, and what a mark in it says. */
-function Attendance({ copy, subject }: { copy: SubjectCopy; subject: SubjectAttendance }) {
+function Attendance({ copy, actions, subject }: SubjectProps & { subject: SubjectAttendance }) {
   const { numbers, days, failures, mark } = subject;
-  const archived = subject.subject.archived_at !== null;
+  const { color_index: colorIndex, archived_at: archivedAt } = subject.subject;
+  const archived = archivedAt !== null;
   const toast = useMarkedToast(copy.marked);
   const [told, tell] = useState<{ date: IsoDate; undone: boolean } | null>(null);
 
@@ -121,8 +133,13 @@ function Attendance({ copy, subject }: { copy: SubjectCopy; subject: SubjectAtte
   return (
     <div className={COLUMNS}>
       <div className="flex flex-col gap-4 lg:sticky lg:top-6">
-        <NumbersCard copy={copy} numbers={numbers} colorIndex={subject.subject.color_index} />
+        <NumbersCard copy={copy} numbers={numbers} colorIndex={colorIndex} />
         {archived && <p>{copy.archived}</p>}
+        <SubjectActions
+          copy={actions}
+          subject={subject.subject}
+          minAttendancePercent={subject.minAttendancePercent}
+        />
       </div>
       <MarkHistory
         copy={copy}

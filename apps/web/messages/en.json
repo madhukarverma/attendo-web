@@ -7,7 +7,8 @@
     "comingSoon": "This page is coming soon.",
     "loading": "Loading",
     "stillLoading": "Still loading. Check your connection.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "close": "Close"
   },
   "notFound": {
     "title": "This page doesn't exist",
@@ -291,7 +292,7 @@
         },
         "ATT-302": {
           "happened": "The subject was archived, on this device or another of yours, so it takes no new marks. The marks it already has are kept.",
-          "next": "Open Settings › Academics, choose Restore beside the subject, then mark the class again."
+          "next": "Choose Restore on the subject's page, or beside the subject in Settings › Academics, then mark the class again."
         },
         "SYS-429": {
           "happened": "There were too many requests in a short time, such as several emails asked for within a minute. Limits like this keep Attendo fast and fair for everyone.",

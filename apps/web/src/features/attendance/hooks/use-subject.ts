@@ -24,6 +24,8 @@ export interface SubjectAttendance {
   numbers: SubjectNumbers;
   /** The marked days, newest first. */
   days: readonly HistoryDay[];
+  /** The college's. */
+  minAttendancePercent: number;
   /** Makes a day's mark this one; null for none. Gives why nothing was saved; null once it is. */
   mark: (date: IsoDate, mark: Mark | null) => Promise<MarkError | null>;
   /** The days whose last press saved nothing, and why. */
@@ -57,7 +59,7 @@ export function useSubject(): SubjectView {
   const subject = shown.subjects.at(0);
   // Settings › Academics lets go of the college's rules until the semester is chosen again.
   if (college === null || subject === undefined) return { state: 'notFound' };
-  const { shortNames, timezone } = college;
+  const { shortNames, timezone, minAttendancePercent } = college;
   // "Restore it" is over once it is.
   const failures = marking.failures.filter(
     ({ code }) => code !== 'ATT-302' || subject.archived_at !== null,
@@ -70,6 +72,7 @@ export function useSubject(): SubjectView {
       days: shown.marks
         .map(({ date, status, sessions }) => ({ date, mark: { status, sessions } }))
         .sort((a, b) => (a.date < b.date ? 1 : -1)),
+      minAttendancePercent,
       mark: (date, mark) => marking.mark({ subjectId: subject.id, date, timezone }, mark),
       failures: new Map(failures.map(({ target, code }) => [target.date, code])),
     },

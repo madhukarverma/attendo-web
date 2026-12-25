@@ -1,8 +1,8 @@
 import type { OnboardingCopy } from '../../onboarding';
 
-// Settings › Academics' words (ONB-F-006), resolved on the server from messages/en.json (spec
-// 4.7) and handed to the client parts, as in the other settings sections. The onboarding steps
-// it shows bring their own copy (OnboardingCopy).
+// Settings › Academics' words (ONB-F-006), and those that change a subject elsewhere (8.4), resolved
+// on the server from messages/en.json (spec 4.7) and handed to the client parts, as in the other
+// settings sections. The onboarding steps it shows bring their own copy (OnboardingCopy).
 
 /** The subject form's words (8.4). Onboarding names the fields that "Add another subject" has too. */
 export interface SubjectFormCopy extends Pick<
@@ -22,19 +22,8 @@ export interface SubjectFormCopy extends Pick<
   cancel: string;
 }
 
-export interface AcademicsCopy {
-  context: {
-    title: string;
-    college: string;
-    programme: string;
-    semester: string;
-    note: string;
-    change: string;
-    changeCollege: string;
-    save: string;
-    cancel: string;
-  };
-  pick: { title: string; lead: string; save: string };
+/** Editing, archiving and restoring a subject, wherever it is. */
+export interface SubjectsCopy {
   subjects: {
     title: string;
     /** "Your subjects for {semester}. ...", with {semester} left in for the client. */
@@ -58,9 +47,27 @@ export interface AcademicsCopy {
     restoredOne: string;
   };
   form: SubjectFormCopy;
-  loading: string;
-  stillLoading: string;
+  /** Names the button that closes the form's sheet. */
+  close: string;
   /** SYS-900's message, for a change the device couldn't save. */
   failed: string;
+  retry: string;
   reportProblem: string;
+}
+
+export interface AcademicsCopy extends SubjectsCopy {
+  context: {
+    title: string;
+    college: string;
+    programme: string;
+    semester: string;
+    note: string;
+    change: string;
+    changeCollege: string;
+    save: string;
+    cancel: string;
+  };
+  pick: { title: string; lead: string; save: string };
+  loading: string;
+  stillLoading: string;
 }

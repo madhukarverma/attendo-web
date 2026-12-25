@@ -151,9 +151,10 @@ describe('ONB-F-006 adding a subject', () => {
     await user().click(screen.getByRole('button', { name: 'Add a subject' }));
     await user().type(screen.getByRole('textbox', { name: 'Subject name' }), 'Seminar');
     await user().click(screen.getByRole('button', { name: 'Save' }));
-    await vi.waitFor(() => {
-      expect(screen.getByText(/Something unexpected happened/)).toBeTruthy();
-    });
+    // In the form, above its buttons, and nowhere else.
+    const form = within(screen.getByRole('form'));
+    expect((await form.findByRole('alert')).textContent).toContain('Something unexpected happened');
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
     expect(screen.getByRole('link', { name: 'Report this problem' }).getAttribute('href')).toBe(
       '/help/errors/SYS-900',
     );
@@ -254,6 +255,48 @@ describe('ONB-F-006 editing, archiving and restoring', () => {
     // Restored there, it is in the list again, and its form isn't open.
     view.rerender(<SubjectList {...props([ds, lab])} />);
     expect(screen.queryByRole('form')).toBeNull();
+  });
+
+  it('nothing else starts until a save has ended and closed its form', async () => {
+    const write = later<SubjectRow>();
+    store.editSubject.mockReturnValue(write.promise);
+    render(<SubjectList {...props([ds, lab])} />);
+    await user().click(screen.getByRole('button', { name: 'Edit Data Structures' }));
+    await user().click(screen.getByRole('button', { name: 'Save' }));
+    await user().click(screen.getByRole('button', { name: 'Edit Data Structures Lab' }));
+    expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Subject name' }).value).toBe(
+      'Data Structures',
+    );
+    await user().click(screen.getByRole('button', { name: 'Archive Data Structures Lab' }));
+    expect(store.setArchived).not.toHaveBeenCalled();
+    write.settle(ds);
+    await vi.waitFor(() => {
+      expect(screen.queryByRole('form')).toBeNull();
+    });
+  });
+
+  it('SYS-900 an archive that fails says so below the list, not in an open form', async () => {
+    store.setArchived.mockRejectedValue(new Error('quota'));
+    render(<SubjectList {...props([ds, lab])} />);
+    await user().click(screen.getByRole('button', { name: 'Edit Data Structures' }));
+    await user().click(screen.getByRole('button', { name: 'Archive Data Structures Lab' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('(SYS-900)');
+    expect(within(screen.getByRole('form')).queryByRole('alert')).toBeNull();
+    expect(status()).toBe('');
+  });
+
+  it('SYS-900 a save that fails after another device archived its subject says so', async () => {
+    const write = later<SubjectRow>();
+    store.editSubject.mockReturnValue(write.promise);
+    const view = render(<SubjectList {...props([ds, lab])} />);
+    await user().click(screen.getByRole('button', { name: 'Edit Data Structures' }));
+    await user().click(screen.getByRole('button', { name: 'Save' }));
+    view.rerender(
+      <SubjectList {...props([{ ...ds, archived_at: '2026-09-15T05:00:00Z' }, lab])} />,
+    );
+    expect(screen.queryByRole('form')).toBeNull();
+    write.fail(new Error('quota'));
+    expect((await screen.findByRole('alert')).textContent).toContain('(SYS-900)');
   });
 
   it('archives a subject, then restores it, with focus on the moved subject', async () => {
