@@ -60,7 +60,7 @@ export function useSubject(): SubjectView {
   const subject = shown.subjects.at(0);
   // Settings › Academics lets go of the college's rules until the semester is chosen again.
   if (college === null || subject === undefined) return { state: 'notFound' };
-  const { shortNames, timezone, minAttendancePercent } = college;
+  const { courses, timezone, minAttendancePercent } = college;
   // "Restore it" is over once it is.
   const failures = marking.failures.filter(
     ({ code }) => code !== 'ATT-302' || subject.archived_at !== null,
@@ -69,7 +69,7 @@ export function useSubject(): SubjectView {
     state: 'ready',
     value: {
       subject,
-      numbers: subjectNumbers(subject, shown.marks, { shortNames, summaryOf }),
+      numbers: subjectNumbers(subject, shown.marks, { courses, summaryOf }),
       days: shown.marks
         .map(({ date, status, sessions }) => ({ date, mark: { status, sessions } }))
         .sort((a, b) => (a.date < b.date ? 1 : -1)),

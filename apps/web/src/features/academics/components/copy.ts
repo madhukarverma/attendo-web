@@ -22,7 +22,7 @@ export interface SubjectFormCopy extends Pick<
   cancel: string;
 }
 
-/** Editing, archiving and restoring a subject, wherever it is. */
+/** Adding, editing, archiving and restoring a subject, wherever it is. */
 export interface SubjectsCopy {
   subjects: {
     title: string;
@@ -42,17 +42,33 @@ export interface SubjectsCopy {
     archiveNamed: string;
     restoreNamed: string;
     added: string;
+    /** Keeps {count}. */
+    addedMany: string;
     saved: string;
     archivedOne: string;
     restoredOne: string;
   };
   form: SubjectFormCopy;
+  /** "Add from my programme's courses" (8.4). */
+  courses: {
+    title: string;
+    thisSemester: string;
+    electives: string;
+    /** By semester: "Semester I" first. */
+    semesters: readonly string[];
+    none: string;
+    archived: string;
+    back: string;
+    add: string;
+  };
   /** Names the button that closes the form's sheet. */
   close: string;
   /** SYS-900's message, for a change the device couldn't save. */
   failed: string;
   retry: string;
   reportProblem: string;
+  loading: string;
+  stillLoading: string;
 }
 
 export interface AcademicsCopy extends SubjectsCopy {
@@ -68,6 +84,4 @@ export interface AcademicsCopy extends SubjectsCopy {
     cancel: string;
   };
   pick: { title: string; lead: string; save: string };
-  loading: string;
-  stillLoading: string;
 }

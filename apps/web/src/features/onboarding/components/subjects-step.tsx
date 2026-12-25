@@ -18,6 +18,7 @@ import { Form } from '../../../lib/forms/form';
 import type { SubjectsData } from '../queries';
 import { ChoiceList } from './choice-list';
 import type { OnboardingCopy } from './copy';
+import { CourseRow } from './course-row';
 import { StepError } from './step-error';
 import { useStep, type StepResult } from './use-step';
 
@@ -272,23 +273,14 @@ function SubjectsForm({
         <legend className="mb-2 text-small font-semibold">{copy.subjects.courses}</legend>
         {choices.courses.length === 0 && <p className="text-ink-2">{copy.subjects.noCourses}</p>}
         {choices.courses.map((course) => (
-          <label
+          <CourseRow
             key={course.courseId}
-            className="flex min-h-12 cursor-pointer items-center gap-3 rounded-16 border border-line px-4 py-2"
-          >
-            <input
-              type="checkbox"
-              checked={selection.courseIds.includes(course.courseId)}
-              onChange={(event) => {
-                toggleCourse(course.courseId, event.currentTarget.checked);
-              }}
-              className="size-6 shrink-0 cursor-pointer accent-ink"
-            />
-            <span>
-              {course.code} {course.name}
-              <span className="block text-small text-ink-2">{course.shortName}</span>
-            </span>
-          </label>
+            course={course}
+            checked={selection.courseIds.includes(course.courseId)}
+            onChange={(checked) => {
+              toggleCourse(course.courseId, checked);
+            }}
+          />
         ))}
       </fieldset>
 

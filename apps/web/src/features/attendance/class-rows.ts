@@ -3,6 +3,7 @@ import {
   shortName,
   type AttendanceSummary,
   type AttendanceTone,
+  type CourseRecord,
   type createSummaryMemo,
   type IsoDate,
   type Mark,
@@ -22,8 +23,8 @@ export interface SubjectNumbers {
 }
 
 export interface SubjectNumbersInput {
-  /** The courses' own short names, by course ID (5.2). */
-  shortNames: Record<string, string | null>;
+  /** The programme's courses, for their own short names (5.2). */
+  courses: readonly Pick<CourseRecord, 'id' | 'shortName'>[];
   /** The screen's memo, kept between renders. */
   summaryOf: ReturnType<typeof createSummaryMemo>;
 }
@@ -32,7 +33,7 @@ export interface SubjectNumbersInput {
 export function subjectNumbers(
   subject: SubjectRow,
   marks: readonly Mark[],
-  { shortNames, summaryOf }: SubjectNumbersInput,
+  { courses, summaryOf }: SubjectNumbersInput,
 ): SubjectNumbers {
   const summary = summaryOf(subject.id, marks, {
     targetPercent: subject.target_percent,
@@ -43,7 +44,7 @@ export function subjectNumbers(
     name: subject.name,
     shortName: shortName({
       name: subject.name,
-      courseShortName: subject.course_id === null ? null : shortNames[subject.course_id],
+      courseShortName: courses.find((course) => course.id === subject.course_id)?.shortName,
       subjectType: subject.type,
     }),
     targetPercent: subject.target_percent,

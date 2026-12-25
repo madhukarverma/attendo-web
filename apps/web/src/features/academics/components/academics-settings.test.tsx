@@ -50,7 +50,6 @@ const store = vi.hoisted(() => {
     stop: vi.fn(),
     watchSubjects: vi.fn(),
     addSubjects: vi.fn(),
-    addSubject: vi.fn(),
     editSubject: vi.fn(),
     setArchived: vi.fn(),
   };
@@ -92,7 +91,6 @@ beforeEach(() => {
   for (const mock of [
     ...Object.values(actions),
     store.addSubjects,
-    store.addSubject,
     store.editSubject,
     store.setArchived,
     router.refresh,

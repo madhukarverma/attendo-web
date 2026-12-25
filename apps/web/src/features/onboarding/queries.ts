@@ -8,7 +8,6 @@ import {
   termForSemester,
   type Clock,
   type CourseRecord,
-  type CourseType,
   type ElectiveSlotRecord,
   type OnboardingStep,
   type PackStatus,
@@ -16,6 +15,7 @@ import {
 import type { Database } from '@attendo/db';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { queryError, rows } from '../../lib/supabase/rows';
+import { loadCourses } from './courses';
 
 // What /onboarding shows (spec 8.2), read through supabase-js as the student, so RLS decides
 // what they see (4.6): their own profile and subjects, active colleges, and the pack of the
@@ -164,14 +164,8 @@ export async function loadSubjectsData(
   supabase: Supabase,
   term: { programmeId: string; termId: string; semester: number; minAttendancePercent: number },
 ): Promise<SubjectsData> {
-  const [courseRows, slotRows] = await Promise.all([
-    supabase
-      .from('courses')
-      .select(
-        'id, code, name, short_name, type, semester_number, lecture_hours, credits, elective_group',
-      )
-      .eq('programme_id', term.programmeId)
-      .then(rows),
+  const [courses, slotRows] = await Promise.all([
+    loadCourses(supabase, term.programmeId),
     supabase
       .from('elective_slots')
       .select('id, semester_number, name, elective_group, credits')
@@ -182,17 +176,7 @@ export async function loadSubjectsData(
     termId: term.termId,
     semester: term.semester,
     minAttendancePercent: term.minAttendancePercent,
-    courses: courseRows.map((row) => ({
-      id: row.id,
-      code: row.code,
-      name: row.name,
-      shortName: row.short_name,
-      type: row.type as CourseType,
-      semesterNumber: row.semester_number,
-      lectureHours: row.lecture_hours,
-      credits: row.credits,
-      electiveGroup: row.elective_group,
-    })),
+    courses,
     electiveSlots: slotRows.map((row) => ({
       id: row.id,
       semesterNumber: row.semester_number,

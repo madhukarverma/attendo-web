@@ -15,7 +15,7 @@ import {
 import { useEffect, useState } from 'react';
 import { useDeviceData } from '../../../lib/sync/use-device-data';
 import { useToday } from '../../../lib/use-today';
-import { useStudent } from '../../academics';
+import { useStudent, type AddSubjectProps } from '../../academics';
 import { classRows, type ClassRow } from '../class-rows';
 import { handOver } from '../handed-over';
 import type { MarkTarget } from '../mark-store';
@@ -65,7 +65,7 @@ export type ClassesView =
   | { state: 'loading' }
   | { state: 'failed'; retry: () => void }
   | { state: 'noSubjects' }
-  | { state: 'ready'; day: ClassesDay };
+  | { state: 'ready'; day: ClassesDay; adding: Omit<AddSubjectProps, 'copy'> };
 
 /**
  * What the Classes screen shows for a day, today or the one in the address (`?date=`): the term
@@ -91,9 +91,9 @@ export function useClasses(): ClassesView {
   if (device.state !== 'ready') return device;
   if (shown === null || today === null || date === null) return { state: 'loading' };
   const failures = marking.failures.filter(({ target }) => target.date === date);
-  const { shortNames, timezone } = college;
+  const { courses, timezone } = college;
   const refused = failures.filter(({ code }) => code === 'ATT-302').map(({ target }) => target.row);
-  const rowsOf = (marks: TermMarks) => classRows(marks, { date, shortNames, summaryOf, refused });
+  const rowsOf = (marks: TermMarks) => classRows(marks, { date, courses, summaryOf, refused });
   const rows = rowsOf(shown);
   if (rows.length === 0) return { state: 'noSubjects' };
   return {
@@ -129,5 +129,6 @@ export function useClasses(): ClassesView {
       },
       failures: new Map(failures.map(({ target, code }) => [target.subjectId, code])),
     },
+    adding: { term, courses, minAttendancePercent: college.minAttendancePercent },
   };
 }

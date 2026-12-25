@@ -4,6 +4,12 @@ import { fakeSupabase, MCA, NITT, pack, SEM1_TERM, USER } from '../../test/pack-
 // Spec 4.6 (Stage 2 clarification t): what the browser asks the server for as shared data, only
 // ever as the page's own student (4.4.9).
 
+vi.hoisted(() => {
+  // The onboarding module's entry (its loadCourses) also brings its pages, which read the public
+  // variables.
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'http://127.0.0.1:54321');
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'ci-placeholder-anon-key-not-a-secret');
+});
 const session = vi.hoisted(() => ({ userId: null as string | null }));
 vi.mock('../../lib/supabase/session-user', () => ({ sessionUserId: () => session.userId }));
 const server = vi.hoisted(() => ({ client: vi.fn() }));
@@ -16,7 +22,7 @@ const profile = {
   display_name: 'Asha Rao',
   institution_id: NITT,
   programme_id: MCA,
-  term: { id: SEM1_TERM, starts_on: '2026-08-13', ends_on: '2026-12-17' },
+  term: { id: SEM1_TERM, semester_number: 1, starts_on: '2026-08-13', ends_on: '2026-12-17' },
 };
 
 beforeEach(() => {
@@ -33,19 +39,36 @@ describe('4.6 the shapes kept on the device', () => {
       displayName: 'Asha Rao',
       institutionId: NITT,
       programmeId: MCA,
-      term: { id: SEM1_TERM, startsOn: '2026-08-13', endsOn: '2026-12-17' },
+      term: { id: SEM1_TERM, semester: 1, startsOn: '2026-08-13', endsOn: '2026-12-17' },
     });
   });
 
-  it("4.6 the college's rules, and its programme's short names (5.2)", async () => {
-    const { shortNames, ...rules } = await fetchCollege(USER, NITT, MCA);
+  it("4.6 the college's rules, and its programme's courses (6.2)", async () => {
+    const { courses, ...rules } = await fetchCollege(USER, NITT, MCA);
     expect(rules).toEqual({
       timezone: 'Asia/Kolkata',
       weekendDays: [6, 7],
       minAttendancePercent: 75,
     });
-    expect(Object.values(shortNames)).toEqual(['DS', 'DS Lab', 'Project', 'DM', 'CC', 'CD']);
-    expect(shortNames['0194f3a2-7c1e-7d3b-9a4f-0000000000c1']).toBe('DS');
+    expect(courses.map((course) => course.code)).toEqual([
+      'CA701',
+      'CA705',
+      'CA799',
+      'CA751',
+      'CA752',
+      'CA801',
+    ]);
+    expect(courses[3]).toEqual({
+      id: '0194f3a2-7c1e-7d3b-9a4f-0000000000c4',
+      code: 'CA751',
+      name: 'Data Mining',
+      shortName: 'DM',
+      type: 'elective',
+      semesterNumber: null,
+      lectureHours: 4,
+      credits: 3,
+      electiveGroup: 'A',
+    });
   });
 });
 

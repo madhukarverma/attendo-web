@@ -3,12 +3,12 @@ import { UserIcon, UsersThreeIcon } from '@phosphor-icons/react/ssr';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useEffect, useRef, useState } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { Button } from './button';
 import { IconButton } from './icon-button';
 import { Menu } from './menu';
 import { MotionRoot } from './motion-root';
-import { Sheet } from './sheet';
+import { Sheet, SheetFoot } from './sheet';
 
 // What the panels over the page, the sheet and the menu (9.6), do with presses, keys and fingers,
 // in jsdom (ADR-0030). It has no layout and no transitions: the tests give the sheet its heights,
@@ -183,6 +183,35 @@ describe('Sheet (9.6)', () => {
     handle = 0;
     pull([[390, 1_500]]);
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('A11Y-N-001 knows how tall its foot is, for as long as it has one', () => {
+    let resized = () => undefined;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => undefined) {
+          resized = callback;
+        }
+        observe = vi.fn();
+        disconnect = vi.fn();
+      },
+    );
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    const body = (foot: boolean) => (
+      <div className="ui-sheet__body">{foot && <SheetFoot>Save</SheetFoot>}</div>
+    );
+    const { container, rerender } = render(body(true));
+    const known = () =>
+      container
+        .querySelector<HTMLElement>('.ui-sheet__body')
+        ?.style.getPropertyValue('--sheet-foot');
+    resized();
+    expect(known()).toBe('400px');
+    rerender(body(false));
+    expect(known()).toBe('');
   });
 });
 

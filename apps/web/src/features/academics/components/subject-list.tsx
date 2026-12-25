@@ -1,11 +1,12 @@
 'use client';
-import type { SubjectDetails } from '@attendo/core';
+import type { CourseRecord, SubjectDetails } from '@attendo/core';
 import { Button } from '@attendo/ui/components/button';
 import { useEffect, useId, useRef, useState } from 'react';
 import { fill } from '../../../lib/copy';
 import { subjectColor } from '../../../lib/subject-color';
 import { useSubjectChanges } from '../hooks/use-subject-changes';
 import type { SubjectRow } from '../subject-store';
+import { AddSubject } from './add-subject';
 import type { SubjectsCopy } from './copy';
 import { DeviceError } from './device-error';
 import { SubjectForm } from './subject-form';
@@ -20,7 +21,9 @@ export interface SubjectListProps {
   /** "Semester I". */
   semesterName: string;
   userId: string;
-  termId: string;
+  term: { id: string; semester: number };
+  /** The programme's courses. */
+  courses: readonly CourseRecord[];
   /** The college's minimum attendance. */
   minAttendancePercent: number;
   /** The term's subjects on the device, archived ones too. */
@@ -31,11 +34,12 @@ export function SubjectList({
   copy,
   semesterName,
   userId,
-  termId,
+  term,
+  courses,
   minAttendancePercent,
   rows,
 }: SubjectListProps) {
-  const [open, setOpen] = useState<SubjectRow | 'new' | null>(null);
+  const [edited, setEdited] = useState<SubjectRow | null>(null);
   const changes = useSubjectChanges(userId, copy);
   const root = useRef<HTMLDivElement>(null);
   const focusNext = useRef<string | null>(null);
@@ -57,19 +61,11 @@ export function SubjectList({
   const active = rows.filter((row) => row.archived_at === null);
   const archived = rows.filter((row) => row.archived_at !== null);
 
-  const edited = open === 'new' ? null : open;
-
-  function save(subject: SubjectDetails) {
-    const close = (row: SubjectRow) => {
-      setOpen(null);
+  function save(row: SubjectRow, subject: SubjectDetails) {
+    changes.edit(row, subject, () => {
+      setEdited(null);
       focusNext.current = `edit-${row.id}`;
-    };
-    if (edited === null) changes.add(termId, subject, close);
-    else {
-      changes.edit(edited, subject, () => {
-        close(edited);
-      });
-    }
+    });
   }
 
   function archive(row: SubjectRow, value: boolean) {
@@ -78,25 +74,25 @@ export function SubjectList({
     });
   }
 
-  /** Shows the form for a subject or a new one, or closes it (null), and moves the focus. */
-  function show(next: SubjectRow | 'new' | null, focus: string) {
+  /** Shows the form for a subject, or closes it (null), and moves the focus. */
+  function show(next: SubjectRow | null, focus: string) {
     // What is on its way closes the open form when it ends: that must still be its own.
     if (changes.pending) return;
-    setOpen(next);
+    setEdited(next);
     changes.forget();
     focusNext.current = focus;
   }
 
   // Another device archived it meanwhile.
   if (edited !== null && !active.some((row) => row.id === edited.id)) {
-    setOpen(null);
+    setEdited(null);
     changes.archivedElsewhere(edited);
   }
-  const failedInForm = changes.failed === 'form' && open !== null;
-  const form = open !== null && (
+  const failedInForm = changes.failed === 'form' && edited !== null;
+  const form = edited !== null && (
     <div className="flex flex-col gap-4 rounded-16 border border-line p-4">
       <h3 id={formTitleId} className="text-small font-semibold">
-        {edited === null ? copy.subjects.addTitle : copy.subjects.editTitle}
+        {copy.subjects.editTitle}
       </h3>
       <SubjectForm
         copy={copy.form}
@@ -106,9 +102,11 @@ export function SubjectList({
         minAttendancePercent={minAttendancePercent}
         pending={changes.pending}
         problem={failedInForm && <DeviceError copy={copy} />}
-        onSave={save}
+        onSave={(subject) => {
+          save(edited, subject);
+        }}
         onCancel={() => {
-          show(null, edited === null ? 'add' : `edit-${edited.id}`);
+          show(null, `edit-${edited.id}`);
         }}
       />
     </div>
@@ -176,19 +174,12 @@ export function SubjectList({
         </ul>
       )}
 
-      {open === 'new' ? (
-        form
-      ) : (
-        <Button
-          variant="secondary"
-          data-focus="add"
-          onClick={() => {
-            show('new', 'name');
-          }}
-        >
-          {copy.subjects.add}
-        </Button>
-      )}
+      <AddSubject
+        copy={copy}
+        term={term}
+        courses={courses}
+        minAttendancePercent={minAttendancePercent}
+      />
 
       {changes.failed !== null && !failedInForm && <DeviceError copy={copy} />}
 

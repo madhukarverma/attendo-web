@@ -13,7 +13,7 @@ import { holdsSession } from './own-session';
  * One more whenever what a query holds changes shape: a copy of another shape is thrown away. (Not
  * the release: an update can arrive just before a day without a connection.)
  */
-const SHAPE = '1';
+const SHAPE = '2';
 
 export interface SharedDataListeners {
   /** The copy has been read, or there is none that can be: queries may ask the server now. */

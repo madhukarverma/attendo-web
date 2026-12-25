@@ -91,6 +91,39 @@ test.describe('9.6 the sheet', () => {
     expect(await box(page, '.ui-sheet__title')).toEqual(title);
   });
 
+  test('A11Y-N-001 its foot stays in sight, and never over what has the focus', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await open(page, 'components-sheet--with-foot');
+    const save = page.getByRole('button', { name: 'Save' });
+    await expect(save).toBeInViewport({ ratio: 1 });
+    const { y, height } = await box(page, '.ui-sheet__foot');
+    expect(y + height).toBe(568);
+
+    /** Goes through all the fields, and gives the room there was below each, down to the foot. */
+    const room = async (key: string) => {
+      const rooms: number[] = [];
+      for (let field = 0; field < 20; field += 1) {
+        await page.keyboard.press(key);
+        const field = await box(page, ':focus');
+        rooms.push((await box(page, '.ui-sheet__foot')).y - field.y - field.height);
+      }
+      return Math.min(...rooms);
+    };
+    await expect(page.getByRole('button', { name: 'Close' })).toBeFocused();
+    expect(await room('Tab')).toBeGreaterThanOrEqual(8);
+
+    // A note makes it taller.
+    await page.locator('.ui-sheet__foot').evaluate((foot) => {
+      foot.prepend(...Array.from({ length: 5 }, () => document.createElement('p')));
+      for (const line of foot.querySelectorAll('p')) line.textContent = 'Pick at least one.';
+    });
+    await page.keyboard.press('Tab');
+    await expect(save).toBeFocused();
+    expect(await room('Shift+Tab')).toBeGreaterThanOrEqual(8);
+  });
+
   test('A11Y-N-001 the focus goes into it, stays there and comes back to its button', async ({
     page,
   }) => {

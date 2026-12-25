@@ -12,6 +12,7 @@ import { formatDay } from '../../../lib/dates';
 import { Loading } from '../../../lib/loading';
 import { useAddressParam } from '../../../lib/use-address-param';
 import { usePart } from '../../../lib/use-part';
+import { AddSubject, type SubjectsCopy } from '../../academics';
 import { useClasses, type ClassesDay } from '../hooks/use-classes';
 import { ClassList } from './class-list';
 import { ClassNote } from './class-note';
@@ -123,7 +124,13 @@ function SwipeSkeleton() {
   );
 }
 
-export function Classes({ copy }: { copy: ClassesCopy }) {
+export interface ClassesProps {
+  copy: ClassesCopy;
+  /** Academics' words, for adding a subject. */
+  subjects: SubjectsCopy;
+}
+
+export function Classes({ copy, subjects }: ClassesProps) {
   const view = useClasses();
   const title = useRef<HTMLHeadingElement>(null);
   const [mode, setMode] = useAddressParam('mode');
@@ -216,6 +223,7 @@ export function Classes({ copy }: { copy: ClassesCopy }) {
             </p>
           )}
           {!swiping && <ClassList copy={copy} day={day} />}
+          {!swiping && view.state === 'ready' && <AddSubject copy={subjects} {...view.adding} />}
           {swiping && swipe.state === 'ready' && <swipe.value.Swipe copy={copy} day={day} />}
           {swiping && swipe.state === 'failed' && (
             <ClassNote copy={copy} code="SYS-900" retry={swipe.retry} next={title} />

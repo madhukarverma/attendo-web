@@ -982,10 +982,31 @@
   }
 
   .ui-sheet__body {
+    --sheet-end: calc(var(--space-6) + env(safe-area-inset-bottom, 0px));
+
     min-height: 0;
-    padding: 0 var(--space-6) calc(var(--space-6) + env(safe-area-inset-bottom, 0px));
+    padding: 0 var(--space-6) var(--sheet-end);
+    /* With room for the ring around what gets the focus, and for the foot, whose height
+       SheetFoot sets. */
+    scroll-padding: var(--space-2) 0 calc(var(--sheet-foot, 0px) + var(--space-2));
+    border-end-start-radius: inherit;
+    border-end-end-radius: inherit;
     overflow-y: auto;
     overscroll-behavior: contain;
+  }
+
+  /* As wide as the sheet, with the space at its end. */
+  .ui-sheet__foot {
+    position: sticky;
+    bottom: 0;
+    margin: 0 calc(-1 * var(--space-6));
+    padding: var(--space-3) var(--space-6) var(--sheet-end);
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
+
+  .ui-sheet__body:has(.ui-sheet__foot) {
+    padding-bottom: 0;
   }
 
   /* From 640 px (9.9): a dialog in the middle, which grows a little as it appears. */

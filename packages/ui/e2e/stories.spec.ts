@@ -60,6 +60,12 @@ const LOOKS: Look[] = [
     story: 'components-sheet--long',
     viewport: { width: 320, height: 568 },
   },
+  {
+    id: 'components-sheet--with-foot-on-a-phone',
+    title: 'Components/Sheet: With foot on a phone',
+    story: 'components-sheet--with-foot',
+    viewport: { width: 320, height: 568 },
+  },
   // ATT-F-020: the stamp of each side a card can be swiped to.
   ...Object.entries({ right: [90, 0], left: [-90, 0], down: [0, 60], up: [0, -60] }).map(
     ([side, [across = 0, down = 0]]): Look => ({

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs';
 import { useRef, useState } from 'react';
 import { Button } from './button';
-import { Sheet } from './sheet';
+import { Sheet, SheetFoot } from './sheet';
 import { TextField } from './text-field';
 import { showToast, Toaster } from './toast';
 
@@ -13,15 +13,27 @@ function Demo({
   fields,
   initiallyOpen,
   refuses,
+  foot,
 }: {
   title: string;
   fields: readonly string[];
   initiallyOpen: boolean;
   refuses: boolean;
+  /** Whether "Save" stays in sight. */
+  foot: boolean;
 }) {
   const [open, setOpen] = useState(initiallyOpen);
   const [asked, setAsked] = useState(0);
   const button = useRef<HTMLButtonElement>(null);
+  const save = (
+    <Button
+      onClick={() => {
+        showToast('Subject saved', { action: { label: 'Undo', onClick: () => undefined } });
+      }}
+    >
+      Save
+    </Button>
+  );
   return (
     <>
       <Button
@@ -43,17 +55,11 @@ function Demo({
         closeLabel="Close"
         opener={button}
       >
-        <div style={{ display: 'grid', gap: 'var(--space-4)' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
           {fields.map((label) => (
             <TextField key={label} label={label} />
           ))}
-          <Button
-            onClick={() => {
-              showToast('Subject saved', { action: { label: 'Undo', onClick: () => undefined } });
-            }}
-          >
-            Save
-          </Button>
+          {foot ? <SheetFoot>{save}</SheetFoot> : save}
         </div>
       </Sheet>
       <Toaster label="Notifications" />
@@ -69,6 +75,7 @@ const meta = {
     fields: ['Name', 'Code'],
     initiallyOpen: true,
     refuses: false,
+    foot: false,
   },
 } satisfies Meta<typeof Demo>;
 
@@ -82,6 +89,14 @@ export const Long: Story = {
   args: {
     title: 'Add a subject that has quite a long name to fit in here',
     fields: ['Name', 'Code', 'Teacher', 'Room', 'Target', 'Lecture hours', 'Credits', 'Notes'],
+  },
+};
+
+/** Its foot stays too, with what ends the work. */
+export const WithFoot: Story = {
+  args: {
+    fields: Array.from({ length: 20 }, (_, index) => `Course ${String(index + 1)}`),
+    foot: true,
   },
 };
 
