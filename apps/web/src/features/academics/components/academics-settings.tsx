@@ -217,6 +217,8 @@ export function AcademicsSettings({ data, copy, steps }: AcademicsSettingsProps)
           <Button
             variant="secondary"
             data-focus="change-semester"
+            // Its words take two lines on a 320 px screen.
+            className="h-auto min-h-12 whitespace-normal"
             onClick={() => {
               open('semester');
             }}
@@ -294,11 +296,10 @@ export function AcademicsSettings({ data, copy, steps }: AcademicsSettingsProps)
         {rows !== null && rows.length > 0 && (
           <SubjectList
             copy={copy}
-            fields={steps.subjects}
             semesterName={semesterName}
             userId={data.userId}
             termId={term.id}
-            targetPercent={subjectsData.minAttendancePercent}
+            minAttendancePercent={subjectsData.minAttendancePercent}
             rows={rows}
           />
         )}

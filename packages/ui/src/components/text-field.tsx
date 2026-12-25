@@ -3,12 +3,14 @@ import { cx, messageWithCode } from './helpers';
 import { WarningCircleIcon } from './icons';
 
 // TextField (spec 9.6): 48 px high, radius 10, label above, helper or error below. The error ends
-// with its code and is tied to the input with aria-describedby and aria-invalid. A caller's own
-// aria-describedby (a line it shows under the field, such as a strength meter) is kept after it.
+// with its code, if it has one, and is tied to the input with aria-describedby and aria-invalid.
+// A caller's own aria-describedby (a line it shows under the field, such as a strength meter) is
+// kept after it.
 
 export interface FieldError {
   message: string;
-  code: string;
+  /** From spec 17. A form's own check, such as a missing name, has none. */
+  code?: string;
 }
 
 export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> {

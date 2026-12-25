@@ -101,14 +101,23 @@ The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24
 
 ## Next action
 
-Stage 2 TG9 ([stage-02-plan.md](stage-02-plan.md)): a page for each subject, with its numbers, its
-marks by date and its settings, and the sheet that adds a subject. The Owner can try Classes on
-staging, List and Swipe. Release 0.1.1 is live, and the first sign-up on production, then the
-backups that release 0.2.0 needs, wait on the Owner (both under "Owner steps").
+Stage 2 TG9 ([stage-02-plan.md](stage-02-plan.md)) in three parts. The one subject form is there;
+next a page for each subject, with its numbers, its marks by date and its settings, then the sheet
+that adds a subject. The Owner can try Classes on staging, List and Swipe. Release 0.1.1 is live,
+and the first sign-up on production, then the backups that release 0.2.0 needs, wait on the Owner
+(both under "Owner steps").
 
 ## How things work now
 
 What earlier task groups left in place, newest first; read it before changing any of it.
+
+Since Stage 2 TG9 a subject has one form (`academics/components/subject-form.tsx`), for a new one
+and for an edited one: name, code, type, target, lecture hours and credits, and the colour once the
+subject is there (a new one gets the colour its term uses least). Core's `checkSubject` checks what
+was typed; each wrong field says why, without an error code, since nothing was sent. The form has no
+title, no frame and no first focus of its own: Settings › Academics gives them, and a sheet can. An
+edit writes only what differs from the subject the form opened with, so what another device changed
+meanwhile stays.
 
 Since Stage 2 TG8 Classes has two views, List and Swipe, and the address keeps which
 (`?mode=swipe`). Both mark through `day.mark` (`use-classes.ts`), which puts the change in the
@@ -406,14 +415,14 @@ Dec 2026).
   would mean shipping en.json to the browser); until then an error in the root layout, in the app's
   shell itself, in the console or on an auth page (`/sign-up` has no room for an error screen) shows
   Next's own page.
-- Stage 1 TG12: Settings › Academics adds a subject by hand (name, code, type); "Add from my
-  programme's courses" (course-linked, with hours and credits) comes with the subject sheet in
-  Stage 2 (8.4). Changing the semester keeps each semester's subjects (nothing is archived);
-  archiving the old term's subjects is ACAD-F-002's move (Stage 3). "Academics changes reach the
-  server" is proved by TG15's `journey-academics.spec.ts` (a seeded student, the local Supabase,
-  a second browser reading back). When the server has subjects
-  the device hasn't pulled yet, the list waits for the pull with no end of its own (the header
-  chip says offline or error, and the note after 10 seconds says to check the connection).
+- Stage 1 TG12: Settings › Academics adds a subject by hand; "Add from my programme's courses"
+  (course-linked, with hours and credits) comes with the subject sheet in Stage 2 (8.4). Changing
+  the semester keeps each semester's subjects (nothing is archived); archiving the old term's
+  subjects is ACAD-F-002's move (Stage 3). "Academics changes reach the server" is proved by TG15's
+  `journey-academics.spec.ts` (a seeded student, the local Supabase, a second browser reading back).
+  When the server has subjects the device hasn't pulled yet, the list waits for the pull with no end
+  of its own (the header chip says offline or error, and the note after 10 seconds says to check the
+  connection).
 - Stage 1 TG8: Google's sign-in screen names `<project ref>.supabase.co` instead of "Attendo".
   Google shows an app's name only once its branding is verified, which needs proof of owning every
   authorized domain, Supabase's too (`docs/handoff/12-dashboard-gaps.md`, Google Cloud). A custom

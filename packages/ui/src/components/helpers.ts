@@ -14,8 +14,8 @@ export function drawingAria(label: string | undefined) {
 }
 
 /** An error as features show it (`.claude/rules/features.md`): "{message} ({CODE})". */
-export function messageWithCode(message: string, code: string): string {
-  return `${message} (${code})`;
+export function messageWithCode(message: string, code?: string): string {
+  return code === undefined ? message : `${message} (${code})`;
 }
 
 /**

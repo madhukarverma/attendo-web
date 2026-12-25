@@ -6,13 +6,13 @@
 //   vi.mock('../../../lib/sync/sync-provider', () => import('../../../test/classes'));
 //   vi.mock('@attendo/ui/components/moving-mascot', () => import('../../../test/classes'));
 import type { Mark } from '@attendo/core';
-import type { SyncRows } from '@attendo/sync';
 import type { MascotProps } from '@attendo/ui/components/mascot';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { vi } from 'vitest';
 import type { useStudent as realUseStudent } from '../features/academics';
 import type { MarkRefusal, MarkTarget } from '../features/attendance/mark-store';
 import { withMark, type TermMarks } from '../features/attendance/term-marks';
+import { subjectRow } from './subject-row';
 
 type Academic = ReturnType<typeof realUseStudent>;
 type Ready = Extract<Academic, { state: 'ready' }>;
@@ -99,28 +99,16 @@ export function student(change: Partial<Ready['value']['student']> = {}): Ready 
   };
 }
 
-function subject(short: string, name: string, target = 75): SyncRows['subjects'] {
-  return {
-    id: short.toLowerCase(),
-    user_id: 'user-1',
-    term_id: 'sem-1',
-    course_id: `course-${short.toLowerCase()}`,
-    name,
-    code: null,
-    type: 'theory',
-    target_percent: target,
-    lecture_hours: null,
-    credits: null,
-    color_index: 0,
-    archived_at: null,
-    deleted_at: null,
-    client_updated_at: '2026-09-15T03:30:00.000Z',
-  };
-}
-
-export const DSA = subject('DSA', 'Data Structures and Applications');
-export const MATHS = subject('Maths', 'Mathematical Foundations of Computer Applications');
-export const OS = subject('OS', 'Operating Systems', 80);
+export const DSA = subjectRow('dsa', 'Data Structures and Applications', {
+  course_id: 'course-dsa',
+});
+export const MATHS = subjectRow('maths', 'Mathematical Foundations of Computer Applications', {
+  course_id: 'course-maths',
+});
+export const OS = subjectRow('os', 'Operating Systems', {
+  course_id: 'course-os',
+  target_percent: 80,
+});
 
 /** `present` of `held` classes, one a day, from the 13th of August. */
 export function past(subjectId: string, present: number, held: number): TermMarks['marks'] {

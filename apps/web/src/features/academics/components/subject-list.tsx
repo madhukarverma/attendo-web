@@ -1,53 +1,50 @@
 'use client';
-import type { SubjectFields } from '@attendo/core';
+import type { SubjectDetails } from '@attendo/core';
 import { Button } from '@attendo/ui/components/button';
 import { ErrorNote } from '@attendo/ui/components/error-note';
 import { useEffect, useId, useRef, useState } from 'react';
 import { fill, helpHref } from '../../../lib/copy';
 import { reportLazily } from '../../../lib/sentry/report-lazily';
-import type { OnboardingCopy } from '../../onboarding';
+import { subjectColor } from '../../../lib/subject-color';
 import type { SubjectRow } from '../subject-store';
 import type { AcademicsCopy } from './copy';
 import { SubjectForm } from './subject-form';
 
-// The term's subjects in Settings › Academics (ONB-F-006): each with Edit and Archive, a way to
-// add one, and the archived ones with Restore. Every change goes to the device database first
-// (subject-store.ts), so the list, which reads it, shows the change at once, offline too. Focus
-// follows the subject a change moved, and a screen reader hears what changed.
+// The term's subjects in Settings › Academics (ONB-F-006): each with its colour, Edit and
+// Archive, a way to add one, and the archived ones with Restore. Every change goes to the device
+// database first (subject-store.ts), so the list, which reads it, shows the change at once,
+// offline too. Focus follows the subject a change moved, and a screen reader hears what changed.
 
 type Store = typeof import('../subject-store');
 
-type Editing = { kind: 'add' } | { kind: 'edit'; id: string } | null;
-
 export interface SubjectListProps {
   copy: AcademicsCopy;
-  fields: OnboardingCopy['subjects'];
   /** "Semester I". */
   semesterName: string;
   userId: string;
   termId: string;
-  /** A new subject's target: the college's minimum attendance. */
-  targetPercent: number;
+  /** The college's minimum attendance. */
+  minAttendancePercent: number;
   /** The term's subjects on the device, archived ones too. */
   rows: readonly SubjectRow[];
 }
 
 export function SubjectList({
   copy,
-  fields,
   semesterName,
   userId,
   termId,
-  targetPercent,
+  minAttendancePercent,
   rows,
 }: SubjectListProps) {
-  const [editing, setEditing] = useState<Editing>(null);
+  const [open, setOpen] = useState<SubjectRow | 'new' | null>(null);
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
   const [status, setStatus] = useState('');
   const root = useRef<HTMLDivElement>(null);
   const focusNext = useRef<string | null>(null);
   const archivedId = useId();
+  const formTitleId = useId();
 
   // A moved subject's button can appear a render later (the device database answers after the
   // write), so the focus waits for it.
@@ -72,13 +69,14 @@ export function SubjectList({
     if (pending) return;
     setPending(true);
     setFailed(false);
+    // Said again when it's the same as before.
+    setStatus('');
     import('../subject-store')
       .then(task)
       .then(
         (row) => {
           const next = done(row);
           setStatus(next.status);
-          setEditing(null);
           focusNext.current = next.focus;
         },
         (error: unknown) => {
@@ -91,20 +89,29 @@ export function SubjectList({
       });
   }
 
-  function add(subject: SubjectFields) {
+  function add(subject: SubjectDetails) {
     write(
-      (store) => store.addSubject(userId, { termId, fields: subject, targetPercent }),
-      (row) => ({
-        status: fill(copy.subjects.added, { name: subject.name }),
-        focus: row === null ? 'add' : `edit-${row.id}`,
-      }),
+      (store) => store.addSubject(userId, termId, subject),
+      (row) => {
+        setOpen(null);
+        return {
+          status: fill(copy.subjects.added, { name: subject.name }),
+          focus: row === null ? 'add' : `edit-${row.id}`,
+        };
+      },
     );
   }
 
-  function edit(id: string, subject: SubjectFields) {
+  function edit(row: SubjectRow, subject: SubjectDetails) {
     write(
-      (store) => store.editSubject(userId, id, subject),
-      () => ({ status: fill(copy.subjects.saved, { name: subject.name }), focus: `edit-${id}` }),
+      (store) => store.editSubject(userId, row, subject),
+      () => {
+        setOpen(null);
+        return {
+          status: fill(copy.subjects.saved, { name: subject.name }),
+          focus: `edit-${row.id}`,
+        };
+      },
     );
   }
 
@@ -124,14 +131,41 @@ export function SubjectList({
     );
   }
 
-  function cancel(focus: string) {
-    setEditing(null);
+  /** Shows the form for a subject or a new one, or closes it (null), and moves the focus. */
+  function show(next: SubjectRow | 'new' | null, focus: string) {
+    setOpen(next);
     setFailed(false);
     focusNext.current = focus;
   }
 
-  const codesBesides = (id: string | null) =>
-    rows.filter((row) => row.id !== id).map((row) => row.code);
+  const edited = open === 'new' ? null : open;
+  // Another device archived it meanwhile.
+  if (edited !== null && !active.some((row) => row.id === edited.id)) {
+    setOpen(null);
+    setStatus(fill(copy.subjects.archivedOne, { name: edited.name }));
+  }
+  const form = open !== null && (
+    <div className="flex flex-col gap-4 rounded-16 border border-line p-4">
+      <h3 id={formTitleId} className="text-small font-semibold">
+        {edited === null ? copy.subjects.addTitle : copy.subjects.editTitle}
+      </h3>
+      <SubjectForm
+        copy={copy.form}
+        labelledBy={formTitleId}
+        subject={edited}
+        rows={rows}
+        minAttendancePercent={minAttendancePercent}
+        pending={pending}
+        onSave={(subject) => {
+          if (edited === null) add(subject);
+          else edit(edited, subject);
+        }}
+        onCancel={() => {
+          show(null, edited === null ? 'add' : `edit-${edited.id}`);
+        }}
+      />
+    </div>
+  );
 
   return (
     <div ref={root} className="flex flex-col gap-4">
@@ -147,31 +181,24 @@ export function SubjectList({
       {active.length > 0 && (
         <ul className="flex flex-col gap-2">
           {active.map((row) =>
-            editing?.kind === 'edit' && editing.id === row.id ? (
-              <li key={row.id}>
-                <SubjectForm
-                  copy={copy}
-                  fields={fields}
-                  title={copy.subjects.editTitle}
-                  initial={{ name: row.name, code: row.code ?? '', type: row.type }}
-                  otherCodes={codesBesides(row.id)}
-                  pending={pending}
-                  onSave={(subject) => {
-                    edit(row.id, subject);
-                  }}
-                  onCancel={() => {
-                    cancel(`edit-${row.id}`);
-                  }}
-                />
-              </li>
+            row.id === edited?.id ? (
+              <li key={row.id}>{form}</li>
             ) : (
               <li
                 key={row.id}
                 className="flex min-h-12 flex-wrap items-center justify-between gap-3 rounded-16 border border-line px-4 py-2"
               >
-                <span className="min-w-0">
-                  {row.code !== null && <span className="font-mono text-small">{row.code} </span>}
-                  {row.name} <span className="text-small text-ink-2">{fields.types[row.type]}</span>
+                <span className="flex min-w-0 items-center gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="size-3 shrink-0 rounded-full"
+                    style={{ background: subjectColor(row.color_index) }}
+                  />
+                  <span className="min-w-0">
+                    {row.code !== null && <span className="font-mono text-small">{row.code} </span>}
+                    {row.name}{' '}
+                    <span className="text-small text-ink-2">{copy.form.types[row.type]}</span>
+                  </span>
                 </span>
                 <span className="flex gap-1">
                   <Button
@@ -180,8 +207,7 @@ export function SubjectList({
                     data-focus={`edit-${row.id}`}
                     aria-label={fill(copy.subjects.editNamed, { name: row.name })}
                     onClick={() => {
-                      setFailed(false);
-                      setEditing({ kind: 'edit', id: row.id });
+                      show(row, 'name');
                     }}
                   >
                     {copy.subjects.edit}
@@ -203,26 +229,14 @@ export function SubjectList({
         </ul>
       )}
 
-      {editing?.kind === 'add' ? (
-        <SubjectForm
-          copy={copy}
-          fields={fields}
-          title={copy.subjects.addTitle}
-          initial={{ name: '', code: '', type: 'theory' }}
-          otherCodes={codesBesides(null)}
-          pending={pending}
-          onSave={add}
-          onCancel={() => {
-            cancel('add');
-          }}
-        />
+      {open === 'new' ? (
+        form
       ) : (
         <Button
           variant="secondary"
           data-focus="add"
           onClick={() => {
-            setFailed(false);
-            setEditing({ kind: 'add' });
+            show('new', 'name');
           }}
         >
           {copy.subjects.add}

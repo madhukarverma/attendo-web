@@ -12,7 +12,16 @@ import { endMadeUpSession, holdMadeUpSession, MADE_UP_DATABASE } from './made-up
 // change read back from the server (TG15).
 
 interface Stored {
-  subjects: { name: string; code: string | null; type: string; archived_at: string | null }[];
+  subjects: {
+    name: string;
+    code: string | null;
+    type: string;
+    target_percent: number;
+    lecture_hours: number | null;
+    credits: number | null;
+    color_index: number;
+    archived_at: string | null;
+  }[];
   queued: number;
 }
 
@@ -35,9 +44,9 @@ function onDevice(page: Page): Promise<Stored> {
           transaction.oncomplete = () => {
             db.close();
             resolve({
-              subjects: (subjects.result as Stored['subjects'])
-                .filter((row) => !('deleted_at' in row) || row.deleted_at === null)
-                .map(({ name, code, type, archived_at }) => ({ name, code, type, archived_at })),
+              subjects: (subjects.result as Stored['subjects']).filter(
+                (row) => !('deleted_at' in row) || row.deleted_at === null,
+              ),
               queued: queued.result,
             });
           };
@@ -111,7 +120,21 @@ test.describe('ONB-F-006 Settings › Academics', { tag: '@smoke' }, () => {
     const name = page.getByRole('textbox', { name: 'Subject name' });
     await expect(name).toBeFocused();
     await name.fill('Research Methodology');
+    const target = page.getByRole('textbox', { name: 'Target (%)' });
+    await expect(target).toHaveValue('75');
+    await target.fill('0');
     await page.keyboard.press('Enter');
+    await expect(target).toBeFocused();
+    await expect(target).toHaveAccessibleDescription('The target is a whole number from 1 to 100.');
+    await target.fill('85');
+    await page.getByRole('textbox', { name: 'Lecture hours (optional)' }).fill('45');
+    await page.getByRole('textbox', { name: 'Credits (optional)' }).fill('2.5');
+    // The fourth subject has the fourth colour; the arrow picks the next one.
+    const colours = page.getByRole('group', { name: 'Colour' });
+    await colours.getByRole('radio', { name: 'Amber' }).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(colours.getByRole('radio', { name: 'Pink' })).toBeChecked();
+    await page.getByRole('button', { name: 'Save' }).press('Enter');
     await expect(page.getByRole('button', { name: 'Edit Research Methodology' })).toBeFocused();
 
     await page.getByRole('button', { name: 'Archive Operating Systems' }).click();
@@ -128,6 +151,10 @@ test.describe('ONB-F-006 Settings › Academics', { tag: '@smoke' }, () => {
     expect(stored.subjects.find((row) => row.code === 'RM01')).toMatchObject({
       name: 'Research Methodology',
       type: 'theory',
+      target_percent: 85,
+      lecture_hours: 45,
+      credits: 2.5,
+      color_index: 4,
     });
     // 3 chosen, 1 added, 1 edit, 1 archive.
     expect(stored.queued).toBe(6);
@@ -166,6 +193,20 @@ test.describe('ONB-F-006 Settings › Academics', { tag: '@smoke' }, () => {
   });
 });
 
+test.describe('Academics on the smallest screen', { tag: '@smoke' }, () => {
+  test.use({ viewport: { width: 320, height: 568 } });
+
+  test('A11Y-N-001 the list and the form are no wider than 320 px', async ({ page }) => {
+    const width = () => page.evaluate(() => document.documentElement.scrollWidth);
+    await open(page);
+    await chooseSubjects(page);
+    expect(await width()).toBe(320);
+    await page.getByRole('button', { name: 'Edit Operating Systems' }).click();
+    await expect(page.getByRole('group', { name: 'Colour' })).toBeVisible();
+    expect(await width()).toBe(320);
+  });
+});
+
 for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(`Academics in axe (${colorScheme})`, { tag: '@smoke' }, () => {
     test.use({ colorScheme });
@@ -181,6 +222,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await chooseSubjects(page);
       await page.getByRole('button', { name: 'Archive Operating Systems' }).click();
       await page.getByRole('button', { name: 'Add a subject' }).click();
+      await check();
+      // An edit asks for the colour too, and a wrong field says why.
+      await page.getByRole('button', { name: 'Edit Data Structures', exact: true }).click();
+      await page.getByRole('textbox', { name: 'Credits (optional)' }).fill('three');
+      await page.getByRole('button', { name: 'Save' }).click();
       await check();
     });
   });

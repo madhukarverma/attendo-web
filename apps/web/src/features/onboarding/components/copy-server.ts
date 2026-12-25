@@ -1,5 +1,4 @@
 import 'server-only';
-import type { SubjectProblem } from '@attendo/core';
 import { getTranslations } from 'next-intl/server';
 import type { OnboardingCopy, ShownCode } from './copy';
 
@@ -10,17 +9,6 @@ const CODES: readonly ShownCode[] = [
   'SYNC-202',
   'SYNC-203',
   'SYNC-204',
-];
-const PROBLEMS: readonly SubjectProblem[] = [
-  'required',
-  'too_long',
-  'invalid_type',
-  'unknown_course',
-  'unknown_slot',
-  'invalid_elective',
-  'duplicate_elective',
-  'duplicate_code',
-  'no_subjects',
 ];
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 
@@ -78,9 +66,20 @@ export async function onboardingCopy(): Promise<OnboardingCopy> {
       add: t('subjects.add'),
       remove: t('subjects.remove'),
       removeNamed: t('subjects.removeNamed', { name: '{name}' }),
-      problems: Object.fromEntries(
-        PROBLEMS.map((problem) => [problem, t(`subjects.problems.${problem}`)]),
-      ) as Record<SubjectProblem, string>,
+      problems: {
+        required: t('subjects.problems.required'),
+        too_long: t('subjects.problems.too_long'),
+        invalid_type: t('subjects.problems.invalid_type'),
+        invalid_target: t('subjects.problems.invalid_target'),
+        invalid_lecture_hours: t('subjects.problems.invalid_lecture_hours'),
+        invalid_credits: t('subjects.problems.invalid_credits'),
+        unknown_course: t('subjects.problems.unknown_course'),
+        unknown_slot: t('subjects.problems.unknown_slot'),
+        invalid_elective: t('subjects.problems.invalid_elective'),
+        duplicate_elective: t('subjects.problems.duplicate_elective'),
+        duplicate_code: t('subjects.problems.duplicate_code'),
+        no_subjects: t('subjects.problems.no_subjects'),
+      },
     },
     group: {
       title: t('group.title'),

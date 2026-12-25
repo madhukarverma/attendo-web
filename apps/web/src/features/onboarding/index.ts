@@ -17,4 +17,4 @@ export {
   type SubjectsData,
 } from './queries';
 export { changeCollegeAction, changeSemesterAction } from './server/actions';
-export { subjectRow } from './subject-row';
+export { subjectColumns, subjectRow } from './subject-row';

@@ -1,8 +1,42 @@
 import 'server-only';
 import { getTranslations } from 'next-intl/server';
-import type { AcademicsCopy } from './copy';
+import { onboardingCopy } from '../../onboarding';
+import type { AcademicsCopy, SubjectFormCopy } from './copy';
 
 const KEEP_NAME = { name: '{name}' };
+
+async function subjectFormCopy(): Promise<SubjectFormCopy> {
+  const [t, { subjects }] = await Promise.all([
+    getTranslations('academics.form'),
+    onboardingCopy(),
+  ]);
+  const { name, code, type, types, problems } = subjects;
+  return {
+    name,
+    code,
+    type,
+    types,
+    problems,
+    target: t('target'),
+    targetNote: t('targetNote', { percent: '{percent}' }),
+    lectureHours: t('lectureHours'),
+    lectureHoursNote: t('lectureHoursNote'),
+    credits: t('credits'),
+    colour: t('colour'),
+    colours: [
+      t('colours.blue'),
+      t('colours.orange'),
+      t('colours.teal'),
+      t('colours.amber'),
+      t('colours.pink'),
+      t('colours.green'),
+      t('colours.violet'),
+      t('colours.red'),
+    ],
+    save: t('save'),
+    cancel: t('cancel'),
+  };
+}
 
 export async function academicsCopy(): Promise<AcademicsCopy> {
   const t = await getTranslations('academics');
@@ -34,8 +68,6 @@ export async function academicsCopy(): Promise<AcademicsCopy> {
       archive: t('subjects.archive'),
       restore: t('subjects.restore'),
       archived: t('subjects.archived'),
-      save: t('subjects.save'),
-      cancel: t('subjects.cancel'),
       editNamed: t('subjects.editNamed', KEEP_NAME),
       archiveNamed: t('subjects.archiveNamed', KEEP_NAME),
       restoreNamed: t('subjects.restoreNamed', KEEP_NAME),
@@ -44,6 +76,7 @@ export async function academicsCopy(): Promise<AcademicsCopy> {
       archivedOne: t('subjects.archivedOne', KEEP_NAME),
       restoredOne: t('subjects.restoredOne', KEEP_NAME),
     },
+    form: await subjectFormCopy(),
     loading: common('loading'),
     stillLoading: common('stillLoading'),
     failed: errors('SYS-900'),

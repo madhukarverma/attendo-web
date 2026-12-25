@@ -36,16 +36,16 @@ export {
 export type {
   BuildSubjectDraftsInput,
   BuildSubjectDraftsResult,
-  CheckSubjectResult,
   CourseChoice,
   CustomSubjectInput,
   ElectiveOption,
   ElectiveSlotChoice,
   SubjectChoices,
   SubjectChoicesInput,
+  SubjectDetails,
   SubjectDraft,
   SubjectError,
-  SubjectFields,
+  SubjectInput,
   SubjectProblem,
   SubjectSelection,
 } from './onboarding/subjects';

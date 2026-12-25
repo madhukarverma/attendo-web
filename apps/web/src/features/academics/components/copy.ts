@@ -1,6 +1,26 @@
+import type { OnboardingCopy } from '../../onboarding';
+
 // Settings › Academics' words (ONB-F-006), resolved on the server from messages/en.json (spec
 // 4.7) and handed to the client parts, as in the other settings sections. The onboarding steps
-// it shows bring their own copy (OnboardingCopy), which also names a subject's fields.
+// it shows bring their own copy (OnboardingCopy).
+
+/** The subject form's words (8.4). Onboarding names the fields that "Add another subject" has too. */
+export interface SubjectFormCopy extends Pick<
+  OnboardingCopy['subjects'],
+  'name' | 'code' | 'type' | 'types' | 'problems'
+> {
+  target: string;
+  /** Keeps {percent}, the college's minimum. */
+  targetNote: string;
+  lectureHours: string;
+  lectureHoursNote: string;
+  credits: string;
+  colour: string;
+  /** By colour index (9.2). */
+  colours: readonly string[];
+  save: string;
+  cancel: string;
+}
 
 export interface AcademicsCopy {
   context: {
@@ -28,9 +48,7 @@ export interface AcademicsCopy {
     archive: string;
     restore: string;
     archived: string;
-    save: string;
-    cancel: string;
-    /** These five keep {name} for the client. */
+    /** These keep {name} for the client. */
     editNamed: string;
     archiveNamed: string;
     restoreNamed: string;
@@ -39,6 +57,7 @@ export interface AcademicsCopy {
     archivedOne: string;
     restoredOne: string;
   };
+  form: SubjectFormCopy;
   loading: string;
   stillLoading: string;
   /** SYS-900's message, for a change the device couldn't save. */

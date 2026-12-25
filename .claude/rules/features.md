@@ -24,7 +24,8 @@ paths:
 - Copy (0.4 rule 7, 20.2): no em dashes, no emoji used as an icon, no stack traces.
 - States (9.12): every list or screen has loading (skeleton), empty, error and content.
 - Errors show `{message} ({CODE})` with a section 17 code and `errors.<CODE>` in en.json. A new
-  code also needs its help page (`/help/errors/<CODE>`).
+  code also needs its help page (`/help/errors/<CODE>`). Only a form's own check, where nothing was
+  sent or saved yet, has no code: its words say what to put right (ADR-0018).
 - Accessibility (15.6): keyboard reachable, visible focus, labels, contrast, motion follows the
   user's mode (9.8).
 - Never auto-mark attendance (0.4 rule 8). Never notify without opt-in for that kind (rule 9).

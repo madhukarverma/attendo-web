@@ -7,6 +7,7 @@ import {
   type SyncRows,
 } from '@attendo/sync';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { subjectRow } from '../../test/subject-row';
 import type { TermMarks } from './term-marks';
 
 // Spec 5.1, 6.4 and 8.4: marks on this device, with the real database and engine: followed as they
@@ -31,23 +32,7 @@ let db: SyncDatabase;
 const stops: (() => void)[] = [];
 
 function subject(id: string, change: Partial<SyncRows['subjects']> = {}): SyncRows['subjects'] {
-  return {
-    id,
-    user_id: USER,
-    term_id: TERM,
-    course_id: null,
-    name: 'Data Structures',
-    code: null,
-    type: 'theory',
-    target_percent: 75,
-    lecture_hours: null,
-    credits: null,
-    color_index: 0,
-    archived_at: null,
-    deleted_at: null,
-    client_updated_at: '2026-08-13T03:30:00.000Z',
-    ...change,
-  };
+  return subjectRow(id, 'Data Structures', { user_id: USER, term_id: TERM, ...change });
 }
 
 /** Follows the term as a screen does: each value in turn. */
