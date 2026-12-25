@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { MotionRoot } from '@attendo/ui/components/motion-root';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -237,11 +237,15 @@ describe('8.4 its history', () => {
     device.term = { subjects: [DSA], marks: marked.slice(0, -1) };
     await openSubject();
     // The 59th day from the 13th of August is the newest; the 10th is the last of the 50.
-    await userEvent.setup().click(day('22 Aug'));
+    const user = userEvent.setup();
+    await user.click(day('22 Aug'));
     pulled({ subjects: [DSA], marks: marked });
     expect(listed()).toHaveLength(51);
     expect(days().at(-1)).toBe('Sat, 22 Aug');
     expect(marks().getByRole('button', { pressed: true }).textContent).toBe('Present');
+    // And once it is closed.
+    await user.click(day('22 Aug'));
+    expect(document.activeElement).toBe(day('22 Aug'));
   });
 });
 
@@ -343,14 +347,32 @@ describe('ATT-302 an archive from another device, while a day is open', () => {
     expect(document.activeElement?.textContent).toBe('History');
   });
 
+  it('ATT-302 the focus stays at a closed day, whose button goes too', async () => {
+    await openSubject();
+    act(() => {
+      day('14 Aug').focus();
+    });
+    archive();
+    expect(document.activeElement?.textContent).toBe('Fri, 14 AugPresent');
+  });
+
   it('ATT-302 the focus stays where it is when it was elsewhere', async () => {
     const user = userEvent.setup();
     await openSubject();
     await user.click(day('15 Aug'));
     const back = screen.getByRole('link', { name: 'Classes' });
-    back.focus();
+    act(() => {
+      back.focus();
+    });
     archive();
     expect(document.activeElement).toBe(back);
+  });
+
+  it('ATT-302 nothing takes the focus when nothing had it, as after a tap in Safari', async () => {
+    await openSubject();
+    fireEvent.click(day('15 Aug'));
+    archive();
+    expect(document.activeElement).toBe(document.body);
   });
 
   it('ATT-302 "Undo" saves nothing then, and says so at its day', async () => {

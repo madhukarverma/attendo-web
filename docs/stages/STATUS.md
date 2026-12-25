@@ -200,8 +200,8 @@ days again. What must stay the same between two drawings goes into a hook of its
 
 A screen gets the student's name and term, and the college's zone, weekend, minimum and short names,
 from `useStudent()` in `academics`: shared data, kept on the device. A semester changed on another
-device can show "No subjects yet" for a moment, until the next pull brings its subjects, and so can
-the page of a subject made there say "No such subject".
+device can show "No subjects yet" for a moment, until the next pull brings its subjects. Until then
+the page of a subject made there says "No such subject".
 
 The screens that wait for the student's data also share one way to do it (9.12).
 `lib/loading.tsx` draws the blocks and "Still loading. Check your connection."; a device that can't

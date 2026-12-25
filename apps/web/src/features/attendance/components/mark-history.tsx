@@ -28,6 +28,11 @@ function withDayOf(days: readonly HistoryDay[], date: IsoDate): readonly History
   ];
 }
 
+/** A day's place in the list, while it is there. */
+function itemOf(list: HTMLElement | null, date: IsoDate): HTMLElement | null {
+  return list?.querySelector(`time[datetime="${date}"]`)?.closest('li') ?? null;
+}
+
 export interface MarkHistoryProps {
   copy: SubjectCopy;
   /** The subject's short name. */
@@ -43,24 +48,24 @@ export interface MarkHistoryProps {
 
 export function MarkHistory({ copy, name, days, readOnly, failures, onMark }: MarkHistoryProps) {
   const [opened, setOpened] = useState<IsoDate | null>(null);
-  const [limit, setLimit] = useState(PAGE);
+  /** The last day shown, null once all are: a newer one that arrives pushes none out. */
+  const [oldest, setOldest] = useState(() => days.at(PAGE - 1)?.date ?? null);
+  /** The first day that "Show more" brought. */
+  const [brought, setBrought] = useState<IsoDate | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
-  const root = useRef<HTMLElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  /** The day that has the focus. */
+  const focused = useRef<IsoDate | null>(null);
   const titleId = useId();
 
-  // "Show more" may have gone, so the focus goes on at the first day that it brought.
+  // The focus goes on there, since "Show more" may have gone.
   useEffect(() => {
-    if (limit > PAGE) root.current?.querySelectorAll<HTMLElement>('li')[limit - PAGE]?.focus();
-  }, [limit]);
-
-  // Archived on another device, it takes the open day's buttons away, maybe from under the focus.
-  const keepFocus = useEffectEvent(() => {
-    if (opened === null || document.activeElement !== document.body) return;
-    const day = root.current?.querySelector(`time[datetime="${opened}"]`)?.closest('li');
-    (day ?? title.current)?.focus();
-  });
+    if (brought !== null) itemOf(list.current, brought)?.focus();
+  }, [brought]);
+  // An archive, on another device, takes every day's button away, maybe from under the focus.
   useEffect(() => {
-    if (readOnly) keepFocus();
+    if (!readOnly || focused.current === null) return;
+    (itemOf(list.current, focused.current) ?? title.current)?.focus();
   }, [readOnly]);
 
   const open = readOnly ? null : opened;
@@ -68,16 +73,16 @@ export function MarkHistory({ copy, name, days, readOnly, failures, onMark }: Ma
   for (const date of [...failures.keys(), ...(open === null ? [] : [open])]) {
     listed = withDayOf(listed, date);
   }
-  // A newer mark may come from another device while the last day shown is open.
-  const shown = Math.max(limit, listed.findIndex((day) => day.date === open) + 1);
+  const shown = oldest === null ? listed : listed.filter((day) => day.date >= oldest);
+  const rest = listed.slice(shown.length);
   const months = new Map<string, HistoryDay[]>();
-  for (const day of listed.slice(0, shown)) {
+  for (const day of shown) {
     const month = formatMonth(day.date);
     months.set(month, [...(months.get(month) ?? []), day]);
   }
 
   return (
-    <section ref={root} aria-labelledby={titleId} className="@container flex flex-col gap-4">
+    <section aria-labelledby={titleId} className="@container flex flex-col gap-4">
       <h2
         ref={title}
         id={titleId}
@@ -87,41 +92,54 @@ export function MarkHistory({ copy, name, days, readOnly, failures, onMark }: Ma
         {copy.history.title}
       </h2>
       {listed.length === 0 && <p className="text-ink-2">{copy.history.none}</p>}
-      {[...months].map(([month, ofMonth]) => (
-        <div key={month}>
-          <h3 className="text-small font-semibold text-ink-2">{month}</h3>
-          <ul className="divide-y divide-line">
-            {ofMonth.map((day) => (
-              <Day
-                key={day.date}
-                copy={copy}
-                name={name}
-                day={day}
-                open={day.date === open}
-                onToggle={
-                  readOnly
-                    ? undefined
-                    : () => {
-                        setOpened(day.date === open ? null : day.date);
-                        // Closed without a mark, it leaves the list.
-                        if (day.date === open && day.mark === null) title.current?.focus();
-                      }
-                }
-                onMark={(mark) => {
-                  onMark(day, mark);
-                }}
-                failure={failures.get(day.date)}
-              />
-            ))}
-          </ul>
-        </div>
-      ))}
-      {listed.length > shown && (
+      <div
+        ref={list}
+        role="presentation"
+        className="flex flex-col gap-4 empty:hidden"
+        onFocus={({ target }) => {
+          focused.current = target.closest('li')?.querySelector('time')?.dateTime ?? null;
+        }}
+        onBlur={() => {
+          focused.current = null;
+        }}
+      >
+        {[...months].map(([month, ofMonth]) => (
+          <div key={month}>
+            <h3 className="text-small font-semibold text-ink-2">{month}</h3>
+            <ul className="divide-y divide-line">
+              {ofMonth.map((day) => (
+                <Day
+                  key={day.date}
+                  copy={copy}
+                  name={name}
+                  day={day}
+                  open={day.date === open}
+                  onToggle={
+                    readOnly
+                      ? undefined
+                      : () => {
+                          setOpened(day.date === open ? null : day.date);
+                          // Closed without a mark, it leaves the list.
+                          if (day.date === open && day.mark === null) title.current?.focus();
+                        }
+                  }
+                  onMark={(mark) => {
+                    onMark(day, mark);
+                  }}
+                  failure={failures.get(day.date)}
+                />
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      {rest.length > 0 && (
         <Button
           variant="secondary"
           className="self-center"
           onClick={() => {
-            setLimit(limit + PAGE);
+            setBrought(rest.at(0)?.date ?? null);
+            setOldest(rest.at(PAGE - 1)?.date ?? null);
           }}
         >
           {copy.history.more}

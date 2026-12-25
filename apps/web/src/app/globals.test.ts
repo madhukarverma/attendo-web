@@ -82,7 +82,8 @@ const styled = new Set(
 );
 
 /** What nothing but a class looks like. */
-const CLASS_LIKE = /^(?:bg|text|border|rounded|shadow|gap|size|[wh]|[mp][xytrbl]?)-/u;
+const CLASS_LIKE =
+  /^(?:\S+:)?-?(?:bg|text|border|rounded|shadow|gap|size|basis|inset|top|bottom|(?:m[ai][nx]-)?[wh]|[mp][xytrbl]?)-/u;
 
 describe('9.4 the classes in the code', () => {
   it('9.4 each one is in the CSS that the app ships', () => {

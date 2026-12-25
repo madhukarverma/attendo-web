@@ -701,7 +701,7 @@
         "dontMissLast": "Don't miss the last lecture.",
         "lastEndsAt": "Even attending the last lecture ends at {percent}.",
         "over": "The planned lectures are over.",
-        "overAt": "The planned lectures are over. You end at {percent}."
+        "overAt": "The planned lectures are over. You are at {percent}."
       },
       "history": {
         "title": "History",
