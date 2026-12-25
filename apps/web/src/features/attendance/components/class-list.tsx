@@ -2,21 +2,22 @@
 import type { Mark } from '@attendo/core';
 import { useEffect, useRef } from 'react';
 import { formatDay } from '../../../lib/dates';
-import { useToast } from '../../../lib/toasts';
 import type { ClassRow } from '../class-rows';
+import { withDay } from '../day-address';
 import type { ClassesDay } from '../hooks/use-classes';
+import { useMarkedToast } from '../hooks/use-marked-toast';
 import { useTold } from '../hooks/use-told';
 import { ClassNote } from './class-note';
 import type { ClassesCopy } from './copy';
 import { LIST } from './layout';
-import { markedText, numbersText } from './mark-text';
+import { numbersText } from './mark-text';
 import { SubjectCard } from './subject-card';
 
 // List mode (spec 8.4): a card for each subject. Once a mark is saved a toast offers to undo that
 // very one (ATT-F-030); one that couldn't be saved is taken back, and says why on its own card.
 
 export function ClassList({ copy, day }: { copy: ClassesCopy; day: ClassesDay }) {
-  const toast = useToast('marked');
+  const toast = useMarkedToast(copy.marked);
   const [told, tell] = useTold(day);
   // For "Undo", which may be pressed when tomorrow is today.
   const latest = useRef(day);
@@ -28,12 +29,9 @@ export function ClassList({ copy, day }: { copy: ClassesCopy; day: ClassesDay })
     tell({ subjectId: row.id, date: day.date, undone: false });
     void day.mark(row, next).then((change) => {
       if (change === null) return;
-      toast(markedText(row.shortName, next, copy.marked), {
-        label: copy.marked.undo,
-        onClick() {
-          latest.current.undo(change);
-          tell({ subjectId: row.id, date: change.date, undone: true });
-        },
+      toast(row.shortName, next, () => {
+        latest.current.undo(change);
+        tell({ subjectId: row.id, date: change.date, undone: true });
       });
     });
   }
@@ -48,6 +46,7 @@ export function ClassList({ copy, day }: { copy: ClassesCopy; day: ClassesDay })
               key={row.id}
               copy={copy}
               row={row}
+              href={withDay(`/app/classes/${row.id}`, day.date === day.today ? null : day.date)}
               date={day.date}
               dayReadOnly={day.block !== null}
               onMark={press}

@@ -1,33 +1,26 @@
 'use client';
-import {
-  canToggleDouble,
-  tapStatus,
-  toggleDouble,
-  type IsoDate,
-  type Mark,
-  type MarkStatus,
-} from '@attendo/core';
+import type { IsoDate, Mark } from '@attendo/core';
 import { Card } from '@attendo/ui/components/card';
-import { Chip } from '@attendo/ui/components/chip';
-import { MarkButtons } from '@attendo/ui/components/mark-buttons';
+import { CaretRightIcon } from '@phosphor-icons/react/ssr';
+import type { Route } from 'next';
+import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { fill } from '../../../lib/copy';
-import { formatDay } from '../../../lib/dates';
 import type { ClassRow } from '../class-rows';
 import type { ClassesCopy } from './copy';
+import { MarkControls } from './mark-controls';
 import { lineText, percentText } from './mark-text';
 import { ToneChip } from './tone-chip';
 
 // A subject on the Classes screen (spec 8.4): its short and full name, its percent with what that
-// means (9.2), the status line (5.1), ×2, and the three buttons that mark the day. ×2 comes before
-// them, so the keyboard goes as the eye does. The list is the container its width is measured by:
-// on a phone the buttons have a line of their own, and with room for it all of it is one line.
-
-const STATUSES: readonly MarkStatus[] = ['present', 'absent', 'cancelled'];
+// means (9.2), the status line (5.1), and what marks the day. The list is the container its width
+// is measured by: on a phone the buttons have a line of their own, and with room for it all of it
+// is one line. Only the name leads to the subject's page, so a press beside a button doesn't.
 
 export interface SubjectCardProps {
   copy: ClassesCopy;
   row: ClassRow;
+  /** The subject's page. */
+  href: Route;
   date: IsoDate;
   /** For a day that can't be marked (ATT-F-012); the screen says why, above the cards. */
   dayReadOnly: boolean;
@@ -37,18 +30,32 @@ export interface SubjectCardProps {
   note?: ReactNode;
 }
 
-export function SubjectCard({ copy, row, date, dayReadOnly, onMark, note }: SubjectCardProps) {
-  const { shortName, mark } = row;
-  const readOnly = dayReadOnly || row.archived;
+export function SubjectCard({
+  copy,
+  row,
+  href,
+  date,
+  dayReadOnly,
+  onMark,
+  note,
+}: SubjectCardProps) {
   return (
     <Card
       as="li"
-      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 @2xl:grid-cols-[minmax(0,1fr)_auto_20rem] @4xl:grid-cols-[minmax(0,1fr)_4rem_16rem_auto_20rem] @5xl:grid-cols-[minmax(0,1fr)_4rem_18rem_auto_20rem]"
+      className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-4 gap-y-3 @2xl:grid-cols-[minmax(0,1fr)_auto_20rem] @2xl:items-center @4xl:grid-cols-[minmax(0,1fr)_4rem_16rem_auto_20rem] @5xl:grid-cols-[minmax(0,1fr)_4rem_18rem_auto_20rem]"
     >
-      <div className="min-w-0 @2xl:col-span-2 @4xl:col-span-1">
-        <h2 className="text-h3">{shortName}</h2>
+      {/* Not fetched ahead: every visit would ask the server for every subject (OPS-N-006). */}
+      <Link
+        href={href}
+        prefetch={false}
+        className="min-h-[44px] min-w-0 rounded-6 @2xl:col-span-2 @4xl:col-span-1"
+      >
+        <h2 className="flex items-center gap-1 text-h3">
+          {row.shortName}
+          <CaretRightIcon size={20} weight="bold" className="text-ink-2" aria-hidden />
+        </h2>
         <p className="text-small text-ink-2">{row.name}</p>
-      </div>
+      </Link>
       <p className="self-start justify-self-end font-display text-h2 tabular-nums @4xl:self-center">
         {percentText(row)}
       </p>
@@ -56,25 +63,14 @@ export function SubjectCard({ copy, row, date, dayReadOnly, onMark, note }: Subj
         <ToneChip tone={row.tone} targetPercent={row.targetPercent} labels={copy.tones} />
         <p className="text-small">{lineText(row, copy.lines)}</p>
       </div>
-      <Chip
-        className="self-end justify-self-end @2xl:self-center"
-        selected={mark?.sessions === 2}
-        disabled={readOnly || !canToggleDouble(mark)}
-        aria-label={fill(copy.doubleOf, { name: shortName })}
-        onClick={() => {
-          onMark(row, toggleDouble(mark));
-        }}
-      >
-        {copy.double}
-      </Chip>
-      <MarkButtons
-        className="col-span-2 @2xl:col-span-1"
-        label={fill(copy.marksOf, { name: shortName, day: formatDay(date) })}
-        options={STATUSES.map((value) => ({ value, label: copy.statuses[value] }))}
-        value={mark?.status ?? null}
-        disabled={readOnly}
-        onPress={(status) => {
-          onMark(row, tapStatus(mark, status));
+      <MarkControls
+        copy={copy}
+        name={row.shortName}
+        date={date}
+        mark={row.mark}
+        readOnly={dayReadOnly || row.archived}
+        onMark={(mark) => {
+          onMark(row, mark);
         }}
       />
       {note !== undefined && <div className="col-span-full">{note}</div>}

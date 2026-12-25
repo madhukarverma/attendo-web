@@ -16,6 +16,8 @@
     color: var(--ink);
     font-family: var(--face-body);
     font-kerning: normal;
+    /* What a student typed may be one word longer than its line. */
+    overflow-wrap: break-word;
   }
 
   h1,

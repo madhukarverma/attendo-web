@@ -125,6 +125,12 @@ describe('9.4 spacing', () => {
     }
     assertMissing(['p-5', 'p-7', 'p-10', 'gap-20', 'm-0.5', 'mt-24']);
   });
+
+  test('9.4 zero is none, for boxes that may be narrower than their words and for edges', () => {
+    assertMaps('p-0', 'padding: 0px;');
+    assertMaps('min-w-0', 'min-width: 0px;');
+    assertMaps('inset-0', 'inset: 0px;');
+  });
 });
 
 describe('9.5 shape and depth', () => {

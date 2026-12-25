@@ -1,6 +1,6 @@
-// The Classes screen (spec 8.4) for its tests: the student, their college and the device behind it,
-// a stand-in with the mark store's own answers (mark-store.test.ts has the real one). A test file
-// mocks what the screen reads and saves through with this one:
+// The Classes screen and a subject's page (spec 8.4) for their tests: the student, their college and
+// the device behind them, a stand-in with the mark store's own answers (mark-store.test.ts has the
+// real one). A test file mocks what the screen reads and saves through with this one:
 //   vi.mock('../../academics', () => import('../../../test/classes'));
 //   vi.mock('../mark-store', () => import('../../../test/classes'));
 //   vi.mock('../../../lib/sync/sync-provider', () => import('../../../test/classes'));
@@ -44,18 +44,35 @@ export const device: Device = {
   fail: null,
 };
 
-export function watchTermMarks(
-  _user: string,
-  termId: string,
+type Reader = (
+  user: string,
+  key: string,
   listener: (term: TermMarks | null) => void,
   onError: (error: unknown) => void,
-) {
+) => () => void;
+
+export const watchTermMarks: Reader = (_user, termId, listener, onError) => {
   if (termId !== 'sem-1') throw new Error(`Another term: ${termId}`);
   device.tell = listener;
   device.fail = onError;
   listener(device.term);
   return () => undefined;
-}
+};
+
+export const watchSubjectMarks: Reader = (user, subjectId, listener, onError) =>
+  watchTermMarks(
+    user,
+    'sem-1',
+    (term) => {
+      listener(
+        term && {
+          subjects: term.subjects.filter(({ id }) => id === subjectId),
+          marks: term.marks.filter((mark) => mark.subject_id === subjectId),
+        },
+      );
+    },
+    onError,
+  );
 
 export function saveMark(_user: string, target: MarkTarget, mark: Mark | null) {
   if (device.broken !== false) {
@@ -125,6 +142,9 @@ export function on(date: string) {
   vi.setSystemTime(new Date(`${date}T09:00:00+05:30`));
 }
 
+/** What a screen has scrolled into sight, by its `this`. */
+export const broughtIntoView = vi.fn();
+
 /** Before each test: today, DSA at 3 of 4 classes and OS at 1 of 4. */
 export function givenClasses() {
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -141,6 +161,7 @@ export function givenClasses() {
     ),
   );
   Element.prototype.scrollTo = vi.fn();
+  Element.prototype.scrollIntoView = broughtIntoView.mockReset();
   academic.data = student();
   Object.assign(device, {
     term: { subjects: [OS, DSA], marks: [...past('dsa', 3, 4), ...past('os', 1, 4)] },
@@ -171,7 +192,21 @@ export async function classesScreen() {
   );
 }
 
-/** Opens the screen, with its data there. */
+/** A subject's page, with the same place for its toasts. */
+export async function subjectPage(id: string, query = '') {
+  window.history.replaceState(null, '', `/app/classes/${id}${query}`);
+  const { subjectCopy } = await import('../features/attendance/components/copy-server');
+  const { Subject } = await import('../features/attendance/components/subject');
+  const { Toasts } = await import('../lib/toasts');
+  return (
+    <>
+      <Subject copy={await subjectCopy()} />
+      <Toasts label="Messages" />
+    </>
+  );
+}
+
+/** Opens the Classes screen, with its data there. */
 export async function openClasses(query = '') {
   window.history.replaceState(null, '', `/app/classes${query}`);
   render(await classesScreen());

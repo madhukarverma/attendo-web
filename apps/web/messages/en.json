@@ -633,12 +633,6 @@
         "text": "Add the subjects you attend this semester.",
         "action": "Add subjects"
       },
-      "marksOf": "{name}, {day}",
-      "double": "×2",
-      "doubleOf": "×2, a double class: {name}",
-      "numbersOf": "{name}: {percent}. {line}",
-      "undone": "Undone. {name}: {percent}. {line}",
-      "about": "{name}: {message}",
       "views": { "label": "View", "list": "List", "swipe": "Swipe" },
       "swipe": {
         "stamps": {
@@ -655,6 +649,12 @@
         }
       }
     },
+    "marksOf": "{name}, {day}",
+    "double": "×2",
+    "doubleOf": "×2, a double class: {name}",
+    "numbersOf": "{name}: {percent}. {line}",
+    "undone": "Undone. {name}: {percent}. {line}",
+    "about": "{name}: {message}",
     "marked": {
       "present": "Marked {name} present",
       "absent": "Marked {name} absent",
@@ -680,7 +680,36 @@
       "attendNext": "Attend the next {count}",
       "unreachable": "Target can't be reached"
     },
-    "subject": { "title": "Subject" }
+    "subject": {
+      "title": "Subject",
+      "notFound": {
+        "title": "No such subject",
+        "text": "This link doesn't lead to any of your subjects.",
+        "action": "See your classes"
+      },
+      "archived": "This subject is archived, so its marks can't be changed.",
+      "counts": {
+        "present": "Present",
+        "absent": "Absent",
+        "held": "Held",
+        "target": "Target"
+      },
+      "outlook": {
+        "canMiss": "You can miss {count} of the {left} lectures left.",
+        "endsAt": "Even attending all {left} lectures left ends at {percent}.",
+        "canMissLast": "You can miss the last lecture.",
+        "dontMissLast": "Don't miss the last lecture.",
+        "lastEndsAt": "Even attending the last lecture ends at {percent}.",
+        "over": "The planned lectures are over.",
+        "overAt": "The planned lectures are over. You are at {percent}."
+      },
+      "history": {
+        "title": "History",
+        "none": "No classes marked yet.",
+        "notMarked": "Not marked",
+        "more": "Show more"
+      }
+    }
   },
   "timetable": { "title": "Timetable" },
   "calendar": { "title": "Calendar" },

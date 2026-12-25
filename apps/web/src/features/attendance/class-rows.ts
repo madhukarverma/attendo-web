@@ -7,10 +7,11 @@ import {
   type IsoDate,
   type Mark,
 } from '@attendo/core';
+import type { SubjectRow } from '../academics';
 import type { DayMark, TermMarks } from './term-marks';
 
-/** One subject on the Classes screen (spec 8.4), for one day. */
-export interface ClassRow {
+/** A subject and how its attendance stands, as its card and its page show it (spec 8.4). */
+export interface SubjectNumbers {
   id: string;
   name: string;
   shortName: string;
@@ -18,18 +19,49 @@ export interface ClassRow {
   /** The same object until the subject's own numbers change (PERF-N-016). */
   summary: AttendanceSummary;
   tone: AttendanceTone;
+}
+
+export interface SubjectNumbersInput {
+  /** The courses' own short names, by course ID (5.2). */
+  shortNames: Record<string, string | null>;
+  /** The screen's memo, kept between renders. */
+  summaryOf: ReturnType<typeof createSummaryMemo>;
+}
+
+/** `marks`: all of this subject, and no other. */
+export function subjectNumbers(
+  subject: SubjectRow,
+  marks: readonly Mark[],
+  { shortNames, summaryOf }: SubjectNumbersInput,
+): SubjectNumbers {
+  const summary = summaryOf(subject.id, marks, {
+    targetPercent: subject.target_percent,
+    lectureHours: subject.lecture_hours,
+  });
+  return {
+    id: subject.id,
+    name: subject.name,
+    shortName: shortName({
+      name: subject.name,
+      courseShortName: subject.course_id === null ? null : shortNames[subject.course_id],
+      subjectType: subject.type,
+    }),
+    targetPercent: subject.target_percent,
+    summary,
+    tone: attendanceTone(summary, subject.target_percent),
+  };
+}
+
+/** One subject on the Classes screen, for one day. */
+export interface ClassRow extends SubjectNumbers {
   /** The day's mark; null for none. */
   mark: Mark | null;
   /** The subject was archived while its row was on the screen. */
   archived: boolean;
 }
 
-export interface ClassRowsInput {
+export interface ClassRowsInput extends SubjectNumbersInput {
   date: IsoDate;
-  /** The courses' own short names, by course ID (5.2). */
-  shortNames: Record<string, string | null>;
-  /** The screen's memo, kept between renders. */
-  summaryOf: ReturnType<typeof createSummaryMemo>;
   /** Rows whose press found the subject archived (ATT-302). They keep their place, for the note. */
   refused: readonly ClassRow[];
 }
@@ -39,7 +71,7 @@ const BY_NAME = new Intl.Collator('en-IN', { numeric: true });
 /** The day's rows, A to Z by short name (Stage 2 D5: the timetable's order comes with Stage 3). */
 export function classRows(
   { subjects, marks }: TermMarks,
-  { date, shortNames, summaryOf, refused }: ClassRowsInput,
+  { date, refused, ...input }: ClassRowsInput,
 ): ClassRow[] {
   const bySubject = new Map<string, DayMark[]>();
   for (const mark of marks) {
@@ -50,21 +82,8 @@ export function classRows(
   const rows = subjects.map((subject): ClassRow => {
     const own = bySubject.get(subject.id) ?? [];
     const marked = own.find((mark) => mark.date === date);
-    const summary = summaryOf(subject.id, own, {
-      targetPercent: subject.target_percent,
-      lectureHours: subject.lecture_hours,
-    });
     return {
-      id: subject.id,
-      name: subject.name,
-      shortName: shortName({
-        name: subject.name,
-        courseShortName: subject.course_id === null ? null : shortNames[subject.course_id],
-        subjectType: subject.type,
-      }),
-      targetPercent: subject.target_percent,
-      summary,
-      tone: attendanceTone(summary, subject.target_percent),
+      ...subjectNumbers(subject, own, input),
       mark: marked ? { status: marked.status, sessions: marked.sessions } : null,
       archived: false,
     };

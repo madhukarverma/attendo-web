@@ -1,34 +1,74 @@
-import { displayPercent, statusLine, type Mark } from '@attendo/core';
+import {
+  courseOutlook,
+  displayPercent,
+  statusLine,
+  type Mark,
+  type PercentDecimals,
+} from '@attendo/core';
 import { fill } from '../../../lib/copy';
 import { formatPercent } from '../../../lib/numbers';
-import type { ClassRow } from '../class-rows';
-import type { ClassesCopy } from './copy';
+import type { SubjectNumbers } from '../class-rows';
+import type { MarkingCopy, SubjectCopy } from './copy';
 
-// What the Classes screen says of a subject (spec 8.4), on its card, in the toast after a mark and
-// to screen readers.
+// What a subject's numbers and marks say (spec 8.4): on its card and its page, in the toast after a
+// mark and to screen readers.
 
-/** "75%", rounded as 9.2 asks: never up to a target that isn't met. */
-export function percentText({ summary, targetPercent }: ClassRow): string {
-  return formatPercent(displayPercent(summary.percent, targetPercent, 0));
+/** "75%", or "75.0%" on the subject's page, rounded as 9.2 asks: never up to a target not met. */
+export function percentText(
+  { summary, targetPercent }: SubjectNumbers,
+  decimals: PercentDecimals = 0,
+): string {
+  return formatPercent(displayPercent(summary.percent, targetPercent, decimals), decimals);
 }
 
 /** The status line (5.1): "Can miss 2". */
-export function lineText({ summary }: ClassRow, lines: ClassesCopy['lines']): string {
+export function lineText({ summary }: SubjectNumbers, lines: MarkingCopy['lines']): string {
   const line = statusLine(summary);
   return fill(lines[line.kind], 'count' in line ? { count: String(line.count) } : {});
 }
 
+/** The outlook (5.1): "You can miss 5 of the 20 lectures left."; null without lecture hours. */
+export function outlookText(
+  { summary, targetPercent }: SubjectNumbers,
+  copy: SubjectCopy['outlook'],
+): string | null {
+  const outlook = courseOutlook(summary, targetPercent);
+  if (outlook === null) return null;
+  const { left } = outlook;
+  if (outlook.kind === 'canMiss') {
+    if (left === 0) return copy.over;
+    if (left === 1) return outlook.count === 0 ? copy.dontMissLast : copy.canMissLast;
+    return fill(copy.canMiss, { count: String(outlook.count), left: String(left) });
+  }
+  const template = left === 0 ? copy.overAt : left === 1 ? copy.lastEndsAt : copy.endsAt;
+  return fill(template, { left: String(left), percent: formatPercent(outlook.percent, 1) });
+}
+
 /** What a mark, or its undo, did to the subject's numbers: "DSA: 80%. Can miss 2". */
-export function numbersText(row: ClassRow, undone: boolean, copy: ClassesCopy): string {
+export function numbersText(
+  numbers: SubjectNumbers,
+  undone: boolean,
+  copy: MarkingCopy,
+  decimals?: PercentDecimals,
+): string {
   return fill(undone ? copy.undone : copy.numbersOf, {
-    name: row.shortName,
-    percent: percentText(row),
-    line: lineText(row, copy.lines),
+    name: numbers.shortName,
+    percent: percentText(numbers, decimals),
+    line: lineText(numbers, copy.lines),
   });
 }
 
+/** With "×2" for a double class. */
+function timesText(text: string, mark: Mark | null, { twice }: MarkingCopy['marked']): string {
+  return mark?.sessions === 2 ? fill(twice, { marked: text }) : text;
+}
+
+/** A mark by itself: "Present", or "Present ×2". */
+export function markText(mark: Mark, copy: MarkingCopy): string {
+  return timesText(copy.statuses[mark.status], mark, copy.marked);
+}
+
 /** The toast after a mark (ATT-F-030): "Marked DSA present ×2", or "Cleared DSA" for none. */
-export function markedText(name: string, mark: Mark | null, copy: ClassesCopy['marked']): string {
-  const marked = fill(copy[mark === null ? 'cleared' : mark.status], { name });
-  return mark?.sessions === 2 ? fill(copy.twice, { marked }) : marked;
+export function markedText(name: string, mark: Mark | null, copy: MarkingCopy['marked']): string {
+  return timesText(fill(copy[mark === null ? 'cleared' : mark.status], { name }), mark, copy);
 }

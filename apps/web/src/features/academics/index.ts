@@ -5,3 +5,4 @@ export { AcademicsLoading } from './components/academics-loading';
 export { AcademicsScreen, AcademicsView } from './components/academics-screen';
 export { useStudent } from './hooks/use-student';
 export type { AcademicsData } from './queries';
+export type { SubjectRow } from './subject-store';

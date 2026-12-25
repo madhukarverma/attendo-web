@@ -45,7 +45,7 @@ and their Storybook stories.
   `--spacing-*`, `--radius-*`, `--shadow-*`), otherwise the theme would map a name onto itself.
 - Utilities: colours `bg-paper`, `text-ink`, `bg-ok/12`; type `text-h1 font-display`
   (`text-number-xl` also needs `tabular-nums`); spacing `p-4` is 16 px (step N is N x 4 px, only
-  1, 2, 3, 4, 6, 8, 12, 16); radius `rounded-16`; depth `shadow-button`, `shadow-card`,
+  0, 1, 2, 3, 4, 6, 8, 12, 16); radius `rounded-16`; depth `shadow-button`, `shadow-card`,
   `shadow-overlay`. Off-scale Tailwind defaults (`p-5`, `bg-white`, `rounded-lg`) don't exist.
 - The app sets `--font-bricolage` on `<html>` with `next/font` (`variable` option); without it
   the display face falls back to the body stack.

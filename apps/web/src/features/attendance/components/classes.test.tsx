@@ -27,6 +27,7 @@ import { withMark } from '../term-marks';
 // shell's own. Where the strip stands is in day-strip.test.tsx, and Swipe mode in swipe.test.tsx.
 
 vi.mock('next-intl/server', () => import('../../../test/intl'));
+vi.mock('next/link', () => import('../../../test/link'));
 vi.mock('next/navigation', () => import('../../../test/address'));
 vi.mock('../../../lib/sentry/report', () => ({ reportError: vi.fn() }));
 vi.mock('../../../lib/sync/sync-provider', () => import('../../../test/classes'));
@@ -85,6 +86,16 @@ describe('8.4 today’s classes', () => {
     expect(os.getByText('25%')).toBeTruthy();
     expect(os.getByText('Below 80%')).toBeTruthy();
     expect(os.getByText('Attend the next 11')).toBeTruthy();
+  });
+
+  it('8.4 a subject’s name leads to its page, which knows the way back to the day shown', async () => {
+    const name = () => card('DSA').getByRole('link');
+    await openClasses();
+    expect(name().getAttribute('href')).toBe('/app/classes/dsa');
+    // OPS-N-006: only when it is pressed, or every visit would ask for every subject's page.
+    expect(name().dataset.prefetch).toBe('false');
+    await userEvent.setup().click(screen.getByRole('radio', { name: /^Mon, 14 Sep/u }));
+    expect(name().getAttribute('href')).toBe('/app/classes/dsa?date=2026-09-14');
   });
 
   it('5.1 a percentage just below the target isn’t rounded up to it', async () => {
@@ -146,7 +157,7 @@ describe('8.4 today’s classes', () => {
     expect(pressed('DSA')).toEqual(['No class']);
   });
 
-  it('A11Y-N-001 the keyboard goes ×2, Present, Absent, No class, then the next subject', async () => {
+  it('A11Y-N-001 the keyboard goes to the name, ×2, Present, Absent, No class, then the next subject', async () => {
     const user = userEvent.setup();
     device.term = withMark(
       device.term ?? { subjects: [], marks: [] },
@@ -156,11 +167,20 @@ describe('8.4 today’s classes', () => {
     await openClasses();
     screen.getByRole('radio', { name: 'List' }).focus();
     const order: string[] = [];
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 7; i++) {
       await user.tab();
       order.push(document.activeElement?.textContent ?? '');
     }
-    expect(order).toEqual(['×2', 'Present', 'Absent', 'No class', 'Present']);
+    expect(order).toEqual([
+      'DSAData Structures and Applications',
+      '×2',
+      'Present',
+      'Absent',
+      'No class',
+      // This one's ×2 can't be pressed yet.
+      'OSOperating Systems',
+      'Present',
+    ]);
     await user.keyboard(' ');
     expect(pressed('OS')).toEqual(['Present']);
   });

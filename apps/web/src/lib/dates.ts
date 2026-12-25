@@ -38,3 +38,10 @@ export function formatWeekdayInitial(date: IsoDate): string {
 export function formatDayOfMonth(date: IsoDate): string {
   return DAY_OF_MONTH.format(new Date(date));
 }
+
+const MONTH = new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+/** The month a calendar date is in: "August 2026". */
+export function formatMonth(date: IsoDate): string {
+  return MONTH.format(new Date(date));
+}

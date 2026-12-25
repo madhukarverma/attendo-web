@@ -4,7 +4,7 @@ The handoff note between sessions. Each session starts from its summary (CLAUDE.
 session"); update it at the end of every task group: tick the box, then rewrite "Next action" and
 "Open issues". Never put secret values here.
 
-Last updated: 24 Dec 2026
+Last updated: 25 Dec 2026
 
 ## Stages
 
@@ -101,15 +101,35 @@ The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24
 
 ## Next action
 
-Stage 2 TG9 ([stage-02-plan.md](stage-02-plan.md)) in three parts. The one subject form is there;
-next a page for each subject, with its numbers, its marks by date and its settings, then the sheet
-that adds a subject. The Owner can try Classes on staging, List and Swipe. Release 0.1.1 is live,
-and the first sign-up on production, then the backups that release 0.2.0 needs, wait on the Owner
-(both under "Owner steps").
+Stage 2 TG9 ([stage-02-plan.md](stage-02-plan.md)) in four parts. The one subject form and a page
+for each subject are there; next that page's "Edit", "Archive" and "Restore", with its card growing
+into it, then the sheet that adds a subject. The Owner can try Classes on staging: List, Swipe and a
+subject's page (press its name). Release 0.1.1 is live, and the first sign-up on production, then
+the backups that release 0.2.0 needs, wait on the Owner (both under "Owner steps").
 
 ## How things work now
 
 What earlier task groups left in place, newest first; read it before changing any of it.
+
+Since Stage 2 TG9 a subject's name on its card leads to its page, `/app/classes/[subjectId]`
+(`attendance/components/subject.tsx`): the percentage with one decimal, the line, what can still be
+missed (5.1), the numbers, and every marked day, newest first, 50 at a time. The page takes the
+subject from the address in the browser (`use-subject.ts`), never from the server, so that one kept
+copy of it can serve every subject offline (D3). It follows that subject by itself
+(`watchSubjectMarks`), whatever its term and archived or not; `followMarks` in `mark-store.ts` is
+what Classes and this page share.
+
+A day of the history opens in its place, one at a time, to the buttons of the cards
+(`mark-controls.tsx`). While it is open it stays, also once its mark is cleared, so it can be marked
+again; closing it then takes it off the list, and the focus goes to the list's heading. A change
+that couldn't be saved says so at its day. An archived subject's page is read-only (ATT-302). The
+card's link and the page's way back carry the day that Classes showed (`day-address.ts`). With 100
+days in the history a mark shows in 56 to 72 ms with the CPU slowed four times, in 104 to 120 with
+six (PERF-N-004).
+
+The theme (`packages/config/tailwind/theme.css`) takes away Tailwind's own spacing steps, and 0 had
+gone with them: `min-w-0`, `inset-0` or `lg:pb-0` gave no CSS, and nothing said so. 0 is there now,
+and `apps/web/src/app/globals.test.ts` fails on a class in the code that the app's CSS doesn't have.
 
 Since Stage 2 TG9 a subject has one form (`academics/components/subject-form.tsx`), for a new one
 and for an edited one: name, code, type, target, lecture hours and credits, and the colour once the
@@ -180,7 +200,8 @@ days again. What must stay the same between two drawings goes into a hook of its
 
 A screen gets the student's name and term, and the college's zone, weekend, minimum and short names,
 from `useStudent()` in `academics`: shared data, kept on the device. A semester changed on another
-device can show "No subjects yet" for a moment, until the next pull brings its subjects.
+device can show "No subjects yet" for a moment, until the next pull brings its subjects. Until then
+the page of a subject made there says "No such subject".
 
 The screens that wait for the student's data also share one way to do it (9.12).
 `lib/loading.tsx` draws the blocks and "Still loading. Check your connection."; a device that can't
@@ -388,7 +409,12 @@ Dec 2026).
   until the old one is opened or closed. Playwright's WebKit never puts a tab to sleep: try it on a
   real iPhone in Stage 2's UAT. If it does, the new tab must say so.
 - Stage 2 TG7: a script can't open the date picker on an iPhone, so a see-through date field lies
-  over the calendar button and takes the tap. Playwright has no real iPhone: try it in Stage 2's UAT.
+  over the calendar button and takes the tap (since TG9; until then it lay beside the button, over
+  the day's pill). Playwright has no real iPhone: try it in Stage 2's UAT.
+- Stage 2 TG9: a first pull of more than 500 rows is stored page by page, so a new device can show
+  percentages from part of the marks until its next page is there. TG10, whose Home needs the same
+  (HOME-U-001), stores the pages of a first pull together and says "none" only from the same read
+  that found none.
 - Stage 1 TG11: subjects saved for a semester the student then left by going Back in onboarding
   stay on the device and sync as subjects of that term. If the server refuses them (a term of
   another programme), they stay queued and step 3 keeps showing SYNC-203, then SYNC-204, since it
