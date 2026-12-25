@@ -51,6 +51,25 @@ async function copyWritten(): Promise<void> {
   db.close();
 }
 
+/** The copy that a page has kept, with something else in it by the time the next page opens. */
+async function changedCopy(change: object): Promise<void> {
+  const page = await openPage();
+  page.client.setQueryData(['term'], 'Semester I');
+  await copyWritten();
+  page.close();
+  const db = openSyncDatabase(USER);
+  await db.shared.toCollection().modify((entry) => {
+    Object.assign(entry.value as object, change);
+  });
+  db.close();
+}
+
+async function expectNoCopy(): Promise<void> {
+  const db = openSyncDatabase(USER);
+  expect(await db.shared.count()).toBe(0);
+  db.close();
+}
+
 describe('PERF-N-008 shared data on this device', () => {
   it('comes back a week later without a connection, and is known to be a week old', async () => {
     const monday = await openPage();
@@ -127,17 +146,10 @@ describe('PERF-N-008 shared data on this device', () => {
   });
 
   it('throws a copy of another shape away', async () => {
-    const page = await openPage();
-    page.client.setQueryData(['term'], 'Semester I');
-    await copyWritten();
-    page.close();
-    const db = openSyncDatabase(USER);
-    await db.shared.toCollection().modify((entry) => {
-      Object.assign(entry.value as object, { buster: 'an older shape' });
-    });
+    // Not the one that the library takes by itself, for a page that names no shape.
+    await changedCopy({ buster: '' });
     expect((await openPage()).client.getQueryData(['term'])).toBeUndefined();
-    expect(await db.shared.count()).toBe(0);
-    db.close();
+    await expectNoCopy();
   });
 });
 
@@ -146,14 +158,11 @@ describe('PERF-N-008 a copy that cannot be read', () => {
     // The persist client says so on the console too, but not in a production build.
     const quiet = [vi.spyOn(console, 'error'), vi.spyOn(console, 'warn')];
     for (const spy of quiet) spy.mockImplementation(() => undefined);
-    const db = openSyncDatabase(USER);
-    const value = { timestamp: 1, buster: '1', clientState: { queries: [{}] } };
-    await db.shared.put({ key: 'queries', value });
+    await changedCopy({ clientState: { queries: [{}] } });
     const { client } = await openPage();
     expect(onError).toHaveBeenCalledTimes(1);
     expect(client.getQueryCache().getAll()).toEqual([]);
-    expect(await db.shared.count()).toBe(0);
-    db.close();
+    await expectNoCopy();
     for (const spy of quiet) spy.mockRestore();
   });
 
