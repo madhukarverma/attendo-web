@@ -24,7 +24,7 @@ step.
 | `src/mascots/mood.ts` | Pentose's and Phosphate's moods (9.7) | A mascot on Home, Classes or a subject page |
 | `src/onboarding/institutions.ts` | Active institutions, preselection (ONB-F-001, ONB-F-002) | Step 1, preselecting a sole option |
 | `src/onboarding/terms.ts` | Semesters with a published term, the term for a semester (ONB-F-002) | Step 2, which term a student joins |
-| `src/onboarding/subjects.ts` | Subject checklist, elective pickers, drafts and their checks (ONB-F-003); one subject's checks and the next colour for the subject form (ONB-F-006, 8.4) | Step 3, "Add another subject", adding or editing a subject later |
+| `src/onboarding/subjects.ts` | Subject checklist, elective pickers, drafts and their checks (ONB-F-003); one subject's checks and the next colour for the subject form (ONB-F-006, 8.4); the courses a term doesn't have yet, and the subjects that picked ones become (8.4) | Step 3, "Add another subject", adding or editing a subject later |
 | `src/onboarding/steps.ts` | The step to resume at (ONB-F-005) | Reloading onboarding |
 | `src/auth/password.ts` | Password rules and the strength meter (AUTH-F-001) | Sign-up, reset, AUTH-104 |
 | `src/auth/display-name.ts` | Display name rules (AUTH-F-002) | Sign-up, the welcome page |

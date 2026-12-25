@@ -173,6 +173,8 @@ describe('8.4 Add a subject', () => {
     store.addSubjects.mockReturnValue(write.promise);
     render(add({ minAttendancePercent: 80 }));
     await openSheet();
+    // Where every sheet starts, though it has a button of its own for the focus to go back to.
+    expect(document.activeElement).toBe(inSheet('Close'));
     expect(store.watchSubjects.mock.lastCall?.slice(0, 2)).toEqual(['user-1', 'sem-1']);
     await user.type(field('Subject name'), 'Research Methods');
     await user.type(field('Lecture hours (optional)'), '30');

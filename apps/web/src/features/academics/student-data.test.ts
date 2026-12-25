@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fakeSupabase, MCA, NITT, pack, SEM1_TERM, USER } from '../../test/pack-fixtures';
+import { fakeSupabase, MCA, NITT, pack, USER } from '../../test/pack-fixtures';
 
 // Spec 4.6 (Stage 2 clarification t): what the browser asks the server for as shared data, only
 // ever as the page's own student (4.4.9).
@@ -22,7 +22,7 @@ const profile = {
   display_name: 'Asha Rao',
   institution_id: NITT,
   programme_id: MCA,
-  term: { id: SEM1_TERM, semester_number: 1, starts_on: '2026-08-13', ends_on: '2026-12-17' },
+  term: { id: 'sem-3', semester_number: 3, starts_on: '2027-08-12', ends_on: '2027-12-16' },
 };
 
 beforeEach(() => {
@@ -39,7 +39,7 @@ describe('4.6 the shapes kept on the device', () => {
       displayName: 'Asha Rao',
       institutionId: NITT,
       programmeId: MCA,
-      term: { id: SEM1_TERM, semester: 1, startsOn: '2026-08-13', endsOn: '2026-12-17' },
+      term: { id: 'sem-3', semester: 3, startsOn: '2027-08-12', endsOn: '2027-12-16' },
     });
   });
 

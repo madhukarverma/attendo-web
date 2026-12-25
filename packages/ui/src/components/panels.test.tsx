@@ -186,14 +186,11 @@ describe('Sheet (9.6)', () => {
   });
 
   it('A11Y-N-001 knows how tall its foot is, for as long as it has one', () => {
-    let resized = () => undefined;
+    // It tells the first size too, once it watches.
     vi.stubGlobal(
       'ResizeObserver',
       class {
-        constructor(callback: () => undefined) {
-          resized = callback;
-        }
-        observe = vi.fn();
+        constructor(readonly observe: () => void) {}
         disconnect = vi.fn();
       },
     );
@@ -208,7 +205,6 @@ describe('Sheet (9.6)', () => {
       container
         .querySelector<HTMLElement>('.ui-sheet__body')
         ?.style.getPropertyValue('--sheet-foot');
-    resized();
     expect(known()).toBe('400px');
     rerender(body(false));
     expect(known()).toBe('');

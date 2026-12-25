@@ -177,10 +177,11 @@ Stage 3)
   students, so they come from the same app on the local stack with made-up marks. Features of
   later stages keep their mascots until they exist.
 - t. 3.3, 4.6 and ADR-0008: the student's name and current term (with its dates), the college's
-  rules and the courses' short names (5.2) are shared data. The browser reads them through
-  TanStack Query, the student's own part fresh for 60 seconds and the college's rows for 24 hours
-  (PERF-N-008). `@tanstack/react-query-persist-client`, which Stage 1 didn't need yet, keeps the
-  last copy in the student's device database until they sign out.
+  rules and the programme's courses (their short names, 5.2, and what "Add from my programme's
+  courses" lists, 8.4) are shared data. The browser reads them through TanStack Query, the student's
+  own part fresh for 60 seconds and the college's rows for 24 hours (PERF-N-008).
+  `@tanstack/react-query-persist-client`, which Stage 1 didn't need yet, keeps the last copy in the
+  student's device database until they sign out.
 - u. 4.4.9: a session can end without a sign-out, and another student can then sign in on the same
   browser. So before a page under `/app` opens the device's data, it compares its student with the
   one in the session cookie, expired or not, which needs no connection. If the cookie is another

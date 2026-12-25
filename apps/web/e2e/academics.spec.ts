@@ -1,11 +1,13 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { endMadeUpSession, holdMadeUpSession, MADE_UP_DATABASE } from './made-up-student';
+import { seriousAxeIssues } from './page-checks';
 
 // Stage 1 TG12's proof for Settings › Academics (ONB-F-006): a semester with no subjects offers
-// the onboarding choices; the subjects saved there, and those added, edited, archived and
-// restored after, are written to the device database with a change queued for the server
-// (4.4.4) and are kept over a reload; a semester change needs a session. These run on
+// the onboarding choices; the subjects saved there, and those added (8.4: typed in, or from the
+// programme's courses), edited, archived and restored after, are written to the device database
+// with a change queued for the server (4.4.4) and are kept over a reload; a semester change needs
+// a session. These run on
 // /e2e/settings?section=academics: the same section inside the app shell, with made-up data
 // (Semester I of NIT Trichy MCA, nothing on the server yet) for a made-up student, whose session
 // no server takes. journey-academics.spec.ts runs the real page for a seeded student, with every
@@ -73,6 +75,17 @@ async function chooseSubjects(page: Page) {
   await expect(page.getByRole('heading', { name: 'Subjects', exact: true })).toBeFocused();
 }
 
+/** What adds a subject (8.4): the button, its sheet, and the sheet's way to the courses. */
+function adding(page: Page) {
+  const sheet = page.getByRole('dialog', { name: 'New subject' });
+  return {
+    button: page.getByRole('button', { name: 'Add a subject' }),
+    sheet,
+    toCourses: sheet.getByRole('button', { name: "Add from my programme's courses" }),
+    add: sheet.getByRole('button', { name: 'Add', exact: true }),
+  };
+}
+
 test.describe('ONB-F-006 Settings › Academics', { tag: '@smoke' }, () => {
   test('a semester with no subjects offers the onboarding choices; they are kept and queued', async ({
     page,
@@ -105,18 +118,21 @@ test.describe('ONB-F-006 Settings › Academics', { tag: '@smoke' }, () => {
     await open(page);
     await chooseSubjects(page);
 
-    await page.getByRole('button', { name: 'Add a subject' }).click();
-    await expect(page.getByRole('textbox', { name: 'Subject name' })).toBeFocused();
+    const { button: add, sheet } = adding(page);
+    await add.press('Enter');
+    await expect(sheet.getByRole('button', { name: 'Close' })).toBeFocused();
+    await sheet.getByRole('textbox', { name: 'Subject name' }).focus();
     await page.keyboard.type('Research Methods');
     await page.keyboard.press('Tab');
     await page.keyboard.type('CA701');
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('alert').filter({ hasText: 'same code' })).toBeVisible();
-    await page.getByRole('textbox', { name: 'Code (optional)' }).fill('RM01');
+    await expect(sheet.getByRole('alert').filter({ hasText: 'same code' })).toBeVisible();
+    await sheet.getByRole('textbox', { name: 'Code (optional)' }).fill('RM01');
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('button', { name: 'Edit Research Methods' })).toBeFocused();
+    await expect(sheet).toHaveCount(0);
+    await expect(add).toBeFocused();
 
-    await page.keyboard.press('Enter');
+    await page.getByRole('button', { name: 'Edit Research Methods' }).press('Enter');
     const name = page.getByRole('textbox', { name: 'Subject name' });
     await expect(name).toBeFocused();
     await name.fill('Research Methodology');
@@ -169,6 +185,50 @@ test.describe('ONB-F-006 Settings › Academics', { tag: '@smoke' }, () => {
     expect(stored.subjects.every((row) => row.archived_at === null)).toBe(true);
   });
 
+  test('8.4 courses of the programme are added from their list, with the keyboard', async ({
+    page,
+  }) => {
+    await open(page);
+    await chooseSubjects(page);
+    const { button, sheet, toCourses, add } = adding(page);
+    await button.press('Enter');
+    await toCourses.press('Enter');
+    await expect(sheet.getByRole('heading', { level: 3 })).toBeFocused();
+    // What onboarding left: its unticked project, and the electives that weren't chosen.
+    await expect(sheet.getByRole('group')).toHaveText([
+      /^Courses this semesterCA799 Mini Project/u,
+      /^ElectivesCA751 Data Mining.*CA752 Cloud Computing/u,
+    ]);
+    await add.press('Enter');
+    await expect(sheet.getByRole('alert')).toHaveText('Pick at least one subject.');
+    for (const name of [/^CA752/u, /^CA799/u]) {
+      await sheet.getByRole('checkbox', { name }).press('Space');
+    }
+    await add.press('Enter');
+    await expect(sheet).toHaveCount(0);
+    await expect(button).toBeFocused();
+    await expect(page.getByRole('status').filter({ hasText: 'added' })).toHaveText(
+      '2 subjects added.',
+    );
+    await expect(page.getByRole('button', { name: /^Edit / })).toHaveCount(5);
+
+    const { subjects, queued } = await onDevice(page);
+    const own = { target_percent: 75, lecture_hours: 4 };
+    expect(subjects).toContainEqual(
+      expect.objectContaining({ ...own, code: 'CA799', type: 'other', credits: 2, color_index: 3 }),
+    );
+    expect(subjects).toContainEqual(
+      expect.objectContaining({
+        ...own,
+        code: 'CA752',
+        type: 'theory',
+        credits: 3,
+        color_index: 4,
+      }),
+    );
+    expect(queued).toBe(5);
+  });
+
   test('Cancel leaves the semester as it was', async ({ page }) => {
     await open(page);
     await page.getByRole('button', { name: 'Change programme or semester' }).click();
@@ -213,6 +273,25 @@ test.describe('Academics on the smallest screen', { tag: '@smoke' }, () => {
     await expect(page.getByRole('button', { name: `Edit ${name}` })).toBeVisible();
     expect(await width()).toBe(320);
   });
+
+  test('A11Y-N-001 8.4 nor are a new subject’s form and the list of courses, whose button stays in sight', async ({
+    page,
+  }) => {
+    await open(page);
+    await chooseSubjects(page);
+    const { button, sheet, toCourses, add } = adding(page);
+    const widths = () =>
+      sheet.evaluate((element) => [
+        element.scrollWidth,
+        element.querySelector('.ui-sheet__body')?.scrollWidth,
+      ]);
+    await button.click();
+    await expect(toCourses).toBeInViewport({ ratio: 1 });
+    expect(await widths()).toEqual([320, 320]);
+    await toCourses.click();
+    await expect(add).toBeInViewport({ ratio: 1 });
+    expect(await widths()).toEqual([320, 320]);
+  });
 });
 
 for (const colorScheme of ['light', 'dark'] as const) {
@@ -229,8 +308,17 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await check();
       await chooseSubjects(page);
       await page.getByRole('button', { name: 'Archive Operating Systems' }).click();
-      await page.getByRole('button', { name: 'Add a subject' }).click();
       await check();
+      const { button, sheet, toCourses, add } = adding(page);
+      await button.click();
+      await expect(toCourses).toBeVisible();
+      expect(await seriousAxeIssues(page)).toEqual([]);
+      await toCourses.click();
+      await add.click();
+      await expect(sheet.getByRole('alert')).toBeVisible();
+      expect(await seriousAxeIssues(page)).toEqual([]);
+      await page.keyboard.press('Escape');
+      await expect(sheet).toHaveCount(0);
       // An edit asks for the colour too, and a wrong field says why.
       await page.getByRole('button', { name: 'Edit Data Structures', exact: true }).click();
       await page.getByRole('textbox', { name: 'Credits (optional)' }).fill('three');

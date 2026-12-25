@@ -493,6 +493,12 @@ describe('8.4 coursesToAdd', () => {
   test('8.4 a group lists its electives by code, whatever order the pack has them in', () => {
     const reversed = coursesToAdd({ courses: courses.toReversed(), semester: 3, subjects: [] });
     expect(reversed).toEqual(coursesToAdd({ courses, semester: 3, subjects: [] }));
+    // Another college's codes may not follow its groups (ACAD-F-001).
+    const moved = courses.map((course) =>
+      course.code === 'CA7A1' ? { ...course, electiveGroup: 'Z' } : course,
+    );
+    const last = coursesToAdd({ courses: moved, semester: 3, subjects: [] })[1]?.courses.at(-1);
+    expect(last?.code).toBe('CA7A1');
   });
 
   test('8.4 a course as onboarding lists it: code, name and short name', () => {
