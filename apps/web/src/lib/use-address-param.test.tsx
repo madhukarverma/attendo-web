@@ -118,6 +118,22 @@ describe('8.4 a choice in the address', () => {
     link.remove();
   });
 
+  it('8.4 a link to the same screen has the last word also when it is pressed at once', () => {
+    const day = open('/app/classes');
+    const tab = document.body.appendChild(document.createElement('a'));
+    tab.addEventListener('click', () => {
+      window.history.replaceState(null, '', '/app/classes');
+    });
+    day.choose('2026-09-14');
+    act(() => {
+      tab.click();
+    });
+    expect(day.shown()).toBeNull();
+    pass(300);
+    expect(query()).toBe('');
+    tab.remove();
+  });
+
   it('8.4 leaves the address of the page that comes next alone', () => {
     const day = open('/app/classes');
     day.choose('2026-09-14');

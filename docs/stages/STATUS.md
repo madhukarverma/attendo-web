@@ -117,7 +117,8 @@ in like any other (MOT-U-010). Both show it through `growing-name.tsx`, which is
 `<ViewTransition>`, so the browser's View Transitions API. A pair moves only when one goes and the
 other comes in the same commit, before the new page has read the device. So Classes hands over what
 it shows for as long as it is open (`handed-over.ts`), the page starts from its subject's part of
-that, and its own read replaces it (`use-device-data.ts`, `known`).
+that, and its own read replaces it (`use-device-data.ts`, `known`). A `loading.tsx` or a Suspense
+boundary between the two would end it.
 
 React leaves the rest of the page out of such a transition, so it can be used meanwhile; only
 another page waits for the end of the 200 ms. Any navigation that mounts a `<ViewTransition>` starts

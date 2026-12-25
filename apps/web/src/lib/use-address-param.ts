@@ -1,6 +1,6 @@
 'use client';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { startTransition, useEffect, useState } from 'react';
 
 // Safari throws once an address has changed 100 times in 10 seconds, and Next.js changes it twice
 // for each one: an arrow key held on the strip of days gets there in 2 seconds.
@@ -16,7 +16,7 @@ export function useAddressParam(name: string): [string | null, (value: string | 
   const [known, setKnown] = useState(inAddress);
   const [chosen, setChosen] = useState<{ value: string | null } | null>(null);
   if (known !== inAddress) {
-    // The address has the choice now, or a link has changed it since.
+    // Not by a choice here, but by a link or the Back button.
     setKnown(inAddress);
     setChosen(null);
   }
@@ -27,7 +27,12 @@ export function useAddressParam(name: string): [string | null, (value: string | 
       const address = new URL(window.location.href);
       if (chosen.value === null) address.searchParams.delete(name);
       else address.searchParams.set(name, chosen.value);
-      window.history.replaceState(null, '', address);
+      // With Next.js's own transition, so that the screen goes from the choice to the address at once.
+      startTransition(() => {
+        window.history.replaceState(null, '', address);
+        setKnown(chosen.value);
+        setChosen(null);
+      });
     };
     const writing = setTimeout(write, WRITE_AFTER_MS);
     // Next.js drops a page that is on its way when the address changes meanwhile, so a pressed link
