@@ -11,9 +11,10 @@ import { appSettled, seriousAxeIssues } from './page-checks';
 
 // Journeys 2 and 3 (14.2) for a seeded student, against the local Supabase (14.1): Classes in list
 // mode, today and the days around it, and undoing with the toast; then swipe mode on another day,
-// and one undo for both; and last a subject's page. The page's clock starts at 14.3's fixed time and runs on; the server's is
-// the real one. Once the sync chip says all is saved (4.4.8), a new browser, whose device database
-// is empty, signs in as the same student and finds the marks: they came back from the server.
+// and one undo for both; and last a subject's page. The page's clock starts at 14.3's fixed time and
+// runs on; the server's is the real one. Once the sync chip says all is saved (4.4.8), a new
+// browser, whose device database is empty, signs in as the same student and finds the marks: they
+// came back from the server.
 
 // In turn: they share the student.
 test.describe.configure({ mode: 'default' });
@@ -359,7 +360,7 @@ test('14.2-3 8.4 ATT-F-020 ATT-F-030 ATT-U-021 A11Y-N-001 a student swipes a day
 });
 
 test(
-  '8.4 5.1 ATT-F-030 A11Y-N-001 a student opens a subject from its card, corrects a day, and sees the numbers follow',
+  '8.4 5.1 ATT-F-030 ATT-302 A11Y-N-001 a student opens a subject from its card, corrects a day and sees the numbers follow, then edits, archives and restores it',
   { tag: '@smoke' },
   async ({ page }, testInfo) => {
     await page.clock.install({ time: TEST_MORNING });
@@ -400,6 +401,54 @@ test(
       await page.getByRole('button', { name: 'Undo' }).click();
       await expect(count('Held')).toHaveText('2');
       await expect(marks.getByRole('button', PRESSED)).toHaveText(['Present']);
+    });
+
+    const edit = main.getByRole('button', { name: 'Edit subject' });
+    const sheet = page.getByRole('dialog', { name: 'Edit subject' });
+    async function setTarget(from: string, to: string) {
+      await edit.click();
+      const target = sheet.getByRole('textbox', { name: 'Target (%)' });
+      await expect(target).toHaveValue(from);
+      await target.fill(to);
+      await sheet.getByRole('button', { name: 'Save' }).click();
+      await expect(sheet).toHaveCount(0);
+      await expect(count('Target')).toHaveText(`${to}%`);
+    }
+
+    await test.step('a new target changes what the numbers mean, and the sheet gives the focus back', async () => {
+      await edit.click();
+      await expect(sheet).toBeVisible();
+      for (const colorScheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme });
+        expect(await seriousAxeIssues(page), colorScheme).toEqual([]);
+      }
+      // What a save says is heard, though the sheet hides the page.
+      await expect(main.getByRole('status')).toHaveCount(1);
+      await page.keyboard.press('Escape');
+      await expect(sheet).toHaveCount(0);
+      await expect(edit).toBeFocused();
+      await setTarget('75', '90');
+      await expect(edit).toBeFocused();
+      await expect(
+        main.getByRole('status').filter({ hasText: 'Problem Solving and Programming saved.' }),
+      ).toHaveCount(1);
+      await expect(main).toContainText('You can miss 4 of the 38 lectures left.');
+    });
+
+    await test.step('archived, its marks can only be read and Classes has no card for it, until it is restored', async () => {
+      await main.getByRole('button', { name: 'Archive' }).click();
+      await expect(main).toContainText("This subject is archived, so its marks can't be changed.");
+      await expect(main).toContainText('100.0%');
+      await expect(day).toHaveCount(0);
+      expect(await seriousAxeIssues(page)).toEqual([]);
+      await main.getByRole('link', { name: 'Classes' }).click();
+      await expect(card(page, 'Python Lab')).toBeVisible();
+      await expect(card(page, 'Python')).toHaveCount(0);
+      await page.goBack();
+      await main.getByRole('button', { name: 'Restore' }).press('Enter');
+      await expect(main.getByRole('button', { name: 'Archive' })).toBeFocused();
+      await expect(day).toBeVisible();
+      await setTarget('90', '75');
     });
 
     await test.step('Classes shows the same, on the day it was left at', async () => {

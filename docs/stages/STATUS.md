@@ -101,15 +101,25 @@ The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24
 
 ## Next action
 
-Stage 2 TG9 ([stage-02-plan.md](stage-02-plan.md)) in four parts. The one subject form and a page
-for each subject are there; next that page's "Edit", "Archive" and "Restore", with its card growing
-into it, then the sheet that adds a subject. The Owner can try Classes on staging: List, Swipe and a
-subject's page (press its name). Release 0.1.1 is live, and the first sign-up on production, then
-the backups that release 0.2.0 needs, wait on the Owner (both under "Owner steps").
+Stage 2 TG9 ([stage-02-plan.md](stage-02-plan.md)) in five parts. The one subject form, a page for
+each subject, and that page's "Edit subject", "Archive" and "Restore" are there; next its card
+growing into it (MOT-U-010), then the sheet that adds a subject. The Owner can try Classes on
+staging: List, Swipe and a subject's page (press its name). Release 0.1.1 is live, and the first
+sign-up on production, then the backups that release 0.2.0 needs, wait on the Owner (both under
+"Owner steps").
 
 ## How things work now
 
 What earlier task groups left in place, newest first; read it before changing any of it.
+
+Since Stage 2 TG9 a subject can be changed on its own page too (`SubjectActions`, exported by
+`academics` with its words, `subjectsCopy()`). "Edit subject" opens the one form in the kit's sheet
+(`subject-sheet.tsx`, a chunk of its own); "Archive" saves at once and becomes "Restore", the same
+button, so the focus stays on it. Settings' list and this page save through one hook,
+`use-subject-changes.ts`. The sheet keeps the subject it opened with, so what another device changes
+meanwhile isn't taken for the student's own edit, and it closes when another device archives the
+subject. An open sheet hides the page from screen readers, but for what is `aria-live`: there the
+page says what was saved.
 
 Since Stage 2 TG9 a subject's name on its card leads to its page, `/app/classes/[subjectId]`
 (`attendance/components/subject.tsx`): the percentage with one decimal, the line, what can still be
@@ -135,9 +145,9 @@ Since Stage 2 TG9 a subject has one form (`academics/components/subject-form.tsx
 and for an edited one: name, code, type, target, lecture hours and credits, and the colour once the
 subject is there (a new one gets the colour its term uses least). Core's `checkSubject` checks what
 was typed; each wrong field says why, without an error code, since nothing was sent. The form has no
-title, no frame and no first focus of its own: Settings › Academics gives them, and a sheet can. An
-edit writes only what differs from the subject the form opened with, so what another device changed
-meanwhile stays.
+title, no frame and no first focus of its own: Settings › Academics and the sheet give them, and why
+a save failed (`problem`). An edit writes only what differs from the subject the form opened with,
+so what another device changed meanwhile stays.
 
 Since Stage 2 TG8 Classes has two views, List and Swipe, and the address keeps which
 (`?mode=swipe`). Both mark through `day.mark` (`use-classes.ts`), which puts the change in the

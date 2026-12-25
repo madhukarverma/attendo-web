@@ -8,8 +8,13 @@
 import type { Mark } from '@attendo/core';
 import type { MascotProps } from '@attendo/ui/components/mascot';
 import { act, cleanup, render, screen } from '@testing-library/react';
+import type { ComponentProps } from 'react';
 import { vi } from 'vitest';
-import type { useStudent as realUseStudent } from '../features/academics';
+import type {
+  SubjectActions as RealSubjectActions,
+  SubjectsCopy,
+  useStudent as realUseStudent,
+} from '../features/academics';
 import type { MarkRefusal, MarkTarget } from '../features/attendance/mark-store';
 import { withMark, type TermMarks } from '../features/attendance/term-marks';
 import { subjectRow } from './subject-row';
@@ -25,6 +30,17 @@ export const useDeviceSync = () => ({ userId: 'user-1', generation: 0 });
 export function MovingMascot({ kind, mood = 'happy' }: MascotProps) {
   return <i data-testid="mascot">{`${kind} ${mood}`}</i>;
 }
+
+/** What it does is proved in academics (subject-actions.test.tsx). */
+export function SubjectActions({
+  subject,
+  minAttendancePercent,
+}: ComponentProps<typeof RealSubjectActions>) {
+  const state = subject.archived_at === null ? 'active' : 'archived';
+  return <i data-testid="actions">{`${subject.id} ${state} ${String(minAttendancePercent)}`}</i>;
+}
+/** It says nothing, so it needs no words. */
+const NO_WORDS = null as unknown as SubjectsCopy;
 
 interface Device {
   term: TermMarks | null;
@@ -200,7 +216,7 @@ export async function subjectPage(id: string, query = '') {
   const { Toasts } = await import('../lib/toasts');
   return (
     <>
-      <Subject copy={await subjectCopy()} />
+      <Subject copy={await subjectCopy()} actions={NO_WORDS} />
       <Toasts label="Messages" />
     </>
   );

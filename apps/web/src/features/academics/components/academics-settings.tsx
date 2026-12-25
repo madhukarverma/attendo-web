@@ -1,11 +1,9 @@
 'use client';
 import type { SubjectDraft } from '@attendo/core';
 import { Button } from '@attendo/ui/components/button';
-import { ErrorNote } from '@attendo/ui/components/error-note';
 import { Skeleton } from '@attendo/ui/components/skeleton';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, useTransition } from 'react';
-import { helpHref } from '../../../lib/copy';
 import { Loading } from '../../../lib/loading';
 import {
   changeCollegeAction,
@@ -22,6 +20,7 @@ import { useRefreshStudent } from '../hooks/use-student';
 import { useTermSubjects } from '../hooks/use-term-subjects';
 import type { AcademicsData } from '../queries';
 import type { AcademicsCopy } from './copy';
+import { DeviceError } from './device-error';
 import { SubjectList } from './subject-list';
 
 // Settings › Academics (spec 8.12, ONB-F-006): everything chosen in onboarding can be changed
@@ -249,23 +248,13 @@ export function AcademicsSettings({ data, copy, steps }: AcademicsSettingsProps)
           {choosing ? copy.pick.title : copy.subjects.title}
         </h2>
         {subjects.state === 'failed' && (
-          <ErrorNote
-            announce
-            message={copy.failed}
-            code="SYS-900"
-            report={{ href: helpHref('SYS-900'), label: copy.reportProblem }}
-            action={
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  // The note goes, and this button with it.
-                  focusNext.current = 'subjects-title';
-                  subjects.retry();
-                }}
-              >
-                {steps.retry}
-              </Button>
-            }
+          <DeviceError
+            copy={copy}
+            retry={() => {
+              // The note goes, and its button with it.
+              focusNext.current = 'subjects-title';
+              subjects.retry();
+            }}
           />
         )}
         {(subjects.state === 'loading' || waiting) && (

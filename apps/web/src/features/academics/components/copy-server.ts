@@ -1,7 +1,7 @@
 import 'server-only';
 import { getTranslations } from 'next-intl/server';
 import { onboardingCopy } from '../../onboarding';
-import type { AcademicsCopy, SubjectFormCopy } from './copy';
+import type { AcademicsCopy, SubjectFormCopy, SubjectsCopy } from './copy';
 
 const KEEP_NAME = { name: '{name}' };
 
@@ -38,24 +38,14 @@ async function subjectFormCopy(): Promise<SubjectFormCopy> {
   };
 }
 
-export async function academicsCopy(): Promise<AcademicsCopy> {
-  const t = await getTranslations('academics');
-  const common = await getTranslations('common');
-  const errors = await getTranslations('errors');
-  const settings = await getTranslations('settings');
+export async function subjectsCopy(): Promise<SubjectsCopy> {
+  const [t, common, errors, settings] = await Promise.all([
+    getTranslations('academics'),
+    getTranslations('common'),
+    getTranslations('errors'),
+    getTranslations('settings'),
+  ]);
   return {
-    context: {
-      title: t('context.title'),
-      college: t('context.college'),
-      programme: t('context.programme'),
-      semester: t('context.semester'),
-      note: t('context.note'),
-      change: t('context.change'),
-      changeCollege: t('context.changeCollege'),
-      save: t('context.save'),
-      cancel: t('context.cancel'),
-    },
-    pick: { title: t('pick.title'), lead: t('pick.lead'), save: t('pick.save') },
     subjects: {
       title: t('subjects.title'),
       lead: t('subjects.lead', { semester: '{semester}' }),
@@ -77,9 +67,34 @@ export async function academicsCopy(): Promise<AcademicsCopy> {
       restoredOne: t('subjects.restoredOne', KEEP_NAME),
     },
     form: await subjectFormCopy(),
+    close: common('close'),
+    failed: errors('SYS-900'),
+    retry: common('retry'),
+    reportProblem: settings('reportProblem'),
+  };
+}
+
+export async function academicsCopy(): Promise<AcademicsCopy> {
+  const [t, common, subjects] = await Promise.all([
+    getTranslations('academics'),
+    getTranslations('common'),
+    subjectsCopy(),
+  ]);
+  return {
+    ...subjects,
+    context: {
+      title: t('context.title'),
+      college: t('context.college'),
+      programme: t('context.programme'),
+      semester: t('context.semester'),
+      note: t('context.note'),
+      change: t('context.change'),
+      changeCollege: t('context.changeCollege'),
+      save: t('context.save'),
+      cancel: t('context.cancel'),
+    },
+    pick: { title: t('pick.title'), lead: t('pick.lead'), save: t('pick.save') },
     loading: common('loading'),
     stillLoading: common('stillLoading'),
-    failed: errors('SYS-900'),
-    reportProblem: settings('reportProblem'),
   };
 }

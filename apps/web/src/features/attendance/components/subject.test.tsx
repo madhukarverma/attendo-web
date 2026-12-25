@@ -104,6 +104,13 @@ describe('8.4 a subject’s page', () => {
     expect(screen.getByText('Below 80%')).toBeTruthy();
   });
 
+  it('8.4 what changes the subject gets it as it is, and the college’s minimum', async () => {
+    await openSubject('os');
+    expect(screen.getByTestId('actions').textContent).toBe('os active 75');
+    pulled({ subjects: [{ ...OS, archived_at: ARCHIVED }], marks: [] });
+    expect(screen.getByTestId('actions').textContent).toBe('os archived 75');
+  });
+
   it('8.4 leads back to Classes, and to the day that it showed', async () => {
     await openSubject('dsa', '?date=2026-09-14');
     const back = screen.getByRole('link', { name: 'Classes' });
