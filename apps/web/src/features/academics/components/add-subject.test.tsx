@@ -159,12 +159,39 @@ describe('8.4 Add a subject', () => {
     arrival.fail(new Error('Failed to load a chunk'));
     const note = await screen.findByRole('alert');
     expect(note.textContent).toContain(FAILED);
+    const report = within(note).getByRole('link', { name: 'Report this problem' });
+    expect(report.getAttribute('href')).toBe('/help/errors/SYS-900');
 
     arrival = later<unknown>();
     chunk.arrival = arrival.promise;
     await user.click(within(note).getByRole('button', { name: 'Try again' }));
     expect(document.activeElement).toBe(button('Add a subject'));
     arrival.settle(undefined);
+    await screen.findByRole('dialog', { name: 'New subject' });
+  });
+
+  it('SYS-900 9.12 opens once the device has told the term’s subjects, and asks it again', async () => {
+    store.watchSubjects.mockImplementation(
+      (_user: string, _term: string, listener: typeof tell, onError: typeof fail) => {
+        [tell, fail] = [listener, onError];
+        return () => undefined;
+      },
+    );
+    render(add());
+    await user.click(button('Add a subject'));
+    await waitFor(() => {
+      expect(store.watchSubjects).toHaveBeenCalledOnce();
+    });
+    fail(new Error('UnknownError'));
+    const note = await screen.findByRole('alert');
+    expect(note.textContent).toContain(FAILED);
+    await user.click(within(note).getByRole('button', { name: 'Try again' }));
+    await waitFor(() => {
+      expect(store.watchSubjects).toHaveBeenCalledTimes(2);
+    });
+    expect(button('Add a subject').getAttribute('aria-busy')).toBe('true');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    tell([DS]);
     await screen.findByRole('dialog', { name: 'New subject' });
   });
 
@@ -334,29 +361,6 @@ describe('8.4 Add from my programme’s courses', () => {
     expect(sheet().getByText('You already have every course of your programme.')).toBeTruthy();
     expect(sheet().queryByRole('button', { name: 'Add' })).toBeNull();
     expect(inSheet('Back')).toBeTruthy();
-  });
-
-  it('9.12 has blocks in place of what isn’t there yet, and nothing to add', async () => {
-    store.watchSubjects.mockReturnValue(() => undefined);
-    render(add());
-    await openList();
-    expect(sheet().getByTestId('courses-skeleton')).toBeTruthy();
-    expect(sheet().queryByRole('button', { name: 'Add' })).toBeNull();
-    expect(sheet().queryByRole('checkbox')).toBeNull();
-  });
-
-  it('SYS-900 9.12 asks the device again when it can’t be read', async () => {
-    render(add());
-    await openList();
-    fail(new Error('UnknownError'));
-    const note = await sheet().findByRole('alert');
-    expect(note.textContent).toContain(FAILED);
-    expect(sheet().queryByRole('checkbox')).toBeNull();
-    await user.click(within(note).getByRole('button', { name: 'Try again' }));
-    expect(document.activeElement).toBe(sheet().getByRole('heading', { name: LIST }));
-    await waitFor(() => {
-      expect(listed()).toHaveLength(3);
-    });
   });
 
   it('isn’t offered by a programme whose courses the college hasn’t listed', async () => {

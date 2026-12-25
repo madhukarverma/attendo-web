@@ -23,7 +23,7 @@ export interface AddSubjectProps {
 export function AddSubject({ copy, term, courses, minAttendancePercent }: AddSubjectProps) {
   const { userId } = useDeviceSync();
   const changes = useSubjectChanges(userId, copy);
-  const sheet = useFormSheet(changes);
+  const sheet = useFormSheet(changes, term.id);
   const button = useRef<HTMLButtonElement>(null);
   return (
     <div className="flex flex-col gap-4">
@@ -58,6 +58,7 @@ export function AddSubject({ copy, term, courses, minAttendancePercent }: AddSub
             copy={copy}
             term={term}
             courses={courses}
+            rows={sheet.part.value.rows}
             minAttendancePercent={minAttendancePercent}
             pending={changes.pending}
             problem={sheet.failed && <DeviceError copy={copy} />}

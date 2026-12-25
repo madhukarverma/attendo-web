@@ -124,6 +124,18 @@ test.describe('9.6 the sheet', () => {
     expect(await room('Shift+Tab')).toBeGreaterThanOrEqual(8);
   });
 
+  test('A11Y-N-001 at 400% zoom its foot leaves the fields their room, and comes last (WCAG 1.4.10)', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 256 });
+    await open(page, 'components-sheet--with-foot');
+    const save = page.getByRole('button', { name: 'Save' });
+    await expect(page.getByRole('textbox').first()).toBeInViewport({ ratio: 1 });
+    await expect(save).not.toBeInViewport();
+    await save.focus();
+    await expect(save).toBeInViewport({ ratio: 1 });
+  });
+
   test('A11Y-N-001 the focus goes into it, stays there and comes back to its button', async ({
     page,
   }) => {

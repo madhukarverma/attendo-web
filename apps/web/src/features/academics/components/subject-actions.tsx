@@ -22,7 +22,7 @@ export interface SubjectActionsProps {
 export function SubjectActions({ copy, subject, minAttendancePercent }: SubjectActionsProps) {
   const { userId } = useDeviceSync();
   const changes = useSubjectChanges(userId, copy);
-  const sheet = useFormSheet(changes);
+  const sheet = useFormSheet(changes, subject.term_id);
   /** The subject as it was when the sheet opened. */
   const [opened, setOpened] = useState(subject);
   const editButton = useRef<HTMLButtonElement>(null);
@@ -96,10 +96,10 @@ export function SubjectActions({ copy, subject, minAttendancePercent }: SubjectA
           sheet={sheet}
           opener={archived ? archiveButton : editButton}
         >
-          <sheet.part.value.EditSubject
-            copy={copy}
+          <sheet.part.value.SubjectForm
+            copy={copy.form}
             subject={opened}
-            termId={opened.term_id}
+            rows={sheet.part.value.rows}
             minAttendancePercent={minAttendancePercent}
             pending={changes.pending}
             problem={sheet.failed && <DeviceError copy={copy} />}

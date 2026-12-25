@@ -2,7 +2,7 @@
 import type { CourseRecord, SubjectDraft } from '@attendo/core';
 import { Button } from '@attendo/ui/components/button';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { useTermSubjects } from '../hooks/use-term-subjects';
+import type { SubjectRow } from '../subject-store';
 import type { SubjectsCopy } from './copy';
 import { CourseList } from './course-list';
 import { SubjectForm } from './subject-form';
@@ -12,6 +12,8 @@ export interface NewSubjectProps {
   term: { id: string; semester: number };
   /** The programme's. */
   courses: readonly CourseRecord[];
+  /** The term's subjects, archived ones too. */
+  rows: readonly SubjectRow[];
   /** The college's minimum attendance, a new subject's target. */
   minAttendancePercent: number;
   pending: boolean;
@@ -25,9 +27,8 @@ export interface NewSubjectProps {
 
 /** "Add a subject" (8.4): its form, or one or more of the programme's courses in its place. */
 export function NewSubject(props: NewSubjectProps) {
-  const { copy, term, courses, minAttendancePercent, pending, problem } = props;
+  const { copy, term, courses, rows, minAttendancePercent, pending, problem } = props;
   const { onAdd, onTurn, onCancel } = props;
-  const subjects = useTermSubjects(term.id);
   /** Null until the first turn, so that the sheet decides where the focus starts. */
   const [picking, setPicking] = useState<boolean | null>(null);
   const listTitle = useRef<HTMLHeadingElement>(null);
@@ -62,7 +63,7 @@ export function NewSubject(props: NewSubjectProps) {
         <SubjectForm
           copy={copy.form}
           subject={null}
-          rows={subjects.state === 'ready' ? subjects.value : []}
+          rows={rows}
           minAttendancePercent={minAttendancePercent}
           pending={pending}
           problem={problem}
@@ -78,7 +79,7 @@ export function NewSubject(props: NewSubjectProps) {
           titleRef={listTitle}
           term={term}
           courses={courses}
-          subjects={subjects}
+          rows={rows}
           minAttendancePercent={minAttendancePercent}
           pending={pending}
           problem={problem}

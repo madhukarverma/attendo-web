@@ -986,9 +986,8 @@
 
     min-height: 0;
     padding: 0 var(--space-6) var(--sheet-end);
-    /* With room for the ring around what gets the focus, and for the foot, whose height
-       SheetFoot sets. */
-    scroll-padding: var(--space-2) 0 calc(var(--sheet-foot, 0px) + var(--space-2));
+    /* Room for the ring around what gets the focus. */
+    scroll-padding: var(--space-2) 0;
     border-end-start-radius: inherit;
     border-end-end-radius: inherit;
     overflow-y: auto;
@@ -997,8 +996,6 @@
 
   /* As wide as the sheet, with the space at its end. */
   .ui-sheet__foot {
-    position: sticky;
-    bottom: 0;
     margin: 0 calc(-1 * var(--space-6));
     padding: var(--space-3) var(--space-6) var(--sheet-end);
     border-top: 1px solid var(--line);
@@ -1007,6 +1004,19 @@
 
   .ui-sheet__body:has(.ui-sheet__foot) {
     padding-bottom: 0;
+  }
+
+  /* It stays in sight, but where it would leave the rest no room, as at 400% zoom (WCAG 1.4.10),
+     it just comes last. What gets the focus keeps clear of it: SheetFoot says how tall it is. */
+  @media (min-height: 20rem) {
+    .ui-sheet__foot {
+      position: sticky;
+      bottom: 0;
+    }
+
+    .ui-sheet__body {
+      scroll-padding-bottom: calc(var(--sheet-foot, 0px) + var(--space-2));
+    }
   }
 
   /* From 640 px (9.9): a dialog in the middle, which grows a little as it appears. */
