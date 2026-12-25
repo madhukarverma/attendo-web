@@ -1,4 +1,12 @@
-import { placeholderMetadata, placeholderPage } from '../../../_components/placeholder';
+import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
+import { SubjectScreen } from '../../../../features/attendance';
 
-export const generateMetadata = placeholderMetadata('attendance.subject.title');
-export default placeholderPage('attendance.subject.title');
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('attendance.subject');
+  return { title: t('title') };
+}
+
+export default function SubjectPage() {
+  return <SubjectScreen />;
+}

@@ -17,6 +17,7 @@ import { useDeviceData } from '../../../lib/sync/use-device-data';
 import { useToday } from '../../../lib/use-today';
 import { useStudent } from '../../academics';
 import { classRows, type ClassRow } from '../class-rows';
+import type { MarkTarget } from '../mark-store';
 import { withMark, type TermMarks } from '../term-marks';
 import { useChosenDay, type ChosenDay } from './use-chosen-day';
 import { useMarking, type MarkError } from './use-marking';
@@ -24,6 +25,11 @@ import { useMarking, type MarkError } from './use-marking';
 async function loadReader() {
   const { watchTermMarks } = await import('../mark-store');
   return watchTermMarks;
+}
+
+/** A press on a card: its subject as the student saw it, which stays if it is archived (ATT-302). */
+interface ClassTarget extends MarkTarget {
+  row: ClassRow;
 }
 
 /** A change of this visit to the screen, for its undo (ATT-F-030). */
@@ -70,7 +76,7 @@ export function useClasses(): ClassesView {
   const { student = null, college = null } = academic.state === 'ready' ? academic.value : {};
   const term = student?.term ?? null;
   const device = useDeviceData(loadReader, term?.id ?? null);
-  const marking = useMarking(device.state === 'ready' ? device.value : null);
+  const marking = useMarking<ClassTarget>(device.state === 'ready' ? device.value : null);
   const today = useToday(college?.timezone ?? null);
   const { date, days, choose } = useChosenDay(term, today);
   const [summaryOf] = useState(createSummaryMemo);

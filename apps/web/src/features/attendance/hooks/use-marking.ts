@@ -3,37 +3,32 @@ import type { Mark } from '@attendo/core';
 import { useState } from 'react';
 import { reportLazily } from '../../../lib/sentry/report-lazily';
 import { useDeviceSync } from '../../../lib/sync/sync-provider';
-import type { ClassRow } from '../class-rows';
 import type { MarkRefusal, MarkTarget } from '../mark-store';
 import { withMark, type TermMarks } from '../term-marks';
 
 /** Why a press saved nothing: a rule refused it, or the device couldn't save it. */
 export type MarkError = MarkRefusal | 'SYS-900';
 
-/** What a press was on: the subject's row as the student saw it. */
-interface PressTarget extends MarkTarget {
-  row: ClassRow;
-}
-
-interface Press {
-  target: PressTarget;
+interface Press<Target> {
+  target: Target;
   mark: Mark | null;
   /** The device has it, so what is read from it next does too. */
   saved: boolean;
 }
 
-interface Failure {
-  target: PressTarget;
+interface Failure<Target> {
+  target: Target;
   code: MarkError;
 }
 
-export interface Marking {
+/** `Target`: what a press was on, with what the screen wants back of it if the press fails. */
+export interface Marking<Target extends MarkTarget> {
   /** What the device has, with the presses that aren't read back from it yet. */
   shown: TermMarks | null;
   /** Makes the day's mark this one; null for none. Gives why nothing was saved; null once it is. */
-  mark: (target: PressTarget, mark: Mark | null) => Promise<MarkError | null>;
+  mark: (target: Target, mark: Mark | null) => Promise<MarkError | null>;
   /** The presses that saved nothing: a subject's last one, until it is pressed again. */
-  failures: readonly Failure[];
+  failures: readonly Failure<Target>[];
 }
 
 async function save(...press: [userId: string, target: MarkTarget, mark: Mark | null]) {
@@ -46,10 +41,10 @@ async function save(...press: [userId: string, target: MarkTarget, mark: Mark | 
  * 100 ms on a slow phone. `device` is what is read from it, a new object for every change. A press
  * stands until the device has given it back; one that saved nothing is taken back.
  */
-export function useMarking(device: TermMarks | null): Marking {
+export function useMarking<Target extends MarkTarget>(device: TermMarks | null): Marking<Target> {
   const { userId } = useDeviceSync();
-  const [presses, setPresses] = useState<readonly Press[]>([]);
-  const [failures, setFailures] = useState<readonly Failure[]>([]);
+  const [presses, setPresses] = useState<readonly Press<Target>[]>([]);
+  const [failures, setFailures] = useState<readonly Failure<Target>[]>([]);
 
   const [read, setRead] = useState(device);
   if (device !== read) {
@@ -64,8 +59,8 @@ export function useMarking(device: TermMarks | null): Marking {
     shown,
     failures,
     mark(target, mark) {
-      const press: Press = { target, mark, saved: false };
-      const ofOthers = (all: readonly Failure[]) =>
+      const press: Press<Target> = { target, mark, saved: false };
+      const ofOthers = (all: readonly Failure<Target>[]) =>
         all.filter((failure) => failure.target.subjectId !== target.subjectId);
       setPresses((all) => [...all, press]);
       setFailures(ofOthers);

@@ -16,7 +16,7 @@ import type { TermMarks } from './term-marks';
 vi.mock('../../lib/sync/own-session', () => ({ holdsSession: () => true }));
 vi.mock('../../lib/supabase/browser', () => ({ createSupabaseBrowserClient: () => ({}) }));
 
-const { saveMark, watchTermMarks } = await import('./mark-store');
+const { saveMark, watchSubjectMarks, watchTermMarks } = await import('./mark-store');
 
 const USER = '0194f3a2-7c1e-7d3b-9a4f-0000000000aa';
 const TERM = '0194f3a2-7c1e-7d3b-9a4f-000000000020';
@@ -35,11 +35,11 @@ function subject(id: string, change: Partial<SyncRows['subjects']> = {}): SyncRo
   return subjectRow(id, 'Data Structures', { user_id: USER, term_id: TERM, ...change });
 }
 
-/** Follows the term as a screen does: each value in turn. */
-function follow() {
+/** Follows the term, or one subject, as a screen does: each value in turn. */
+function follow(watch = watchTermMarks, id = TERM) {
   const seen: (TermMarks | null)[] = [];
   const onError = vi.fn();
-  stops.push(watchTermMarks(USER, TERM, (value) => seen.push(value), onError));
+  stops.push(watch(USER, id, (value) => seen.push(value), onError));
   return { seen, onError, latest: () => seen.at(-1) };
 }
 
@@ -128,6 +128,44 @@ describe('8.4 following the term on this device', () => {
     await saveMark(USER, { subjectId: DSA, date: TODAY, timezone }, present);
     await new Promise((resolve) => setImmediate(resolve));
     expect(seen).toHaveLength(1);
+  });
+});
+
+describe('8.4 following one subject on this device', () => {
+  it('8.4 ATT-302 gives it with its own marks, and each change to them, archived too', async () => {
+    const { latest, onError } = follow(watchSubjectMarks, DSA);
+    await vi.waitFor(() => {
+      expect(latest()).toMatchObject({ subjects: [{ id: DSA }], marks: [] });
+    });
+    await saveMark(USER, { subjectId: OS, date: TODAY, timezone }, present);
+    await saveMark(USER, { subjectId: DSA, date: TODAY, timezone }, twice);
+    await vi.waitFor(() => {
+      expect(latest()?.marks).toMatchObject([{ subject_id: DSA, date: TODAY, status: 'absent' }]);
+    });
+
+    const archived_at = '2026-09-15T03:30:00.000Z';
+    await db.subjects.update(DSA, { archived_at, name: 'DSA' });
+    await vi.waitFor(() => {
+      expect(latest()?.subjects).toMatchObject([{ id: DSA, name: 'DSA', archived_at }]);
+    });
+    await vi.waitFor(() => {
+      expect(latest()?.marks).toHaveLength(1);
+    });
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it("HOME-U-001 one that isn't here may still come, until a first pull has finished", async () => {
+    const unknown = follow(watchSubjectMarks, '0194f3a2-7c1e-7d3b-9a4f-0000000000c9');
+    await db.subjects.update(OS, { deleted_at: '2026-09-15T03:30:00.000Z' });
+    const deleted = follow(watchSubjectMarks, OS);
+    await vi.waitFor(() => {
+      expect([unknown.seen, deleted.seen]).toEqual([[null], [null]]);
+    });
+    await pullNothing();
+    await vi.waitFor(() => {
+      expect(unknown.latest()).toEqual({ subjects: [], marks: [] });
+      expect(deleted.latest()).toEqual({ subjects: [], marks: [] });
+    });
   });
 });
 

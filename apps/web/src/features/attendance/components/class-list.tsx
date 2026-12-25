@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { formatDay } from '../../../lib/dates';
 import { useToast } from '../../../lib/toasts';
 import type { ClassRow } from '../class-rows';
+import { withDay } from '../day-address';
 import type { ClassesDay } from '../hooks/use-classes';
 import { useTold } from '../hooks/use-told';
 import { ClassNote } from './class-note';
@@ -48,6 +49,7 @@ export function ClassList({ copy, day }: { copy: ClassesCopy; day: ClassesDay })
               key={row.id}
               copy={copy}
               row={row}
+              href={withDay(`/app/classes/${row.id}`, day.date === day.today ? null : day.date)}
               date={day.date}
               dayReadOnly={day.block !== null}
               onMark={press}

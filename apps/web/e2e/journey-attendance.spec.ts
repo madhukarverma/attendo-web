@@ -11,7 +11,7 @@ import { appSettled, seriousAxeIssues } from './page-checks';
 
 // Journeys 2 and 3 (14.2) for a seeded student, against the local Supabase (14.1): Classes in list
 // mode, today and the days around it, and undoing with the toast; then swipe mode on another day,
-// and one undo for both. The page's clock starts at 14.3's fixed time and runs on; the server's is
+// and one undo for both; and last a subject's page. The page's clock starts at 14.3's fixed time and runs on; the server's is
 // the real one. Once the sync chip says all is saved (4.4.8), a new browser, whose device database
 // is empty, signs in as the same student and finds the marks: they came back from the server.
 
@@ -352,3 +352,61 @@ test('14.2-3 8.4 ATT-F-020 ATT-F-030 ATT-U-021 A11Y-N-001 a student swipes a day
     }
   });
 });
+
+test(
+  '8.4 5.1 ATT-F-030 A11Y-N-001 a student opens a subject from its card, corrects a day, and sees the numbers follow',
+  { tag: '@smoke' },
+  async ({ page }, testInfo) => {
+    await page.clock.install({ time: TEST_MORNING });
+    await signInOnboarded(page, studentFor('attendance', testInfo.project.name));
+    // A subject that journeys 2 and 3 leave without a mark.
+    await page.goto('/app/classes?date=2026-09-08');
+    await mark(page, 'Python', 'Absent').click();
+    await card(page, 'Python').getByRole('link').click();
+    await expect(page).toHaveURL(/\/app\/classes\/[\da-f-]{36}\?date=2026-09-08$/u);
+    const main = page.getByRole('main');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Python');
+    await expect(main).toContainText('Problem Solving and Programming');
+    await expect(main).toContainText('0.0%');
+    await expect(main).toContainText('Below 75%');
+    await expect(main).toContainText('Attend the next 3');
+    await expect(main).toContainText('You can miss 9 of the 39 lectures left.');
+
+    const day = main.getByRole('button', { name: /^Tue, 8 Sep/u });
+    await expect(day).toContainText('Absent');
+    await day.press('Enter');
+    const marks = main.getByRole('group', { name: /^Python, Tue, 8 Sep/u });
+    const present = marks.getByRole('button', { name: 'Present' });
+    const count = (name: string) => main.getByRole('term').filter({ hasText: name }).locator('+ *');
+    await present.click();
+    await expect(main).toContainText('100.0%');
+    await main.getByRole('button', { name: '×2, a double class: Python' }).click();
+    await expect(count('Present')).toHaveText('2');
+    await expect(main).toContainText('You can miss 10 of the 38 lectures left.');
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme });
+      expect(await seriousAxeIssues(page), colorScheme).toEqual([]);
+    }
+
+    await test.step('a cleared day stays while it is open, and the toast brings its mark back', async () => {
+      await present.click();
+      await expect(count('Held')).toHaveText('0');
+      await expect(marks.getByRole('button', PRESSED)).toHaveCount(0);
+      await page.getByRole('button', { name: 'Undo' }).click();
+      await expect(count('Held')).toHaveText('2');
+      await expect(marks.getByRole('button', PRESSED)).toHaveText(['Present']);
+    });
+
+    await test.step('Classes shows the same, on the day it was left at', async () => {
+      await main.getByRole('link', { name: 'Classes' }).click();
+      await expect(page).toHaveURL('/app/classes?date=2026-09-08');
+      await expect(card(page, 'Python').getByRole('button', PRESSED)).toHaveText(['×2', 'Present']);
+      // As it was before, for the next run.
+      await mark(page, 'Python', 'Present').click();
+      await expect(card(page, 'Python')).toContainText('0%');
+      await expect(page.getByRole('status', { name: 'Sync status' })).toHaveText('Saved', {
+        timeout: 15_000,
+      });
+    });
+  },
+);

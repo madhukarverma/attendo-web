@@ -1,14 +1,14 @@
 import type { IsoDate, Mark } from '@attendo/core';
-import type { SyncRows } from '@attendo/sync';
+import type { SubjectRow } from '../academics';
 
-// A term's subjects with their marks (spec 6.4), and one day's mark among them: plain values, read
-// from the device by mark-store.ts and shown by the screens.
+// Subjects with their marks (spec 6.4), and one day's mark among them: plain values, read from the
+// device by mark-store.ts and shown by the screens.
 
 export type DayMark = Mark & { subject_id: string; date: IsoDate };
 
 export interface TermMarks {
-  /** Not archived, not deleted. */
-  subjects: SyncRows['subjects'][];
+  /** The term's, without archived or deleted ones; on a subject's page only that one. */
+  subjects: SubjectRow[];
   /** Every mark of those subjects, in no order. */
   marks: readonly DayMark[];
 }

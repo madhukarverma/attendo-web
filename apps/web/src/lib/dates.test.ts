@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatDay, formatDayOfMonth, formatWeekdayInitial } from './dates';
+import {
+  formatDate,
+  formatDay,
+  formatDayOfMonth,
+  formatMonth,
+  formatWeekdayInitial,
+} from './dates';
 
 describe('0.6 dates with a year', () => {
   it('0.6 reads d MMM yyyy in India Standard Time', () => {
@@ -20,5 +26,10 @@ describe('0.6 a calendar date without its year', () => {
     expect(formatDayOfMonth('2026-08-05')).toBe('5');
     expect(formatWeekdayInitial('2027-01-31')).toBe('S');
     expect(formatDayOfMonth('2027-01-31')).toBe('31');
+  });
+
+  it('8.4 names its month, with the year', () => {
+    expect(formatMonth('2026-08-31')).toBe('August 2026');
+    expect(formatMonth('2027-01-01')).toBe('January 2027');
   });
 });

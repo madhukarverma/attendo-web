@@ -1,2 +1,3 @@
-// The attendance module's entry (4.5): marking classes (spec 8.4).
+// The attendance module's entry (4.5): marking classes, and a subject's page (spec 8.4).
 export { ClassesScreen } from './components/classes-screen';
+export { SubjectScreen } from './components/subject-screen';

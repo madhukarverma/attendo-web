@@ -19,7 +19,7 @@ codes later stages add (TT, CAL, GRP, NTF, GRD, FRN, DATA, FDB, CON).
 | AUTH-108 | Sign up, forgot password (Turnstile) | `features/auth/server/sign-up.ts`, `features/auth/server/password.ts` |
 | AUTH-109 | Sign in (a suspended account) | `features/auth/server/sign-in.ts` |
 | ATT-301 | Classes, on the subject's card in List, above the stack in Swipe (a day still to come) | `features/attendance/mark-store.ts`; `sync_push`, for a day later than tomorrow, which the student sees as SYNC-204 |
-| ATT-302 | Classes, on the subject's card in List, above the stack in Swipe (archived meanwhile) | `features/attendance/mark-store.ts` |
+| ATT-302 | Classes, on the subject's card in List, above the stack in Swipe, and at its day on the subject's page (archived meanwhile) | `features/attendance/mark-store.ts` |
 | SYS-429 | Any rate limit but sign-in's (`server/rate-limit.ts`) | `features/auth/server/sign-up.ts`, `features/auth/server/password.ts`, `features/auth/server/verification.ts` |
 | SYS-500 | Any server failure; in place of a public page or a screen of the app that the server couldn't make | The auth, onboarding, settings and academics screens and actions, `lib/error-screen.tsx` |
 | SYS-503 | Maintenance | Reserved: nothing raises it yet |

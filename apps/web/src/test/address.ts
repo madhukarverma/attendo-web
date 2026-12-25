@@ -1,5 +1,5 @@
-// Stands in for `next/navigation` in component tests, where no App Router is mounted: the
-// parameters of jsdom's own address, which follow `replaceState` as Next.js makes them.
+// Stands in for `next/navigation` in component tests, where no App Router is mounted: the path and
+// the parameters of jsdom's own address, which follow `replaceState` as Next.js makes them.
 //   vi.mock('next/navigation', () => import('../../../test/address'));
 import { useSyncExternalStore } from 'react';
 
@@ -17,4 +17,8 @@ function subscribe(listener: () => void) {
 
 export function useSearchParams(): URLSearchParams {
   return new URLSearchParams(useSyncExternalStore(subscribe, () => window.location.search));
+}
+
+export function usePathname(): string {
+  return useSyncExternalStore(subscribe, () => window.location.pathname);
 }

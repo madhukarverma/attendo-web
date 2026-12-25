@@ -4,7 +4,7 @@ The handoff note between sessions. Each session starts from its summary (CLAUDE.
 session"); update it at the end of every task group: tick the box, then rewrite "Next action" and
 "Open issues". Never put secret values here.
 
-Last updated: 24 Dec 2026
+Last updated: 25 Dec 2026
 
 ## Stages
 
@@ -101,15 +101,29 @@ The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24
 
 ## Next action
 
-Stage 2 TG9 ([stage-02-plan.md](stage-02-plan.md)) in three parts. The one subject form is there;
-next a page for each subject, with its numbers, its marks by date and its settings, then the sheet
-that adds a subject. The Owner can try Classes on staging, List and Swipe. Release 0.1.1 is live,
-and the first sign-up on production, then the backups that release 0.2.0 needs, wait on the Owner
-(both under "Owner steps").
+Stage 2 TG9 ([stage-02-plan.md](stage-02-plan.md)) in four parts. The one subject form and a page
+for each subject are there; next that page's "Edit", "Archive" and "Restore", with its card growing
+into it, then the sheet that adds a subject. The Owner can try Classes on staging: List, Swipe and a
+subject's page (press its name). Release 0.1.1 is live, and the first sign-up on production, then
+the backups that release 0.2.0 needs, wait on the Owner (both under "Owner steps").
 
 ## How things work now
 
 What earlier task groups left in place, newest first; read it before changing any of it.
+
+Since Stage 2 TG9 a subject's name on its card leads to its page, `/app/classes/[subjectId]`
+(`attendance/components/subject.tsx`): the percentage with one decimal, the line, what can still be
+missed (5.1), the numbers, and every marked day, newest first, 50 at a time. The page takes the
+subject from the address in the browser (`use-subject.ts`), never from the server, so that one kept
+copy of it can serve every subject offline (D3). It follows that subject by itself
+(`watchSubjectMarks`), whatever its term and archived or not; `followMarks` in `mark-store.ts` is
+what Classes and this page share.
+
+A day of the history opens in its place, one at a time, to the buttons of the cards
+(`mark-controls.tsx`). While it is open it stays, also once its mark is cleared, so it can be marked
+again; closing it then takes it off the list, and the focus goes to the list's heading. A change
+that couldn't be saved says so at its day. An archived subject's page is read-only (ATT-302). The
+card's link and the page's way back carry the day that Classes showed (`day-address.ts`).
 
 Since Stage 2 TG9 a subject has one form (`academics/components/subject-form.tsx`), for a new one
 and for an edited one: name, code, type, target, lecture hours and credits, and the colour once the
