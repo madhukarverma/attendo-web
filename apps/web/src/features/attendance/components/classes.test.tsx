@@ -27,6 +27,7 @@ import { withMark } from '../term-marks';
 // shell's own. Where the strip stands is in day-strip.test.tsx, and Swipe mode in swipe.test.tsx.
 
 vi.mock('next-intl/server', () => import('../../../test/intl'));
+vi.mock('next/link', () => import('../../../test/link'));
 vi.mock('next/navigation', () => import('../../../test/address'));
 vi.mock('../../../lib/sentry/report', () => ({ reportError: vi.fn() }));
 vi.mock('../../../lib/sync/sync-provider', () => import('../../../test/classes'));
@@ -88,11 +89,13 @@ describe('8.4 today’s classes', () => {
   });
 
   it('8.4 a subject’s name leads to its page, which knows the way back to the day shown', async () => {
-    const page = () => card('DSA').getByRole('link').getAttribute('href');
+    const name = () => card('DSA').getByRole('link');
     await openClasses();
-    expect(page()).toBe('/app/classes/dsa');
+    expect(name().getAttribute('href')).toBe('/app/classes/dsa');
+    // OPS-N-006: only when it is pressed, or every visit would ask for every subject's page.
+    expect(name().dataset.prefetch).toBe('false');
     await userEvent.setup().click(screen.getByRole('radio', { name: /^Mon, 14 Sep/u }));
-    expect(page()).toBe('/app/classes/dsa?date=2026-09-14');
+    expect(name().getAttribute('href')).toBe('/app/classes/dsa?date=2026-09-14');
   });
 
   it('5.1 a percentage just below the target isn’t rounded up to it', async () => {

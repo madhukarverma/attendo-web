@@ -174,7 +174,12 @@ test.describe('8.4 marking classes', { tag: '@smoke' }, () => {
       await expect(page).toHaveURL('/app/classes?date=2026-12-15');
       await page.context().setOffline(false);
 
-      await page.getByRole('textbox', { name: 'Choose a date' }).fill('2026-08-27');
+      // An iPhone opens its calendar only for a tap on the date field itself, which is see-through
+      // and lies on the button.
+      const field = page.getByRole('textbox', { name: 'Choose a date' });
+      const button = page.getByRole('button', { name: 'Choose a date' });
+      expect(await field.boundingBox()).toEqual(await button.boundingBox());
+      await field.fill('2026-08-27');
       await expect(day(page, '27 Aug')).toBeChecked();
       await expectCentred(page);
       await expect(mark(page, 'DSA', 'Present')).toBeEnabled();

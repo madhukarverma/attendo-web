@@ -135,20 +135,6 @@ export function Classes({ copy }: { copy: ClassesCopy }) {
   // Swipe has no card left then (9.12).
   const caughtUp = swiping && day?.rows.every((row) => row.mark !== null || row.archived) === true;
 
-  function failed(retry: () => void) {
-    return (
-      <ClassNote
-        copy={copy}
-        code="SYS-900"
-        retry={() => {
-          // The note goes, and this button with it.
-          title.current?.focus();
-          retry();
-        }}
-      />
-    );
-  }
-
   return (
     <main
       id="main"
@@ -186,7 +172,9 @@ export function Classes({ copy }: { copy: ClassesCopy }) {
           <CardSkeleton />
         </Loading>
       )}
-      {view.state === 'failed' && failed(view.retry)}
+      {view.state === 'failed' && (
+        <ClassNote copy={copy} code="SYS-900" retry={view.retry} next={title} />
+      )}
       {view.state === 'noSubjects' && (
         <EmptyState
           headingLevel={2}
@@ -229,7 +217,9 @@ export function Classes({ copy }: { copy: ClassesCopy }) {
           )}
           {!swiping && <ClassList copy={copy} day={day} />}
           {swiping && swipe.state === 'ready' && <swipe.value.Swipe copy={copy} day={day} />}
-          {swiping && swipe.state === 'failed' && failed(swipe.retry)}
+          {swiping && swipe.state === 'failed' && (
+            <ClassNote copy={copy} code="SYS-900" retry={swipe.retry} next={title} />
+          )}
         </>
       )}
       {/* One for its data and its chunk, whichever comes last. */}

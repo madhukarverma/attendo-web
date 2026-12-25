@@ -34,10 +34,10 @@ describe('5.1 the outlook of a subject', () => {
     [30, 9, 40, 'You can miss the last lecture.'],
     [29, 10, 40, "Don't miss the last lecture."],
     [28, 11, 40, 'Even attending the last lecture ends at 72.5%.'],
-    [32, 8, 40, 'No lectures are left.'],
-    [20, 20, 40, 'No lectures are left. It ends at 50.0%.'],
+    [32, 8, 40, 'The planned lectures are over.'],
+    [20, 20, 40, 'The planned lectures are over. You end at 50.0%.'],
     // More classes than were planned.
-    [32, 10, 40, 'No lectures are left.'],
+    [32, 10, 40, 'The planned lectures are over.'],
   ])('5.1 at %i present and %i absent of %i lectures', (present, absent, hours, text) => {
     expect(outlookAt(present, absent, hours)).toBe(text);
   });

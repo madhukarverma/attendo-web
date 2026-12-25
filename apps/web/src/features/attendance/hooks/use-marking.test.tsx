@@ -19,9 +19,9 @@ const { useMarking } = await import('./use-marking');
 type Marking = ReturnType<typeof useMarking>;
 
 /** A press on this subject's card; the row is only handed back with a failure. */
-const on = (subjectId: string) => ({
+const on = (subjectId: string, date = '2026-09-15') => ({
   subjectId,
-  date: '2026-09-15',
+  date,
   timezone: 'Asia/Kolkata',
   row: { id: subjectId } as ClassRow,
 });
@@ -210,7 +210,19 @@ describe('ATT-301 ATT-302 SYS-900 a press that saved nothing', () => {
     expect(screen.failures()).toHaveLength(3);
   });
 
-  it('SYS-900 says nothing once a later press on the subject has been saved', async () => {
+  it('SYS-900 a day says so also when another day of the subject has been saved since', async () => {
+    const screen = show();
+    void screen.press(on('dsa', '2026-09-14'), one);
+    void screen.press(dsa, one);
+    await saving(2);
+    await saves[0]?.fail();
+    await saves[1]?.finish();
+    expect(screen.marking().failures).toMatchObject([
+      { target: { subjectId: 'dsa', date: '2026-09-14' }, code: 'SYS-900' },
+    ]);
+  });
+
+  it('SYS-900 says nothing once a later press on the day has been saved', async () => {
     const screen = show();
     void screen.press(dsa, one);
     void screen.press(dsa, two);

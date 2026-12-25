@@ -48,7 +48,7 @@ export function SubjectCard({
       <Link
         href={href}
         prefetch={false}
-        className="min-w-0 rounded-6 @2xl:col-span-2 @4xl:col-span-1"
+        className="min-h-[44px] min-w-0 rounded-6 @2xl:col-span-2 @4xl:col-span-1"
       >
         <h2 className="flex items-center gap-1 text-h3">
           {row.shortName}

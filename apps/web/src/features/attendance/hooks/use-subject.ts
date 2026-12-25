@@ -26,8 +26,8 @@ export interface SubjectAttendance {
   days: readonly HistoryDay[];
   /** Makes a day's mark this one; null for none. Gives why nothing was saved; null once it is. */
   mark: (date: IsoDate, mark: Mark | null) => Promise<MarkError | null>;
-  /** The last press, if it saved nothing, and why. */
-  failure: { date: IsoDate; code: MarkError } | null;
+  /** The days whose last press saved nothing, and why. */
+  failures: ReadonlyMap<IsoDate, MarkError>;
 }
 
 /** A subject's page (spec 8.4) in one of its 9.12 states. */
@@ -51,7 +51,7 @@ export function useSubject(): SubjectView {
 
   if (academic.state !== 'ready') return academic;
   if (device.state !== 'ready') return device;
-  const { shown, failures } = marking;
+  const { shown } = marking;
   if (shown === null) return { state: 'loading' };
   const { college } = academic.value;
   const subject = shown.subjects.at(0);
@@ -59,7 +59,9 @@ export function useSubject(): SubjectView {
   if (college === null || subject === undefined) return { state: 'notFound' };
   const { shortNames, timezone } = college;
   // "Restore it" is over once it is.
-  const failure = failures.find(({ code }) => code !== 'ATT-302' || subject.archived_at !== null);
+  const failures = marking.failures.filter(
+    ({ code }) => code !== 'ATT-302' || subject.archived_at !== null,
+  );
   return {
     state: 'ready',
     value: {
@@ -69,7 +71,7 @@ export function useSubject(): SubjectView {
         .map(({ date, status, sessions }) => ({ date, mark: { status, sessions } }))
         .sort((a, b) => (a.date < b.date ? 1 : -1)),
       mark: (date, mark) => marking.mark({ subjectId: subject.id, date, timezone }, mark),
-      failure: failure ? { date: failure.target.date, code: failure.code } : null,
+      failures: new Map(failures.map(({ target, code }) => [target.date, code])),
     },
   };
 }

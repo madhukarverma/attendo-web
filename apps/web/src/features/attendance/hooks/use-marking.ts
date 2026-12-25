@@ -27,7 +27,7 @@ export interface Marking<Target extends MarkTarget> {
   shown: TermMarks | null;
   /** Makes the day's mark this one; null for none. Gives why nothing was saved; null once it is. */
   mark: (target: Target, mark: Mark | null) => Promise<MarkError | null>;
-  /** The presses that saved nothing: a subject's last one, until it is pressed again. */
+  /** The presses that saved nothing: the last one on a subject's day, until it is pressed again. */
   failures: readonly Failure<Target>[];
 }
 
@@ -61,7 +61,9 @@ export function useMarking<Target extends MarkTarget>(device: TermMarks | null):
     mark(target, mark) {
       const press: Press<Target> = { target, mark, saved: false };
       const ofOthers = (all: readonly Failure<Target>[]) =>
-        all.filter((failure) => failure.target.subjectId !== target.subjectId);
+        all.filter(({ target: { subjectId, date } }) => {
+          return subjectId !== target.subjectId || date !== target.date;
+        });
       setPresses((all) => [...all, press]);
       setFailures(ofOthers);
       return save(userId, target, mark)

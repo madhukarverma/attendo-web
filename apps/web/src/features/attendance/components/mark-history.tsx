@@ -3,8 +3,9 @@ import type { IsoDate, Mark } from '@attendo/core';
 import { Button } from '@attendo/ui/components/button';
 import { useMotionRootMode } from '@attendo/ui/components/motion-root';
 import { CaretRightIcon, CheckIcon, MinusIcon, XIcon } from '@phosphor-icons/react/ssr';
-import { useEffect, useEffectEvent, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import { formatDay, formatMonth } from '../../../lib/dates';
+import type { MarkError } from '../hooks/use-marking';
 import type { HistoryDay, SubjectAttendance } from '../hooks/use-subject';
 import { ClassNote } from './class-note';
 import type { SubjectCopy } from './copy';
@@ -35,12 +36,12 @@ export interface MarkHistoryProps {
   /** For an archived subject. */
   readOnly: boolean;
   /** Why a day's last press saved nothing. */
-  failure: SubjectAttendance['failure'];
+  failures: SubjectAttendance['failures'];
   /** What a press makes of a day's mark; null for none. */
   onMark: (day: HistoryDay, mark: Mark | null) => void;
 }
 
-export function MarkHistory({ copy, name, days, readOnly, failure, onMark }: MarkHistoryProps) {
+export function MarkHistory({ copy, name, days, readOnly, failures, onMark }: MarkHistoryProps) {
   const [opened, setOpened] = useState<IsoDate | null>(null);
   const [limit, setLimit] = useState(PAGE);
   const title = useRef<HTMLHeadingElement>(null);
@@ -52,12 +53,25 @@ export function MarkHistory({ copy, name, days, readOnly, failure, onMark }: Mar
     if (limit > PAGE) root.current?.querySelectorAll<HTMLElement>('li')[limit - PAGE]?.focus();
   }, [limit]);
 
+  // Archived on another device, it takes the open day's buttons away, maybe from under the focus.
+  const keepFocus = useEffectEvent(() => {
+    if (opened === null || document.activeElement !== document.body) return;
+    const day = root.current?.querySelector(`time[datetime="${opened}"]`)?.closest('li');
+    (day ?? title.current)?.focus();
+  });
+  useEffect(() => {
+    if (readOnly) keepFocus();
+  }, [readOnly]);
+
   const open = readOnly ? null : opened;
   let listed = days;
-  if (open !== null) listed = withDayOf(listed, open);
-  if (failure !== null) listed = withDayOf(listed, failure.date);
+  for (const date of [...failures.keys(), ...(open === null ? [] : [open])]) {
+    listed = withDayOf(listed, date);
+  }
+  // A newer mark may come from another device while the last day shown is open.
+  const shown = Math.max(limit, listed.findIndex((day) => day.date === open) + 1);
   const months = new Map<string, HistoryDay[]>();
-  for (const day of listed.slice(0, limit)) {
+  for (const day of listed.slice(0, shown)) {
     const month = formatMonth(day.date);
     months.set(month, [...(months.get(month) ?? []), day]);
   }
@@ -96,13 +110,13 @@ export function MarkHistory({ copy, name, days, readOnly, failure, onMark }: Mar
                 onMark={(mark) => {
                   onMark(day, mark);
                 }}
-                note={failure?.date === day.date && <ClassNote copy={copy} code={failure.code} />}
+                failure={failures.get(day.date)}
               />
             ))}
           </ul>
         </div>
       ))}
-      {listed.length > limit && (
+      {listed.length > shown && (
         <Button
           variant="secondary"
           className="self-center"
@@ -142,10 +156,10 @@ interface DayProps {
   /** Without it the day can't be opened. */
   onToggle: (() => void) | undefined;
   onMark: (mark: Mark | null) => void;
-  note: ReactNode;
+  failure: MarkError | undefined;
 }
 
-function Day({ copy, name, day, open, onToggle, onMark, note }: DayProps) {
+function Day({ copy, name, day, open, onToggle, onMark, failure }: DayProps) {
   const { date, mark } = day;
   const item = useRef<HTMLLIElement>(null);
   const motion = useMotionRootMode();
@@ -196,7 +210,11 @@ function Day({ copy, name, day, open, onToggle, onMark, note }: DayProps) {
           onMark={onMark}
         />
       )}
-      {note && <div className="col-span-full py-3">{note}</div>}
+      {failure && (
+        <div className="col-span-full py-3">
+          <ClassNote copy={copy} code={failure} />
+        </div>
+      )}
     </li>
   );
 }

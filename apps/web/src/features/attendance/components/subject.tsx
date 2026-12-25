@@ -1,5 +1,5 @@
 'use client';
-import { phosphateMood, type Mark } from '@attendo/core';
+import { phosphateMood, type IsoDate, type Mark } from '@attendo/core';
 import { EmptyState } from '@attendo/ui/components/empty-state';
 import { MovingMascot } from '@attendo/ui/components/moving-mascot';
 import { Skeleton } from '@attendo/ui/components/skeleton';
@@ -8,18 +8,21 @@ import { useSearchParams } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { BackLink } from '../../../lib/back-link';
 import { Loading } from '../../../lib/loading';
-import { useToast } from '../../../lib/toasts';
 import { withDay } from '../day-address';
+import { useMarkedToast } from '../hooks/use-marked-toast';
 import { useSubject, type HistoryDay, type SubjectAttendance } from '../hooks/use-subject';
 import { ClassNote } from './class-note';
 import type { SubjectCopy } from './copy';
 import { MarkHistory } from './mark-history';
-import { markedText, numbersText } from './mark-text';
+import { numbersText } from './mark-text';
 import { NumbersCard } from './subject-numbers';
 
 // A subject's page (spec 8.4): how it stands, and every mark, each to be corrected; Phosphate looks
 // as it stands (9.7). It opens in one of the 9.12 states. From 1024 px the numbers stay in sight
 // beside the history, so they are seen to follow a correction far down.
+
+/** The numbers and the history, and what stands for them while they load. */
+const COLUMNS = 'flex flex-col gap-8 lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start';
 
 export function Subject({ copy }: { copy: SubjectCopy }) {
   const view = useSubject();
@@ -36,7 +39,7 @@ export function Subject({ copy }: { copy: SubjectCopy }) {
       <div>
         <BackLink href={classes} label={copy.classes} />
         <header className="mt-2 flex items-center justify-between gap-4">
-          <div className="min-w-0">
+          <div className="min-w-0 grow">
             <h1
               ref={title}
               tabIndex={-1}
@@ -45,6 +48,14 @@ export function Subject({ copy }: { copy: SubjectCopy }) {
               {subject?.numbers.shortName ?? copy.title}
             </h1>
             {subject && <p className="text-ink-2">{subject.numbers.name}</p>}
+            {loading && (
+              <Skeleton
+                className="reveal-after-150ms"
+                width="16rem"
+                height="5rem"
+                radius="var(--corner-16)"
+              />
+            )}
           </div>
           {subject && (
             <MovingMascot
@@ -62,21 +73,14 @@ export function Subject({ copy }: { copy: SubjectCopy }) {
           className="flex flex-col gap-4"
           testId="subject-skeleton"
         >
-          <Skeleton height="5rem" radius="var(--corner-16)" />
-          <Skeleton height="16rem" radius="var(--corner-24)" />
-          <Skeleton height="16rem" radius="var(--corner-16)" />
+          <div className={COLUMNS}>
+            <Skeleton height="16.5rem" radius="var(--corner-24)" />
+            <Skeleton height="16.5rem" radius="var(--corner-16)" />
+          </div>
         </Loading>
       )}
       {view.state === 'failed' && (
-        <ClassNote
-          copy={copy}
-          code="SYS-900"
-          retry={() => {
-            // The note goes, and this button with it.
-            title.current?.focus();
-            view.retry();
-          }}
-        />
+        <ClassNote copy={copy} code="SYS-900" retry={view.retry} next={title} />
       )}
       {view.state === 'notFound' && (
         <EmptyState
@@ -98,27 +102,24 @@ export function Subject({ copy }: { copy: SubjectCopy }) {
 
 /** The numbers and the history, and what a mark in it says. */
 function Attendance({ copy, subject }: { copy: SubjectCopy; subject: SubjectAttendance }) {
-  const { numbers, days, failure, mark } = subject;
+  const { numbers, days, failures, mark } = subject;
   const archived = subject.subject.archived_at !== null;
-  const toast = useToast('marked');
-  const [told, setTold] = useState<'marked' | 'undone' | null>(null);
+  const toast = useMarkedToast(copy.marked);
+  const [told, tell] = useState<{ date: IsoDate; undone: boolean } | null>(null);
 
   function press({ date, mark: previous }: HistoryDay, next: Mark | null) {
-    setTold('marked');
+    tell({ date, undone: false });
     void mark(date, next).then((refusal) => {
       if (refusal !== null) return;
-      toast(markedText(numbers.shortName, next, copy.marked), {
-        label: copy.marked.undo,
-        onClick() {
-          setTold('undone');
-          void mark(date, previous);
-        },
+      toast(numbers.shortName, next, () => {
+        tell({ date, undone: true });
+        void mark(date, previous);
       });
     });
   }
 
   return (
-    <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start">
+    <div className={COLUMNS}>
       <div className="flex flex-col gap-4 lg:sticky lg:top-6">
         <NumbersCard copy={copy} numbers={numbers} colorIndex={subject.subject.color_index} />
         {archived && <p>{copy.archived}</p>}
@@ -128,12 +129,12 @@ function Attendance({ copy, subject }: { copy: SubjectCopy; subject: SubjectAtte
         name={numbers.shortName}
         days={days}
         readOnly={archived}
-        failure={failure}
+        failures={failures}
         onMark={press}
       />
       {/* What a mark or its undo did, for a student who can't see the numbers change. */}
       <p role="status" className="sr-only">
-        {told !== null && failure === null && numbersText(numbers, told === 'undone', copy)}
+        {told && !failures.has(told.date) && numbersText(numbers, told.undone, copy, 1)}
       </p>
     </div>
   );

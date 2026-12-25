@@ -72,21 +72,28 @@ function classLists(file: string): ClassList[] {
 
 const lists = files.flatMap(classLists);
 const css = compiler.build(lists.flatMap(({ names }) => names));
-const selectors = new Set(
-  Array.from(css.matchAll(/\.((?:\\.|[\w-])+)/gu), ([, name = '']) =>
-    name.replace(/\\(.)/gu, '$1'),
+/** The classes it styles: CSS writes one as `lg\:p-4`, and as `\32 xl\:p-4` if a digit comes first. */
+const styled = new Set(
+  Array.from(css.matchAll(/\.((?:\\[\da-f]{1,6} |\\.|[\w-])+)/gu), ([, name = '']) =>
+    name
+      .replace(/\\([\da-f]{1,6}) /gu, (_, code: string) => String.fromCodePoint(parseInt(code, 16)))
+      .replace(/\\(.)/gu, '$1'),
   ),
 );
 
+/** What nothing but a class looks like. */
+const CLASS_LIKE = /^(?:bg|text|border|rounded|shadow|gap|size|[wh]|[mp][xytrbl]?)-/u;
+
 describe('9.4 the classes in the code', () => {
   it('9.4 each one is in the CSS that the app ships', () => {
-    // A text outside a className counts once one of its words is a class, such as `gap-4`.
+    // A text outside a className counts once one of its words is a class, or looks like one.
     const isList = ({ certain, names }: ClassList) =>
-      certain || names.some((name) => /[-:]/u.test(name) && selectors.has(name));
+      certain ||
+      names.some((name) => CLASS_LIKE.test(name) || (/[-:]/u.test(name) && styled.has(name)));
     const without = lists
       .filter(isList)
       .flatMap(({ file, names }) =>
-        names.filter((name) => !selectors.has(name)).map((name) => `${file}: ${name}`),
+        names.filter((name) => !styled.has(name)).map((name) => `${file}: ${name}`),
       );
     expect(without).toEqual([]);
     expect(lists.filter(isList).length).toBeGreaterThan(300);

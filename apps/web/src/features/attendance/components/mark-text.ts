@@ -45,10 +45,15 @@ export function outlookText(
 }
 
 /** What a mark, or its undo, did to the subject's numbers: "DSA: 80%. Can miss 2". */
-export function numbersText(numbers: SubjectNumbers, undone: boolean, copy: MarkingCopy): string {
+export function numbersText(
+  numbers: SubjectNumbers,
+  undone: boolean,
+  copy: MarkingCopy,
+  decimals?: PercentDecimals,
+): string {
   return fill(undone ? copy.undone : copy.numbersOf, {
     name: numbers.shortName,
-    percent: percentText(numbers),
+    percent: percentText(numbers, decimals),
     line: lineText(numbers, copy.lines),
   });
 }

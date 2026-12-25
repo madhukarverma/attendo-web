@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { MotionRoot } from '@attendo/ui/components/motion-root';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -62,7 +63,10 @@ function counts() {
 
 describe('8.4 a subject’s page', () => {
   it('5.1 9.2 says how it stands: the percent with a decimal, its meaning, the line and the numbers', async () => {
-    device.term = { subjects: [DSA, OS], marks: [...past('dsa', 5, 6), ...past('os', 1, 4)] };
+    device.term = {
+      subjects: [{ ...DSA, color_index: 3 }, OS],
+      marks: [...past('dsa', 5, 6), ...past('os', 1, 4)],
+    };
     await openSubject();
     expect(title().textContent).toBe('DSA');
     expect(screen.getByText('Data Structures and Applications')).toBeTruthy();
@@ -70,6 +74,11 @@ describe('8.4 a subject’s page', () => {
     expect(screen.getByText('On track')).toBeTruthy();
     expect(screen.getByText("Don't miss the next class")).toBeTruthy();
     expect(counts()).toEqual({ Present: '5', Absent: '1', Held: '6', Target: '75%' });
+    // Behind the words the bar, in the subject's colour, never fuller than its percent.
+    const bar = document.querySelector<HTMLElement>('.ui-bar');
+    expect(bar?.style.getPropertyValue('--ui-bar-share')).toBe('0.833');
+    expect(bar?.style.getPropertyValue('--ui-bar-color')).toBe('var(--subject-3)');
+    expect(bar?.querySelector<HTMLElement>('.ui-bar__target')?.style.left).toBe('75%');
     // 9.7
     expect(screen.getByTestId('mascot').textContent).toBe('phosphate happy');
     // Without lecture hours there is no outlook.
@@ -141,12 +150,13 @@ describe('8.4 its history', () => {
     expect(sixteenth.getAttribute('aria-expanded')).toBe('true');
     // Its buttons may open below the screen.
     expect(broughtIntoView.mock.contexts).toEqual([sixteenth.closest('li')]);
+    expect(broughtIntoView).toHaveBeenCalledWith({ block: 'nearest', behavior: 'instant' });
     expect(marks().getByRole('button', { pressed: true }).textContent).toBe('Absent');
 
     await user.click(marks().getByRole('button', { name: 'Present' }));
     expect(screen.getByText('100.0%')).toBeTruthy();
     expect(counts()).toMatchObject({ Present: '4', Absent: '0' });
-    expect(screen.getByRole('status').textContent).toBe('DSA: 100%. Can miss 1');
+    expect(screen.getByRole('status').textContent).toBe('DSA: 100.0%. Can miss 1');
     await user.click(history().getByRole('button', { name: '×2, a double class: DSA' }));
     expect(counts()).toMatchObject({ Present: '5', Held: '5' });
 
@@ -171,7 +181,7 @@ describe('8.4 its history', () => {
     });
     expect(day('16 Aug').textContent).toBe('Sun, 16 AugAbsent');
     expect(screen.getByRole('status').textContent).toBe(
-      "Undone. DSA: 75%. Don't miss the next class",
+      "Undone. DSA: 75.0%. Don't miss the next class",
     );
   });
 
@@ -191,12 +201,22 @@ describe('8.4 its history', () => {
     expect(document.activeElement?.textContent).toBe('History');
   });
 
-  it('PERF-N-009 shows 50 days, and 50 more when asked, going on at the first of them', async () => {
-    const all = Array.from({ length: 120 }, (_, index): DayMark => {
+  it('9.8 in Apple mode an opened day comes into sight smoothly', async () => {
+    render(<MotionRoot mode="apple">{await subjectPage('dsa')}</MotionRoot>);
+    await screen.findByRole('heading', { name: 'History' });
+    await userEvent.setup().click(day('16 Aug'));
+    expect(broughtIntoView).toHaveBeenCalledWith({ block: 'nearest', behavior: 'smooth' });
+  });
+
+  /** DSA present every day, this many from the 13th of August. */
+  const everyDay = (count: number) =>
+    Array.from({ length: count }, (_, index): DayMark => {
       const date = new Date(Date.UTC(2026, 7, 13 + index)).toISOString().slice(0, 10);
       return { subject_id: 'dsa', date, status: 'present', sessions: 1 };
     });
-    device.term = { subjects: [DSA], marks: all };
+
+  it('PERF-N-009 shows 50 days, and 50 more when asked, going on at the first of them', async () => {
+    device.term = { subjects: [DSA], marks: everyDay(120) };
     const user = userEvent.setup();
     await openSubject();
     expect(listed()).toHaveLength(50);
@@ -211,9 +231,42 @@ describe('8.4 its history', () => {
     expect(document.activeElement).toBe(history().getAllByRole('listitem')[100]);
     expect(history().queryByRole('button', { name: 'Show more' })).toBeNull();
   });
+
+  it('PERF-N-009 the last of the 50 stays while it is open, when another device marks a newer day', async () => {
+    const marked = everyDay(60);
+    device.term = { subjects: [DSA], marks: marked.slice(0, -1) };
+    await openSubject();
+    // The 59th day from the 13th of August is the newest; the 10th is the last of the 50.
+    await userEvent.setup().click(day('22 Aug'));
+    pulled({ subjects: [DSA], marks: marked });
+    expect(listed()).toHaveLength(51);
+    expect(days().at(-1)).toBe('Sat, 22 Aug');
+    expect(marks().getByRole('button', { pressed: true }).textContent).toBe('Present');
+  });
 });
 
 describe('9.12 what the page says when a mark can’t be saved', () => {
+  it('SYS-900 each day says so for itself, until it is saved, and the numbers are said again then', async () => {
+    device.broken = true;
+    const user = userEvent.setup();
+    await openSubject();
+    for (const date of ['16 Aug', '15 Aug']) {
+      await user.click(day(date));
+      await user.click(marks().getByRole('button', { name: 'No class' }));
+    }
+    const notes = () =>
+      history()
+        .queryAllByRole('alert')
+        .map((note) => /\d+ Aug/u.exec(note.closest('li')?.textContent ?? '')?.[0]);
+    await waitFor(() => {
+      expect(notes()).toEqual(['16 Aug', '15 Aug']);
+    });
+    device.broken = false;
+    await user.click(marks().getByRole('button', { name: 'No class' }));
+    expect(notes()).toEqual(['16 Aug']);
+    expect(screen.getByRole('status').textContent).toBe('DSA: 66.6%. Attend the next 1');
+  });
+
   it('SYS-900 takes the mark back, and says so at its day', async () => {
     device.broken = true;
     const user = userEvent.setup();
@@ -265,10 +318,52 @@ describe('9.12 what the page says when a mark can’t be saved', () => {
     const note = await history().findByRole('alert');
     expect(note.textContent).toContain('Restore it to mark attendance. (ATT-302)');
     expect(history().queryByRole('group')).toBeNull();
+    // The button it was pressed with has gone.
+    expect(document.activeElement).toBe(note.closest('li'));
     // Restored, it can be marked again, and the note is over.
     pulled({ subjects: [DSA], marks: past('dsa', 3, 4) });
     expect(history().queryByRole('alert')).toBeNull();
     expect(marks().getByRole('button', { pressed: true }).textContent).toBe('Absent');
+  });
+});
+
+describe('ATT-302 an archive from another device, while a day is open', () => {
+  const archive = () => {
+    const term = device.term ?? { subjects: [], marks: [] };
+    pulled({ ...term, subjects: [{ ...DSA, archived_at: ARCHIVED }] });
+  };
+
+  it('ATT-302 the focus goes to the list when the open day has no mark, and so leaves it', async () => {
+    const user = userEvent.setup();
+    await openSubject();
+    await user.click(day('15 Aug'));
+    await user.click(marks().getByRole('button', { name: 'Present' }));
+    archive();
+    expect(days()).toEqual(['Sun, 16 Aug', 'Fri, 14 Aug', 'Thu, 13 Aug']);
+    expect(document.activeElement?.textContent).toBe('History');
+  });
+
+  it('ATT-302 the focus stays where it is when it was elsewhere', async () => {
+    const user = userEvent.setup();
+    await openSubject();
+    await user.click(day('15 Aug'));
+    const back = screen.getByRole('link', { name: 'Classes' });
+    back.focus();
+    archive();
+    expect(document.activeElement).toBe(back);
+  });
+
+  it('ATT-302 "Undo" saves nothing then, and says so at its day', async () => {
+    const user = userEvent.setup();
+    await openSubject();
+    await user.click(day('16 Aug'));
+    await user.click(marks().getByRole('button', { name: 'Present' }));
+    archive();
+    device.refusal = 'ATT-302';
+    await user.click(await screen.findByRole('button', { name: 'Undo' }));
+    const note = await history().findByRole('alert');
+    expect(note.closest('li')?.textContent).toContain('Sun, 16 AugPresent');
+    expect(screen.getByText('100.0%')).toBeTruthy();
   });
 });
 
