@@ -196,13 +196,21 @@ test.describe('ONB-F-006 Settings › Academics', { tag: '@smoke' }, () => {
 test.describe('Academics on the smallest screen', { tag: '@smoke' }, () => {
   test.use({ viewport: { width: 320, height: 568 } });
 
-  test('A11Y-N-001 the list and the form are no wider than 320 px', async ({ page }) => {
+  test('A11Y-N-001 the list and the form are no wider than 320 px, whatever a subject is called', async ({
+    page,
+  }) => {
     const width = () => page.evaluate(() => document.documentElement.scrollWidth);
     await open(page);
     await chooseSubjects(page);
     expect(await width()).toBe(320);
     await page.getByRole('button', { name: 'Edit Operating Systems' }).click();
     await expect(page.getByRole('group', { name: 'Colour' })).toBeVisible();
+    expect(await width()).toBe(320);
+    // One word, longer than its line.
+    const name = 'Electroencephalographically'.repeat(2);
+    await page.getByRole('textbox', { name: 'Subject name' }).fill(name);
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('button', { name: `Edit ${name}` })).toBeVisible();
     expect(await width()).toBe(320);
   });
 });
