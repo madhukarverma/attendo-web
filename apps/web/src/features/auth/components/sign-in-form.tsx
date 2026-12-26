@@ -31,14 +31,12 @@ export interface SignInFormProps {
 }
 
 export function SignInForm({ copy, submitLabel, googleHint, next, initialError }: SignInFormProps) {
-  const { pending, failure, setFailure, run } = useAuthSubmit();
+  const { pending, failure, setFailure, run } = useAuthSubmit(initialError);
   const { email, setEmail } = useEmail();
   const [password, setPassword] = useState('');
-  const [shown, setShown] = useState<ShownCode | null>(initialError ?? null);
 
   function onSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    setShown(null);
     run(async () => {
       const { signInSchema } = await loadSchemas();
       const input = { email, password, ...(next === undefined ? {} : { next }) };
@@ -77,7 +75,7 @@ export function SignInForm({ copy, submitLabel, googleHint, next, initialError }
         />
         <FormError
           copy={copy}
-          failure={failure ?? (shown === null ? null : { code: shown })}
+          failure={failure}
           action={
             failure?.code === 'AUTH-101' ? (
               <p className="w-full text-small">{googleHint}</p>
@@ -93,8 +91,7 @@ export function SignInForm({ copy, submitLabel, googleHint, next, initialError }
         label={copy.google}
         next={next}
         onUnavailable={() => {
-          setFailure(null);
-          setShown('AUTH-107');
+          setFailure({ code: 'AUTH-107' });
         }}
       />
     </div>

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { authCopy } from '../../../test/auth-ui';
@@ -103,7 +103,9 @@ describe('AUTH-F-001 sign-in form', () => {
     render(<SignInForm {...copy} initialError="AUTH-106" />);
     expect(screen.getByRole('alert').textContent).toContain('Google sign-in was cancelled.');
     await fill('a@b.co', 'a long password');
-    expect(screen.queryByRole('alert')).toBeNull();
+    await waitFor(() => {
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
   });
 
   it('SYS-900 a call that throws shows the generic message and is reported with its code', async () => {

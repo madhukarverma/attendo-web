@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { authCopy, fakeTurnstile } from '../../../test/auth-ui';
+import { authCopy, fakeTurnstile, lateTurnstile } from '../../../test/auth-ui';
 import { SignUpForm } from './sign-up-form';
 import { SignUpScreen } from './sign-up-screen';
 
@@ -12,6 +12,11 @@ vi.mock('next-intl/server', () => import('../../../test/intl'));
 vi.mock('next/link', () => import('../../../test/link'));
 vi.mock('../../../lib/public-env', () => ({
   publicEnv: { NEXT_PUBLIC_TURNSTILE_SITE_KEY: '1x00000000000000000000AA' },
+}));
+vi.mock('../../../lib/supabase/browser', () => ({
+  createSupabaseBrowserClient: () => ({
+    auth: { signInWithOAuth: () => Promise.resolve({ error: { message: 'provider is off' } }) },
+  }),
 }));
 
 const { fields, consent } = await authCopy();
@@ -121,6 +126,35 @@ describe('AUTH-F-002 sign-up form', () => {
       'Security check failed. Please try again. (AUTH-108)',
     );
     expect(actions.signUpAction).not.toHaveBeenCalled();
+  });
+
+  it('AUTH-F-002 a press before the security check is done keeps the button busy until it is', async () => {
+    const { answer } = lateTurnstile();
+    renderForm();
+    const user = await fillAll();
+    const create = screen.getByRole('button', { name: 'Create account' });
+    await user.click(create);
+    expect(create.getAttribute('aria-disabled')).toBe('true');
+    expect(actions.signUpAction).not.toHaveBeenCalled();
+    actions.signUpAction.mockResolvedValue({ ok: false, code: 'SYS-429' });
+    answer('token-1');
+    expect((await screen.findByRole('alert')).textContent).toContain('(SYS-429)');
+    expect(actions.signUpAction).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ email: 'asha@example.com', turnstileToken: 'token-1' }),
+    );
+  });
+
+  it('AUTH-F-008 Google refusing to start shows AUTH-107, until the next try has its answer', async () => {
+    fakeTurnstile();
+    actions.signUpAction.mockResolvedValue({ ok: true });
+    renderForm();
+    const user = await fillAll();
+    await user.click(screen.getByRole('button', { name: 'Continue with Google' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('(AUTH-107)');
+    await user.click(screen.getByRole('button', { name: 'Create account' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
   });
 
   it('AUTH-F-001 a password over 72 bytes gets AUTH-104 in the browser, before any call', async () => {

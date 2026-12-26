@@ -117,9 +117,10 @@ banner. There are no advertising or tracking cookies.
   password or continue with Google, so that only the browser that started that step can finish
   it. They hold random codes and nothing about you, and they go when you sign out or 30 days after
   they were set.
-- `attendo-sign-up`: set when you sign up with email, so that the link in the email can tell whether
-  your account has the password you typed last. It holds a random code, which your account keeps
-  too, and the time you last asked for that email. It goes once you open the link, or after a day.
+- `attendo-sign-up`: set when you press "Create account", so that the link in the email can tell
+  whether your account has the password you typed last. It holds a random code, which an account made
+  by that press keeps too, and the time of your last try or request for that email. It goes once you
+  open the link, or a day after that time.
 
 Attendo also keeps a copy of your data in your browser's storage, so it works offline and opens
 quickly. Signing out deletes it from that device. During sign-up and onboarding, the tab also

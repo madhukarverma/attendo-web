@@ -32,7 +32,7 @@ declare global {
   }
 }
 
-let loading: Promise<TurnstileApi> | null = null;
+let loading: Promise<TurnstileApi | undefined> | null = null;
 
 /** The widget follows a theme the student fixed (SET-F-010 sets data-theme on <html>), else the device. */
 function widgetTheme(): RenderOptions['theme'] {
@@ -43,23 +43,21 @@ function widgetTheme(): RenderOptions['theme'] {
 /** The flexible widget needs 300 px; a 320 px phone leaves the form 288, so it gets the compact one. */
 const FLEXIBLE_MIN_WIDTH = 300;
 
-/** Adds the script once per page; a widget that mounts while it loads waits for the same load. */
-function loadTurnstile(): Promise<TurnstileApi> {
-  if (window.turnstile) return Promise.resolve(window.turnstile);
-  loading ??= new Promise<TurnstileApi>((resolve, reject) => {
+/**
+ * Adds the script once per page; a widget that mounts while it loads waits for the same load. If
+ * it can't load, there is no API, and a later widget (the next visit to the form) tries again.
+ */
+async function loadTurnstile() {
+  if (window.turnstile) return window.turnstile;
+  loading ??= new Promise((resolve) => {
     const script = document.createElement('script');
+    const done = () => {
+      loading = null;
+      resolve(window.turnstile);
+    };
     script.src = SCRIPT_URL;
-    script.async = true;
-    script.addEventListener('load', () => {
-      loading = null;
-      if (window.turnstile) resolve(window.turnstile);
-      else reject(new Error('turnstile_missing'));
-    });
-    script.addEventListener('error', () => {
-      // A later widget (the next visit to the form) tries again.
-      loading = null;
-      reject(new Error('turnstile_unavailable'));
-    });
+    script.addEventListener('load', done);
+    script.addEventListener('error', done);
     document.head.append(script);
   });
   return loading;
@@ -78,38 +76,29 @@ export function Turnstile({ siteKey, label, check }: TurnstileProps) {
   useEffect(() => {
     let cancelled = false;
     let widget: string | undefined;
-    loadTurnstile().then(
-      (api) => {
-        if (cancelled || !container.current) return;
-        const id = api.render(container.current, {
-          sitekey: siteKey,
-          callback: check.report,
-          // The widget runs a new check by itself then.
-          'expired-callback': () => {
-            check.report(undefined);
-          },
-          // Handled here: the form shows AUTH-108 if it's sent without a token.
-          'error-callback': () => {
-            check.report(null);
-            return true;
-          },
-          theme: widgetTheme(),
-          size: container.current.clientWidth < FLEXIBLE_MIN_WIDTH ? 'compact' : 'flexible',
-          language: 'en',
-        });
-        if (id === undefined) return;
-        widget = id;
-        check.onWidget(() => {
-          api.reset(id);
-        });
-      },
-      () => {
-        check.report(null);
-      },
-    );
+    void loadTurnstile().then((api) => {
+      if (cancelled || !container.current) return;
+      widget = api?.render(container.current, {
+        sitekey: siteKey,
+        callback: check.report,
+        // The widget runs a new check by itself then.
+        'expired-callback': () => {
+          check.report();
+        },
+        // Handled here: the form shows AUTH-108 if it's sent without a token.
+        'error-callback': () => {
+          check.report(null);
+          return true;
+        },
+        theme: widgetTheme(),
+        size: container.current.clientWidth < FLEXIBLE_MIN_WIDTH ? 'compact' : 'flexible',
+        language: 'en',
+      });
+      check.onWidget(widget);
+    });
     return () => {
       cancelled = true;
-      if (widget !== undefined) window.turnstile?.remove(widget);
+      if (widget) window.turnstile?.remove(widget);
     };
   }, [siteKey, check]);
 

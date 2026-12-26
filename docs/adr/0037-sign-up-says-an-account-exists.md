@@ -38,12 +38,13 @@ keep a working password to the account that the classmate then confirms.
   and the student chooses theirs on `/reset-password`.
 - To tell when that is, each sign-up gets a random mark, kept with the account
   (`user_metadata.sign_up`). The browser remembers the mark, and when it last asked for the mail, in
-  a cookie (`attendo-sign-up`, `HttpOnly`, gone once a confirm link has worked or after a day). The
-  link goes straight on in a browser that remembers the account's mark, unless a later mail was
+  a cookie (`attendo-sign-up`, `HttpOnly`, gone once a confirm link has worked, or a day after the
+  last try or mail). The link goes straight on in a browser that remembers the account's mark, unless a later mail was
   asked for elsewhere, and in a browser that remembers none, unless the account got a second mail.
 - A second sign-up tries its password on the waiting account, since Supabase then says whether it is
   the one it keeps. If it is, nothing was dropped, and the browser remembers the account's own mark.
-  If not, it remembers a mark that the account lacks, as it does after every refused sign-up.
+  If not, it remembers a mark that the account lacks, as it does after every sign-up that the server
+  refuses.
 - Within a minute of the last mail Supabase sends no other. The same password then leads to the mail
   on its way. Another one is refused (SYS-429), since only that browser could tell later that it was
   dropped.
@@ -62,12 +63,15 @@ them; they are the Agent's.
 - No one waits for an email that isn't coming, and no older password outlives the link of a later
   sign-up. If Supabase ever fails to replace one (reported as SYS-500), it goes when the student
   saves theirs.
+- One case can't be told: a sign-up on one device, a second one with another password on another
+  (where the page says that the address signed up before), then "Resend email" on the first and its
+  link opened there. The first password stays: one typed in that same browser within the day.
 - Someone can find out whether an address has an Attendo account, a few addresses at a time.
 - A student chooses the password once more after signing up twice with two passwords. So does one
   who opens a second mail ("Resend email", or the one that sign-in sends) in a browser that didn't
-  ask for it, such as a mail app's own, or where someone else has signed up since. If they leave
-  that page they stay signed in, but no password works until they choose one, there or with "Forgot
-  password".
+  both sign up and ask for that mail, such as a mail app's own, or where someone else has signed up
+  since. If they leave that page they stay signed in, but no password works until they choose one,
+  there or with "Forgot password".
 - A first mail that its receiver didn't ask for still confirms the account with the password of
   whoever signed the address up, as on most sites. The mail says to ignore it (threat model).
 - The name and the consent of the first sign-up stay with the account. The name can be changed once

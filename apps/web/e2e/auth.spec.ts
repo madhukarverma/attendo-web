@@ -127,14 +127,25 @@ test.describe('auth screens', { tag: '@smoke' }, () => {
   });
 
   // The address is filled in after a sign-up in this tab, so the press can come at once.
-  test('AUTH-F-004 a press before the bot check is ready waits for it', async ({ page }) => {
+  test('AUTH-F-004 a press before the bot check is ready waits for it, and holds nobody up', async ({
+    page,
+  }) => {
     await standInTurnstile(page);
     const letBotCheckGo = await hold(page, 'https://challenges.cloudflare.com/**');
-    await page.goto('/forgot-password');
-    await page.getByLabel('Email').fill('no-account@example.com');
     const send = page.getByRole('button', { name: 'Send link' });
-    await send.click();
-    await expect(send).toHaveAttribute('aria-disabled', 'true');
+    async function pressEarly() {
+      await page.getByLabel('Email').fill('no-account@example.com');
+      await send.click();
+      await expect(send).toHaveAttribute('aria-disabled', 'true');
+    }
+    // Not until its load event, which would wait for the check's script too.
+    await page.goto('/forgot-password', { waitUntil: 'commit' });
+    await pressEarly();
+    await page.getByRole('link', { name: 'Back to sign in' }).click();
+    await expect(page).toHaveURL('/sign-in');
+    await page.getByRole('link', { name: 'Forgot your password?' }).click();
+    await expect(page).toHaveURL('/forgot-password');
+    await pressEarly();
     letBotCheckGo();
     await expect(page.getByRole('status')).toContainText(
       "If an account exists, we've sent a link.",

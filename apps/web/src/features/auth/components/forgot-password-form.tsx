@@ -6,7 +6,7 @@ import { loadSchemas, useAuthSubmit } from '../hooks/use-auth-submit';
 import { useBotCheck } from '../hooks/use-bot-check';
 import { useEmail } from '../hooks/use-email';
 import { forgotPasswordAction } from '../server/actions';
-import { fail, invalidInput } from '../server/result';
+import { invalidInput } from '../server/result';
 import { EmailField } from './email-field';
 import type { FieldsCopy } from './copy';
 import { FormError } from './form-error';
@@ -30,21 +30,17 @@ export function ForgotPasswordForm({
   turnstileSiteKey,
 }: ForgotPasswordFormProps) {
   const { pending, failure, run } = useAuthSubmit();
+  const { check, waiting } = useBotCheck();
   const { email, setEmail } = useEmail();
-  const check = useBotCheck();
   const [sent, setSent] = useState(false);
 
   function onSubmit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    run(async () => {
-      const token = await check.nextToken();
-      if (token === null) return fail('AUTH-108', { fields: ['turnstileToken'] });
+    check.submit(event, run, async (turnstileToken) => {
       const { forgotPasswordSchema } = await loadSchemas();
-      const parsed = forgotPasswordSchema.safeParse({ email, turnstileToken: token });
+      const parsed = forgotPasswordSchema.safeParse({ email, turnstileToken });
       if (!parsed.success) return invalidInput(parsed.error);
       const result = await forgotPasswordAction(parsed.data);
       if (result.ok) setSent(true);
-      else check.renew();
       return result;
     });
   }
@@ -62,7 +58,7 @@ export function ForgotPasswordForm({
       <EmailField copy={copy} value={email} onChange={setEmail} />
       <Turnstile siteKey={turnstileSiteKey} label={copy.securityCheck} check={check} />
       <FormError copy={copy} failure={failure} />
-      <Button type="submit" className="w-full" loading={pending}>
+      <Button type="submit" className="w-full" loading={pending || waiting}>
         {submitLabel}
       </Button>
     </Form>
