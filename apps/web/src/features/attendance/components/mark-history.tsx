@@ -193,8 +193,8 @@ function Day({ copy, name, day, open, onToggle, onMark, failure }: DayProps) {
     <li
       ref={item}
       tabIndex={-1}
-      // Its buttons come above the navigation, and above the toast that a press on them shows.
-      className={`grid scroll-mb-[calc(var(--ui-nav-clearance)+4rem)] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 @2xl:grid-cols-[minmax(0,1fr)_auto_20rem] ${open ? 'pb-3 @2xl:pb-0' : ''}`}
+      // Its buttons come above the toast that a press on them shows.
+      className={`grid scroll-mb-16 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 @2xl:grid-cols-[minmax(0,1fr)_auto_20rem] ${open ? 'pb-3 @2xl:pb-0' : ''}`}
     >
       {onToggle ? (
         <button

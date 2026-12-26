@@ -515,9 +515,17 @@
       "archiveNamed": "Archive {name}",
       "restoreNamed": "Restore {name}",
       "added": "{name} added.",
+      "addedMany": "{count} subjects added.",
       "saved": "{name} saved.",
       "archivedOne": "{name} archived.",
       "restoredOne": "{name} restored."
+    },
+    "courses": {
+      "title": "Add from my programme's courses",
+      "electives": "Electives",
+      "none": "You already have every course of your programme.",
+      "archived": "Subjects you archived aren't listed. You can restore them in Settings › Academics.",
+      "add": "Add"
     },
     "form": {
       "target": "Target (%)",

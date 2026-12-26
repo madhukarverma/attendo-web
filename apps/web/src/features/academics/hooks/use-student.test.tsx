@@ -22,13 +22,13 @@ const asha: Student = {
   displayName: 'Asha Rao',
   institutionId: 'nitt',
   programmeId: 'mca',
-  term: { id: 'sem-1', startsOn: '2026-08-13', endsOn: '2026-12-17' },
+  term: { id: 'sem-1', semester: 1, startsOn: '2026-08-13', endsOn: '2026-12-17' },
 };
 const nitt: College = {
   timezone: 'Asia/Kolkata',
   weekendDays: [6, 7],
   minAttendancePercent: 75,
-  shortNames: {},
+  courses: [],
 };
 
 let client = createQueryClient();

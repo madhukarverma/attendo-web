@@ -99,6 +99,14 @@ describe('8.4 today’s classes', () => {
     expect(name().getAttribute('href')).toBe('/app/classes/dsa?date=2026-09-14');
   });
 
+  it('8.4 a subject is added below the cards, to their term', async () => {
+    await openClasses();
+    const adding = screen.getByTestId('add-subject');
+    expect(adding.textContent).toBe('sem-1 1 3 75');
+    const last = screen.getByRole('heading', { level: 2, name: 'OS' });
+    expect(last.compareDocumentPosition(adding)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   it('MOT-U-010 the page that a name opens can start from what its card stands on', async () => {
     device.broken = true;
     await openClasses();
@@ -232,7 +240,7 @@ describe('5.5 ATT-F-012 the day itself', () => {
 
   it('ATT-F-012 before the term has started nothing can be marked, and it says why', async () => {
     academic.data = student({
-      term: { id: 'sem-1', startsOn: '2027-01-04', endsOn: '2027-05-14' },
+      term: { id: 'sem-1', semester: 2, startsOn: '2027-01-04', endsOn: '2027-05-14' },
     });
     await openClasses();
     expect(screen.getByText('This day is before the term started.')).toBeTruthy();
@@ -587,6 +595,7 @@ describe('9.12 the other states', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'No subjects yet' })).toBeTruthy();
     const add = screen.getByRole('link', { name: 'Add subjects' });
     expect(add.getAttribute('href')).toBe('/app/settings/academics');
+    expect(screen.queryByTestId('add-subject')).toBeNull();
     // One Phosphate, in the empty state itself.
     expect(screen.getByTestId('mascot').textContent).toBe('phosphate neutral');
   });

@@ -181,6 +181,8 @@ describe('8.4 the switch between List and Swipe', () => {
       expect(inFront()).toBe('DSA');
     });
     expect(screen.queryByRole('listitem')).toBeNull();
+    // Its buttons are the last thing on the page.
+    expect(screen.queryByTestId('add-subject')).toBeNull();
     await waitFor(() => {
       expect(window.location.search).toBe(`?date=${YESTERDAY}&mode=swipe`);
     });

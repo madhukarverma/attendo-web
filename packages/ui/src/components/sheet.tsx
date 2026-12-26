@@ -60,6 +60,29 @@ export function Sheet({ open, onClose, ...content }: SheetProps) {
   );
 }
 
+/** The last part of what is in the sheet: it stays in sight while the rest scrolls under it, where
+ * the screen is high enough for both. Not in a grid, whose rows would hold it. */
+export function SheetFoot({ children }: { children: ReactNode }) {
+  return (
+    <div ref={keepClear} className="ui-sheet__foot">
+      {children}
+    </div>
+  );
+}
+
+/** What gets the focus scrolls clear of the foot, however tall a note makes it (WCAG 2.4.11). */
+function keepClear(foot: HTMLDivElement) {
+  const body = foot.closest<HTMLElement>('.ui-sheet__body');
+  const watcher = new ResizeObserver(() => {
+    body?.style.setProperty('--sheet-foot', `${String(foot.offsetHeight)}px`);
+  });
+  watcher.observe(foot);
+  return () => {
+    watcher.disconnect();
+    body?.style.removeProperty('--sheet-foot');
+  };
+}
+
 /** Lets go of the sheet: from where the finger left it, at the finger's speed. */
 function release(
   pull: MotionValue<number>,

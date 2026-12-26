@@ -37,8 +37,7 @@ const sync = vi.hoisted(() => ({
 vi.mock('@attendo/sync', () => sync);
 vi.mock('../../lib/sync/own-session', () => ({ holdsSession: () => true }));
 
-const { addSubject, addSubjects, editSubject, setArchived, watchSubjects } =
-  await import('./subject-store');
+const { addSubjects, editSubject, setArchived, watchSubjects } = await import('./subject-store');
 
 function stored(id: string, change: Partial<SubjectRow> = {}): SubjectRow {
   const row = subjectRow(id, 'Data Structures', { user_id: USER, term_id: TERM, ...change });
@@ -136,10 +135,10 @@ describe('ONB-F-006 writing subjects', () => {
   });
 
   it('a subject added by hand is of no course, with everything the form gave', async () => {
-    const row = await addSubject(USER, TERM, dsa);
-    expect(row).toEqual({
+    await addSubjects(USER, [{ ...dsa, termId: TERM, courseId: null }]);
+    expect(device.engine.save).toHaveBeenCalledExactlyOnceWith('subjects', {
       ...dsaColumns,
-      id: row.id,
+      id: expect.stringMatching(/^[0-9a-f-]{36}$/) as string,
       user_id: USER,
       term_id: TERM,
       course_id: null,

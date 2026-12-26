@@ -36,13 +36,23 @@ async function tabOrder(page: Page, count: number): Promise<string[]> {
   for (let step = 0; step < count; step += 1) {
     await page.keyboard.press(nextKey(page));
     names.push(
-      await page.evaluate(() => {
+      await page.evaluate(async () => {
+        // WebKit scrolls to it with the next frame.
+        await new Promise((drawn) => {
+          requestAnimationFrame(() => requestAnimationFrame(drawn));
+        });
         const focused = document.activeElement;
         if (!focused) return '';
+        const name = focused.getAttribute('aria-label') ?? focused.textContent.trim();
         // A focused navigation item must show the 9.2 ring.
         const ring = getComputedStyle(focused).outlineStyle !== 'none';
-        const name = focused.getAttribute('aria-label') ?? focused.textContent.trim();
-        return focused.matches('.ui-nav__item, .ui-button') && !ring ? `${name} (no ring)` : name;
+        if (focused.matches('.ui-nav__item, .ui-button') && !ring) return `${name} (no ring)`;
+        // The navigation may not cover any of what the page has.
+        const nav = document.querySelector('.ui-nav')?.getBoundingClientRect();
+        const box = focused.getBoundingClientRect();
+        const covered =
+          focused.closest('main') && nav && box.left < nav.right && box.bottom > nav.top;
+        return covered ? `${name} (covered)` : name;
       }),
     );
   }
@@ -123,6 +133,19 @@ test.describe('9.6 the app shell', { tag: '@smoke' }, () => {
       'Settings',
       ...PRIMARY,
     ]);
+  });
+
+  test('A11Y-N-001 on phones the bar never covers what has the focus (WCAG 2.4.11)', async ({
+    page,
+  }) => {
+    // Low and narrow: most of the page passes behind the bar.
+    await page.setViewportSize({ width: 320, height: 568 });
+    await open(page, 'classes');
+    await appSettled(page);
+    // As far as the page's last button.
+    const names: string[] = [];
+    while (!names.at(-1)?.startsWith('Add a subject')) names.push(...(await tabOrder(page, 1)));
+    expect(names.filter((name) => name.endsWith('(covered)'))).toEqual([]);
   });
 
   test('A11Y-N-001 on wide screens the keyboard goes skip link, then all 11 items, with a ring', async ({

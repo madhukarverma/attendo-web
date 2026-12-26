@@ -217,7 +217,7 @@ export function AcademicsSettings({ data, copy, steps }: AcademicsSettingsProps)
             variant="secondary"
             data-focus="change-semester"
             // Its words take two lines on a 320 px screen.
-            className="h-auto min-h-12 whitespace-normal"
+            className="h-auto min-h-12 py-2 whitespace-normal"
             onClick={() => {
               open('semester');
             }}
@@ -287,7 +287,8 @@ export function AcademicsSettings({ data, copy, steps }: AcademicsSettingsProps)
             copy={copy}
             semesterName={semesterName}
             userId={data.userId}
-            termId={term.id}
+            term={term}
+            courses={subjectsData.courses}
             minAttendancePercent={subjectsData.minAttendancePercent}
             rows={rows}
           />

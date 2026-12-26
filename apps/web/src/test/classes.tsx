@@ -11,12 +11,14 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { vi } from 'vitest';
 import type {
+  AddSubjectProps,
   SubjectActions as RealSubjectActions,
   SubjectsCopy,
   useStudent as realUseStudent,
 } from '../features/academics';
 import type { MarkRefusal, MarkTarget } from '../features/attendance/mark-store';
 import { withMark, type TermMarks } from '../features/attendance/term-marks';
+import { courseRecord } from './course-record';
 import { subjectRow } from './subject-row';
 
 type Academic = ReturnType<typeof realUseStudent>;
@@ -39,7 +41,14 @@ export function SubjectActions({
   const state = subject.archived_at === null ? 'active' : 'archived';
   return <i data-testid="actions">{`${subject.id} ${state} ${String(minAttendancePercent)}`}</i>;
 }
-/** It says nothing, so it needs no words. */
+
+/** The same for add-subject.test.tsx. */
+export function AddSubject({ term, courses, minAttendancePercent }: AddSubjectProps) {
+  const adds = [term.id, term.semester, courses.length, minAttendancePercent];
+  return <i data-testid="add-subject">{adds.join(' ')}</i>;
+}
+
+/** They say nothing, so they need no words. */
 const NO_WORDS = null as unknown as SubjectsCopy;
 
 interface Device {
@@ -111,6 +120,15 @@ export function pulled(term: TermMarks) {
 
 export const TODAY = '2026-09-15';
 
+const COURSES = [
+  courseRecord('CA717', 'Data Structures and Applications', { id: 'course-dsa', shortName: 'DSA' }),
+  courseRecord('CA713', 'Mathematical Foundations of Computer Applications', {
+    id: 'course-maths',
+    shortName: 'Maths',
+  }),
+  courseRecord('CA719', 'Operating Systems', { id: 'course-os', shortName: 'OS' }),
+];
+
 export function student(change: Partial<Ready['value']['student']> = {}): Ready {
   return {
     state: 'ready',
@@ -119,14 +137,14 @@ export function student(change: Partial<Ready['value']['student']> = {}): Ready 
         displayName: 'Asha Rao',
         institutionId: 'nitt',
         programmeId: 'mca',
-        term: { id: 'sem-1', startsOn: '2026-08-13', endsOn: '2026-12-17' },
+        term: { id: 'sem-1', semester: 1, startsOn: '2026-08-13', endsOn: '2026-12-17' },
         ...change,
       },
       college: {
         timezone: 'Asia/Kolkata',
         weekendDays: [6, 7],
         minAttendancePercent: 75,
-        shortNames: { 'course-dsa': 'DSA', 'course-maths': 'Maths', 'course-os': 'OS' },
+        courses: COURSES,
       },
     },
   };
@@ -202,7 +220,7 @@ export async function classesScreen() {
   const { Toasts } = await import('../lib/toasts');
   return (
     <>
-      <Classes copy={await classesCopy()} />
+      <Classes copy={await classesCopy()} subjects={NO_WORDS} />
       <Toasts label="Messages" />
     </>
   );

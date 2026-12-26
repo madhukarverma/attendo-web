@@ -18,8 +18,12 @@ function marks(subjectId: string, status: DayMark['status'], count: number, from
 }
 
 const DATE = '2026-09-15';
-const shortNames = { 'course-dsa': 'DSA', 'course-maths': 'Maths', 'course-lab': null };
-const input = () => ({ date: DATE, shortNames, summaryOf: createSummaryMemo(), refused: [] });
+const courses = [
+  { id: 'course-dsa', shortName: 'DSA' },
+  { id: 'course-maths', shortName: 'Maths' },
+  { id: 'course-lab', shortName: null },
+];
+const input = () => ({ date: DATE, courses, summaryOf: createSummaryMemo(), refused: [] });
 
 describe('8.4 the rows of the Classes screen', () => {
   it('8.4 are A to Z by short name: the course’s own, or one made from the name (5.2)', () => {

@@ -1,5 +1,5 @@
 'use client';
-import type { SubjectDetails } from '@attendo/core';
+import type { SubjectDetails, SubjectDraft } from '@attendo/core';
 import { useState } from 'react';
 import { fill } from '../../../lib/copy';
 import { reportLazily } from '../../../lib/sentry/report-lazily';
@@ -15,8 +15,8 @@ export interface SubjectChanges {
   failed: 'form' | 'archive' | null;
   /** What the last one did, for a screen reader. */
   status: string;
-  /** `then` runs once the device has the change. */
-  add: (termId: string, details: SubjectDetails, then: (row: SubjectRow) => void) => void;
+  /** New subjects, one or more. `then` runs once the device has the change. */
+  add: (drafts: readonly SubjectDraft[], then: () => void) => void;
   /** `opened` is the subject as the form opened with it. */
   edit: (opened: SubjectRow, details: SubjectDetails, then: () => void) => void;
   /** Archives a subject, or restores it. */
@@ -39,11 +39,11 @@ export function useSubjectChanges(
   const [failed, setFailed] = useState<SubjectChanges['failed']>(null);
   const [status, setStatus] = useState('');
 
-  function save<T>(
+  function save(
     kind: 'form' | 'archive',
-    task: (store: Store) => Promise<T>,
+    task: (store: Store) => Promise<unknown>,
     done: string,
-    then: (saved: T) => void,
+    then: () => void,
   ) {
     if (pending) return;
     setPending(true);
@@ -53,9 +53,9 @@ export function useSubjectChanges(
     import('../subject-store')
       .then(task)
       .then(
-        (saved) => {
+        () => {
           setStatus(done);
-          then(saved);
+          then();
         },
         (error: unknown) => {
           reportLazily(error);
@@ -71,11 +71,15 @@ export function useSubjectChanges(
     pending,
     failed,
     status,
-    add(termId, details, then) {
+    add(drafts, then) {
+      const [first, ...others] = drafts;
       save(
         'form',
-        (store) => store.addSubject(userId, termId, details),
-        fill(copy.added, { name: details.name }),
+        (store) => store.addSubjects(userId, drafts),
+        fill(others.length > 0 ? copy.addedMany : copy.added, {
+          name: first?.name ?? '',
+          count: String(drafts.length),
+        }),
         then,
       );
     },

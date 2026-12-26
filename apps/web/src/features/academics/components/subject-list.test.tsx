@@ -2,14 +2,17 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { courseRecord } from '../../../test/course-record';
 import { later } from '../../../test/later';
 import { subjectRow } from '../../../test/subject-row';
 import type { SubjectRow } from '../subject-store';
+import type { AddSubjectProps } from './add-subject';
 import type { SubjectListProps } from './subject-list';
 
 // ONB-F-006: the term's subjects in Settings › Academics. Each change is written on the device
 // (the store); focus follows the subject a change moved; what changed is announced; a failed write
-// says SYS-900. The form itself is proved in subject-form.test.tsx.
+// says SYS-900. The form itself is proved in subject-form.test.tsx, and what adds a subject in
+// add-subject.test.tsx.
 
 vi.hoisted(() => {
   // The onboarding module's entry also brings its pages, which read the public variables.
@@ -17,8 +20,13 @@ vi.hoisted(() => {
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'ci-placeholder-anon-key-not-a-secret');
 });
 vi.mock('next-intl/server', () => import('../../../test/intl'));
+vi.mock('./add-subject', () => ({
+  AddSubject({ term, courses, minAttendancePercent }: AddSubjectProps) {
+    const adds = [term.id, term.semester, ...courses.map(({ code }) => code), minAttendancePercent];
+    return <button>{`Add a subject ${adds.join(' ')}`}</button>;
+  },
+}));
 const store = vi.hoisted(() => ({
-  addSubject: vi.fn(),
   editSubject: vi.fn(),
   setArchived: vi.fn(),
 }));
@@ -31,7 +39,6 @@ const { SubjectList } = await import('./subject-list');
 
 const copy = await academicsCopy();
 const USER = 'user-1';
-const TERM = 'sem-1';
 
 const ds = subjectRow('ds', 'Data Structures', { code: 'CA701' });
 const lab = subjectRow('lab', 'Data Structures Lab', {
@@ -50,7 +57,8 @@ function props(rows: SubjectRow[]): SubjectListProps {
     copy,
     semesterName: 'Semester I',
     userId: USER,
-    termId: TERM,
+    term: { id: 'sem-1', semester: 1 },
+    courses: [courseRecord('CA701', 'Data Structures'), courseRecord('CA703', 'Operating Systems')],
     minAttendancePercent: 75,
     rows,
   };
@@ -90,6 +98,13 @@ describe('ONB-F-006 the list', () => {
     expect(within(archived).getByRole('button', { name: 'Restore Mini Project' })).toBeTruthy();
   });
 
+  it('8.4 a new subject is one of this term, from the programme’s courses too', () => {
+    render(<SubjectList {...props([ds])} />);
+    expect(
+      screen.getByRole('button', { name: 'Add a subject sem-1 1 CA701 CA703 75' }),
+    ).toBeTruthy();
+  });
+
   it('9.12 says so when every subject is archived', () => {
     render(<SubjectList {...props([old])} />);
     expect(
@@ -98,75 +113,6 @@ describe('ONB-F-006 the list', () => {
     cleanup();
     render(<SubjectList {...props([])} />);
     expect(screen.getByText('No subjects this semester yet. Add one.')).toBeTruthy();
-  });
-});
-
-describe('ONB-F-006 adding a subject', () => {
-  it('takes the name first, then saves the subject on the device', async () => {
-    const added = subjectRow('rm', 'Research Methods', { code: 'RM01', type: 'lab' });
-    store.addSubject.mockResolvedValue(added);
-    const view = render(<SubjectList {...props([ds])} />);
-    await user().click(screen.getByRole('button', { name: 'Add a subject' }));
-    const form = screen.getByRole('form', { name: 'New subject' });
-    const name = within(form).getByRole('textbox', { name: 'Subject name' });
-    expect(document.activeElement).toBe(name);
-    await user().type(name, 'Research Methods');
-    await user().type(within(form).getByRole('textbox', { name: 'Code (optional)' }), 'RM01');
-    await user().click(within(form).getByRole('radio', { name: 'Lab' }));
-    await user().click(within(form).getByRole('button', { name: 'Save' }));
-    await vi.waitFor(() => {
-      expect(status()).toBe('Research Methods added.');
-    });
-    expect(store.addSubject).toHaveBeenCalledWith(USER, TERM, {
-      name: 'Research Methods',
-      code: 'RM01',
-      type: 'lab',
-      targetPercent: 75,
-      lectureHours: null,
-      credits: null,
-      colorIndex: 1,
-    });
-    // The new row arrives from the device database; focus waits for its Edit button.
-    view.rerender(<SubjectList {...props([ds, added])} />);
-    await vi.waitFor(() => {
-      expect(document.activeElement).toBe(
-        screen.getByRole('button', { name: 'Edit Research Methods' }),
-      );
-    });
-  });
-
-  it('Cancel closes the form and returns focus to Add a subject', async () => {
-    render(<SubjectList {...props([ds])} />);
-    await user().click(screen.getByRole('button', { name: 'Add a subject' }));
-    await user().click(screen.getByRole('button', { name: 'Cancel' }));
-    await vi.waitFor(() => {
-      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Add a subject' }));
-    });
-    expect(store.addSubject).not.toHaveBeenCalled();
-  });
-
-  it('a write that fails says SYS-900 and is reported', async () => {
-    store.addSubject.mockRejectedValue(new Error('quota'));
-    render(<SubjectList {...props([ds])} />);
-    await user().click(screen.getByRole('button', { name: 'Add a subject' }));
-    await user().type(screen.getByRole('textbox', { name: 'Subject name' }), 'Seminar');
-    await user().click(screen.getByRole('button', { name: 'Save' }));
-    // In the form, above its buttons, and nowhere else.
-    const form = within(screen.getByRole('form'));
-    expect((await form.findByRole('alert')).textContent).toContain('Something unexpected happened');
-    expect(screen.getAllByRole('alert')).toHaveLength(1);
-    expect(screen.getByRole('link', { name: 'Report this problem' }).getAttribute('href')).toBe(
-      '/help/errors/SYS-900',
-    );
-    await vi.waitFor(() => {
-      expect(sentry.reportError).toHaveBeenCalledWith(expect.any(Error), 'SYS-900');
-    });
-    // The form stays, with what was typed, until it is closed; the note goes with it.
-    expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Subject name' }).value).toBe(
-      'Seminar',
-    );
-    await user().click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(screen.queryByText(/Something unexpected happened/)).toBeNull();
   });
 });
 
@@ -230,17 +176,17 @@ describe('ONB-F-006 editing, archiving and restoring', () => {
     });
   });
 
-  it('a new subject’s form stays, with its words, while another one is archived', async () => {
+  it('an open form stays, with its words, while another subject is archived', async () => {
     store.setArchived.mockResolvedValue(lab);
     render(<SubjectList {...props([ds, lab])} />);
-    await user().click(screen.getByRole('button', { name: 'Add a subject' }));
-    await user().type(screen.getByRole('textbox', { name: 'Subject name' }), 'Seminar');
+    await user().click(screen.getByRole('button', { name: 'Edit Data Structures' }));
+    await user().type(screen.getByRole('textbox', { name: 'Subject name' }), ' II');
     await user().click(screen.getByRole('button', { name: 'Archive Data Structures Lab' }));
     await vi.waitFor(() => {
       expect(status()).toBe('Data Structures Lab archived.');
     });
     expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Subject name' }).value).toBe(
-      'Seminar',
+      'Data Structures II',
     );
   });
 

@@ -12,10 +12,10 @@ import { appSettled, seriousAxeIssues } from './page-checks';
 
 // Journeys 2 and 3 (14.2) for a seeded student, against the local Supabase (14.1): Classes in list
 // mode, today and the days around it, and undoing with the toast; then swipe mode on another day,
-// and one undo for both; a subject's page; and last how that page opens. The page's clock starts at
-// 14.3's fixed time and runs on; the server's is the real one. Once the sync chip says all is saved
-// (4.4.8), a new browser, whose device database is empty, signs in as the same student and finds the
-// marks: they came back from the server.
+// and one undo for both; a subject's page; adding subjects; and last how that page opens. The page's
+// clock starts at 14.3's fixed time and runs on; the server's is the real one. Once the sync chip
+// says all is saved (4.4.8), a new browser, whose device database is empty, signs in as the same
+// student and finds the marks: they came back from the server.
 
 // In turn: they share the student.
 test.describe.configure({ mode: 'default' });
@@ -462,6 +462,66 @@ test(
       await expect(page.getByRole('status', { name: 'Sync status' })).toHaveText('Saved', {
         timeout: 15_000,
       });
+    });
+  },
+);
+
+test(
+  '8.4 A11Y-N-001 a student adds subjects on Classes, from the programme’s courses and by hand',
+  { tag: '@smoke' },
+  async ({ page }, testInfo) => {
+    await page.clock.install({ time: TEST_MORNING });
+    await signInOnboarded(page, studentFor('attendance', testInfo.project.name));
+    await page.goto('/app/classes');
+    const main = page.getByRole('main');
+    const button = main.getByRole('button', { name: 'Add a subject' });
+    const sheet = page.getByRole('dialog', { name: 'New subject' });
+    const expectNoIssues = async () => {
+      for (const colorScheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme });
+        expect(await seriousAxeIssues(page), colorScheme).toEqual([]);
+      }
+    };
+    await button.click();
+    await expect(sheet).toBeVisible();
+    await expectNoIssues();
+    await sheet.getByRole('button', { name: "Add from my programme's courses" }).click();
+    // Semester I's are all there.
+    const electives = sheet.getByRole('group').first();
+    await expect(electives).toHaveAccessibleName('Electives');
+    await expectNoIssues();
+    // The first that an earlier run hasn't taken: "CA7A1 Data Science", and below it "Data Sci".
+    const course = electives.locator('label').first();
+    const [title = '', shortName = ''] = (await course.innerText()).split('\n');
+    await course.click();
+    await sheet.getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(sheet).toHaveCount(0);
+    await expect(button).toBeFocused();
+
+    await button.press('Enter');
+    await sheet.getByRole('textbox', { name: 'Subject name' }).fill('Communicative English');
+    await page.keyboard.press('Enter');
+    await expect(sheet).toHaveCount(0);
+    await expect(card(page, 'CE')).toContainText('Communicative English');
+
+    /** For the next run: these tests share the student. */
+    const archive = async (name: string) => {
+      await card(page, name).getByRole('link').click();
+      await main.getByRole('button', { name: 'Archive' }).click();
+      await expect(main.getByRole('button', { name: 'Restore' })).toBeVisible();
+      await main.getByRole('link', { name: 'Classes' }).click();
+      await expect(button).toBeVisible();
+      await expect(card(page, name)).toHaveCount(0);
+    };
+    await card(page, shortName).getByRole('link').click();
+    await expect(main).toContainText(title.slice(title.indexOf(' ') + 1));
+    // The course's own 45 lecture hours, at the college's 75%.
+    await expect(main).toContainText('You can miss 11 of the 45 lectures left.');
+    await page.goBack();
+    await archive(shortName);
+    await archive('CE');
+    await expect(page.getByRole('status', { name: 'Sync status' })).toHaveText('Saved', {
+      timeout: 15_000,
     });
   },
 );

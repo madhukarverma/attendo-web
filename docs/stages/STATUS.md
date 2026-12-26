@@ -92,7 +92,7 @@ The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24
 - [x] TG6 `feat/stage2-ui-kit`: moving mascots and the components still missing
 - [x] TG7 `feat/stage2-classes`: Classes, list mode
 - [x] TG8 `feat/stage2-swipe`: swipe mode
-- [ ] TG9 `feat/stage2-subject-page`: a page per subject, and adding subjects
+- [x] TG9 `feat/stage2-subject-page`: a page per subject, and adding subjects
 - [ ] TG10 `feat/stage2-home`: Home and the avatar menu
 - [ ] TG11 `feat/stage2-pwa`: the service worker, offline pages and install
 - [ ] TG12 `test/stage2-offline`: journey 4 on every engine, and the speed checks
@@ -101,16 +101,42 @@ The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24
 
 ## Next action
 
-Stage 2 TG9 ([stage-02-plan.md](stage-02-plan.md)) in five parts. The one subject form, a page for
-each subject, that page's "Edit subject", "Archive" and "Restore", and the name that grows from the
-card into it (MOT-U-010) are there; next, "Add subject" on Classes, by hand or from the programme's
-courses. The Owner can try Classes on staging: List, Swipe and a subject's page (press its name).
-Release 0.1.1 is live, and the first sign-up on production, then the backups that release 0.2.0
-needs, wait on the Owner (both under "Owner steps").
+Stage 2 TG10 ([stage-02-plan.md](stage-02-plan.md)): Home and the avatar menu. It also marks a
+pressed tab or name at once and stores a first pull's pages together (both under "Open issues"). The
+Owner can try Classes on staging: List, Swipe, a subject's page (press its name) and "Add a subject"
+below the cards. Release 0.1.1 is live, and the first sign-up on production, then the backups that
+release 0.2.0 needs, wait on the Owner (both under "Owner steps").
 
 ## How things work now
 
 What earlier task groups left in place, newest first; read it before changing any of it.
+
+Since Stage 2 TG9 "Add a subject" is one button with one sheet (`AddSubject`, exported by
+`academics`), below the cards of Classes and in Settings › Academics, which has no form of its own
+for a new subject any more. The sheet opens on the one form; "Add from my programme's courses" shows
+the list in its place, and the form is only hidden meanwhile, so "Back" finds what was typed. Which
+courses are listed is core's (`coursesToAdd`): the term has a course when a subject has its ID or
+its code, archived ones too, so none is added twice. Ticked ones become subjects through
+`courseDrafts`, each in the colour that the term uses least by then. While a term has no subjects,
+Classes still leads to Settings, which can restore archived ones as well.
+
+What the list needs is on the device: the college's shared data holds the programme's whole courses
+for it (59, 3 KB gzipped, at most once a day). The sheet's own files come with its first opening, so
+until TG11's worker keeps them a first press without a connection says SYS-900. Every sheet with a
+subject's form opens through `useFormSheet`: only once the term's subjects are read, so that no code
+is taken twice, with a form of its own at each opening, and a save that ends late doesn't close the
+next one. What was added is also written below the button, since its card may be out of sight.
+
+On phones and tablets the page scrolls what gets the focus clear of the bottom bar (A11Y-N-001, WCAG
+2.4.11): wherever the navigation is, `components.css` gives `<html>` the bar's room as its scroll
+padding. A button that says something below itself asks for more with a scroll margin
+(`scroll-mb-12` on "Add a subject").
+
+`packages/ui` has `SheetFoot` for a sheet with a long list: the last part stays in sight, but on a
+very low screen, as at 400% zoom, where it just comes last. It tells the sheet how tall it is, so
+what gets the focus scrolls clear of it, also under a note (A11Y-N-001). A press on a row's label
+focuses its box too, so a scroll padding larger than the foot makes the list jump under the finger.
+It sticks inside a flex column, not inside a grid.
 
 Since Stage 2 TG9 a subject's name grows from its card into its page's title, while the page fades
 in like any other (MOT-U-010). Both show it through `growing-name.tsx`, which is React's
@@ -128,7 +154,7 @@ has read nothing yet when it opens.
 Since Stage 2 TG9 a subject can be changed on its own page too (`SubjectActions`, exported by
 `academics` with its words, `subjectsCopy()`). "Edit subject" opens the one form in the kit's sheet
 (`subject-sheet.tsx`, a chunk of its own); "Archive" saves at once and becomes "Restore", the same
-button, so the focus stays on it. Settings' list and this page save through one hook,
+button, so the focus stays on it. Everything that changes subjects saves through one hook,
 `use-subject-changes.ts`. The sheet keeps the subject it opened with, so what another device changes
 meanwhile isn't taken for the student's own edit, and it closes when another device archives the
 subject. An open sheet hides the page from screen readers, but for what is `aria-live`: there the
@@ -223,10 +249,10 @@ React Compiler keeps nothing that a hook works out after an early return, so eac
 days again. What must stay the same between two drawings goes into a hook of its own, as in
 `use-chosen-day.ts`.
 
-A screen gets the student's name and term, and the college's zone, weekend, minimum and short names,
-from `useStudent()` in `academics`: shared data, kept on the device. A semester changed on another
-device can show "No subjects yet" for a moment, until the next pull brings its subjects. Until then
-the page of a subject made there says "No such subject".
+A screen gets the student's name and term, and the college's zone, weekend, minimum and its
+programme's courses, from `useStudent()` in `academics`: shared data, kept on the device. A semester
+changed on another device can show "No subjects yet" for a moment, until the next pull brings its
+subjects. Until then the page of a subject made there says "No such subject".
 
 The screens that wait for the student's data also share one way to do it (9.12).
 `lib/loading.tsx` draws the blocks and "Still loading. Check your connection."; a device that can't
@@ -443,7 +469,9 @@ Dec 2026).
 - Stage 2 TG9: a first pull of more than 500 rows is stored page by page, so a new device can show
   percentages from part of the marks until its next page is there. TG10, whose Home needs the same
   (HOME-U-001), stores the pages of a first pull together and says "none" only from the same read
-  that found none.
+  that found none. It also has `follow` (`packages/sync/src/watch.ts`) say when the device's
+  database can't be opened: Dexie's `liveQuery` keeps that to itself, so a screen would wait for
+  ever (rare, and never seen).
 - Stage 1 TG11: subjects saved for a semester the student then left by going Back in onboarding
   stay on the device and sync as subjects of that term. If the server refuses them (a term of
   another programme), they stay queued and step 3 keeps showing SYNC-203, then SYNC-204, since it
@@ -470,14 +498,12 @@ Dec 2026).
   would mean shipping en.json to the browser); until then an error in the root layout, in the app's
   shell itself, in the console or on an auth page (`/sign-up` has no room for an error screen) shows
   Next's own page.
-- Stage 1 TG12: Settings › Academics adds a subject by hand; "Add from my programme's courses"
-  (course-linked, with hours and credits) comes with the subject sheet in Stage 2 (8.4). Changing
-  the semester keeps each semester's subjects (nothing is archived); archiving the old term's
-  subjects is ACAD-F-002's move (Stage 3). "Academics changes reach the server" is proved by TG15's
-  `journey-academics.spec.ts` (a seeded student, the local Supabase, a second browser reading back).
-  When the server has subjects the device hasn't pulled yet, the list waits for the pull with no end
-  of its own (the header chip says offline or error, and the note after 10 seconds says to check the
-  connection).
+- Stage 1 TG12: changing the semester in Settings › Academics keeps each semester's subjects
+  (nothing is archived); archiving the old term's subjects is ACAD-F-002's move (Stage 3).
+  "Academics changes reach the server" is proved by TG15's `journey-academics.spec.ts` (a seeded
+  student, the local Supabase, a second browser reading back). When the server has subjects the
+  device hasn't pulled yet, the list waits for the pull with no end of its own (the header chip says
+  offline or error, and the note after 10 seconds says to check the connection).
 - Stage 1 TG8: Google's sign-in screen names `<project ref>.supabase.co` instead of "Attendo".
   Google shows an app's name only once its branding is verified, which needs proof of owning every
   authorized domain, Supabase's too (`docs/handoff/12-dashboard-gaps.md`, Google Cloud). A custom

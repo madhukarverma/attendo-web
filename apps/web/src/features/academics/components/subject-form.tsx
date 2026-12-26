@@ -16,6 +16,7 @@ import { fill } from '../../../lib/copy';
 import { Form } from '../../../lib/forms/form';
 import { formatPercent } from '../../../lib/numbers';
 import type { SubjectRow } from '../subject-store';
+import { usedColors } from '../used-colors';
 import { ColourField } from './colour-field';
 import type { SubjectFormCopy } from './copy';
 
@@ -41,10 +42,9 @@ export interface SubjectFormProps {
   onCancel: () => void;
 }
 
-/** What the fields start with. A new subject gets the colour its term uses least. */
-function startOf({ subject, rows, minAttendancePercent }: SubjectFormProps): SubjectInput {
+/** What the fields start with. */
+function startOf({ subject, minAttendancePercent }: SubjectFormProps): SubjectInput {
   if (subject === null) {
-    const active = rows.filter((row) => row.archived_at === null);
     return {
       name: '',
       code: '',
@@ -52,7 +52,8 @@ function startOf({ subject, rows, minAttendancePercent }: SubjectFormProps): Sub
       target: String(minAttendancePercent),
       lectureHours: '',
       credits: '',
-      colorIndex: nextColorIndex(active.map((row) => row.color_index)),
+      // Chosen as it is saved.
+      colorIndex: 0,
     };
   }
   return {
@@ -86,7 +87,8 @@ export function SubjectForm(props: SubjectFormProps) {
     event.preventDefault();
     const others = rows.filter((row) => row.id !== subject?.id);
     const checked = checkSubject(
-      draft,
+      // A new subject gets the colour its term uses least.
+      subject === null ? { ...draft, colorIndex: nextColorIndex(usedColors(rows)) } : draft,
       others.map((row) => row.code),
     );
     if (checked.ok) {

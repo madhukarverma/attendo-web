@@ -1,4 +1,5 @@
 import 'server-only';
+import { subjectsCopy } from '../../academics';
 import { Classes } from './classes';
 import { classesCopy } from './copy-server';
 
@@ -7,5 +8,6 @@ import { classesCopy } from './copy-server';
  * D3): all of it is read in the browser.
  */
 export async function ClassesScreen() {
-  return <Classes copy={await classesCopy()} />;
+  const [copy, subjects] = await Promise.all([classesCopy(), subjectsCopy()]);
+  return <Classes copy={copy} subjects={subjects} />;
 }

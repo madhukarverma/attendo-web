@@ -22,22 +22,14 @@ export function watchSubjects(
   );
 }
 
-/** ONB-F-003's choices for a term that has no subjects yet (Settings shows the same step). */
+/**
+ * New subjects: ONB-F-003's choices for a term that has none yet (Settings shows the same step), or
+ * those added later, by hand or from the programme's courses (8.4).
+ */
 export function addSubjects(userId: string, drafts: readonly SubjectDraft[]): Promise<void> {
   return writeOnDevice(userId, async ({ engine }) => {
     for (const draft of drafts) await engine.save('subjects', subjectRow(userId, draft));
   });
-}
-
-/** A subject the student adds by hand (ONB-F-006). */
-export function addSubject(
-  userId: string,
-  termId: string,
-  details: SubjectDetails,
-): Promise<SubjectRow> {
-  return writeOnDevice(userId, ({ engine }) =>
-    engine.save('subjects', subjectRow(userId, { ...details, termId, courseId: null })),
-  );
 }
 
 /**

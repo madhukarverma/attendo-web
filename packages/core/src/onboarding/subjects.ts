@@ -1,5 +1,6 @@
-// ONB-F-003 "Your subjects": what the screen offers, and the subjects a selection becomes.
-// Subjects are synced rows (spec 6.4); the app adds ids and sync columns to these drafts.
+// ONB-F-003 "Your subjects": what the screen offers, and the subjects a selection becomes. And 8.4
+// "Add subject": one typed later, or picked from the programme's courses. Subjects are synced rows
+// (spec 6.4); the app adds ids and sync columns to these drafts.
 import { shortName } from '../academics/short-name';
 import type { CourseRecord, CourseType, ElectiveSlotRecord, SubjectType } from '../academics/types';
 import { codePointLength } from '../text';
@@ -12,21 +13,18 @@ export const SUBJECT_COLOR_COUNT = 8;
 const SUBJECT_TYPES: readonly SubjectType[] = ['theory', 'lab', 'other'];
 const TYPE_RANK: Record<SubjectType, number> = { theory: 0, lab: 1, other: 2 };
 
-export interface CourseChoice {
+/** A course as a list shows it. */
+export interface CourseOption {
   courseId: string;
   code: string;
   name: string;
   shortName: string;
+}
+
+export interface CourseChoice extends CourseOption {
   type: SubjectType;
   /** Shown checked; project work (type `other`) starts unchecked. */
   checked: boolean;
-}
-
-export interface ElectiveOption {
-  courseId: string;
-  code: string;
-  name: string;
-  shortName: string;
 }
 
 export interface ElectiveSlotChoice {
@@ -34,7 +32,7 @@ export interface ElectiveSlotChoice {
   name: string;
   credits: number | null;
   /** Nothing is preselected; "Not decided yet" is allowed. */
-  options: ElectiveOption[];
+  options: CourseOption[];
 }
 
 export interface SubjectChoices {
@@ -67,6 +65,16 @@ function semesterCourses(courses: readonly CourseRecord[], semester: number): Co
     );
 }
 
+/** The programme's electives, by group and code. */
+function electives(courses: readonly CourseRecord[]): CourseRecord[] {
+  return courses
+    .filter((course) => course.type === 'elective')
+    .sort(
+      (a, b) =>
+        compareText(a.electiveGroup ?? '', b.electiveGroup ?? '') || compareText(a.code, b.code),
+    );
+}
+
 /** A semester's elective slots by name, each with its group's electives by code. */
 function semesterSlots(
   courses: readonly CourseRecord[],
@@ -78,12 +86,21 @@ function semesterSlots(
     .sort((a, b) => compareText(a.name, b.name))
     .map((slot) => ({
       slot,
-      options: courses
-        .filter(
-          (course) => course.type === 'elective' && course.electiveGroup === slot.electiveGroup,
-        )
-        .sort((a, b) => compareText(a.code, b.code)),
+      options: electives(courses).filter((course) => course.electiveGroup === slot.electiveGroup),
     }));
+}
+
+function courseOption(course: CourseRecord): CourseOption {
+  return {
+    courseId: course.id,
+    code: course.code,
+    name: course.name,
+    shortName: shortName({
+      name: course.name,
+      courseShortName: course.shortName,
+      courseType: course.type,
+    }),
+  };
 }
 
 /** The checklist and elective pickers for one semester. */
@@ -95,33 +112,13 @@ export function subjectChoices({
   return {
     courses: semesterCourses(courses, semester).map((course) => {
       const type = toSubjectType(course.type);
-      return {
-        courseId: course.id,
-        code: course.code,
-        name: course.name,
-        shortName: shortName({
-          name: course.name,
-          courseShortName: course.shortName,
-          courseType: course.type,
-        }),
-        type,
-        checked: type !== 'other',
-      };
+      return { ...courseOption(course), type, checked: type !== 'other' };
     }),
     electiveSlots: semesterSlots(courses, electiveSlots, semester).map(({ slot, options }) => ({
       slotId: slot.id,
       name: slot.name,
       credits: slot.credits,
-      options: options.map((course) => ({
-        courseId: course.id,
-        code: course.code,
-        name: course.name,
-        shortName: shortName({
-          name: course.name,
-          courseShortName: course.shortName,
-          courseType: course.type,
-        }),
-      })),
+      options: options.map(courseOption),
     })),
   };
 }
@@ -249,6 +246,11 @@ function typedNumber(typed: string, pattern: RegExp, max: number): number | null
   return pattern.test(text) && value <= max ? value : undefined;
 }
 
+/** Codes as they are compared: in any case. */
+function takenCodes(codes: readonly (string | null)[]): Set<string> {
+  return new Set(codes.flatMap((code) => (code === null ? [] : [code.trim().toLowerCase()])));
+}
+
 /**
  * ONB-F-006, 8.4: a subject added or edited later gets the checks of "Add another subject"
  * (ONB-F-003), and its numbers those of their columns. `otherCodes` are the codes of the term's
@@ -259,9 +261,7 @@ export function checkSubject(
   entry: SubjectInput,
   otherCodes: readonly (string | null)[],
 ): Checked<SubjectDetails> {
-  const taken = new Set(
-    otherCodes.flatMap((code) => (code === null ? [] : [code.trim().toLowerCase()])),
-  );
+  const taken = takenCodes(otherCodes);
   const own = checkFields(entry, '', (code) => !taken.has(code.toLowerCase()));
   const targetPercent = typedNumber(entry.target, WHOLE_NUMBER, 100) ?? 0;
   const lectureHours = typedNumber(entry.lectureHours, WHOLE_NUMBER, 200);
@@ -394,4 +394,70 @@ export function buildSubjectDrafts(input: BuildSubjectDraftsInput): BuildSubject
       colorIndex: index % SUBJECT_COLOR_COUNT,
     })),
   };
+}
+
+/** Courses of one semester, or the programme's electives. */
+export interface CourseGroup {
+  /** Null for the electives. */
+  semester: number | null;
+  courses: CourseOption[];
+}
+
+export interface CoursesToAddInput {
+  courses: readonly CourseRecord[];
+  semester: number;
+  /** The term's subjects, archived ones too. */
+  subjects: readonly { courseId: string | null; code: string | null }[];
+}
+
+/**
+ * 8.4 "Add from my programme's courses": those the term doesn't have yet. This semester's come
+ * first, then the electives, then the other semesters' in turn. A term has a code once
+ * (`checkSubject`), so a subject typed with a course's code stands for that course.
+ */
+export function coursesToAdd({ courses, semester, subjects }: CoursesToAddInput): CourseGroup[] {
+  const added = new Set(subjects.map((subject) => subject.courseId));
+  const taken = takenCodes(subjects.map((subject) => subject.code));
+  const left = courses.filter(
+    (course) => !added.has(course.id) && !taken.has(course.code.toLowerCase()),
+  );
+  const others = new Set(left.flatMap((course) => course.semesterNumber ?? []));
+  others.delete(semester);
+  const groups = [
+    { semester, courses: semesterCourses(left, semester) },
+    { semester: null, courses: electives(left) },
+    ...[...others]
+      .sort((a, b) => a - b)
+      .map((other) => ({ semester: other, courses: semesterCourses(left, other) })),
+  ];
+  return groups
+    .filter((group) => group.courses.length > 0)
+    .map((group) => ({ ...group, courses: group.courses.map(courseOption) }));
+}
+
+export interface CourseDraftsInput {
+  courses: readonly CourseRecord[];
+  /** The picked ones, in the list's order. */
+  courseIds: readonly string[];
+  termId: string;
+  minAttendancePercent: number;
+  /** The colours of the term's active subjects. */
+  usedColors: readonly number[];
+}
+
+/**
+ * The picked courses as subjects of the term, which has some already (8.4): with the college's
+ * minimum target and the course's lecture hours and credits, as in onboarding, each in the colour
+ * that is used least by then.
+ */
+export function courseDrafts(input: CourseDraftsInput): SubjectDraft[] {
+  const { courses, courseIds, termId, minAttendancePercent } = input;
+  const usedColors = [...input.usedColors];
+  return courseIds.flatMap((courseId) => {
+    const course = courses.find((candidate) => candidate.id === courseId);
+    if (course === undefined) return [];
+    const colorIndex = nextColorIndex(usedColors);
+    usedColors.push(colorIndex);
+    return { ...fromCourse(course), termId, targetPercent: minAttendancePercent, colorIndex };
+  });
 }

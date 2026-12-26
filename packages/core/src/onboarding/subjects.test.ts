@@ -2,6 +2,8 @@ import { describe, expect, test } from 'vitest';
 import {
   buildSubjectDrafts,
   checkSubject,
+  courseDrafts,
+  coursesToAdd,
   nextColorIndex,
   subjectChoices,
   type SubjectInput,
@@ -463,5 +465,110 @@ describe('nextColorIndex', () => {
 
   test('ONB-F-006 values outside 0 to 7 are ignored', () => {
     expect(nextColorIndex([0, -1, 8, 2.5, 1])).toBe(2);
+  });
+});
+
+describe('8.4 coursesToAdd', () => {
+  /** Semester III's groups for a term with these subjects: each semester with its codes. */
+  function left(...subjects: { courseId: string | null; code: string | null }[]) {
+    return coursesToAdd({ courses, semester: 3, subjects }).map((group) => [
+      group.semester,
+      group.courses.map((course) => course.code),
+    ]);
+  }
+  const linked = (code: string) => ({ courseId: `course-${code}`, code });
+
+  test("8.4 this semester's first, then the electives by group, then the other semesters'", () => {
+    expect(left()).toEqual([
+      [3, ['CA721', 'CA725', 'CA705']],
+      [
+        null,
+        ['CA7A1', 'CA7A2', 'CA7A3', 'CA7A4', 'CA7A5', 'CA7A6', 'CA7C4', 'CA7C5', 'CA7D3', 'CA7D7'],
+      ],
+      [1, ['CA711', 'CA713', 'CA715', 'CA717', 'CA719', 'CA701', 'CA703']],
+      [5, ['CA731', 'CA70A', 'CA749']],
+    ]);
+  });
+
+  test('8.4 a group lists its electives by code, whatever order the pack has them in', () => {
+    const reversed = coursesToAdd({ courses: courses.toReversed(), semester: 3, subjects: [] });
+    expect(reversed).toEqual(coursesToAdd({ courses, semester: 3, subjects: [] }));
+    // Another college's codes may not follow its groups (ACAD-F-001).
+    const moved = courses.map((course) =>
+      course.code === 'CA7A1' ? { ...course, electiveGroup: 'Z' } : course,
+    );
+    const last = coursesToAdd({ courses: moved, semester: 3, subjects: [] })[1]?.courses.at(-1);
+    expect(last?.code).toBe('CA7A1');
+  });
+
+  test('8.4 a course as onboarding lists it: code, name and short name', () => {
+    const [group] = coursesToAdd({ courses, semester: 1, subjects: [] });
+    expect(group?.courses[0]).toEqual({
+      courseId: 'course-CA711',
+      code: 'CA711',
+      name: 'Problem Solving and Programming',
+      shortName: 'Python',
+    });
+  });
+
+  test('8.4 leaves out what the term has, and a semester with nothing left', () => {
+    const groups = left(linked('CA721'), linked('CA725'), linked('CA705'), linked('CA7A1'));
+    expect(groups.map(([semester]) => semester)).toEqual([null, 1, 5]);
+    expect(groups[0]?.[1]).not.toContain('CA7A1');
+  });
+
+  test("8.4 a subject typed with a course's code stands for it, in any case", () => {
+    expect(left({ courseId: null, code: ' ca725 ' })[0]).toEqual([3, ['CA721', 'CA705']]);
+    // One that only shares its semester doesn't.
+    expect(left({ courseId: null, code: null })[0]).toEqual([3, ['CA721', 'CA725', 'CA705']]);
+    // A subject of the course stands for it whatever its code is now.
+    expect(left({ courseId: 'course-CA725', code: 'SE-B' })[0]).toEqual([3, ['CA721', 'CA705']]);
+  });
+
+  test('8.4 is empty once the term has every course', () => {
+    expect(left(...courses.map((course) => linked(course.code)))).toEqual([]);
+  });
+});
+
+describe('8.4 courseDrafts', () => {
+  const picked = (...codes: string[]) =>
+    courseDrafts({
+      courses,
+      courseIds: codes.map((code) => `course-${code}`),
+      termId: 'term-3',
+      minAttendancePercent: 80,
+      usedColors: [0, 1, 3],
+    });
+
+  test("8.4 a picked course is a subject of the term with the course's hours and credits, and the college's target", () => {
+    expect(picked('CA7A1')).toEqual([
+      {
+        courseId: 'course-CA7A1',
+        termId: 'term-3',
+        name: 'Data Science',
+        code: 'CA7A1',
+        type: 'theory',
+        targetPercent: 80,
+        lectureHours: 45,
+        credits: 3,
+        colorIndex: 2,
+      },
+    ]);
+  });
+
+  test('8.4 each takes the colour used least by then, in the order they are picked in', () => {
+    const drafts = picked('CA705', 'CA721', 'CA7A2', 'CA7A3', 'CA7A4', 'CA7A5');
+    expect(drafts.map((draft) => [draft.code, draft.colorIndex])).toEqual([
+      ['CA705', 2],
+      ['CA721', 4],
+      ['CA7A2', 5],
+      ['CA7A3', 6],
+      ['CA7A4', 7],
+      ['CA7A5', 0],
+    ]);
+  });
+
+  test('8.4 a course the pack no longer has is left out', () => {
+    expect(picked('CA999', 'CA705').map((draft) => draft.code)).toEqual(['CA705']);
   });
 });

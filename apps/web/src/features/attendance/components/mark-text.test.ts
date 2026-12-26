@@ -21,7 +21,7 @@ function outlookAt(present: number, absent: number, lectureHours: number | null)
   const numbers = subjectNumbers(
     subjectRow('dsa', 'Data Structures', { lecture_hours: lectureHours }),
     marks,
-    { shortNames: {}, summaryOf: createSummaryMemo() },
+    { courses: [], summaryOf: createSummaryMemo() },
   );
   return outlookText(numbers, outlook);
 }
