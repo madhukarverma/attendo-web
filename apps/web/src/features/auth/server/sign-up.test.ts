@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TERMS_VERSION } from '../../../lib/legal';
-import { authError, fakeDeps } from '../../../test/auth-fakes';
+import { authError, fakeDeps, type FakeSupabase } from '../../../test/auth-fakes';
 import { signUp } from './sign-up';
 
 const valid = {
@@ -17,6 +17,24 @@ const SENT = { ok: true, redirectTo: '/verify-email' };
 /** The address had signed up before and still waits to be confirmed. */
 const WAITING = { ok: true, redirectTo: '/verify-email?again=1' };
 const EXISTS = { ok: false, code: 'AUTH-110', fields: ['email'] };
+
+/** Supabase's answer for a waiting address: the account of its first sign-up. */
+const waiting = (metadata: { sign_up?: string } = { sign_up: 'the first mark' }) => ({
+  data: { user: { id: 'u', identities: [{}], user_metadata: metadata } },
+  error: null,
+});
+/** What a sign-in to it says: whether the password is the first sign-up's. */
+const SAME = authError('email_not_confirmed');
+const ANOTHER = authError('invalid_credentials');
+const JUST_SENT = authError(
+  'over_email_send_rate_limit',
+  'For security purposes, you can only request this after 42 seconds.',
+);
+
+/** The mark that went to Supabase with the last sign-up. */
+function sentMark(supabase: FakeSupabase): unknown {
+  return supabase.auth.signUp.mock.lastCall?.[0].options.data.sign_up;
+}
 
 describe('AUTH-F-001 and AUTH-F-002 sign-up', () => {
   it('AUTH-F-002 sends the normalised details, the consent and the terms version', async () => {
@@ -113,30 +131,62 @@ describe('AUTH-F-001 and AUTH-F-002 sign-up', () => {
     expect(marks).toEqual([]);
   });
 
-  it('AUTH-F-003 an address still waiting to be confirmed is told so, with the fresh link', async () => {
+  it('AUTH-F-003 a waiting address that signs up with the same password keeps its first mark', async () => {
     const { deps, supabase, marks } = fakeDeps();
-    // Supabase answers with the account of the first sign-up. One from before the marks has none.
-    for (const metadata of [{ sign_up: 'the first sign-up' }, {}]) {
-      supabase.auth.signUp.mockResolvedValueOnce({
-        data: { user: { id: 'u', identities: [{}], user_metadata: metadata } },
-        error: null,
-      });
+    supabase.auth.signUp.mockResolvedValue(waiting());
+    supabase.auth.signInWithPassword.mockResolvedValue(SAME);
+    expect(await signUp(valid, deps)).toEqual(WAITING);
+    expect(supabase.auth.signInWithPassword).toHaveBeenCalledWith({
+      email: 'new.student@example.com',
+      password: 'a long passphrase 42',
+    });
+    // The confirm link then goes straight on (callback.test.ts).
+    expect(marks).toEqual(['the first mark']);
+  });
+
+  it('AUTH-F-003 with another password it keeps the mark of this sign-up, which the account lacks', async () => {
+    const { deps, supabase, marks } = fakeDeps();
+    for (const [account, signIn] of [
+      [waiting(), ANOTHER],
+      // Not known: better to ask for a password once too often.
+      [waiting(), authError('over_request_rate_limit')],
+      // An account from before the marks has none to keep.
+      [waiting({}), SAME],
+    ] as const) {
+      supabase.auth.signUp.mockResolvedValueOnce(account);
+      supabase.auth.signInWithPassword.mockResolvedValueOnce(signIn);
       expect(await signUp(valid, deps)).toEqual(WAITING);
+      expect(marks.at(-1)).toBe(sentMark(supabase));
     }
-    expect(new Set(marks).size).toBe(2);
+    expect(new Set(marks).size).toBe(3);
   });
 
   it("AUTH-F-003 within a minute of the last mail, that mail's link is the one to open", async () => {
     const { deps, supabase, marks, warnings } = fakeDeps();
-    supabase.auth.signUp.mockResolvedValue(
-      authError(
-        'over_email_send_rate_limit',
-        'For security purposes, you can only request this after 42 seconds.',
-      ),
-    );
+    supabase.auth.signUp.mockResolvedValue(JUST_SENT);
+    supabase.auth.signInWithPassword.mockResolvedValue(SAME);
     expect(await signUp(valid, deps)).toEqual(WAITING);
-    expect(marks).toHaveLength(1);
+    // The browser keeps what it has: nothing changed.
+    expect(marks).toEqual([]);
     expect(warnings).toEqual([]);
+  });
+
+  it('AUTH-F-003 another password within that minute is refused, not dropped without a word', async () => {
+    const { deps, supabase, marks, warnings } = fakeDeps();
+    supabase.auth.signUp.mockResolvedValue(JUST_SENT);
+    supabase.auth.signInWithPassword.mockResolvedValue(ANOTHER);
+    expect(await signUp(valid, deps)).toEqual({ ok: false, code: 'SYS-429' });
+    expect(marks).toEqual([]);
+    expect(warnings).toEqual([]);
+  });
+
+  it('AUTH-F-008 a new address and one with an account try no sign-in', async () => {
+    const { deps, supabase, marks } = fakeDeps();
+    expect(await signUp(valid, deps)).toEqual(SENT);
+    expect(marks).toEqual([sentMark(supabase)]);
+    supabase.auth.signUp.mockResolvedValueOnce(authError('user_already_exists'));
+    expect(await signUp(valid, deps)).toEqual(EXISTS);
+    expect(supabase.auth.signInWithPassword).not.toHaveBeenCalled();
   });
 
   it('SEC-S-018 60 students on one network sign up in an hour, the 61st gets SYS-429 (ADR-0034)', async () => {

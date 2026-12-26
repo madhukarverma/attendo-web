@@ -1110,8 +1110,8 @@ Then), edge cases. "Stage" says when it is built.
   - Must verify the email before reaching `/app`. Show `/verify-email` with "Resend email" (rate limited: 1 per 60 seconds, 5 per day).
   - The verification email comes from the custom SMTP (3.2).
   - An address that signs up again before it is verified gets a fresh link, and the screen says so.
-    The password typed last is the one that counts: after a link that may confirm an older one, the
-    student chooses their password first (ADR-0037).
+    Supabase keeps the first sign-up's password. A link that may confirm an older password than the
+    one typed last makes it useless at once, and the student chooses theirs first (ADR-0037).
 - **AUTH-F-004: Password reset.**
   - Ask for the email (with Turnstile); always reply "If an account exists, we've sent a link" (no account enumeration). The link is single use and expires in 1 hour.
   - On the new-password screen, use the rules from AUTH-F-001. Afterwards, sign out all other sessions.

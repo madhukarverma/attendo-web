@@ -11,8 +11,10 @@ it applies (both documents promise this).
 
 ## 2026-12-26
 
-- The privacy policy names one more cookie, `attendo-sign-up`: a random code that tells, when the
-  link in the confirmation email is opened, whether it belongs to the last sign-up in that browser.
+- "Who can see what" in the privacy policy says that anyone who types an email address when creating
+  an account is told if it already has one. The Owner asked for this (ADR-0037).
+- The policy names one more cookie, `attendo-sign-up`: a random code that tells, when the link in
+  the confirmation email is opened, whether the account has the password typed last in that browser.
   Attendo collects nothing new about students.
 
 ## 2026-12-17

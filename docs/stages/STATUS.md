@@ -114,9 +114,11 @@ What earlier task groups left in place, newest first; read it before changing an
 Since 26 Dec 2026 `/sign-up` says when an email already has an account (AUTH-110, ADR-0037), and
 `/verify-email` opens only when a mail was sent. Supabase Auth tells the server by a made-up user
 without identities. Until an address is confirmed it keeps the password of its first sign-up and
-drops later ones, so each sign-up carries a mark (`auth/server/sign-up-mark.ts`): a confirm link
-that may bring an older password goes to `/reset-password?confirmed=1` first. A route handler that
-spends something, as `/auth/callback` does, needs a `HEAD` of its own: Next.js runs `GET` for it.
+drops later ones, so each sign-up carries a mark (`auth/server/sign-up-mark.ts`). A confirm link
+that may bring an older password replaces it at once and goes to `/reset-password?confirmed=1`; a
+second sign-up learns from a sign-in try whether its password is the account's (then nothing was
+dropped). A route handler that spends something, as `/auth/callback` does, needs a `HEAD` of its
+own: Next.js runs `GET` for it.
 The email fields of `/sign-in`, `/forgot-password` and "Resend email" start with the address this
 tab last signed up with (`useEmail`).
 
@@ -432,6 +434,8 @@ Dec 2026).
   and the emails.
 - Backups, before the next release: the TG16 step below. Production has students' data since
   26 Dec 2026, and the Release workflow stops until it can back that up (16.4).
+- With the next release, for you to know: `/privacy` gets its version of 26 Dec 2026. It says that
+  sign-up tells whether an email has an account, as you asked (ADR-0037), and names one more cookie.
 - ADR-0034: 60 students an hour may sign up from one network, not the spec's 3. It was accepted
   under your "decide without me" instruction (23 Dec 2026); say if you want 3 back.
 - ADR-0027: Sentry in the browser loads lazily, without browser traces. It was accepted under the

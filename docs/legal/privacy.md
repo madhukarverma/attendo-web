@@ -69,6 +69,9 @@ browser details when you connect, and keep them in short-lived logs for security
   default), and never when fewer than 5 students share. They never see you on your own.
 - **Students at your college.** They can find you by your display name or friend code.
 - **Anyone with the link to your profile photo** can open the photo.
+- **Anyone who types your email address** when creating an account is told if it already has one,
+  so that nobody waits for an email that isn't coming. They learn nothing else about you, and
+  limits and a security check make it slow to try many addresses.
 - **Our staff.** The few people who run Attendo can see account details such as your display name
   and email address when they handle a report or a request from you. They don't see your
   attendance, marks or other records, and each staff action is logged.
@@ -115,8 +118,8 @@ banner. There are no advertising or tracking cookies.
   it. They hold random codes and nothing about you, and they go when you sign out or 30 days after
   they were set.
 - `attendo-sign-up`: set when you sign up with email, so that the link in the email can tell whether
-  it belongs to your last sign-up in this browser. It holds a random code, which your account keeps
-  too, and nothing about you. It goes after a day.
+  your account has the password you typed last in this browser. It holds a random code, which your
+  account keeps too, and nothing about you. It goes once you open the link, or after a day.
 
 Attendo also keeps a copy of your data in your browser's storage, so it works offline and opens
 quickly. Signing out deletes it from that device. During sign-up and onboarding, the tab also

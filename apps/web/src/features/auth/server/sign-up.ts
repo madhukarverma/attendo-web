@@ -19,6 +19,13 @@ function justSent(error: { code?: string; message: string }): boolean {
   return isEmailRateLimited(error.code) && /after \d+ second/u.test(error.message);
 }
 
+/** True when the address waits to be confirmed and has this password: Supabase refuses a wrong one
+ * before it looks at the email. */
+async function isWaitingWith(email: string, password: string, deps: AuthDeps): Promise<boolean> {
+  const { error } = await deps.supabase.auth.signInWithPassword({ email, password });
+  return error?.code === 'email_not_confirmed';
+}
+
 export async function signUp(input: unknown, deps: AuthDeps): Promise<AuthResult> {
   const parsed = signUpSchema.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error);
@@ -70,8 +77,18 @@ export async function signUp(input: unknown, deps: AuthDeps): Promise<AuthResult
     return fail('SYS-500');
   }
 
-  deps.keepSignUpMark(mark);
-  // An address still waiting to be confirmed keeps its first sign-up, and that one's mark.
-  const again = data.user?.user_metadata.sign_up !== mark;
-  return { ok: true, redirectTo: again ? '/verify-email?again=1' : '/verify-email' };
+  // An address still waiting to be confirmed keeps its first sign-up: its mark and its password.
+  const kept: unknown = data.user?.user_metadata.sign_up;
+  if (kept === mark) {
+    deps.keepSignUpMark(mark);
+    return { ok: true, redirectTo: '/verify-email' };
+  }
+  const samePassword = await isWaitingWith(email, password, deps);
+  if (error) {
+    // No second mail went out, so another browser couldn't tell that this password was dropped.
+    if (!samePassword) return fail('SYS-429');
+  } else {
+    deps.keepSignUpMark(samePassword && typeof kept === 'string' ? kept : mark);
+  }
+  return { ok: true, redirectTo: '/verify-email?again=1' };
 }

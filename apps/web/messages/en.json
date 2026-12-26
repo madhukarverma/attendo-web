@@ -260,7 +260,7 @@
         },
         "AUTH-103": {
           "happened": "The links in Attendo's emails work once, and only for an hour. This one had been used already, or it was too old.",
-          "next": "Ask for a new link and use the newest email you get. For a new password, choose \"Forgot your password?\" on the sign-in page. To verify your email address, sign in, and Attendo sends a fresh link."
+          "next": "Ask for a new link and use the newest email you get. For a new password, choose \"Forgot your password?\" on the sign-in page. To verify your email address, sign in or sign up again, and Attendo sends a fresh link."
         },
         "AUTH-104": {
           "happened": "A password needs at least 10 characters and at most 72 bytes (72 plain letters, fewer with accents or emoji). It also can't be one that has turned up in a known data breach, since attackers try those first. Attendo checks that without your password leaving its server.",
@@ -299,8 +299,8 @@
           "next": "Choose Restore on the subject's page, or beside the subject in Settings › Academics, then mark the class again."
         },
         "SYS-429": {
-          "happened": "There were too many requests in a short time, such as several emails asked for within a minute. Limits like this keep Attendo fast and fair for everyone.",
-          "next": "Wait a while, then try again: most limits clear within an hour. A verification email can be sent again once a minute, and at most three times an hour and five times a day."
+          "happened": "There were too many requests in a short time, such as several emails asked for within a minute, or all the emails Attendo can send in an hour are used up. Limits like this keep Attendo fast and fair for everyone.",
+          "next": "Wait a while, then try again: most limits clear within an hour. A verification email can be sent again once a minute, and at most three times an hour and five times a day. Continue with Google works without one."
         },
         "SYS-500": {
           "happened": "Something broke on Attendo's side while it handled your request. The error was reported to us automatically, without your personal details.",
@@ -396,7 +396,8 @@
         "how": "Sign in the way you made it: with Google, or with your password. No password yet, or forgot it? Set a new one by email.",
         "signIn": "Sign in",
         "setPassword": "Set a password"
-      }
+      },
+      "orGoogle": "Or choose Continue with Google: it works without an email from us."
     },
     "forgotPassword": {
       "title": "Forgot your password?",
@@ -409,7 +410,7 @@
       "title": "Choose a new password",
       "lead": "Pick one you don't use anywhere else. You'll stay signed in here, and every other device is signed out.",
       "confirmedTitle": "Choose your password",
-      "confirmedLead": "Your email is confirmed. Now set the password you'll sign in with from here on. It can be the one you picked when you signed up.",
+      "confirmedLead": "Your email is confirmed. Now set the password you'll sign in with. It can be one you picked when you signed up, but it only works once you save it here.",
       "submit": "Save password",
       "newLink": "Ask for a new link"
     },

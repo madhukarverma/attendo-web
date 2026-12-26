@@ -4,11 +4,15 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { authCopy, fakeTurnstile } from '../../../test/auth-ui';
 import { SignUpForm } from './sign-up-form';
+import { SignUpScreen } from './sign-up-screen';
 
 const actions = vi.hoisted(() => ({ signUpAction: vi.fn() }));
 vi.mock('../server/actions', () => actions);
 vi.mock('next-intl/server', () => import('../../../test/intl'));
 vi.mock('next/link', () => import('../../../test/link'));
+vi.mock('../../../lib/public-env', () => ({
+  publicEnv: { NEXT_PUBLIC_TURNSTILE_SITE_KEY: '1x00000000000000000000AA' },
+}));
 
 const { fields, consent } = await authCopy();
 
@@ -19,7 +23,7 @@ function renderForm() {
       consent={consent}
       submitLabel="Create account"
       turnstileSiteKey="1x00000000000000000000AA"
-      waysIn={<a href="/sign-in">Sign in</a>}
+      whatNow={{ 'AUTH-110': <a href="/sign-in">Sign in</a> }}
     />,
   );
 }
@@ -188,5 +192,20 @@ describe('AUTH-F-002 sign-up form', () => {
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('(SYS-429)');
     expect(within(alert).queryByRole('link', { name: 'Sign in' })).toBeNull();
+  });
+
+  it.each([
+    ['AUTH-110', 'Sign in the way you made it: with Google, or with your password.'],
+    ['SYS-429', 'Or choose Continue with Google: it works without an email from us.'],
+    ['SYS-500', 'Or choose Continue with Google: it works without an email from us.'],
+  ])('AUTH-F-008 after %s the screen says how to go on', async (code, way) => {
+    fakeTurnstile();
+    actions.signUpAction.mockResolvedValue({ ok: false, code });
+    render(await SignUpScreen());
+    const user = await fillAll();
+    await user.click(screen.getByRole('button', { name: 'Create account' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain(`(${code})`);
+    expect(alert.textContent).toContain(way);
   });
 });

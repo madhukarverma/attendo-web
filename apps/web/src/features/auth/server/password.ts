@@ -87,7 +87,11 @@ export async function resetPassword(input: unknown, deps: AuthDeps): Promise<Aut
 
   // AUTH-F-004: every other session ends; this one stays signed in.
   const { error: signOutError } = await deps.supabase.auth.signOut({ scope: 'others' });
-  if (signOutError) deps.report(signOutError, 'SYS-500');
+  if (signOutError) {
+    deps.report(signOutError, 'SYS-500');
+    // Supabase itself ends them when the password changes, not when it stays the same.
+    if (error) return fail('SYS-500');
+  }
 
   // Home, or /welcome or /onboarding first, as after sign-in. Without the profile, /app and the
   // proxy's own redirect, as the page would anyway.

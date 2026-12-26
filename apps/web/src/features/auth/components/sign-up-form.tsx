@@ -8,7 +8,7 @@ import { fail, invalidInput } from '../server/result';
 import { EmailField } from './email-field';
 import { NameField } from './name-field';
 import { ConsentFields } from './consent-fields';
-import type { ConsentCopy, FieldsCopy } from './copy';
+import type { ConsentCopy, FieldsCopy, ShownCode } from './copy';
 import { FormError } from './form-error';
 import { GoogleButton } from './google-button';
 import { OrDivider } from './or-divider';
@@ -25,8 +25,8 @@ export interface SignUpFormProps {
   consent: ConsentCopy;
   submitLabel: string;
   turnstileSiteKey: string;
-  /** What AUTH-110 says to do: the ways into the account that exists. */
-  waysIn: ReactNode;
+  /** What to do about a failure, by its code: for AUTH-110, the ways into the account. */
+  whatNow: Partial<Record<ShownCode, ReactNode>>;
 }
 
 export function SignUpForm({
@@ -34,7 +34,7 @@ export function SignUpForm({
   consent,
   submitLabel,
   turnstileSiteKey,
-  waysIn,
+  whatNow,
 }: SignUpFormProps) {
   const { pending, failure, setFailure, run } = useAuthSubmit();
   const [displayName, setDisplayName] = useState('');
@@ -107,7 +107,7 @@ export function SignUpForm({
         <FormError
           copy={copy}
           failure={passwordShown ? null : (failure ?? (googleDown ? { code: 'AUTH-107' } : null))}
-          action={failure?.code === 'AUTH-110' ? waysIn : undefined}
+          action={failure ? whatNow[failure.code] : undefined}
         />
         <Button type="submit" className="w-full" loading={pending}>
           {submitLabel}

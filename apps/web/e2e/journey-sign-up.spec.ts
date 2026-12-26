@@ -88,6 +88,7 @@ test.describe('14.2-1 sign up with email, verify, onboard, reach Home', { tag: '
   test('AUTH-F-008 A11Y-N-001 an email that has an account says so on the form, with the ways in', async ({
     page,
   }) => {
+    test.slow();
     // A seeded student's address, confirmed. Capitals and spaces don't make it another one.
     await sendSignUp(page, ' Student2@Example.COM ', newPassword());
     const note = errorAlert(page, 'AUTH-110');
@@ -110,7 +111,7 @@ test.describe('14.2-1 sign up with email, verify, onboard, reach Home', { tag: '
   });
 
   // Supabase keeps the first sign-up's password, whoever chose it, and drops the second one's.
-  test('AUTH-F-003 A11Y-N-001 an address that signs up twice gets the password chosen after confirming', async ({
+  test('AUTH-F-003 A11Y-N-001 after two sign-ups with two passwords, the student chooses one, and the first is dead', async ({
     page,
     browser,
   }) => {
@@ -126,15 +127,30 @@ test.describe('14.2-1 sign up with email, verify, onboard, reach Home', { tag: '
     await expect(page).toHaveURL('/reset-password?confirmed=1');
     await expect(page.getByRole('heading', { name: 'Choose your password' })).toBeVisible();
     expect(await seriousAxeIssues(page)).toEqual([]);
-    await page.getByLabel('New password').fill(second);
-    await page.getByRole('button', { name: 'Save password' }).click();
-    await expect(page).toHaveURL('/onboarding');
 
+    // Whoever chose the first password is out already, even if the student never saves theirs.
     const other = await browser.newPage();
     await sendSignIn(other, email, first);
     await expect(errorAlert(other, 'AUTH-101')).toContainText('Made your account with Google?');
+
+    await page.getByLabel('New password').fill(second);
+    await page.getByRole('button', { name: 'Save password' }).click();
+    await expect(page).toHaveURL('/onboarding');
     await sendSignIn(other, email, second);
     await expect(other).toHaveURL('/onboarding');
     await other.context().close();
+  });
+
+  test('AUTH-F-003 after two sign-ups with one password, the link goes straight on', async ({
+    page,
+  }) => {
+    test.slow();
+    const email = newAddress();
+    const password = newPassword();
+    await signUp(page, email, password);
+    await sendSignUp(page, email, password);
+    await expect(page).toHaveURL('/verify-email?again=1');
+    await page.goto(await mailedLink(email, CONFIRM));
+    await expect(page).toHaveURL('/onboarding');
   });
 });

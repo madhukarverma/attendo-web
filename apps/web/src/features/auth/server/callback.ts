@@ -1,7 +1,7 @@
 // No server-only marker: it holds no secret, and index.ts exports it next to the schemas the
 // browser forms import.
 import type { EmailOtpType, SupabaseClient } from '@supabase/supabase-js';
-import type { NextRequest } from 'next/server';
+import type { cookies } from 'next/headers';
 import { safeNextPath } from '../../../lib/security/safe-next';
 import { hasLastPassword, SIGN_UP_MARK } from './sign-up-mark';
 
@@ -9,9 +9,9 @@ import { hasLastPassword, SIGN_UP_MARK } from './sign-up-mark';
 // auth emails come back. It turns the code (or an email link's token hash) into a session and
 // says where to go next: the safe `next` (4.3), else /reset-password after a recovery link,
 // else /app (the proxy sends new students on to /welcome or /onboarding). A confirmed address
-// that signed up more than once chooses its password first (sign-up-mark.ts). Failures go back
-// to sign-in with a code: AUTH-106 cancelled or AUTH-107 failed for Google, AUTH-103 for a link
-// that expired or was already used (SEC-S-014).
+// that may have an older password than the student's last one loses it, and they choose theirs
+// first (sign-up-mark.ts). Failures go back to sign-in with a code: AUTH-106 cancelled or
+// AUTH-107 failed for Google, AUTH-103 for a link that expired or was already used (SEC-S-014).
 
 /** Google sign-in passes `flow=google` in its redirectTo, so its failures get Google's codes. */
 export const GOOGLE_FLOW = 'google';
@@ -28,8 +28,9 @@ function failed(code: 'AUTH-103' | 'AUTH-106' | 'AUTH-107'): string {
 
 export async function callbackTarget(
   params: URLSearchParams,
-  auth: Pick<SupabaseClient['auth'], 'exchangeCodeForSession' | 'verifyOtp'>,
-  cookies: Pick<NextRequest['cookies'], 'get'>,
+  auth: Pick<SupabaseClient['auth'], 'exchangeCodeForSession' | 'verifyOtp' | 'updateUser'>,
+  cookieStore: Pick<Awaited<ReturnType<typeof cookies>>, 'get' | 'delete'>,
+  report: (error: unknown, code: 'SYS-500') => void,
 ): Promise<string> {
   const google = params.get('flow') === GOOGLE_FLOW;
   const next = safeNextPath(params.get('next'));
@@ -45,9 +46,16 @@ export async function callbackTarget(
   if (tokenHash && isEmailLinkType(type)) {
     const { data, error } = await auth.verifyOtp({ token_hash: tokenHash, type });
     if (error) return failed('AUTH-103');
-    const mark = cookies.get(SIGN_UP_MARK)?.value;
-    if (type === 'signup' && data.user && !hasLastPassword(data.user, mark)) {
-      return '/reset-password?confirmed=1';
+    if (type === 'signup' && data.user) {
+      const mark = cookieStore.get(SIGN_UP_MARK.name)?.value;
+      cookieStore.delete(SIGN_UP_MARK);
+      if (!hasLastPassword(data.user, mark)) {
+        // At once, not when the student saves theirs: they may leave the page, and the older
+        // password may be someone else's.
+        const { error: kept } = await auth.updateUser({ password: crypto.randomUUID() });
+        if (kept) report(kept, 'SYS-500');
+        return '/reset-password?confirmed=1';
+      }
     }
     return next ?? (type === 'recovery' ? '/reset-password' : '/app');
   }

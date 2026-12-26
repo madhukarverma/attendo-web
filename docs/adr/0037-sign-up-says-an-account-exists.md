@@ -29,14 +29,23 @@ keep a working password to the account that the classmate then confirms.
   with Google too. Supabase doesn't say how an account was made, so the note names every way, to
   everyone.
 - `/verify-email` opens only when a mail was sent. When none could be, the form says so: SYS-429
-  when the hour's mails are used up, SYS-500 when sending failed.
+  when the hour's mails are used up, SYS-500 when sending failed. Both name Google, which works
+  without a mail.
 - An address still waiting to be confirmed gets its fresh link, and `/verify-email` says that it
   signed up before and that only the newest link works.
-- The password typed last is the one that counts. Each sign-up gets a random mark, kept with the
-  account (`user_metadata.sign_up`) and for a day in a cookie of the browser (`attendo-sign-up`,
-  `HttpOnly`, sent only to `/auth/callback`). A confirm link goes on as before when the two agree,
-  or, in another browser, when the account never got a second mail. Otherwise the student chooses
-  the password on `/reset-password` first, which also ends every other session (SEC-S-015).
+- A confirm link that may bring an older password than the one typed last ends that password at
+  once: the callback puts one in its place that nobody knows, which also ends every other session,
+  and the student chooses theirs on `/reset-password`.
+- To tell when that is, each sign-up gets a random mark, kept with the account
+  (`user_metadata.sign_up`) and in a cookie of the browser (`attendo-sign-up`, `HttpOnly`, sent
+  only to `/auth/callback`, gone once a confirm link has worked or after a day). The link goes
+  straight on when the two agree, or, in a browser without a mark, when the account never got a
+  second mail.
+- A second sign-up tries its password on the waiting account, since Supabase then says whether it is
+  the one it keeps. If it is, nothing was dropped, and the browser keeps the account's own mark. If
+  not, the browser keeps a mark that the account lacks. Within a minute of the last mail Supabase
+  sends no other, so nothing could tell later: the same password leads to the mail on its way, and
+  another one is refused (SYS-429).
 - Sign-in, "Forgot password" and "Resend email" still answer alike for every address, since Supabase
   gives them nothing to go by. Their words cover both cases: a wrong password also names Google, and
   "Resend email" says that a confirmed address gets no email.
@@ -44,17 +53,21 @@ keep a working password to the account that the classmate then confirms.
   now also limit how often anyone can ask.
 
 The Owner approved the first three points on 26 Dec 2026 ("yes implement this"), with a Google
-sign-in opening the account that a password made. The fourth covers the trap found while building
-them; it is the Agent's.
+sign-in opening the account that a password made. The next three close the trap found while building
+them; they are the Agent's.
 
 ## Consequences
 
-- No one waits for an email that isn't coming, and no one ends up with a password that doesn't work.
+- No one waits for an email that isn't coming, and no old password outlives a confirm link that may
+  have been a later sign-up's.
+- One case can't be told: a student signs up on two devices with two passwords and opens the second
+  mail on the first one, whose mark is the account's. A resent mail looks the same to Supabase and
+  to Attendo, so the first password stays. "Forgot password" is the way on, and nobody else gains
+  by it.
 - Someone can find out whether an address has an Attendo account, a few addresses at a time.
-- A student who signs up twice, or opens a second mail in another browser, chooses the password once
-  more. One who signs up once never does.
-- Two sign-ups within a minute send one mail. Opened in another browser, its link can't tell, and the
-  first password stays: "Forgot password" is the way on.
+- A student chooses the password once more after signing up twice with two passwords, and also when
+  they open a second mail ("Resend email", or the one that sign-in sends) in a browser that they
+  didn't sign up in, as some mail apps have, or that someone else has signed up in since.
 - A first mail that its receiver didn't ask for still confirms the account with the password of
   whoever signed the address up, as on most sites. The mail says to ignore it (threat model).
 - The name and the consent of the first sign-up stay with the account. The name can be changed once

@@ -6,19 +6,21 @@ import type { User } from '@supabase/supabase-js';
 // the password of an address's first sign-up. A later one, before the email is confirmed, sends
 // a fresh link and drops its own password without a word: the student couldn't sign in with what
 // they typed last, and whoever signed the address up first still could. So each sign-up gets a
-// random mark, which goes with it to Supabase (user_metadata.sign_up) and stays in a cookie of
-// this browser. The confirm link comes back with both.
+// random mark, which goes with it to Supabase (user_metadata.sign_up), and the browser keeps the
+// mark of the sign-up whose password was typed last there. The confirm link comes back with both.
 
-/** The cookie: a random code and nothing about the student (docs/legal/privacy.md names it). */
-export const SIGN_UP_MARK = 'attendo-sign-up';
+/** The cookie: a random code and nothing about the student (docs/legal/privacy.md names it). Only
+ * the callback gets it. */
+export const SIGN_UP_MARK = { name: 'attendo-sign-up', path: '/auth/callback' } as const;
 
 /** A day: the links work for an hour, and a student who comes back later can choose again. */
 const MARK_MAX_AGE = 24 * 60 * 60;
 
-/** Only the callback reads it. Lax, since the link is opened from a mail app or another site. */
-export function signUpMarkOptions(secure: boolean) {
+/** Lax, since the link is opened from a mail app or another site. */
+export function signUpMarkCookie(mark: string, secure: boolean) {
   return {
-    path: '/auth/callback',
+    ...SIGN_UP_MARK,
+    value: mark,
     httpOnly: true,
     sameSite: 'lax',
     secure,
@@ -30,9 +32,10 @@ export function signUpMarkOptions(secure: boolean) {
 const FIRST_MAIL_MS = 30_000;
 
 /**
- * True when the confirmed account has the password that was typed last for its address. The
- * browser of the last sign-up knows by its mark. Any other browser can only tell while no second
- * mail went out: then there was one sign-up, and the link belongs to it.
+ * False when the confirmed account may have an older password than the one typed last for its
+ * address. A browser with a mark goes by it. Any other one can only tell while no second mail went
+ * out: a later sign-up sends one, but so does "Resend email". For the same reason the first
+ * sign-up's own browser doesn't see a later one made elsewhere (ADR-0037).
  */
 export function hasLastPassword(
   user: Pick<User, 'created_at' | 'confirmation_sent_at' | 'user_metadata'>,
