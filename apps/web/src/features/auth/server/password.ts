@@ -70,10 +70,9 @@ export async function resetPassword(input: unknown, deps: AuthDeps): Promise<Aut
   if (breached) return breached;
 
   const { error } = await deps.supabase.auth.updateUser({ password });
-  if (error) {
-    if (error.code === 'same_password' || error.code === 'weak_password') {
-      return fail('AUTH-104', { fields: ['password'] });
-    }
+  // The account's own password, typed again, is what the student wants: it stands.
+  if (error && error.code !== 'same_password') {
+    if (error.code === 'weak_password') return fail('AUTH-104', { fields: ['password'] });
     // With "Secure password change" on, a session older than a day must sign in again first.
     if (
       error.code === 'session_not_found' ||

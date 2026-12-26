@@ -144,9 +144,10 @@ flowchart LR
 | S | Bots creating accounts, or filling an inbox with auth mail | Turnstile on sign-up and "Forgot password", checked on the server; anything but a clear pass fails closed (AUTH-108). Behind it, 60 sign-ups an hour per IP address (a class shares one, ADR-0034), and 3 an hour per email for sign-up, reset and resend alike (SEC-S-018). Direct calls to Supabase Auth meet only its own limits (accepted risks) | `turnstile.test.ts`, `sign-up.test.ts`, `password.test.ts`, `verification.test.ts` |
 | S | Passwords known from breaches | The Pwned Passwords range check (D1): only 5 characters of the password's SHA-1 leave the server, padded (AUTH-104) | `pwned-passwords.test.ts`, `sign-up.test.ts` |
 | I | An email and a password in the address, so in the browser's history and Vercel's request log, when a form is sent before its scripts load | Every form is the shared `Form`: React's inline script holds an early press until the form works, and a lint rule refuses a raw `<form>` (ADR-0035) | `form.test.tsx`, `auth.spec.ts`, `eslint.test.js` |
-| I | Finding out who has an account | The same answer for a new and an existing email on sign-up, reset and resend, Supabase's mail limit included; AUTH-101 never says which half was wrong (AUTH-F-008) | `sign-up.test.ts`, `password.test.ts`, `verification.test.ts`, `auth.spec.ts` |
+| I | Finding out who has an account | `/sign-up` says it (AUTH-110), the Owner's choice (ADR-0037), but only past Turnstile, 60 times an hour per IP address and 3 per email (SEC-S-018). Sign-in, reset and resend answer alike for every email, Supabase's mail limit included, and AUTH-101 never says which half was wrong (AUTH-F-008) | `sign-up.test.ts`, `password.test.ts`, `verification.test.ts`, `auth.spec.ts` |
+| S | Signing up someone else's address first, to keep a password to the account they confirm later | Supabase keeps the first sign-up's password, so each sign-up carries a random mark, in the account and in a cookie of its browser. A confirm link opened where a later sign-up was made, or in any other browser once a second mail went out, leads to choosing the password first, which ends every other session (ADR-0037). A first mail that nobody asked for is an accepted risk below | `sign-up-mark.test.ts`, `callback.test.ts`, `journey-sign-up.spec.ts` |
 | S | A genuine Attendo email made to carry a sender's own link, which would sign the student in to the sender's account | The links start at the project's Site URL, never at the redirect address that whoever asks for the email names (`supabase/CLAUDE.md`) | `journey-sign-up.spec.ts` (`mailpit.ts` takes only a link on `site_url`) |
-| T | A reset or verification link used twice | Links work once, for an hour (a Supabase setting, SEC-S-014); a reset signs other sessions out (SEC-S-015) | `callback.test.ts`, `password.test.ts`, `journey-sign-up.spec.ts` |
+| T | A reset or verification link used twice, or used up by a mail scanner | Links work once, for an hour (a Supabase setting, SEC-S-014); a reset signs other sessions out (SEC-S-015). A `HEAD` request, which some scanners send, leaves the link for the student | `callback.test.ts`, `password.test.ts`, `journey-sign-up.spec.ts` |
 | T | An open redirect after sign-in | `next` must be a relative path with one leading `/` (`safeNextPath`), in the callback too | `safe-next.test.ts`, `callback.test.ts` |
 | I | A script reading the session cookie | The cookies stay readable by the browser client (the Owner's choice, ADR-0029), `Secure` off localhost, `SameSite=Lax`, 30 days and written again on each refresh (D2); the nonce CSP covers signed-in pages; Turnstile is the only third-party script, on two pages (PERF-N-015) | `cookies.test.ts`, `proxy.test.ts`, `csp.test.ts`, `security.spec.ts` |
 | R | Consent disputed later | `record_consent` stores the age confirmation, the time and the terms version once (AUTH-F-002, PRV-P-002) | `consent.test.ts`, `010_profiles.test.sql`, `060_academics.test.sql` |
@@ -231,18 +232,25 @@ flowchart LR
   stay behind them), and the breach check lets a password through when Pwned Passwords doesn't
   answer within 2 seconds; both log a counter.
 - Turnstile and the Upstash limits guard the site's own forms. A script can also call Supabase Auth
-  directly with the publishable key, where only Supabase's limits hold: 100 emails an hour for the
-  whole project, and per IP address and 5 minutes 150 sign-ups, resets and resends (30 until 23 Dec
-  2026) and 600 sign-ins and token refreshes (150 until then), raised because every student's
-  request comes from Vercel's addresses. One address could use up an hour's emails in under 4
-  minutes, and new students would get none meanwhile. Supabase's own CAPTCHA check would close
-  this, but sign-in and "Resend email" would need the widget too (STATUS open issues). The 60
-  sign-ups an hour that one address may make on the site (ADR-0034) add little to it.
+  directly with the publishable key, and see from the answer to a sign-up whether the address has
+  an account (ADR-0037). Only Supabase's limits hold there: 100 emails an hour for the whole
+  project, and per IP address and 5 minutes 150 sign-ups, resets and resends (30 until 23 Dec 2026)
+  and 600 sign-ins and token refreshes (150 until then), raised because every student's request
+  comes from Vercel's addresses. One address could use up an hour's emails in under 4 minutes, and
+  new students would get none meanwhile. Supabase's own CAPTCHA check would close this, but sign-in
+  and "Resend email" would need the widget too (STATUS open issues). The 60 sign-ups an hour that
+  one address may make on the site (ADR-0034) add little to it.
 - The link in an auth email is enough on its own, in any browser, until it is used or an hour
   passes: whoever reads the mail can use it, as with any emailed link. A mail scanner that opens
   links uses it up too, and the student has to ask for another. Someone could also send a student,
   in a message of their own, the link of a sign-up they made, so that the student lands in that
   account; Settings › Account names the address signed in.
+- Whoever signs up an address that isn't theirs chooses the password of an account that only the
+  inbox's reader can confirm. The mail says to ignore it unless you signed up. A reader who opens
+  the link all the same has an account with that stranger's password, until they set their own
+  ("Forgot password", which AUTH-110 also points to). Asking for the password after a link in any
+  other browser would close it, at one more step for every student whose mail app opens links by
+  itself (ADR-0037).
 - Only email sign-in reads `suspended_until` (AUTH-109). Google sign-in, an email link and a
   session already open don't. Nothing can suspend an account before the console's reports and
   users pages (CON-F-002, CON-F-004), and that stage closes the gap in the callback and the proxy.
@@ -276,3 +284,4 @@ flowchart LR
 | 23 Dec 2026 | 1 | `env-schema.ts` refuses Cloudflare's published test secrets when `VERCEL_ENV` is `preview` or `production`, so ADR-0033's rule no longer rests on memory. The page checks now fail on anything the CSP blocks, also when the code catches it and the console stays empty. That found one case: Zod tried `new Function` on every page that reads a synced row, and `packages/db` now turns that parser off (`jitless`). No new secret, host or table |
 | 24 Dec 2026 | 1 | Forms before their scripts load (ADR-0035). In release 0.1.0 a form sent that early went out as a GET, with the email and password in the address (new row above); production had no accounts yet, so nobody's were. The held press adds one inline script, React's own, with the request's nonce. No new secret, host or table |
 | 24 Dec 2026 | 2 | TG5: shared data (the student's name, term and college rules, from TG7 on) is kept in the student's own device database, opened only for the signed-in student and deleted at sign-out with the rest, as the privacy policy says. The SYNC-202 banner's "Sign in" goes to `/sign-in` with the page's own path, through `safeNextPath`. No new secret, host or table |
+| 26 Dec 2026 | 2 | `/sign-up` says when an email has an account (AUTH-110), as the Owner asked (ADR-0037; the rows and accepted risks above). The password typed last is the one an address gets: a random mark goes with each sign-up, into the account's own metadata and into one new cookie, `attendo-sign-up` (`HttpOnly`, `Lax`, `Secure` off localhost, a day, sent only to `/auth/callback`), which says nothing about the student. `/auth/callback` answers `HEAD` itself, because Next.js would run `GET` for it and use the link up. No new secret, host or table |

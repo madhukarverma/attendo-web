@@ -84,7 +84,8 @@ the browser (ADR-0029).
     routes are guarded placeholders until Stage 5. There are no Vercel cron jobs.
 11. **Email.** Supabase Auth sends the confirmation and reset mails, through the Attendo Gmail as
     custom SMTP in both projects. When Gmail refuses a mail, Supabase keeps no account for that
-    sign-up, `/sign-up` answers as always (AUTH-F-008), and Sentry gets the error.
+    sign-up, `/sign-up` says that it failed (SYS-500; it kept quiet until 26 Dec 2026, ADR-0037),
+    and Sentry gets the error.
 12. **Google sign-in.** A Google Cloud OAuth client feeds Supabase's Google provider in each
     project, with each project's `https://<ref>.supabase.co/auth/v1/callback` as a redirect URI.
     The provider is on in both projects (14 Dec check), using the "Attendo Supabase" client in

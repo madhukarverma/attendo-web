@@ -1,14 +1,14 @@
 'use client';
 import { Button } from '@attendo/ui/components/button';
-import { useEffect, useState, useSyncExternalStore, type SubmitEvent } from 'react';
+import { useEffect, useState, type SubmitEvent } from 'react';
 import { Form } from '../../../lib/forms/form';
 import { loadSchemas, useAuthSubmit } from '../hooks/use-auth-submit';
+import { useEmail } from '../hooks/use-email';
 import { resendVerificationAction } from '../server/actions';
 import { invalidInput } from '../server/result';
 import { EmailField } from './email-field';
 import type { FieldsCopy } from './copy';
 import { FormError } from './form-error';
-import { rememberedEmail } from './remembered-email';
 
 // AUTH-F-003: "Resend email" on /verify-email. The address comes from the sign-up in this tab,
 // or the student types it. The server allows 1 a minute and 5 a day (SYS-429 past that), and
@@ -17,8 +17,6 @@ import { rememberedEmail } from './remembered-email';
 // its address waits a minute from when the page opens.
 
 export const RESEND_WAIT_MS = 60_000;
-
-const noSubscription = () => () => undefined;
 
 export interface ResendFormProps {
   copy: FieldsCopy;
@@ -29,13 +27,10 @@ export interface ResendFormProps {
 
 export function ResendForm({ copy, submitLabel, sentMessage, waitMessage }: ResendFormProps) {
   const { pending, failure, run } = useAuthSubmit();
-  // sessionStorage exists only in the browser: the server renders an empty field.
-  const remembered = useSyncExternalStore(noSubscription, rememberedEmail, () => '');
-  const [typed, setTyped] = useState<string | null>(null);
+  const { email, setEmail, remembered } = useEmail();
   const [waiting, setWaiting] = useState(false);
   const [sent, setSent] = useState(false);
   const [justOpened, setJustOpened] = useState(true);
-  const email = typed ?? remembered;
   const held = waiting || (justOpened && remembered !== '' && email === remembered);
 
   useEffect(() => {
@@ -68,7 +63,7 @@ export function ResendForm({ copy, submitLabel, sentMessage, waitMessage }: Rese
 
   return (
     <Form className="flex flex-col gap-4" onSubmit={onSubmit}>
-      <EmailField copy={copy} value={email} onChange={setTyped} />
+      <EmailField copy={copy} value={email} onChange={setEmail} />
       <FormError copy={copy} failure={failure} />
       {(sent || held) && (
         <div role="status" className="flex flex-col gap-1 rounded-16 bg-surface-2 p-4 text-small">

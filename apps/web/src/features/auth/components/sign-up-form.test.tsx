@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { authCopy, fakeTurnstile } from '../../../test/auth-ui';
@@ -9,8 +9,6 @@ const actions = vi.hoisted(() => ({ signUpAction: vi.fn() }));
 vi.mock('../server/actions', () => actions);
 vi.mock('next-intl/server', () => import('../../../test/intl'));
 vi.mock('next/link', () => import('../../../test/link'));
-const router = vi.hoisted(() => ({ push: vi.fn() }));
-vi.mock('next/navigation', () => ({ useRouter: () => router }));
 
 const { fields, consent } = await authCopy();
 
@@ -21,6 +19,7 @@ function renderForm() {
       consent={consent}
       submitLabel="Create account"
       turnstileSiteKey="1x00000000000000000000AA"
+      waysIn={<a href="/sign-in">Sign in</a>}
     />,
   );
 }
@@ -37,7 +36,6 @@ async function fillAll(password = 'correct horse battery') {
 
 beforeEach(() => {
   actions.signUpAction.mockReset();
-  router.push.mockReset();
   sessionStorage.clear();
 });
 afterEach(() => {
@@ -73,9 +71,13 @@ describe('AUTH-F-002 sign-up form', () => {
     expect(notice.getAttribute('href')).toBe('/privacy');
   });
 
-  it('AUTH-F-008 a valid sign-up sends the checked input and opens /verify-email, new address or not', async () => {
+  it('AUTH-F-008 a valid sign-up sends the checked input; the action opens /verify-email', async () => {
     fakeTurnstile();
-    actions.signUpAction.mockResolvedValue({ ok: true });
+    actions.signUpAction.mockRejectedValue(
+      Object.assign(new Error('NEXT_REDIRECT'), {
+        digest: 'NEXT_REDIRECT;push;/verify-email;303;',
+      }),
+    );
     renderForm();
     const user = await fillAll();
     await user.click(screen.getByRole('button', { name: 'Create account' }));
@@ -87,8 +89,23 @@ describe('AUTH-F-002 sign-up form', () => {
       termsAccepted: true,
       turnstileToken: 'turnstile-test-token',
     });
-    expect(router.push).toHaveBeenCalledWith('/verify-email');
+    expect(screen.queryByRole('alert')).toBeNull();
+    // For "Resend email" there.
     expect(sessionStorage.getItem('attendo.verifyEmail')).toBe('asha@example.com');
+  });
+
+  it('AUTH-F-008 an address that has an account gets AUTH-110 on the form, with the ways in', async () => {
+    const turnstile = fakeTurnstile();
+    actions.signUpAction.mockResolvedValue({ ok: false, code: 'AUTH-110', fields: ['email'] });
+    renderForm();
+    const user = await fillAll();
+    await user.click(screen.getByRole('button', { name: 'Create account' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('An account with this email already exists. (AUTH-110)');
+    expect(within(alert).getByRole('link', { name: 'Sign in' })).toBeTruthy();
+    // /sign-in and /forgot-password start with the address; the spent token is renewed.
+    expect(sessionStorage.getItem('attendo.verifyEmail')).toBe('asha@example.com');
+    expect(turnstile.reset).toHaveBeenCalledWith('widget-1');
   });
 
   it('AUTH-F-002 without a Turnstile token the form shows AUTH-108 and sends nothing', async () => {
@@ -160,7 +177,6 @@ describe('AUTH-F-002 sign-up form', () => {
       ),
     ).toBeTruthy();
     expect(turnstile.reset).toHaveBeenCalledWith('widget-1');
-    expect(router.push).not.toHaveBeenCalled();
   });
 
   it('SYS-429 the rate limit shows above the button', async () => {
@@ -169,6 +185,8 @@ describe('AUTH-F-002 sign-up form', () => {
     renderForm();
     const user = await fillAll();
     await user.click(screen.getByRole('button', { name: 'Create account' }));
-    expect((await screen.findByRole('alert')).textContent).toContain('(SYS-429)');
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('(SYS-429)');
+    expect(within(alert).queryByRole('link', { name: 'Sign in' })).toBeNull();
   });
 });

@@ -104,8 +104,8 @@ We use these services to run Attendo. Each one only processes data to provide it
 
 ## Cookies and storage on your device
 
-Attendo uses only the cookies it needs to keep you signed in, so it shows no cookie banner. There
-are no advertising or tracking cookies.
+Attendo uses only the cookies it needs to sign you up and keep you signed in, so it shows no cookie
+banner. There are no advertising or tracking cookies.
 
 - `sb-…-auth-token` (sometimes split into parts ending `.0`, `.1` and so on): keeps you signed in.
   It lasts 30 days from your last visit, or until you sign out.
@@ -114,6 +114,9 @@ are no advertising or tracking cookies.
   password or continue with Google, so that only the browser that started that step can finish
   it. They hold random codes and nothing about you, and they go when you sign out or 30 days after
   they were set.
+- `attendo-sign-up`: set when you sign up with email, so that the link in the email can tell whether
+  it belongs to your last sign-up in this browser. It holds a random code, which your account keeps
+  too, and nothing about you. It goes after a day.
 
 Attendo also keeps a copy of your data in your browser's storage, so it works offline and opens
 quickly. Signing out deletes it from that device. During sign-up and onboarding, the tab also

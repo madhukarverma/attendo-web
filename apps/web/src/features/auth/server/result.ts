@@ -9,6 +9,7 @@ export type AuthErrorCode =
   | 'AUTH-105'
   | 'AUTH-108'
   | 'AUTH-109'
+  | 'AUTH-110'
   | 'SYS-429'
   | 'SYS-500'
   | 'SYS-900';
@@ -77,11 +78,11 @@ export function isRateLimited(code: string | undefined): boolean {
 }
 
 /**
- * Supabase's limit on the mails it sends. It counts only mails actually sent, and Supabase sends
- * none for some addresses (an account that exists, or none), so a SYS-429 from it would tell
- * whether an account exists (AUTH-F-008). Callers that must not reveal that answer as if the
- * mail went, and log `email_rate_limited`; SYS-429 comes only from the Upstash windows, which
- * count every request alike.
+ * Supabase's limit on the mails it sends. It counts only mails actually sent, and for a reset or
+ * a resend Supabase sends none to some addresses, so a SYS-429 from it would say something of
+ * the address (AUTH-F-008). Those two answer as if the mail went, and log `email_rate_limited`;
+ * their SYS-429 comes only from the Upstash windows, which count every request alike. Sign-up
+ * says what happened.
  */
 export function isEmailRateLimited(code: string | undefined): boolean {
   return code === 'over_email_send_rate_limit';

@@ -1,6 +1,7 @@
 # ADR-0034: 60 students an hour may sign up from one network
 
-- Status: Accepted
+- Status: Accepted; for the answer to an existing address, changed by
+  [ADR-0037](0037-sign-up-says-an-account-exists.md)
 - Date: 2026-12-23
 
 ## Context

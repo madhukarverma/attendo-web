@@ -1,13 +1,21 @@
 import { expect, test } from '@playwright/test';
-import { chooseSemesterOne, finishOnboarding, signUp } from './journeys';
+import {
+  chooseSemesterOne,
+  finishOnboarding,
+  newPassword,
+  sendSignIn,
+  sendSignUp,
+  signUp,
+} from './journeys';
 import { mailedLink } from './mailpit';
-import { seriousAxeIssues } from './page-checks';
+import { errorAlert, seriousAxeIssues } from './page-checks';
 
 // Journey 1 (14.2, @smoke) against the local Supabase (14.1): sign up with email, open the
 // verification mail from Mailpit, onboard (a reload on the subjects step resumes there, TG11)
 // and reach Home with the welcome card. The first onboarding step gets axe in both themes: only
 // a new student sees /onboarding. Each run signs up a new address and password, so a run
-// against a stack that already has users still starts from nothing.
+// against a stack that already has users still starts from nothing. Then what sign-up does with
+// an address it already knows (ADR-0037): one with an account, and one still to be confirmed.
 
 /** The subjects of the auth emails (supabase/config.jsonc). */
 const CONFIRM = 'Confirm your email for Attendo';
@@ -51,6 +59,8 @@ test.describe('14.2-1 sign up with email, verify, onboard, reach Home', { tag: '
     await signUp(page, email);
 
     const confirm = await mailedLink(email, CONFIRM);
+    // A mail scanner's look at the link leaves it for the student.
+    expect((await page.request.head(confirm)).status()).toBe(200);
     const other = await browser.newPage();
     await other.goto(confirm);
     await expect(other).toHaveURL('/onboarding');
@@ -73,5 +83,58 @@ test.describe('14.2-1 sign up with email, verify, onboard, reach Home', { tag: '
       await page.goto(used);
       await expect(page).toHaveURL('/sign-in?error=AUTH-103');
     }
+  });
+
+  test('AUTH-F-008 A11Y-N-001 an email that has an account says so on the form, with the ways in', async ({
+    page,
+  }) => {
+    // A seeded student's address, confirmed. Capitals and spaces don't make it another one.
+    await sendSignUp(page, ' Student2@Example.COM ', newPassword());
+    const note = errorAlert(page, 'AUTH-110');
+    await expect(note).toContainText('An account with this email already exists. (AUTH-110)');
+    await expect(page).toHaveURL('/sign-up');
+    for (const colorScheme of ['dark', 'light'] as const) {
+      await page.emulateMedia({ colorScheme });
+      expect(await seriousAxeIssues(page)).toEqual([]);
+    }
+
+    for (const [link, screen] of [
+      ['Set a password', '/forgot-password'],
+      ['Sign in', '/sign-in'],
+    ] as const) {
+      await sendSignUp(page, 'student2@example.com', newPassword());
+      await note.getByRole('link', { name: link }).click();
+      await expect(page).toHaveURL(screen);
+      await expect(page.getByLabel('Email')).toHaveValue('student2@example.com');
+    }
+  });
+
+  // Supabase keeps the first sign-up's password, whoever chose it, and drops the second one's.
+  test('AUTH-F-003 A11Y-N-001 an address that signs up twice gets the password chosen after confirming', async ({
+    page,
+    browser,
+  }) => {
+    test.slow();
+    const email = newAddress();
+    const [first, second] = [newPassword(), newPassword()];
+    await signUp(page, email, first);
+    await sendSignUp(page, email, second);
+    await expect(page).toHaveURL('/verify-email?again=1');
+    await expect(page.getByText('This address signed up before')).toBeVisible();
+
+    await page.goto(await mailedLink(email, CONFIRM));
+    await expect(page).toHaveURL('/reset-password?confirmed=1');
+    await expect(page.getByRole('heading', { name: 'Choose your password' })).toBeVisible();
+    expect(await seriousAxeIssues(page)).toEqual([]);
+    await page.getByLabel('New password').fill(second);
+    await page.getByRole('button', { name: 'Save password' }).click();
+    await expect(page).toHaveURL('/onboarding');
+
+    const other = await browser.newPage();
+    await sendSignIn(other, email, first);
+    await expect(errorAlert(other, 'AUTH-101')).toContainText('Made your account with Google?');
+    await sendSignIn(other, email, second);
+    await expect(other).toHaveURL('/onboarding');
+    await other.context().close();
   });
 });

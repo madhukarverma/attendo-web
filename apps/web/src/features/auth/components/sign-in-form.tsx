@@ -4,6 +4,7 @@ import { TextField } from '@attendo/ui/components/text-field';
 import { useState, type SubmitEvent } from 'react';
 import { Form } from '../../../lib/forms/form';
 import { isRedirectError, loadSchemas, useAuthSubmit } from '../hooks/use-auth-submit';
+import { useEmail } from '../hooks/use-email';
 import { signInAction } from '../server/actions';
 import { fail, type AuthResult } from '../server/result';
 import { EmailField } from './email-field';
@@ -15,21 +16,23 @@ import { forgetEmail } from './remembered-email';
 
 // AUTH-F-001, AUTH-F-008, AUTH-F-009: email and password, or Google. The schema checks the form
 // in the browser first (4.6); the server answers AUTH-101 for a wrong email or password alike,
-// so the screen never says which one it was. A code in the address (from /auth/callback) shows
-// until the next try.
+// so the screen can't say which one it was; it reminds everyone of Google, for an account made
+// with it. A code in the address (from /auth/callback) shows until the next try.
 
 export interface SignInFormProps {
   copy: FieldsCopy;
   submitLabel: string;
+  /** Shown with AUTH-101. */
+  googleHint: string;
   /** A safe path to open after sign-in (4.3). */
   next?: string;
   /** AUTH-103, AUTH-106 or AUTH-107 from /auth/callback. */
   initialError?: ShownCode;
 }
 
-export function SignInForm({ copy, submitLabel, next, initialError }: SignInFormProps) {
+export function SignInForm({ copy, submitLabel, googleHint, next, initialError }: SignInFormProps) {
   const { pending, failure, setFailure, run } = useAuthSubmit();
-  const [email, setEmail] = useState('');
+  const { email, setEmail } = useEmail();
   const [password, setPassword] = useState('');
   const [shown, setShown] = useState<ShownCode | null>(initialError ?? null);
 
@@ -72,7 +75,15 @@ export function SignInForm({ copy, submitLabel, next, initialError }: SignInForm
             setPassword(event.target.value);
           }}
         />
-        <FormError copy={copy} failure={failure ?? (shown === null ? null : { code: shown })} />
+        <FormError
+          copy={copy}
+          failure={failure ?? (shown === null ? null : { code: shown })}
+          action={
+            failure?.code === 'AUTH-101' ? (
+              <p className="w-full text-small">{googleHint}</p>
+            ) : undefined
+          }
+        />
         <Button type="submit" className="w-full" loading={pending}>
           {submitLabel}
         </Button>

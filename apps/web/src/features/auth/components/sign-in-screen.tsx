@@ -38,6 +38,7 @@ export async function SignInScreen({ next, error }: { next?: Param; error?: Para
       <SignInForm
         copy={await fieldsCopy()}
         submitLabel={t('submit')}
+        googleHint={t('googleHint')}
         next={safeNextPath(single(next)) ?? undefined}
         initialError={callbackError(error)}
       />

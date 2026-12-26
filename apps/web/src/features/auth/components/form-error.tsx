@@ -10,7 +10,7 @@ import { failureMessage, type FieldsCopy, type ShownCode } from './copy';
 export interface FormErrorProps {
   copy: FieldsCopy;
   failure: { code: ShownCode; until?: string } | null;
-  /** Shown before the help link, such as "Ask for a new link" for AUTH-103. */
+  /** What to do, before the help link, such as "Ask for a new link" for AUTH-103. */
   action?: ReactNode;
 }
 

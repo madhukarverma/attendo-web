@@ -43,6 +43,9 @@ export interface ConsentCopy {
 /** An inline link inside a sentence: underlined, so it isn't told apart by colour alone. */
 export const TEXT_LINK = 'font-semibold text-ink underline underline-offset-4';
 
+/** A link on its own, not inside a sentence: the 9.9 touch target. */
+export const TOUCH_LINK = `inline-flex min-h-[44px] items-center ${TEXT_LINK}`;
+
 /** The failure's message, with AUTH-109's date filled in. */
 export function failureMessage(errors: ErrorCopy, failure: { code: ShownCode; until?: string }) {
   return fill(errors[failure.code], { date: failure.until ?? '' });

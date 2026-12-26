@@ -1,16 +1,33 @@
 import { describe, expect, it, vi } from 'vitest';
 import { callbackTarget } from './callback';
 
-function fakeAuth(error: { code: string; message: string } | null = null) {
+/** An account that signed up at 9:00:00, whose first mail left two seconds later. */
+const firstMail = {
+  created_at: '2026-09-15T03:30:00.000Z',
+  confirmation_sent_at: '2026-09-15T03:30:02.000Z',
+  user_metadata: { sign_up: 'mark-1' },
+};
+/** The same account once a second mail has gone out, at the soonest a minute after the first. */
+const laterMail = { ...firstMail, confirmation_sent_at: '2026-09-15T03:31:02.000Z' };
+
+function fakeAuth(
+  error: { code: string; message: string } | null = null,
+  user: typeof firstMail = firstMail,
+) {
   return {
     exchangeCodeForSession: vi.fn(() => Promise.resolve({ data: {}, error })),
-    verifyOtp: vi.fn(() => Promise.resolve({ data: {}, error })),
+    verifyOtp: vi.fn(() => Promise.resolve({ data: { user }, error })),
   };
 }
 
-async function target(query: string, auth = fakeAuth()) {
+/** Where the callback sends the visitor; `mark` is the one this browser's sign-up left. */
+async function target(query: string, auth = fakeAuth(), mark?: string) {
+  const cookies = {
+    get: (name: string) =>
+      name === 'attendo-sign-up' && mark !== undefined ? { name, value: mark } : undefined,
+  };
   // The fake has only the two calls the callback makes.
-  return callbackTarget(new URLSearchParams(query), auth as never);
+  return callbackTarget(new URLSearchParams(query), auth as never, cookies);
 }
 
 describe('AUTH-F-009 /auth/callback', () => {
@@ -37,8 +54,35 @@ describe('AUTH-F-009 /auth/callback', () => {
     expect(auth.verifyOtp).toHaveBeenCalledWith({ token_hash: 'h1', type: 'signup' });
   });
 
+  // Supabase keeps the first sign-up's password: a later one, dropped, may be the one the student
+  // typed last, and the first may not be theirs at all.
+  it('AUTH-F-003 a confirm link goes on when the account has the password typed last', async () => {
+    const link = 'token_hash=h1&type=signup';
+    expect(await target(link, fakeAuth(null, firstMail), 'mark-1')).toBe('/app');
+    // "Resend email" sends another link for the same sign-up.
+    expect(await target(link, fakeAuth(null, laterMail), 'mark-1')).toBe('/app');
+    // Another browser, or a mail app's own: one mail means one sign-up.
+    expect(await target(link, fakeAuth(null, firstMail))).toBe('/app');
+  });
+
+  it('AUTH-F-003 after a second sign-up, the confirm link has the student choose the password', async () => {
+    const link = 'token_hash=h1&type=signup';
+    const choose = '/reset-password?confirmed=1';
+    expect(await target(link, fakeAuth(null, laterMail), 'mark-2')).toBe(choose);
+    // Within a minute no second mail goes out, and the first one's link is opened.
+    expect(await target(link, fakeAuth(null, firstMail), 'mark-2')).toBe(choose);
+    expect(await target(link, fakeAuth(null, laterMail))).toBe(choose);
+    // Signed up through Supabase itself, past the site: no mark, and no time to go by.
+    const bare = { ...firstMail, confirmation_sent_at: '', user_metadata: { sign_up: '' } };
+    expect(await target(link, fakeAuth(null, bare))).toBe(choose);
+    expect(await target(link, fakeAuth(null, bare), 'mark-1')).toBe(choose);
+  });
+
   it('AUTH-F-004 a recovery link goes to /reset-password', async () => {
     expect(await target('token_hash=h1&type=recovery')).toBe('/reset-password');
+    expect(await target('token_hash=h1&type=recovery', fakeAuth(null, laterMail), 'mark-2')).toBe(
+      '/reset-password',
+    );
     expect(await target('code=abc&next=/reset-password')).toBe('/reset-password');
   });
 

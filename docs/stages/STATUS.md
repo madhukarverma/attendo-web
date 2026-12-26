@@ -4,7 +4,7 @@ The handoff note between sessions. Each session starts from its summary (CLAUDE.
 session"); update it at the end of every task group: tick the box, then rewrite "Next action" and
 "Open issues". Never put secret values here.
 
-Last updated: 25 Dec 2026
+Last updated: 26 Dec 2026
 
 ## Stages
 
@@ -103,13 +103,22 @@ The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24
 
 Stage 2 TG10 ([stage-02-plan.md](stage-02-plan.md)): Home and the avatar menu. It also marks a
 pressed tab or name at once and stores a first pull's pages together (both under "Open issues"). The
-Owner can try Classes on staging: List, Swipe, a subject's page (press its name) and "Add a subject"
-below the cards. Release 0.1.1 is live, and the first sign-up on production, then the backups that
-release 0.2.0 needs, wait on the Owner (both under "Owner steps").
+Owner can try on staging: Classes (List, Swipe, a subject's page by pressing its name, "Add a
+subject" below the cards) and signing up with an email that has an account. Release 0.1.1 is live
+and has its first users, so the next release waits on the backups (under "Owner steps").
 
 ## How things work now
 
 What earlier task groups left in place, newest first; read it before changing any of it.
+
+Since 26 Dec 2026 `/sign-up` says when an email already has an account (AUTH-110, ADR-0037), and
+`/verify-email` opens only when a mail was sent. Supabase Auth tells the server by a made-up user
+without identities. Until an address is confirmed it keeps the password of its first sign-up and
+drops later ones, so each sign-up carries a mark (`auth/server/sign-up-mark.ts`): a confirm link
+that may bring an older password goes to `/reset-password?confirmed=1` first. A route handler that
+spends something, as `/auth/callback` does, needs a `HEAD` of its own: Next.js runs `GET` for it.
+The email fields of `/sign-in`, `/forgot-password` and "Resend email" start with the address this
+tab last signed up with (`useEmail`).
 
 Since Stage 2 TG9 "Add a subject" is one button with one sheet (`AddSubject`, exported by
 `academics`), below the cards of Classes and in Settings › Academics, which has no form of its own
@@ -418,12 +427,11 @@ Dec 2026).
 
 ## Owner steps coming up
 
-- Be the first student on https://attendo-web-lovat.vercel.app: sign up with your email address
-  and open the link in the mail, sign out, then continue with Google on the same address. It proves
-  production's Turnstile secret, emails and Google secret, which nothing has used yet. Then Claude
-  disables the old Google client secret.
-- Backups, before the first release after that sign-up: the TG16 step below. Production has
-  students' data from then on, and the Release workflow stops until it can back that up (16.4).
+- The old Google client secret (from November): say if Claude may disable it. Your first sign-ins
+  on production (26 Dec 2026, with Google and by email) proved the new one, the Turnstile secret
+  and the emails.
+- Backups, before the next release: the TG16 step below. Production has students' data since
+  26 Dec 2026, and the Release workflow stops until it can back that up (16.4).
 - ADR-0034: 60 students an hour may sign up from one network, not the spec's 3. It was accepted
   under your "decide without me" instruction (23 Dec 2026); say if you want 3 back.
 - ADR-0027: Sentry in the browser loads lazily, without browser traces. It was accepted under the

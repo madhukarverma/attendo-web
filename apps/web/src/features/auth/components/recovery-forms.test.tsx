@@ -59,6 +59,13 @@ describe('AUTH-F-004 forgot password', () => {
     );
   });
 
+  it('AUTH-F-004 AUTH-F-008 starts with the address a sign-up used in this tab', () => {
+    fakeTurnstile();
+    rememberEmail('asha@example.com');
+    renderForm();
+    expect(screen.getByLabelText<HTMLInputElement>('Email').value).toBe('asha@example.com');
+  });
+
   it('AUTH-F-004 a failed security check shows AUTH-108 and renews the token', async () => {
     const turnstile = fakeTurnstile();
     actions.forgotPasswordAction.mockResolvedValue({ ok: false, code: 'AUTH-108' });

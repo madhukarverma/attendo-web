@@ -3,6 +3,7 @@ import { Button } from '@attendo/ui/components/button';
 import { useState, type SubmitEvent } from 'react';
 import { Form } from '../../../lib/forms/form';
 import { loadSchemas, useAuthSubmit } from '../hooks/use-auth-submit';
+import { useEmail } from '../hooks/use-email';
 import { forgotPasswordAction } from '../server/actions';
 import { fail, invalidInput } from '../server/result';
 import { EmailField } from './email-field';
@@ -28,7 +29,7 @@ export function ForgotPasswordForm({
   turnstileSiteKey,
 }: ForgotPasswordFormProps) {
   const { pending, failure, run } = useAuthSubmit();
-  const [email, setEmail] = useState('');
+  const { email, setEmail } = useEmail();
   const [token, setToken] = useState<string | null>(null);
   const [resetKey, setResetKey] = useState(0);
   const [sent, setSent] = useState(false);

@@ -11,7 +11,6 @@ import { WelcomeScreen } from './welcome-screen';
 
 vi.mock('next-intl/server', () => import('../../../test/intl'));
 vi.mock('next/link', () => import('../../../test/link'));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('../server/actions', () => ({}));
 vi.mock('../../../lib/public-env', () => ({
   publicEnv: { NEXT_PUBLIC_TURNSTILE_SITE_KEY: '1x00000000000000000000AA' },
@@ -58,22 +57,36 @@ describe('AUTH-F-001 the auth screens', () => {
     expect(heading()).toBe('Forgot your password?');
     expect(screen.getByRole('link', { name: 'Back to sign in' })).toBeTruthy();
     cleanup();
-    render(await ResetPasswordScreen());
+    render(await ResetPasswordScreen({}));
     expect(heading()).toBe('Choose a new password');
     expect(screen.getByLabelText('New password')).toBeTruthy();
   });
 
-  it('AUTH-F-008 /verify-email says the same for a new or a known address', async () => {
-    render(await VerifyEmailScreen());
-    expect(heading()).toBe('Check your email');
-    expect(document.body.textContent).toContain(
-      'Check your inbox and your spam folder to finish signing up. Already have an account? Sign in instead.',
-    );
-    expect(screen.getByRole('button', { name: 'Resend email' })).toBeTruthy();
+  it('AUTH-F-003 /reset-password after a confirm link says that the email is confirmed', async () => {
+    render(await ResetPasswordScreen({ confirmed: '1' }));
+    expect(heading()).toBe('Choose your password');
+    expect(document.body.textContent).toContain('Your email is confirmed.');
+    expect(screen.getByLabelText('New password')).toBeTruthy();
   });
 
-  it('AUTH-F-003 /verify-email offers a new sign-up when no email comes', async () => {
-    render(await VerifyEmailScreen());
+  it('AUTH-F-003 AUTH-F-008 /verify-email tells a new address from one that was waiting', async () => {
+    render(await VerifyEmailScreen({}));
+    expect(heading()).toBe('Check your email');
+    expect(document.body.textContent).toContain("We've sent you a link.");
+    expect(document.body.textContent).not.toContain('signed up before');
+    expect(screen.getByRole('button', { name: 'Resend email' })).toBeTruthy();
+    cleanup();
+    render(await VerifyEmailScreen({ again: '1' }));
+    expect(document.body.textContent).toContain(
+      'This address signed up before, but was never confirmed. Open the newest link',
+    );
+  });
+
+  it('AUTH-F-003 /verify-email has a way on for a confirmed address and a mistyped one', async () => {
+    render(await VerifyEmailScreen({}));
+    const confirmed = screen.getByRole('link', { name: 'Sign in' });
+    expect(confirmed.getAttribute('href')).toBe('/sign-in');
+    expect(confirmed.closest('p')?.textContent).toBe('Confirmed already? Sign in');
     expect(screen.getByRole('link', { name: 'Sign up again' }).getAttribute('href')).toBe(
       '/sign-up',
     );
