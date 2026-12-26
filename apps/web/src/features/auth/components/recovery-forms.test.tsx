@@ -16,6 +16,7 @@ const actions = vi.hoisted(() => ({
   recordConsentAction: vi.fn(),
 }));
 vi.mock('../server/actions', () => actions);
+vi.mock('../../../lib/sentry/report', () => ({ reportError: vi.fn() }));
 vi.mock('next-intl/server', () => import('../../../test/intl'));
 vi.mock('next/link', () => import('../../../test/link'));
 

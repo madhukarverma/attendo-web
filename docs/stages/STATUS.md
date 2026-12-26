@@ -121,8 +121,9 @@ a sign-in try whether its password is the account's (then nothing was dropped). 
 spends something, as `/auth/callback` does, needs a `HEAD` of its own: Next.js runs `GET` for it.
 The email fields of `/sign-in`, `/forgot-password` and "Resend email" start with the address this
 tab last signed up with (`useEmail`). A press that comes before the bot check's token, or after a
-try that spent it, waits up to 10 seconds for one (`useBotCheck`); AUTH-108 is for a failed check.
-The wait stays out of the form's transition, since React holds every navigation until one ends.
+try that spent it, waits for one (`useBotCheck`); AUTH-108 is for a failed check, or no answer in 10
+seconds. The wait stays out of the form's transition, since React holds every navigation until one
+ends.
 
 Since Stage 2 TG9 "Add a subject" is one button with one sheet (`AddSubject`, exported by
 `academics`), below the cards of Classes and in Settings › Academics, which has no form of its own

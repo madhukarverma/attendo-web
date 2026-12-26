@@ -33,7 +33,7 @@ function createBotCheck(setWaiting: (waiting: boolean) => void) {
       widget = id;
       if (!id) report(null);
     },
-    /** For the form: hands `task` a token, and gets a new one for the next try. */
+    /** For the form: hands `task` a token. Every try, sent or not, ends with a new check. */
     submit: (
       event: SubmitEvent<HTMLFormElement>,
       run: ReturnType<typeof useAuthSubmit>['run'],
@@ -47,6 +47,7 @@ function createBotCheck(setWaiting: (waiting: boolean) => void) {
         goOn = () => {
           clearTimeout(timer);
           setWaiting(false);
+          // Does nothing for a form that has left the page.
           form.requestSubmit();
           goOn = undefined;
         };

@@ -17,7 +17,7 @@ import { forgetEmail } from './remembered-email';
 // AUTH-F-001, AUTH-F-008, AUTH-F-009: email and password, or Google. The schema checks the form
 // in the browser first (4.6); the server answers AUTH-101 for a wrong email or password alike,
 // so the screen can't say which one it was; it reminds everyone of Google, for an account made
-// with it. A code in the address (from /auth/callback) shows until the next try.
+// with it. A code in the address (from /auth/callback) shows until the next try has its answer.
 
 export interface SignInFormProps {
   copy: FieldsCopy;

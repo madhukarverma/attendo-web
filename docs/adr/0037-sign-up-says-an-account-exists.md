@@ -65,7 +65,7 @@ them; they are the Agent's.
   saves theirs.
 - One case can't be told: a sign-up on one device, a second one with another password on another
   (where the page says that the address signed up before), then "Resend email" on the first and its
-  link opened there. The first password stays: one typed in that same browser within the day.
+  link opened there. The first password stays: one typed in that same browser.
 - Someone can find out whether an address has an Attendo account, a few addresses at a time.
 - A student chooses the password once more after signing up twice with two passwords. So does one
   who opens a second mail ("Resend email", or the one that sign-in sends) in a browser that didn't
