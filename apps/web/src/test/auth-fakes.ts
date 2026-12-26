@@ -81,6 +81,7 @@ export function fakeDeps(overrides: Partial<AuthDeps> = {}) {
   const warnings: string[] = [];
   /** The marks kept in this browser, oldest first (sign-up-mark.ts). */
   const marks: string[] = [];
+  const renewSignUpMark = vi.fn();
   const reports: string[] = [];
   const deps: AuthDeps = {
     supabase: supabase as unknown as AuthDeps['supabase'],
@@ -93,6 +94,7 @@ export function fakeDeps(overrides: Partial<AuthDeps> = {}) {
     keepSignUpMark(mark) {
       marks.push(mark);
     },
+    renewSignUpMark,
     warn(route, code) {
       warnings.push(`${route} ${code}`);
     },
@@ -101,7 +103,18 @@ export function fakeDeps(overrides: Partial<AuthDeps> = {}) {
     },
     ...overrides,
   };
-  return { deps, clock, supabase, limiter, turnstile, breaches, marks, warnings, reports };
+  return {
+    deps,
+    clock,
+    supabase,
+    limiter,
+    turnstile,
+    breaches,
+    marks,
+    renewSignUpMark,
+    warnings,
+    reports,
+  };
 }
 
 /** A clock at TEST_NOW that tests move forward. */

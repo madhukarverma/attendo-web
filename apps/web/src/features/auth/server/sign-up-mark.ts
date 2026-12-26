@@ -6,21 +6,22 @@ import type { User } from '@supabase/supabase-js';
 // the password of an address's first sign-up. A later one, before the email is confirmed, sends
 // a fresh link and drops its own password without a word: the student couldn't sign in with what
 // they typed last, and whoever signed the address up first still could. So each sign-up gets a
-// random mark, which goes with it to Supabase (user_metadata.sign_up), and the browser keeps the
-// mark of the sign-up whose password was typed last there. The confirm link comes back with both.
+// random mark, which goes with it to Supabase (user_metadata.sign_up), and the browser remembers
+// the mark of the sign-up whose password was typed last there, and when it last asked for the
+// mail. The confirm link comes back with both.
 
-/** The cookie: a random code and nothing about the student (docs/legal/privacy.md names it). Only
- * the callback gets it. */
-export const SIGN_UP_MARK = { name: 'attendo-sign-up', path: '/auth/callback' } as const;
+/** The cookie. It says nothing about the student (docs/legal/privacy.md names it). */
+export const SIGN_UP_MARK = 'attendo-sign-up';
 
 /** A day: the links work for an hour, and a student who comes back later can choose again. */
 const MARK_MAX_AGE = 24 * 60 * 60;
 
 /** Lax, since the link is opened from a mail app or another site. */
-export function signUpMarkCookie(mark: string, secure: boolean) {
+export function signUpMarkCookie(mark: string, askedAt: Date, secure: boolean) {
   return {
-    ...SIGN_UP_MARK,
-    value: mark,
+    name: SIGN_UP_MARK,
+    value: `${mark}.${String(askedAt.getTime())}`,
+    path: '/',
     httpOnly: true,
     sameSite: 'lax',
     secure,
@@ -28,20 +29,26 @@ export function signUpMarkCookie(mark: string, secure: boolean) {
   } as const;
 }
 
-/** An account's first mail leaves with it. Supabase sends the next one a minute later at the soonest. */
-const FIRST_MAIL_MS = 30_000;
+/** The mark in the cookie, for another mail to the same sign-up. */
+export function markIn(cookie: string | undefined): string | undefined {
+  return cookie?.split('.')[0];
+}
+
+/** Supabase sends an address its next mail a minute later at the soonest, so two times this close
+ * mean one mail. */
+const ONE_MAIL_MS = 30_000;
 
 /**
  * False when the confirmed account may have an older password than the one typed last for its
- * address. A browser with a mark goes by it. Any other one can only tell while no second mail went
- * out: a later sign-up sends one, but so does "Resend email". For the same reason the first
- * sign-up's own browser doesn't see a later one made elsewhere (ADR-0037).
+ * address. A browser that remembers a sign-up knows its mark and the last mail that it asked for:
+ * a later one, asked for elsewhere, may have been a later sign-up's. Any other browser only knows
+ * that the account's first mail was its first sign-up's.
  */
 export function hasLastPassword(
   user: Pick<User, 'created_at' | 'confirmation_sent_at' | 'user_metadata'>,
-  mark: string | undefined,
+  cookie: string | undefined,
 ): boolean {
-  if (mark !== undefined) return user.user_metadata.sign_up === mark;
-  const sentAt = Date.parse(user.confirmation_sent_at ?? '');
-  return sentAt - Date.parse(user.created_at) < FIRST_MAIL_MS;
+  if (cookie !== undefined && markIn(cookie) !== user.user_metadata.sign_up) return false;
+  const known = cookie === undefined ? Date.parse(user.created_at) : Number(cookie.split('.')[1]);
+  return Math.abs(Date.parse(user.confirmation_sent_at ?? '') - known) < ONE_MAIL_MS;
 }

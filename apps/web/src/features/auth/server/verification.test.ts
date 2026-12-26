@@ -6,13 +6,15 @@ const request = { email: 'student@example.com' };
 
 describe('AUTH-F-003 resend the verification email', () => {
   it('AUTH-F-003 sends a new link back through the callback to onboarding', async () => {
-    const { deps, supabase } = fakeDeps();
+    const { deps, supabase, renewSignUpMark } = fakeDeps();
     expect(await resendVerification(request, deps)).toEqual({ ok: true });
     expect(supabase.auth.resend).toHaveBeenCalledWith({
       type: 'signup',
       email: 'student@example.com',
       options: { emailRedirectTo: 'https://attendo.example/auth/callback?next=/onboarding' },
     });
+    // So the link goes straight on in the browser that signed up (sign-up-mark.ts).
+    expect(renewSignUpMark).toHaveBeenCalledTimes(1);
   });
 
   it('AUTH-F-003 at most 1 a minute, then 3 an hour (SEC-S-018), then 5 a day', async () => {
@@ -40,7 +42,7 @@ describe('AUTH-F-003 resend the verification email', () => {
   });
 
   it('AUTH-F-008 the answer is the same for an address with no account', async () => {
-    const { deps, supabase, warnings } = fakeDeps();
+    const { deps, supabase, warnings, renewSignUpMark } = fakeDeps();
     supabase.auth.resend.mockResolvedValue(authError('user_not_found'));
     expect(await resendVerification(request, deps)).toEqual({ ok: true });
     expect(warnings).toEqual(['/verify-email resend_failed']);
@@ -52,6 +54,8 @@ describe('AUTH-F-003 resend the verification email', () => {
       ok: false,
       code: 'SYS-429',
     });
+    // No mail went out.
+    expect(renewSignUpMark).not.toHaveBeenCalled();
   });
 
   it('SEC-S-007 a malformed email is refused', async () => {

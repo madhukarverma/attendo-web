@@ -6,7 +6,8 @@ import { ResetPasswordForm } from './reset-password-form';
 import { single, type Param } from './screen-params';
 
 // /reset-password (AUTH-F-004), opened from the recovery link through /auth/callback, or from a
-// confirm link (`confirmed`) when the address signed up more than once (AUTH-F-003).
+// confirm link (`confirmed`) when the account may have had an older password than the student's
+// last one, which is gone by now (AUTH-F-003).
 
 export async function ResetPasswordScreen({ confirmed }: { confirmed?: Param }) {
   const t = await getTranslations('auth.resetPassword');

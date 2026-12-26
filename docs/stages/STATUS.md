@@ -114,11 +114,11 @@ What earlier task groups left in place, newest first; read it before changing an
 Since 26 Dec 2026 `/sign-up` says when an email already has an account (AUTH-110, ADR-0037), and
 `/verify-email` opens only when a mail was sent. Supabase Auth tells the server by a made-up user
 without identities. Until an address is confirmed it keeps the password of its first sign-up and
-drops later ones, so each sign-up carries a mark (`auth/server/sign-up-mark.ts`). A confirm link
-that may bring an older password replaces it at once and goes to `/reset-password?confirmed=1`; a
-second sign-up learns from a sign-in try whether its password is the account's (then nothing was
-dropped). A route handler that spends something, as `/auth/callback` does, needs a `HEAD` of its
-own: Next.js runs `GET` for it.
+drops later ones, so each sign-up carries a mark, which the browser remembers beside the time of the
+last mail it asked for (`auth/server/sign-up-mark.ts`). A confirm link that may bring an older
+password replaces it at once and goes to `/reset-password?confirmed=1`; a second sign-up learns from
+a sign-in try whether its password is the account's (then nothing was dropped). A route handler that
+spends something, as `/auth/callback` does, needs a `HEAD` of its own: Next.js runs `GET` for it.
 The email fields of `/sign-in`, `/forgot-password` and "Resend email" start with the address this
 tab last signed up with (`useEmail`).
 

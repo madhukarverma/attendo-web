@@ -27,6 +27,15 @@ async function isWaitingWith(email: string, password: string, deps: AuthDeps): P
 }
 
 export async function signUp(input: unknown, deps: AuthDeps): Promise<AuthResult> {
+  const mark = crypto.randomUUID();
+  const result = await trySignUp(input, mark, deps);
+  // An account that waits at this address, if there is one, lacks the password just refused here,
+  // and its link may be in the inbox (sign-up-mark.ts).
+  if (!result.ok) deps.keepSignUpMark(mark);
+  return result;
+}
+
+async function trySignUp(input: unknown, mark: string, deps: AuthDeps): Promise<AuthResult> {
   const parsed = signUpSchema.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error);
   const { email, password, displayName, turnstileToken } = parsed.data;
@@ -42,7 +51,6 @@ export async function signUp(input: unknown, deps: AuthDeps): Promise<AuthResult
   // can ask about one address.
   if (!(await deps.limiter.allow('signUpEmail', email))) return fail('SYS-429');
 
-  const mark = crypto.randomUUID();
   const { data, error } = await deps.supabase.auth.signUp({
     email,
     password,
@@ -84,11 +92,8 @@ export async function signUp(input: unknown, deps: AuthDeps): Promise<AuthResult
     return { ok: true, redirectTo: '/verify-email' };
   }
   const samePassword = await isWaitingWith(email, password, deps);
-  if (error) {
-    // No second mail went out, so another browser couldn't tell that this password was dropped.
-    if (!samePassword) return fail('SYS-429');
-  } else {
-    deps.keepSignUpMark(samePassword && typeof kept === 'string' ? kept : mark);
-  }
+  // No second mail went out, so another browser couldn't tell that this password was dropped.
+  if (error && !samePassword) return fail('SYS-429');
+  if (!error) deps.keepSignUpMark(samePassword && typeof kept === 'string' ? kept : mark);
   return { ok: true, redirectTo: '/verify-email?again=1' };
 }

@@ -117,7 +117,7 @@ describe('AUTH-F-001 and AUTH-F-002 sign-up', () => {
   });
 
   it('AUTH-F-008 an address that has an account gets AUTH-110, whichever way Supabase puts it', async () => {
-    const { deps, supabase, marks } = fakeDeps();
+    const { deps, supabase } = fakeDeps();
     // The hosted projects: a made-up user that no one can sign in to, and no mail.
     supabase.auth.signUp.mockResolvedValueOnce({
       data: { user: { id: 'made-up', identities: [], user_metadata: {} } },
@@ -128,7 +128,6 @@ describe('AUTH-F-001 and AUTH-F-002 sign-up', () => {
     expect(await signUp(valid, deps)).toEqual(EXISTS);
     supabase.auth.signUp.mockResolvedValueOnce(authError('email_exists'));
     expect(await signUp(valid, deps)).toEqual(EXISTS);
-    expect(marks).toEqual([]);
   });
 
   it('AUTH-F-003 a waiting address that signs up with the same password keeps its first mark', async () => {
@@ -172,12 +171,34 @@ describe('AUTH-F-001 and AUTH-F-002 sign-up', () => {
   });
 
   it('AUTH-F-003 another password within that minute is refused, not dropped without a word', async () => {
-    const { deps, supabase, marks, warnings } = fakeDeps();
+    const { deps, supabase, warnings } = fakeDeps();
     supabase.auth.signUp.mockResolvedValue(JUST_SENT);
     supabase.auth.signInWithPassword.mockResolvedValue(ANOTHER);
     expect(await signUp(valid, deps)).toEqual({ ok: false, code: 'SYS-429' });
-    expect(marks).toEqual([]);
     expect(warnings).toEqual([]);
+  });
+
+  // The mail of a stranger's sign-up may be waiting in the inbox, and the student opens it.
+  it('AUTH-F-003 every refusal leaves a mark that no account has, so a waiting link asks', async () => {
+    const { deps, supabase, turnstile, breaches, marks } = fakeDeps();
+    turnstile.verify.mockResolvedValueOnce(false);
+    expect(await signUp(valid, deps)).toMatchObject({ code: 'AUTH-108' });
+    breaches.isBreached.mockResolvedValueOnce(true);
+    expect(await signUp(valid, deps)).toMatchObject({ code: 'AUTH-104' });
+    expect(marks).toHaveLength(2);
+
+    supabase.auth.signUp.mockResolvedValueOnce(JUST_SENT);
+    supabase.auth.signInWithPassword.mockResolvedValueOnce(ANOTHER);
+    expect(await signUp(valid, deps)).toMatchObject({ code: 'SYS-429' });
+    expect(marks.at(-1)).toBe(sentMark(supabase));
+    supabase.auth.signUp.mockResolvedValue(authError('unexpected_failure'));
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      expect(await signUp(valid, deps)).toMatchObject({ code: 'SYS-500' });
+    }
+    // The 4th in an hour for one address doesn't reach Supabase.
+    expect(await signUp(valid, deps)).toMatchObject({ code: 'SYS-429' });
+    expect(supabase.auth.signUp).toHaveBeenCalledTimes(3);
+    expect(new Set(marks).size).toBe(6);
   });
 
   it('AUTH-F-008 a new address and one with an account try no sign-in', async () => {
@@ -228,17 +249,16 @@ describe('AUTH-F-001 and AUTH-F-002 sign-up', () => {
   });
 
   it("AUTH-F-008 with the hour's mails used up, no mail comes, and the form says so", async () => {
-    const { deps, supabase, marks, warnings } = fakeDeps();
+    const { deps, supabase, warnings } = fakeDeps();
     supabase.auth.signUp.mockResolvedValue(
       authError('over_email_send_rate_limit', 'email rate limit exceeded'),
     );
     expect(await signUp(valid, deps)).toEqual({ ok: false, code: 'SYS-429' });
     expect(warnings).toEqual(['/sign-up email_rate_limited']);
-    expect(marks).toEqual([]);
   });
 
   it('SEC-S-025 AUTH-F-008 Supabase errors map to codes; an unknown one, such as an unsent mail, is reported', async () => {
-    const { deps, supabase, marks, reports } = fakeDeps();
+    const { deps, supabase, reports } = fakeDeps();
     supabase.auth.signUp.mockResolvedValue(authError('weak_password'));
     expect(await signUp(valid, deps)).toMatchObject({ code: 'AUTH-104' });
     supabase.auth.signUp.mockResolvedValue(authError('over_request_rate_limit'));
@@ -246,6 +266,5 @@ describe('AUTH-F-001 and AUTH-F-002 sign-up', () => {
     supabase.auth.signUp.mockResolvedValue(authError('unexpected_failure'));
     expect(await signUp(valid, deps)).toEqual({ ok: false, code: 'SYS-500' });
     expect(reports).toEqual(['SYS-500']);
-    expect(marks).toEqual([]);
   });
 });

@@ -47,7 +47,7 @@ export async function callbackTarget(
     const { data, error } = await auth.verifyOtp({ token_hash: tokenHash, type });
     if (error) return failed('AUTH-103');
     if (type === 'signup' && data.user) {
-      const mark = cookieStore.get(SIGN_UP_MARK.name)?.value;
+      const mark = cookieStore.get(SIGN_UP_MARK)?.value;
       cookieStore.delete(SIGN_UP_MARK);
       if (!hasLastPassword(data.user, mark)) {
         // At once, not when the student saves theirs: they may leave the page, and the older

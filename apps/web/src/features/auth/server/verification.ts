@@ -24,15 +24,15 @@ export async function sendVerification(email: string, deps: AuthDeps): Promise<A
     email,
     options: { emailRedirectTo: verifyRedirect(deps.origin) },
   });
-  if (error) {
-    if (isEmailRateLimited(error.code)) {
-      deps.warn(ROUTE, 'email_rate_limited');
-    } else if (isRateLimited(error.code)) {
-      return fail('SYS-429');
-    } else {
-      // Anything else (an address with no account among them) gets the same answer.
-      deps.warn(ROUTE, 'resend_failed');
-    }
+  if (!error) {
+    deps.renewSignUpMark();
+  } else if (isEmailRateLimited(error.code)) {
+    deps.warn(ROUTE, 'email_rate_limited');
+  } else if (isRateLimited(error.code)) {
+    return fail('SYS-429');
+  } else {
+    // Anything else (an address with no account among them) gets the same answer.
+    deps.warn(ROUTE, 'resend_failed');
   }
   return { ok: true };
 }

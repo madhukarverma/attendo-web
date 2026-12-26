@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { callbackTarget } from './callback';
+import { signUpMarkCookie } from './sign-up-mark';
 
 /** An account that signed up at 9:00:00, whose first mail left two seconds later. */
 const firstMail = {
@@ -9,6 +10,7 @@ const firstMail = {
 };
 /** The same account once a second mail has gone out, at the soonest a minute after the first. */
 const laterMail = { ...firstMail, confirmation_sent_at: '2026-09-15T03:31:02.000Z' };
+const muchLater = { ...firstMail, confirmation_sent_at: '2026-09-15T03:40:02.000Z' };
 
 const CONFIRM = 'token_hash=h1&type=signup';
 
@@ -24,13 +26,18 @@ function fakeAuth(error: Refusal = null, user: typeof firstMail = firstMail) {
   };
 }
 
-/** This browser's cookies; `mark` is the one its sign-up left. */
-function fakeCookies(mark?: string) {
+/** This browser's cookies; `kept` is the one its sign-up left. */
+function fakeCookies(kept?: { name: string; value: string }) {
   return {
-    get: (name: string) =>
-      name === 'attendo-sign-up' && mark !== undefined ? { name, value: mark } : undefined,
+    get: (name: string) => (name === kept?.name ? kept : undefined),
     delete: vi.fn(),
   };
+}
+
+/** The cookie of a browser that typed a password for the sign-up `mark`, and asked for its last
+ * mail two seconds after that one was written. */
+function cookie(mark: string, mail: typeof firstMail) {
+  return signUpMarkCookie(mark, new Date(Date.parse(mail.confirmation_sent_at) + 2_000), true);
 }
 
 /** Where the callback sends the visitor. The fakes have only the calls it makes. */
@@ -65,15 +72,15 @@ describe('AUTH-F-009 /auth/callback', () => {
   // Supabase keeps the first sign-up's password: a later one, dropped, may be the one the student
   // typed last, and the first may not be theirs at all.
   it('AUTH-F-003 a confirm link goes on when the account has the password typed last', async () => {
-    for (const [user, mark] of [
-      [firstMail, 'mark-1'],
-      // "Resend email" sends another link for the same sign-up.
-      [laterMail, 'mark-1'],
+    for (const [user, kept] of [
+      [firstMail, cookie('mark-1', firstMail)],
+      // "Resend email" sends another link for the same sign-up, and this browser asked for it.
+      [laterMail, cookie('mark-1', laterMail)],
       // Another browser, or a mail app's own: one mail means one sign-up.
       [firstMail, undefined],
     ] as const) {
       const auth = fakeAuth(null, user);
-      expect(await target(CONFIRM, auth, fakeCookies(mark))).toBe('/app');
+      expect(await target(CONFIRM, auth, fakeCookies(kept))).toBe('/app');
       expect(auth.updateUser).not.toHaveBeenCalled();
     }
   });
@@ -82,19 +89,24 @@ describe('AUTH-F-009 /auth/callback', () => {
     // Signed up through Supabase itself, past the site: no mark, and no time to go by.
     const bare = { ...firstMail, confirmation_sent_at: '', user_metadata: { sign_up: '' } };
     const passwords = new Set<string>();
-    for (const [user, mark] of [
-      [laterMail, 'mark-2'],
-      [firstMail, 'mark-2'],
+    for (const [user, kept] of [
+      // Another password typed here, with a second mail or refused within the minute.
+      [laterMail, cookie('mark-2', laterMail)],
+      [firstMail, cookie('mark-2', firstMail)],
+      // Typed elsewhere: the second mail is opened in the first sign-up's browser, or in another.
+      [laterMail, cookie('mark-1', firstMail)],
       [laterMail, undefined],
+      // This browser asked for a mail since, but to another address.
+      [laterMail, cookie('mark-1', muchLater)],
       [bare, undefined],
-      [bare, 'mark-1'],
+      [bare, cookie('', firstMail)],
     ] as const) {
       const auth = fakeAuth(null, user);
-      expect(await target(CONFIRM, auth, fakeCookies(mark))).toBe('/reset-password?confirmed=1');
+      expect(await target(CONFIRM, auth, fakeCookies(kept))).toBe('/reset-password?confirmed=1');
       for (const [change] of auth.updateUser.mock.calls) passwords.add(change.password);
     }
     // One that no one knows, each time.
-    expect(passwords.size).toBe(5);
+    expect(passwords.size).toBe(7);
     expect([...passwords].every((password) => password.length === 36)).toBe(true);
   });
 
@@ -109,14 +121,11 @@ describe('AUTH-F-009 /auth/callback', () => {
 
   it('AUTH-F-003 PRV-P-010 the mark goes once a confirm link has worked, and stays when it failed', async () => {
     for (const user of [firstMail, laterMail]) {
-      const cookies = fakeCookies('mark-1');
+      const cookies = fakeCookies(cookie('mark-1', firstMail));
       await target(CONFIRM, fakeAuth(null, user), cookies);
-      // A cookie with a path goes only when that path is named.
-      expect(cookies.delete.mock.calls).toEqual([
-        [{ name: 'attendo-sign-up', path: '/auth/callback' }],
-      ]);
+      expect(cookies.delete.mock.calls).toEqual([['attendo-sign-up']]);
     }
-    const kept = fakeCookies('mark-1');
+    const kept = fakeCookies(cookie('mark-1', firstMail));
     await target(CONFIRM, fakeAuth({ code: 'otp_expired', message: 'fake' }), kept);
     await target('token_hash=h1&type=recovery', fakeAuth(), kept);
     expect(kept.delete).not.toHaveBeenCalled();
@@ -126,9 +135,8 @@ describe('AUTH-F-009 /auth/callback', () => {
     const auth = fakeAuth(null, laterMail);
     expect(await target('token_hash=h1&type=recovery')).toBe('/reset-password');
     // Supabase itself has dropped the old password by then.
-    expect(await target('token_hash=h1&type=recovery', auth, fakeCookies('mark-2'))).toBe(
-      '/reset-password',
-    );
+    const kept = fakeCookies(cookie('mark-2', laterMail));
+    expect(await target('token_hash=h1&type=recovery', auth, kept)).toBe('/reset-password');
     expect(auth.updateUser).not.toHaveBeenCalled();
     expect(await target('code=abc&next=/reset-password')).toBe('/reset-password');
   });

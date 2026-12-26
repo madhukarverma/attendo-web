@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import {
   chooseSemesterOne,
   finishOnboarding,
@@ -23,6 +23,12 @@ const RESET = 'Reset your Attendo password';
 
 function newAddress(): string {
   return `journey1-${crypto.randomUUID().slice(0, 8)}@example.com`;
+}
+
+/** The sign-up this browser remembers (ADR-0037): its mark, and when it last asked for the mail. */
+async function rememberedSignUp(page: Page): Promise<string[]> {
+  const cookies = await page.context().cookies();
+  return cookies.find(({ name }) => name === 'attendo-sign-up')?.value.split('.') ?? [];
 }
 
 test.describe('14.2-1 sign up with email, verify, onboard, reach Home', { tag: '@smoke' }, () => {
@@ -141,16 +147,39 @@ test.describe('14.2-1 sign up with email, verify, onboard, reach Home', { tag: '
     await other.context().close();
   });
 
-  test('AUTH-F-003 after two sign-ups with one password, the link goes straight on', async ({
+  test('AUTH-F-003 after two sign-ups with one password and "Resend email", the link goes straight on', async ({
     page,
+    context,
   }) => {
     test.slow();
     const email = newAddress();
     const password = newPassword();
     await signUp(page, email, password);
+    const first = await rememberedSignUp(page);
     await sendSignUp(page, email, password);
     await expect(page).toHaveURL('/verify-email?again=1');
+    const second = await rememberedSignUp(page);
+
+    // A new tab doesn't know that a mail has just gone out, so the button doesn't wait.
+    const tab = await context.newPage();
+    await tab.goto('/verify-email');
+    await tab.getByLabel('Email').fill(email);
+    await tab.getByRole('button', { name: 'Resend email' }).click();
+    await expect(tab.getByRole('status')).toContainText('a new link is on its way');
+    const third = await rememberedSignUp(page);
+
+    // One sign-up, three mails: the browser knows of each.
+    expect(first).toHaveLength(2);
+    for (const [earlier, later] of [
+      [first, second],
+      [second, third],
+    ] as const) {
+      expect(later[0]).toBe(earlier[0]);
+      expect(Number(later[1])).toBeGreaterThan(Number(earlier[1]));
+    }
+
     await page.goto(await mailedLink(email, CONFIRM));
     await expect(page).toHaveURL('/onboarding');
+    expect(await rememberedSignUp(page)).toEqual([]);
   });
 });
