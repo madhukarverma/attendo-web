@@ -1109,6 +1109,9 @@ Then), edge cases. "Stage" says when it is built.
 - **AUTH-F-003: Email accounts.**
   - Must verify the email before reaching `/app`. Show `/verify-email` with "Resend email" (rate limited: 1 per 60 seconds, 5 per day).
   - The verification email comes from the custom SMTP (3.2).
+  - An address that signs up again before it is verified gets a fresh link, and the screen says so.
+    Supabase keeps the first sign-up's password. A link that may confirm an older password than the
+    one typed last makes it useless at once, and the student chooses theirs first (ADR-0037).
 - **AUTH-F-004: Password reset.**
   - Ask for the email (with Turnstile); always reply "If an account exists, we've sent a link" (no account enumeration). The link is single use and expires in 1 hour.
   - On the new-password screen, use the rules from AUTH-F-001. Afterwards, sign out all other sessions.
@@ -1121,9 +1124,11 @@ Then), edge cases. "Stage" says when it is built.
   - A Google sign-in whose email matches an existing verified email account links to it (Supabase automatic linking on verified emails).
 - **AUTH-F-008: Errors and account privacy.**
   - Use codes `AUTH-1xx` (section 17).
-  - Never reveal whether an email has an account. Signing up with an address that's already
-    registered shows the same screen as a new sign-up: "Check your inbox and your spam folder to
-    finish signing up. Already have an account? Sign in instead."
+  - One email has one account, made with Google or with a password. Signing up with an address that
+    has one says so on the form (`AUTH-110`), with the ways in: sign in, or set a password by email.
+    The Owner asked for this on 26 Dec 2026; until then it showed the same screen as a new sign-up
+    (ADR-0037).
+  - Sign-in, password reset and "Resend email" answer alike for every address.
 - **AUTH-F-009: Where auth calls run.**
   - Email sign-in, sign-up, password reset and "Resend email" run as Next.js server actions with
     the server Supabase client, so Turnstile and the Upstash limits apply (SEC-S-018).
@@ -2272,6 +2277,7 @@ Vercel and Supabase settings:
 | AUTH-107 | Google sign-in isn't available right now. Try again, or use email. | Sign in |
 | AUTH-108 | Security check failed. Please try again. | Turnstile |
 | AUTH-109 | Your account is suspended until {date}. | Any |
+| AUTH-110 | An account with this email already exists. | Sign up |
 | SYNC-201 | Couldn't save to the server. Your changes are kept on this device and will sync when you're back online. | Sync |
 | SYNC-202 | Your session expired. Sign in again to sync. | Sync |
 | SYNC-203 | A change was refused by the server. | Sync |

@@ -1,6 +1,7 @@
 // The address a sign-up used, kept in this tab's sessionStorage so /verify-email can offer
-// "Resend email" without asking for it again, and without putting it in the address bar, where
-// it would reach logs (0.4 rule 10). Storage can be off (private modes): then the field is empty.
+// "Resend email", and /sign-in and /forgot-password their forms (AUTH-110), without asking for it
+// again, and without putting it in the address bar, where it would reach logs (0.4 rule 10).
+// Storage can be off (private modes): then the field is empty.
 // A sign-in forgets it, so it doesn't stay in the tab once it has served its purpose.
 
 const KEY = 'attendo.verifyEmail';

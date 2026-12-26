@@ -35,15 +35,16 @@ describe('AUTH-F-009 the auth server actions', () => {
     );
     expect(state.redirects).toEqual(['/app']);
 
-    const signUp = await actions.signUpAction({
-      email: 'new@b.example',
-      password,
-      displayName: 'Asha',
-      ageConfirmed: true,
-      termsAccepted: true,
-      turnstileToken: 'token',
-    });
-    expect(signUp).toEqual({ ok: true });
+    await expect(
+      actions.signUpAction({
+        email: 'new@b.example',
+        password,
+        displayName: 'Asha',
+        ageConfirmed: true,
+        termsAccepted: true,
+        turnstileToken: 'token',
+      }),
+    ).rejects.toThrow('NEXT_REDIRECT');
 
     expect(
       await actions.forgotPasswordAction({ email: 'a@b.example', turnstileToken: 't' }),
@@ -58,11 +59,11 @@ describe('AUTH-F-009 the auth server actions', () => {
         termsAccepted: true,
       }),
     ).rejects.toThrow('NEXT_REDIRECT');
-    expect(state.redirects).toEqual(['/app', '/app', '/onboarding']);
+    expect(state.redirects).toEqual(['/app', '/verify-email', '/app', '/onboarding']);
     // Sign-out answers without a redirect: the browser clears the device, then loads sign-in.
     expect(await actions.signOutAction()).toEqual({ ok: true });
     expect(await actions.signOutEverywhereAction()).toEqual({ ok: true });
-    expect(state.redirects).toEqual(['/app', '/app', '/onboarding']);
+    expect(state.redirects).toEqual(['/app', '/verify-email', '/app', '/onboarding']);
   });
 
   it('AUTH-F-009 a failure goes back to the form without a redirect', async () => {

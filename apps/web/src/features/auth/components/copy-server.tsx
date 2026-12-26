@@ -22,6 +22,7 @@ const SHOWN = [
   'AUTH-107',
   'AUTH-108',
   'AUTH-109',
+  'AUTH-110',
   'SYS-429',
   'SYS-500',
   'SYS-900',

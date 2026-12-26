@@ -90,9 +90,17 @@ describe('AUTH-F-004 reset password', () => {
     expect(await resetPassword(password, deps)).toEqual({ ok: false, code: 'AUTH-103' });
   });
 
-  it('SEC-S-025 Supabase refusals map to codes', async () => {
+  it("AUTH-F-004 SEC-S-015 the account's own password, typed again, stands, and the other sessions end", async () => {
     const { deps, supabase, reports } = fakeDeps();
     supabase.auth.updateUser.mockResolvedValue(authError('same_password'));
+    expect(await resetPassword(password, deps)).toEqual({ ok: true, redirectTo: '/app' });
+    expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: 'others' });
+    expect(reports).toEqual([]);
+  });
+
+  it('SEC-S-025 Supabase refusals map to codes', async () => {
+    const { deps, supabase, reports } = fakeDeps();
+    supabase.auth.updateUser.mockResolvedValue(authError('weak_password'));
     expect(await resetPassword(password, deps)).toMatchObject({ code: 'AUTH-104' });
     supabase.auth.updateUser.mockResolvedValue(authError('session_expired'));
     expect(await resetPassword(password, deps)).toEqual({ ok: false, code: 'AUTH-103' });
@@ -104,10 +112,14 @@ describe('AUTH-F-004 reset password', () => {
     expect(reports).toEqual(['SYS-500']);
   });
 
-  it('a failed sign-out of the other sessions is reported, and the new password stands', async () => {
+  it('AUTH-F-004 a failed sign-out of the other sessions is reported, and the new password stands', async () => {
     const { deps, supabase, reports } = fakeDeps();
     supabase.auth.signOut.mockResolvedValue({ error: { code: 'x', message: 'fake' } });
     expect(await resetPassword(password, deps)).toEqual({ ok: true, redirectTo: '/app' });
     expect(reports).toEqual(['SYS-500']);
+    // Supabase ends them itself when the password changes. When it stays, they are still signed in.
+    supabase.auth.updateUser.mockResolvedValue(authError('same_password'));
+    expect(await resetPassword(password, deps)).toEqual({ ok: false, code: 'SYS-500' });
+    expect(reports).toEqual(['SYS-500', 'SYS-500']);
   });
 });

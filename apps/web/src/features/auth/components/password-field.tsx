@@ -2,8 +2,7 @@
 import { passwordStrength, type PasswordStrength } from '@attendo/core';
 import { TextField } from '@attendo/ui/components/text-field';
 import { useEffect, useId, useRef } from 'react';
-import type { AuthFailure } from '../server/result';
-import type { FieldsCopy } from './copy';
+import type { FieldsCopy, ShownFailure } from './copy';
 
 // AUTH-F-001: the new-password field on sign-up and reset, with the strength meter. The meter is
 // advisory (D7): only the length rules block, and the server checks them again with the breach
@@ -51,13 +50,13 @@ export interface PasswordFieldProps {
   value: string;
   onChange: (value: string) => void;
   /** The form's last failure: AUTH-104 marks this field (the rules, or a known breach). */
-  failure: AuthFailure | null;
+  failure: ShownFailure | null;
 }
 
 export type PasswordProblem = 'rules' | 'breached' | null;
 
 /** What AUTH-104 says about the password; the form shows no ErrorNote of its own for it. */
-export function passwordProblem(failure: AuthFailure | null): PasswordProblem {
+export function passwordProblem(failure: ShownFailure | null): PasswordProblem {
   if (failure?.code !== 'AUTH-104') return null;
   return failure.breached ? 'breached' : 'rules';
 }

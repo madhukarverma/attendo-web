@@ -5,7 +5,7 @@ The database: Supabase CLI 3.x config, migrations and pgTAP tests (spec 6, ADR-0
 
 | File | What's inside | Open it when |
 |---|---|---|
-| `config.jsonc` | Local stack settings. Realtime, edge runtime and analytics are off (clarification l); seed files are `seed/*.sql`, loaded by `db reset` and by a first `supabase start`; Auth confirms emails and sends its links back to `pnpm dev` and the Playwright server, as the hosted projects do (the journeys, TG15) | The local stack won't start, or a service is needed |
+| `config.jsonc` | Local stack settings. Realtime, edge runtime and analytics are off (clarification l); seed files are `seed/*.sql`, loaded by `db reset` and by a first `supabase start`; Auth confirms emails, sends its links back to `pnpm dev` and the Playwright server, and answers a sign-up with an address that has an account as the hosted projects do (the journeys, TG15) | The local stack won't start, or a service is needed |
 | `templates/confirmation.html`, `templates/recovery.html` | The two auth emails, sign-up and password reset; `config.jsonc` names them with their subjects. Their link is the app's callback page on the project's Site URL plus a token hash, so it works for its whole hour in any browser (Supabase's default link needs the browser that asked, within 5 minutes) | The text, look or link of an auth email; see the rule below |
 | `seed/00_institution_nitt.sql` to `seed/07_nitt_academic_calendar_2027_jan.sql` | The NIT Trichy college pack as idempotent upserts, generated from the CSVs in the root seed folder by `pnpm seed:generate` (spec 6.9); never edit by hand. The db-staging workflow applies them after migrations | A seed row looks wrong: fix the CSV and regenerate |
 | `migrations/20261211000000_base.sql` | Stage 0 base: extensions, 6.0 enums, `sync_seq_global`, `set_updated_at` and `set_sync_seq`, `profiles` with the sign-up trigger and friend codes, `platform_roles` and `has_platform_role()`, insert-only `audit_log` and the `audit_log_actions` view, `feature_flags`, `job_runs`, `health()`, RLS and explicit grants | Any question about the base schema; never edit it, add a new migration |
@@ -13,7 +13,7 @@ The database: Supabase CLI 3.x config, migrations and pgTAP tests (spec 6, ADR-0
 | `migrations/20261212044134_sync.sql` | Stage 1 TG5: the synced tables `subjects` and `user_preferences` (theme default `system`, D3), the op log `sync_applied_ops` (RLS on, no policy, no grants), select-only RLS on own rows, and the RPCs `sync_push` (advisory lock, op log, 5-minute clock clamp, last writer wins, SYNC-203, the programme check on links, at most 100 ops), `sync_pull` (by `sync_seq`, at most 500 rows), `complete_onboarding` and `purge_sync_applied_ops` (service role only). Per-table helpers `sync_apply_subject` and `sync_apply_user_preferences`: a new synced table adds one helper and a branch in `sync_apply_op` and `sync_pull`, whose newest versions are in the next row. Subjects' pack links restrict deletes | Syncing personal data, a new synced table, finishing onboarding |
 | `migrations/20261224011617_attendance_marks.sql` | Stage 2 TG3: `attendance_marks` (one live row per student, subject and day, 1 or 2 sessions, "No class" always 1), `natural_key_id()` (the 4.4.3 ID in SQL, equal to core's `attendanceMarkId`), and `sync_apply_attendance_mark` with D2's checks: the ID fits the row, the subject is the caller's, no day later than tomorrow at the college (`ATT-301`). It holds the newest `sync_apply_op` and `sync_pull` | Marks on the server, a mark that won't sync, the next synced table |
 | `tests/000_rls_coverage.test.sql` | SEC-S-003 and 4.6 checks over every object in `public`: RLS on, a policy per table, no `true` policy outside the reviewed list, definer functions set `search_path`, anon executes only `health()` | A new table, view or function fails CI |
-| `tests/010_profiles.test.sql` | The sign-up trigger (names, consent, friend codes), profile RLS and the column-level update grant | Sign-up or profile rules |
+| `tests/010_profiles.test.sql` | The sign-up trigger (names, consent, friend codes), one account per email, profile RLS and the column-level update grant | Sign-up or profile rules |
 | `tests/020_platform_roles.test.sql` | Role visibility and `has_platform_role()` | Staff roles |
 | `tests/030_audit_log.test.sql` | Insert-only audit log, admin and developer access | Audit logging |
 | `tests/040_flags_jobs_health.test.sql` | Feature flags, job runs and `health()` | Flags, jobs, the /api/health route |
@@ -36,7 +36,8 @@ The database: Supabase CLI 3.x config, migrations and pgTAP tests (spec 6, ADR-0
 
 - Sign-up metadata keys (`options.data` in `supabase.auth.signUp`) are read only by
   `handle_new_user`: `display_name`, `age_confirmed` (JSON boolean `true`) and `terms_version`.
-  Google sign-ups bring `full_name` and no consent.
+  Google sign-ups bring `full_name` and no consent. A fourth, `sign_up`, is the app's own: its
+  callback compares it with the browser's cookie (ADR-0037).
 - `has_platform_role('admin', 'super_admin')` is the only way a policy checks a staff role
   (`is_pack_editor()` wraps it with the aal2 check for pack edits), and `current_institution_id()`
   the only way a policy reads the caller's college.

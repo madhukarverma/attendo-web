@@ -206,14 +206,18 @@ describe('PUB-F-002 the templates in docs/legal', () => {
     );
     expect(sharing).toMatch(/Your grades only if you turn that on/u);
     expect(sharing).toMatch(/share their attendance with teachers \(off by default\)/u);
+    expect(sharing).toMatch(
+      /Anyone who types your email address.* is told if it already has one/su,
+    );
     const cookies = policy.get('cookies-and-storage-on-your-device') ?? '';
-    // Every name @supabase/ssr writes (lib/supabase/server.test.ts proves the list); nothing else
-    // sets a cookie.
+    // Every name @supabase/ssr writes (lib/supabase/server.test.ts proves the list), and the one
+    // that sign-up sets (the auth feature's server/sign-up-mark.ts). Nothing else sets a cookie.
     for (const name of [
       'sb-…-auth-token',
       'sb-…-auth-token-code-verifier',
       'sb-…-auth-token-flows-code-verifier',
       'sb-…-auth-token-flow-…-code-verifier',
+      'attendo-sign-up',
     ]) {
       expect(cookies).toContain(name);
     }

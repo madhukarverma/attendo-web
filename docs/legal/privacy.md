@@ -69,6 +69,9 @@ browser details when you connect, and keep them in short-lived logs for security
   default), and never when fewer than 5 students share. They never see you on your own.
 - **Students at your college.** They can find you by your display name or friend code.
 - **Anyone with the link to your profile photo** can open the photo.
+- **Anyone who types your email address** when creating an account is told if it already has one,
+  so that nobody waits for an email that isn't coming. They learn nothing else about you, and
+  limits and a security check on that form slow down anyone who tries many addresses.
 - **Our staff.** The few people who run Attendo can see account details such as your display name
   and email address when they handle a report or a request from you. They don't see your
   attendance, marks or other records, and each staff action is logged.
@@ -104,8 +107,8 @@ We use these services to run Attendo. Each one only processes data to provide it
 
 ## Cookies and storage on your device
 
-Attendo uses only the cookies it needs to keep you signed in, so it shows no cookie banner. There
-are no advertising or tracking cookies.
+Attendo uses only the cookies it needs to sign you up and keep you signed in, so it shows no cookie
+banner. There are no advertising or tracking cookies.
 
 - `sb-…-auth-token` (sometimes split into parts ending `.0`, `.1` and so on): keeps you signed in.
   It lasts 30 days from your last visit, or until you sign out.
@@ -114,6 +117,10 @@ are no advertising or tracking cookies.
   password or continue with Google, so that only the browser that started that step can finish
   it. They hold random codes and nothing about you, and they go when you sign out or 30 days after
   they were set.
+- `attendo-sign-up`: set when you press "Create account", so that the link in the email can tell
+  whether your account has the password you typed last. It holds a random code, which an account made
+  by that press keeps too, and the time of your last try or request for that email. It goes once you
+  open the link, or a day after that time.
 
 Attendo also keeps a copy of your data in your browser's storage, so it works offline and opens
 quickly. Signing out deletes it from that device. During sign-up and onboarding, the tab also

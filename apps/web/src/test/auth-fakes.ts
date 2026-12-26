@@ -45,7 +45,12 @@ export function fakeSupabase() {
     onboarded_at: '2026-09-01T09:05:00+05:30' as string | null,
   };
   const auth = {
-    signUp: vi.fn(() => ok({ user: { id: 'new-user' } })),
+    // A new address: the account has a way to sign in, and holds what the sign-up sent.
+    signUp: vi.fn(({ options }: { options: { data: Record<string, unknown> } }) =>
+      ok({
+        user: { id: 'new-user', identities: [{ provider: 'email' }], user_metadata: options.data },
+      }),
+    ),
     signInWithPassword: vi.fn(() => ok({ user: { id: 'user-1' }, session: {} })),
     resend: vi.fn(() => ok()),
     resetPasswordForEmail: vi.fn(() => ok()),
@@ -74,6 +79,9 @@ export function fakeDeps(overrides: Partial<AuthDeps> = {}) {
     isBreached: vi.fn((_password: string) => Promise.resolve<boolean | null>(false)),
   };
   const warnings: string[] = [];
+  /** The marks kept in this browser, oldest first (sign-up-mark.ts). */
+  const marks: string[] = [];
+  const renewSignUpMark = vi.fn();
   const reports: string[] = [];
   const deps: AuthDeps = {
     supabase: supabase as unknown as AuthDeps['supabase'],
@@ -83,6 +91,10 @@ export function fakeDeps(overrides: Partial<AuthDeps> = {}) {
     ip: '203.0.113.7',
     origin: 'https://attendo.example',
     clock,
+    keepSignUpMark(mark) {
+      marks.push(mark);
+    },
+    renewSignUpMark,
     warn(route, code) {
       warnings.push(`${route} ${code}`);
     },
@@ -91,7 +103,18 @@ export function fakeDeps(overrides: Partial<AuthDeps> = {}) {
     },
     ...overrides,
   };
-  return { deps, clock, supabase, limiter, turnstile, breaches, warnings, reports };
+  return {
+    deps,
+    clock,
+    supabase,
+    limiter,
+    turnstile,
+    breaches,
+    marks,
+    renewSignUpMark,
+    warnings,
+    reports,
+  };
 }
 
 /** A clock at TEST_NOW that tests move forward. */
@@ -106,6 +129,6 @@ export function movable(): Clock & { advance(ms: number): void } {
 }
 
 /** A Supabase auth error as supabase-js gives it. */
-export function authError(code: string) {
-  return { data: { user: null, session: null }, error: { code, message: `fake ${code}` } };
+export function authError(code: string, message = `fake ${code}`) {
+  return { data: { user: null, session: null }, error: { code, message } };
 }

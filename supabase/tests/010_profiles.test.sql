@@ -1,7 +1,7 @@
 -- 6.1 profiles: the sign-up trigger, the friend code, RLS (6.7) and the column-level grant.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(35);
+select plan(36);
 
 -- Users, created the way Auth creates them. Each insert fires handle_new_user.
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -29,6 +29,12 @@ insert into auth.users (id, email, raw_user_meta_data) values
 
 insert into public.platform_roles (user_id, role, granted_by)
 values ('00000000-0000-4000-8000-000000000012', 'admin', '00000000-0000-4000-8000-000000000012');
+
+-- Auth's own table keeps a second account out, whichever way it would be made (ADR-0037).
+select throws_ok(
+  $$ insert into auth.users (id, email)
+     values ('00000000-0000-4000-8000-000000000017', 'asha@example.com') $$,
+  '23505', null, 'AUTH-F-008 one email has one account');
 
 -- Trigger (6.1, AUTH-F-002)
 select is((select count(*)::int from public.profiles), 13, '6.1 every new auth user gets a profile');

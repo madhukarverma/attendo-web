@@ -43,6 +43,7 @@ them. To change one, write a new ADR that supersedes it.
 | 0033 | [Staging lives at attendo-staging.vercel.app, with a Turnstile widget of its own](0033-staging-address.md) | Accepted | 2026-12-23 |
 | 0034 | [60 students an hour may sign up from one network](0034-sign-ups-on-a-shared-network.md) | Accepted | 2026-12-23 |
 | 0035 | [Forms work before their scripts load](0035-forms-before-their-scripts.md) | Accepted | 2026-12-24 |
+| 0037 | [Sign-up says when an email already has an account](0037-sign-up-says-an-account-exists.md) | Accepted | 2026-12-26 |
 
 Living records: ADR-0021 gains a line in every pull request that adds or upgrades a package, and
 ADR-0014 lists every token lightness change made to pass the contrast test (A11Y-N-002). Both
