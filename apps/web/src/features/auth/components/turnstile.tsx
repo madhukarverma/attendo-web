@@ -1,11 +1,12 @@
 'use client';
-import { useEffect, useEffectEvent, useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import type { BotCheck } from '../hooks/use-bot-check';
 
 // AUTH-F-002 and AUTH-F-004: Cloudflare Turnstile on sign-up and "Forgot password", the only
 // third-party script (PERF-N-015), loaded only on those two pages: the first widget adds the
 // script, after the page's own code, so 'strict-dynamic' lets it run (SEC-S-028). The token goes
-// to the server action, which checks it with Cloudflare (fails closed). A token works once, so
-// the form bumps `resetKey` after every answer to get a new one.
+// to the server action, which checks it with Cloudflare (fails closed). Between them is the form's
+// `useBotCheck`.
 
 const SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
@@ -68,56 +69,49 @@ export interface TurnstileProps {
   siteKey: string;
   /** The region's name for screen readers. */
   label: string;
-  /** A fresh token, or null when it expired or the check failed. */
-  onToken: (token: string | null) => void;
-  /** Change it to ask for a new token. */
-  resetKey: number;
+  check: BotCheck;
 }
 
-export function Turnstile({ siteKey, label, onToken, resetKey }: TurnstileProps) {
+export function Turnstile({ siteKey, label, check }: TurnstileProps) {
   const container = useRef<HTMLDivElement>(null);
-  const widget = useRef<string | undefined>(undefined);
-  const report = useEffectEvent(onToken);
 
   useEffect(() => {
     let cancelled = false;
+    let widget: string | undefined;
     loadTurnstile().then(
       (api) => {
         if (cancelled || !container.current) return;
-        widget.current = api.render(container.current, {
+        const id = api.render(container.current, {
           sitekey: siteKey,
-          callback: (token) => {
-            report(token);
-          },
+          callback: check.report,
+          // The widget runs a new check by itself then.
           'expired-callback': () => {
-            report(null);
+            check.report(undefined);
           },
           // Handled here: the form shows AUTH-108 if it's sent without a token.
           'error-callback': () => {
-            report(null);
+            check.report(null);
             return true;
           },
           theme: widgetTheme(),
           size: container.current.clientWidth < FLEXIBLE_MIN_WIDTH ? 'compact' : 'flexible',
           language: 'en',
         });
+        if (id === undefined) return;
+        widget = id;
+        check.onWidget(() => {
+          api.reset(id);
+        });
       },
       () => {
-        report(null);
+        check.report(null);
       },
     );
     return () => {
       cancelled = true;
-      if (widget.current !== undefined) window.turnstile?.remove(widget.current);
-      widget.current = undefined;
+      if (widget !== undefined) window.turnstile?.remove(widget);
     };
-  }, [siteKey]);
-
-  useEffect(() => {
-    if (resetKey === 0 || widget.current === undefined) return;
-    report(null);
-    window.turnstile?.reset(widget.current);
-  }, [resetKey]);
+  }, [siteKey, check]);
 
   return <div ref={container} role="group" aria-label={label} className="min-h-16" />;
 }

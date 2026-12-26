@@ -3,6 +3,7 @@ import { Button } from '@attendo/ui/components/button';
 import { useState, type SubmitEvent } from 'react';
 import { Form } from '../../../lib/forms/form';
 import { loadSchemas, useAuthSubmit } from '../hooks/use-auth-submit';
+import { useBotCheck } from '../hooks/use-bot-check';
 import { useEmail } from '../hooks/use-email';
 import { forgotPasswordAction } from '../server/actions';
 import { fail, invalidInput } from '../server/result';
@@ -30,20 +31,20 @@ export function ForgotPasswordForm({
 }: ForgotPasswordFormProps) {
   const { pending, failure, run } = useAuthSubmit();
   const { email, setEmail } = useEmail();
-  const [token, setToken] = useState<string | null>(null);
-  const [resetKey, setResetKey] = useState(0);
+  const check = useBotCheck();
   const [sent, setSent] = useState(false);
 
   function onSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     run(async () => {
+      const token = await check.nextToken();
       if (token === null) return fail('AUTH-108', { fields: ['turnstileToken'] });
       const { forgotPasswordSchema } = await loadSchemas();
       const parsed = forgotPasswordSchema.safeParse({ email, turnstileToken: token });
       if (!parsed.success) return invalidInput(parsed.error);
       const result = await forgotPasswordAction(parsed.data);
       if (result.ok) setSent(true);
-      else setResetKey((key) => key + 1);
+      else check.renew();
       return result;
     });
   }
@@ -59,12 +60,7 @@ export function ForgotPasswordForm({
   return (
     <Form className="flex flex-col gap-4" onSubmit={onSubmit}>
       <EmailField copy={copy} value={email} onChange={setEmail} />
-      <Turnstile
-        siteKey={turnstileSiteKey}
-        label={copy.securityCheck}
-        onToken={setToken}
-        resetKey={resetKey}
-      />
+      <Turnstile siteKey={turnstileSiteKey} label={copy.securityCheck} check={check} />
       <FormError copy={copy} failure={failure} />
       <Button type="submit" className="w-full" loading={pending}>
         {submitLabel}

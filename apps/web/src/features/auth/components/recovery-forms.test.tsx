@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { authCopy, fakeTurnstile } from '../../../test/auth-ui';
@@ -77,13 +77,55 @@ describe('AUTH-F-004 forgot password', () => {
     expect(turnstile.reset).toHaveBeenCalled();
   });
 
-  it('AUTH-F-004 no token yet: AUTH-108 without a call', async () => {
+  it('AUTH-F-004 a check that fails in the browser: AUTH-108 without a call', async () => {
     fakeTurnstile(null);
     renderForm();
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Email'), 'who@example.com');
     await user.click(screen.getByRole('button', { name: 'Send link' }));
     expect((await screen.findByRole('alert')).textContent).toContain('(AUTH-108)');
+    expect(actions.forgotPasswordAction).not.toHaveBeenCalled();
+  });
+
+  it('AUTH-F-004 a press before the check is done waits for its token, also after a failed try', async () => {
+    let answer: (token: string) => void = () => undefined;
+    fakeTurnstile().render.mockImplementation((_container, options) => {
+      answer = options.callback;
+      return 'widget-1';
+    });
+    actions.forgotPasswordAction.mockResolvedValue({ ok: false, code: 'SYS-429' });
+    renderForm();
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Email'), 'who@example.com');
+    const send = screen.getByRole('button', { name: 'Send link' });
+    for (const token of ['token-1', 'token-2']) {
+      await user.click(send);
+      expect(send.getAttribute('aria-disabled')).toBe('true');
+      expect(actions.forgotPasswordAction).not.toHaveBeenCalled();
+      answer(token);
+      await waitFor(() => {
+        expect(screen.getByRole('alert').textContent).toContain('(SYS-429)');
+        expect(send.getAttribute('aria-disabled')).toBeNull();
+      });
+      expect(actions.forgotPasswordAction).toHaveBeenCalledExactlyOnceWith({
+        email: 'who@example.com',
+        turnstileToken: token,
+      });
+      actions.forgotPasswordAction.mockClear();
+    }
+  });
+
+  it('AUTH-F-004 a check without an answer for ten seconds, such as one that wants a tick, is AUTH-108', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    fakeTurnstile().render.mockReturnValue('widget-1');
+    renderForm();
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+    await user.type(screen.getByLabelText('Email'), 'who@example.com');
+    await user.click(screen.getByRole('button', { name: 'Send link' }));
+    await act(() => vi.advanceTimersByTimeAsync(9_000));
+    expect(screen.queryByRole('alert')).toBeNull();
+    await act(() => vi.advanceTimersByTimeAsync(1_000));
+    expect(screen.getByRole('alert').textContent).toContain('(AUTH-108)');
     expect(actions.forgotPasswordAction).not.toHaveBeenCalled();
   });
 });

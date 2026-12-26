@@ -279,8 +279,8 @@
           "next": "Try again in a few minutes. If your account also has a password, you can sign in with your email address meanwhile."
         },
         "AUTH-108": {
-          "happened": "Some forms, such as sign-up, run a quick automatic check that tells people from bots (Cloudflare Turnstile). It didn't pass: it may have expired while the page was open, or a browser extension or the network blocked it.",
-          "next": "Reload the page and send the form again. If it keeps failing, let challenges.cloudflare.com through your content blocker, or try another browser or network."
+          "happened": "Some forms, such as sign-up, run a quick automatic check that tells people from bots (Cloudflare Turnstile). It didn't pass: it may be waiting for you to tick its box, it may have expired while the page was open, or a browser extension or the network blocked it.",
+          "next": "Tick its box if it shows one, or reload the page, and send the form again. If it keeps failing, let challenges.cloudflare.com through your content blocker, or try another browser or network."
         },
         "AUTH-109": {
           "happened": "Your account is suspended until the date shown, because something it did broke Attendo's terms of use. Until then you can't sign in.",

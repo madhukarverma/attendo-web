@@ -37,8 +37,8 @@ is Accepted on that instruction, as ADR-0034 was. The Owner was told of the faul
 ## Consequences
 
 - An early press counts: the student is signed in as soon as the page can do it. On sign-up and
-  "Forgot password" it gets AUTH-108, since the bot check isn't done by then; everything typed
-  stays, and the next press goes through.
+  "Forgot password" it waits for the bot check too (`useBotCheck`), for up to 10 seconds. Until
+  26 Dec 2026 it got AUTH-108 there, though no check had failed.
 - React ignores an event that brings no new value, so the hook first sets React's own record of
   the field's last value (`_valueTracker`), which is private. If a React update changes it,
   `form.test.tsx` and the browser tests in `auth.spec.ts` and `public.spec.ts` fail.

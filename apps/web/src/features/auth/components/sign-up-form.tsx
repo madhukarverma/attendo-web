@@ -3,6 +3,7 @@ import { Button } from '@attendo/ui/components/button';
 import { useState, type ReactNode, type SubmitEvent } from 'react';
 import { Form } from '../../../lib/forms/form';
 import { loadSchemas, useAuthSubmit } from '../hooks/use-auth-submit';
+import { useBotCheck } from '../hooks/use-bot-check';
 import { signUpAction } from '../server/actions';
 import { fail, invalidInput } from '../server/result';
 import { EmailField } from './email-field';
@@ -42,8 +43,7 @@ export function SignUpForm({
   const [password, setPassword] = useState('');
   const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
-  const [token, setToken] = useState<string | null>(null);
-  const [resetKey, setResetKey] = useState(0);
+  const check = useBotCheck();
   const [googleDown, setGoogleDown] = useState(false);
   const passwordShown = passwordProblem(failure) !== null;
 
@@ -51,6 +51,7 @@ export function SignUpForm({
     event.preventDefault();
     setGoogleDown(false);
     run(async () => {
+      const token = await check.nextToken();
       if (token === null) return fail('AUTH-108', { fields: ['turnstileToken'] });
       const { signUpSchema } = await loadSchemas();
       const parsed = signUpSchema.safeParse({
@@ -66,7 +67,7 @@ export function SignUpForm({
       rememberEmail(parsed.data.email);
       const result = await signUpAction(parsed.data);
       // The token was spent on this try. (A success goes to /verify-email and never gets here.)
-      setResetKey((key) => key + 1);
+      check.renew();
       return result;
     });
   }
@@ -98,12 +99,7 @@ export function SignUpForm({
           onAgeConfirmed={setAgeConfirmed}
           onTermsAccepted={setTermsAccepted}
         />
-        <Turnstile
-          siteKey={turnstileSiteKey}
-          label={copy.securityCheck}
-          onToken={setToken}
-          resetKey={resetKey}
-        />
+        <Turnstile siteKey={turnstileSiteKey} label={copy.securityCheck} check={check} />
         <FormError
           copy={copy}
           failure={passwordShown ? null : (failure ?? (googleDown ? { code: 'AUTH-107' } : null))}
