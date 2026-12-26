@@ -9,7 +9,7 @@ export interface SheetNotesProps {
   sheet: FormSheet;
   /** What was done may be out of sight on the page, so its words can be read as well as heard. */
   shown?: boolean;
-  /** Asks again for a sheet that didn't arrive. The note goes, and its button with it. */
+  /** Asks again for what the sheet couldn't open without. The note goes, and its button with it. */
   onRetry: () => void;
 }
 

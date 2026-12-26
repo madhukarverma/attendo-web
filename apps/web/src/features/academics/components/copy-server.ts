@@ -80,13 +80,15 @@ export async function subjectsCopy(): Promise<SubjectsCopy> {
     failed: errors('SYS-900'),
     retry: common('retry'),
     reportProblem: settings('reportProblem'),
-    loading: common('loading'),
-    stillLoading: common('stillLoading'),
   };
 }
 
 export async function academicsCopy(): Promise<AcademicsCopy> {
-  const [t, subjects] = await Promise.all([getTranslations('academics'), subjectsCopy()]);
+  const [t, common, subjects] = await Promise.all([
+    getTranslations('academics'),
+    getTranslations('common'),
+    subjectsCopy(),
+  ]);
   return {
     ...subjects,
     context: {
@@ -101,5 +103,7 @@ export async function academicsCopy(): Promise<AcademicsCopy> {
       cancel: t('context.cancel'),
     },
     pick: { title: t('pick.title'), lead: t('pick.lead'), save: t('pick.save') },
+    loading: common('loading'),
+    stillLoading: common('stillLoading'),
   };
 }

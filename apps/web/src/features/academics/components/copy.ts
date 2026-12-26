@@ -67,8 +67,6 @@ export interface SubjectsCopy {
   failed: string;
   retry: string;
   reportProblem: string;
-  loading: string;
-  stillLoading: string;
 }
 
 export interface AcademicsCopy extends SubjectsCopy {
@@ -84,4 +82,6 @@ export interface AcademicsCopy extends SubjectsCopy {
     cancel: string;
   };
   pick: { title: string; lead: string; save: string };
+  loading: string;
+  stillLoading: string;
 }

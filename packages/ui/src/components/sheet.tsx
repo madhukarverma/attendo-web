@@ -60,8 +60,8 @@ export function Sheet({ open, onClose, ...content }: SheetProps) {
   );
 }
 
-/** The last part of what is in the sheet: it stays in sight while the rest scrolls under it. Not in
- * a grid, whose rows would hold it. */
+/** The last part of what is in the sheet: it stays in sight while the rest scrolls under it, where
+ * the screen is high enough for both. Not in a grid, whose rows would hold it. */
 export function SheetFoot({ children }: { children: ReactNode }) {
   return (
     <div ref={keepClear} className="ui-sheet__foot">

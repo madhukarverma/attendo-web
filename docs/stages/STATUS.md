@@ -469,7 +469,9 @@ Dec 2026).
 - Stage 2 TG9: a first pull of more than 500 rows is stored page by page, so a new device can show
   percentages from part of the marks until its next page is there. TG10, whose Home needs the same
   (HOME-U-001), stores the pages of a first pull together and says "none" only from the same read
-  that found none.
+  that found none. It also has `follow` (`packages/sync/src/watch.ts`) say when the device's
+  database can't be opened: Dexie's `liveQuery` keeps that to itself, so a screen would wait for
+  ever (rare, and never seen).
 - Stage 1 TG11: subjects saved for a semester the student then left by going Back in onboarding
   stay on the device and sync as subjects of that term. If the server refuses them (a term of
   another programme), they stay queued and step 3 keeps showing SYNC-203, then SYNC-204, since it
