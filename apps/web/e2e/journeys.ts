@@ -103,11 +103,17 @@ export async function chooseSemesterOne(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Your subjects' })).toBeFocused();
 }
 
+/** Home, once it knows the student (HOME-F-001): "Good morning, Asha". */
+export async function atHome(page: Page): Promise<void> {
+  const greeting = /^(?:Good (?:morning|afternoon|evening)|Hi), \S/u;
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(greeting);
+}
+
 /** Onboarding's last two steps from the subjects step: the subjects offered, no class group. */
 export async function finishOnboarding(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByRole('heading', { name: 'Your class group' })).toBeFocused();
   await page.getByRole('button', { name: 'Finish' }).click();
   await expect(page).toHaveURL(/\/app/u);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Home');
+  await atHome(page);
 }

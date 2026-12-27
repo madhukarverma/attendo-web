@@ -13,20 +13,15 @@ import {
   type UndoHistory,
 } from '@attendo/core';
 import { useEffect, useState } from 'react';
-import { useDeviceData } from '../../../lib/sync/use-device-data';
 import { useToday } from '../../../lib/use-today';
-import { useStudent, type AddSubjectProps } from '../../academics';
+import type { AddSubjectProps } from '../../academics';
 import { classRows, type ClassRow } from '../class-rows';
 import { handOver } from '../handed-over';
 import type { MarkTarget } from '../mark-store';
 import { withMark, type TermMarks } from '../term-marks';
 import { useChosenDay, type ChosenDay } from './use-chosen-day';
 import { useMarking, type MarkError } from './use-marking';
-
-async function loadReader() {
-  const { watchTermMarks } = await import('../mark-store');
-  return watchTermMarks;
-}
+import { useTermMarks } from './use-term-marks';
 
 /** A press on a card: its subject as the student saw it, which stays if it is archived (ATT-302). */
 interface ClassTarget extends MarkTarget {
@@ -67,17 +62,15 @@ export type ClassesView =
   | { state: 'noSubjects' }
   | { state: 'ready'; day: ClassesDay; adding: Omit<AddSubjectProps, 'copy'> };
 
-/**
- * What the Classes screen shows for a day, today or the one in the address (`?date=`): the term
- * and the college from the shared data (Stage 2 clarification t), and the subjects with their
- * marks from this device, as they change (4.4.4).
- */
+/** What the Classes screen shows for a day: today, or the one in the address (`?date=`). */
 export function useClasses(): ClassesView {
-  const academic = useStudent();
-  const { student = null, college = null } = academic.state === 'ready' ? academic.value : {};
-  const term = student?.term ?? null;
-  const device = useDeviceData(loadReader, term?.id ?? null);
-  const marking = useMarking<ClassTarget>(device.state === 'ready' ? device.value : null);
+  const student = useTermMarks();
+  const {
+    term = null,
+    college = null,
+    marks = null,
+  } = (student.state === 'ready' ? student.value : null) ?? {};
+  const marking = useMarking<ClassTarget>(marks);
   const today = useToday(college?.timezone ?? null);
   const { date, days, choose } = useChosenDay(term, today);
   const [summaryOf] = useState(createSummaryMemo);
@@ -85,15 +78,13 @@ export function useClasses(): ClassesView {
   const { shown } = marking;
   useEffect(() => handOver(shown), [shown]);
 
-  if (academic.state !== 'ready') return academic;
-  // Settings › Academics lets go of the semester when the college changes.
-  if (college === null || term === null) return { state: 'noSubjects' };
-  if (device.state !== 'ready') return device;
+  if (student.state !== 'ready') return student;
+  if (term === null || college === null) return { state: 'noSubjects' };
   if (shown === null || today === null || date === null) return { state: 'loading' };
   const failures = marking.failures.filter(({ target }) => target.date === date);
   const { courses, timezone } = college;
   const refused = failures.filter(({ code }) => code === 'ATT-302').map(({ target }) => target.row);
-  const rowsOf = (marks: TermMarks) => classRows(marks, { date, courses, summaryOf, refused });
+  const rowsOf = (all: TermMarks) => classRows(all, { date, courses, summaryOf, refused });
   const rows = rowsOf(shown);
   if (rows.length === 0) return { state: 'noSubjects' };
   return {

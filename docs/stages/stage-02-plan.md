@@ -161,7 +161,8 @@ Stage 3)
   (8.12). "Sign out" runs the same steps as Settings › Account (4.4.9). The unread dot on the
   notifications button comes with notifications (Stage 5).
 - n. HOME-U-001: the device remembers that a first pull has finished, so "no subjects yet" is
-  never shown for "not fetched yet".
+  never shown for "not fetched yet". Until then Home says "Hi" and "–%" where 9.12 has blocks:
+  they are its largest texts, and Chrome only counts when a text first shows (PERF-N-001).
 - o. 4.8, updates: the toast "A new version is ready · Reload" stays until it is pressed or
   closed, not 5 seconds. "Reload" lets the new worker take over and reloads that tab only.
 - p. 4.4.9 and 4.8: signing out also deletes the worker's kept pages, which carry the student's

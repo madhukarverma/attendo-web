@@ -21,6 +21,14 @@ export function percentText(
   return formatPercent(displayPercent(summary.percent, targetPercent, decimals), decimals);
 }
 
+/** What it means (9.2), by the subject's own target: "Close to 75%". */
+export function toneText(
+  { tone, targetPercent }: SubjectNumbers,
+  tones: MarkingCopy['tones'],
+): string {
+  return fill(tones[tone], { target: formatPercent(targetPercent) });
+}
+
 /** The status line (5.1): "Can miss 2". */
 export function lineText({ summary }: SubjectNumbers, lines: MarkingCopy['lines']): string {
   const line = statusLine(summary);

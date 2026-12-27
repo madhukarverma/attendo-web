@@ -1,51 +1,27 @@
 import 'server-only';
 import { getTranslations } from 'next-intl/server';
-import type { ClassesCopy, MarkingCopy, SubjectCopy } from './copy';
+import type {
+  ClassesCopy,
+  MarkingCopy,
+  NoSubjectsCopy,
+  OverviewCopy,
+  StateCopy,
+  SubjectCopy,
+} from './copy';
 
 const DAY = { day: '{day}' };
 const NAME = { name: '{name}' };
+const COUNT = { count: '{count}' };
+const TARGET = { target: '{target}' };
 
-async function markingCopy(): Promise<MarkingCopy> {
+async function stateCopy(): Promise<StateCopy> {
   const [t, common, errors, settings] = await Promise.all([
     getTranslations('attendance'),
     getTranslations('common'),
     getTranslations('errors'),
     getTranslations('settings'),
   ]);
-  const target = { target: '{target}' };
-  const count = { count: '{count}' };
-  const numbers = { ...NAME, percent: '{percent}', line: '{line}' };
   return {
-    statuses: {
-      present: t('statuses.present'),
-      absent: t('statuses.absent'),
-      cancelled: t('statuses.cancelled'),
-    },
-    marksOf: t('marksOf', { ...NAME, ...DAY }),
-    double: t('double'),
-    doubleOf: t('doubleOf', NAME),
-    tones: {
-      onTrack: t('tones.onTrack'),
-      close: t('tones.close', target),
-      below: t('tones.below', target),
-    },
-    lines: {
-      canMiss: t('lines.canMiss', count),
-      canMissAny: t('lines.canMissAny'),
-      dontMissNext: t('lines.dontMissNext'),
-      attendNext: t('lines.attendNext', count),
-      unreachable: t('lines.unreachable'),
-    },
-    numbersOf: t('numbersOf', numbers),
-    undone: t('undone', numbers),
-    marked: {
-      present: t('marked.present', NAME),
-      absent: t('marked.absent', NAME),
-      cancelled: t('marked.cancelled', NAME),
-      twice: t('marked.twice', { marked: '{marked}' }),
-      cleared: t('marked.cleared', NAME),
-      undo: t('marked.undo'),
-    },
     loading: common('loading'),
     stillLoading: common('stillLoading'),
     errors: {
@@ -59,8 +35,80 @@ async function markingCopy(): Promise<MarkingCopy> {
   };
 }
 
+async function noSubjectsCopy(): Promise<NoSubjectsCopy> {
+  const t = await getTranslations('attendance.classes.noSubjects');
+  return { title: t('title'), text: t('text'), action: t('action') };
+}
+
+async function markingCopy(): Promise<MarkingCopy> {
+  const [t, state] = await Promise.all([getTranslations('attendance'), stateCopy()]);
+  const numbers = { ...NAME, percent: '{percent}', line: '{line}' };
+  return {
+    ...state,
+    statuses: {
+      present: t('statuses.present'),
+      absent: t('statuses.absent'),
+      cancelled: t('statuses.cancelled'),
+    },
+    marksOf: t('marksOf', { ...NAME, ...DAY }),
+    double: t('double'),
+    doubleOf: t('doubleOf', NAME),
+    tones: {
+      onTrack: t('tones.onTrack'),
+      close: t('tones.close', TARGET),
+      below: t('tones.below', TARGET),
+    },
+    lines: {
+      canMiss: t('lines.canMiss', COUNT),
+      canMissAny: t('lines.canMissAny'),
+      dontMissNext: t('lines.dontMissNext'),
+      attendNext: t('lines.attendNext', COUNT),
+      unreachable: t('lines.unreachable'),
+    },
+    numbersOf: t('numbersOf', numbers),
+    undone: t('undone', numbers),
+    marked: {
+      present: t('marked.present', NAME),
+      absent: t('marked.absent', NAME),
+      cancelled: t('marked.cancelled', NAME),
+      twice: t('marked.twice', { marked: '{marked}' }),
+      cleared: t('marked.cleared', NAME),
+      undo: t('marked.undo'),
+    },
+  };
+}
+
+export async function overviewCopy(): Promise<OverviewCopy> {
+  const [t, subject, state, noSubjects] = await Promise.all([
+    getTranslations('attendance.overview'),
+    getTranslations('attendance.subject'),
+    stateCopy(),
+    noSubjectsCopy(),
+  ]);
+  return {
+    ...state,
+    title: t('title'),
+    noPercent: t('noPercent'),
+    noSubjects,
+    nothingMarked: subject('history.none'),
+    allOnTrack: t('allOnTrack', COUNT),
+    oneOnTrack: t('oneOnTrack'),
+    below: t('below', { ...COUNT, ...TARGET }),
+    oneBelow: t('oneBelow', TARGET),
+    belowOwn: t('belowOwn', COUNT),
+    oneBelowOwn: t('oneBelowOwn'),
+    lecturesLeft: t('lecturesLeft', COUNT),
+    oneLectureLeft: t('oneLectureLeft'),
+    lecturesOver: subject('outlook.over'),
+  };
+}
+
 export async function classesCopy(): Promise<ClassesCopy> {
-  const [t, marking] = await Promise.all([getTranslations('attendance.classes'), markingCopy()]);
+  const [t, marking, noSubjects] = await Promise.all([
+    getTranslations('attendance.classes'),
+    markingCopy(),
+    noSubjectsCopy(),
+  ]);
   return {
     ...marking,
     title: t('title'),
@@ -74,11 +122,7 @@ export async function classesCopy(): Promise<ClassesCopy> {
     dayMarked: t('dayMarked', DAY),
     backToToday: t('backToToday', DAY),
     chooseDate: t('chooseDate'),
-    noSubjects: {
-      title: t('noSubjects.title'),
-      text: t('noSubjects.text'),
-      action: t('noSubjects.action'),
-    },
+    noSubjects,
     views: {
       label: t('views.label'),
       list: t('views.list'),
@@ -122,7 +166,7 @@ export async function subjectCopy(): Promise<SubjectCopy> {
       target: t('subject.counts.target'),
     },
     outlook: {
-      canMiss: t('subject.outlook.canMiss', { ...left, count: '{count}' }),
+      canMiss: t('subject.outlook.canMiss', { ...left, ...COUNT }),
       endsAt: t('subject.outlook.endsAt', { ...left, ...percent }),
       canMissLast: t('subject.outlook.canMissLast'),
       dontMissLast: t('subject.outlook.dontMissLast'),

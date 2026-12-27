@@ -1,4 +1,5 @@
 import type { SyncRows } from '@attendo/sync';
+import type { TermMarks } from '../features/attendance/term-marks';
 
 type SubjectRow = SyncRows['subjects'];
 
@@ -21,4 +22,14 @@ export function subjectRow(id: string, name: string, change: Partial<SubjectRow>
     client_updated_at: '2026-09-15T03:30:00.000Z',
     ...change,
   };
+}
+
+/** `present` of `held` classes, one a day, from the 13th of August. */
+export function past(subjectId: string, present: number, held: number): TermMarks['marks'] {
+  return Array.from({ length: held }, (_, day) => ({
+    subject_id: subjectId,
+    date: `2026-08-${String(13 + day)}`,
+    status: day < present ? ('present' as const) : ('absent' as const),
+    sessions: 1 as const,
+  }));
 }

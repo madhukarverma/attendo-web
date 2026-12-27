@@ -1,5 +1,5 @@
 import { expect, test as setup } from '@playwright/test';
-import { NO_CONSENT, SIGNED_IN, signIn, signInOnboarded } from './journeys';
+import { atHome, NO_CONSENT, SIGNED_IN, signIn, signInOnboarded } from './journeys';
 
 // Signs two seeded accounts in once per run (14.3) and keeps their sessions, for the tests that
 // only look at pages: a student in SIGNED_IN, and in NO_CONSENT the account that hasn't given
@@ -8,7 +8,7 @@ import { NO_CONSENT, SIGNED_IN, signIn, signInOnboarded } from './journeys';
 
 setup('14.3 a seeded student signs in and reaches Home', { tag: '@smoke' }, async ({ page }) => {
   await signInOnboarded(page, 'student2@example.com');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Home');
+  await atHome(page);
   await page.context().storageState({ path: SIGNED_IN });
 });
 

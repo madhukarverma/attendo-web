@@ -1,11 +1,9 @@
 'use client';
 import { phosphateMood } from '@attendo/core';
 import { Chip } from '@attendo/ui/components/chip';
-import { EmptyState } from '@attendo/ui/components/empty-state';
 import { MovingMascot } from '@attendo/ui/components/moving-mascot';
 import { SegmentedControl } from '@attendo/ui/components/segmented-control';
 import { Skeleton } from '@attendo/ui/components/skeleton';
-import Link from 'next/link';
 import { useRef, type ReactNode, type RefObject } from 'react';
 import { fill } from '../../../lib/copy';
 import { formatDay } from '../../../lib/dates';
@@ -20,6 +18,7 @@ import type { ClassesCopy } from './copy';
 import { DatePicker } from './date-picker';
 import { DayStrip } from './day-strip';
 import { LIST, STACK, SWIPE } from './layout';
+import { NoSubjects } from './no-subjects';
 
 // The Classes screen (spec 8.4): the header with the day and Phosphate, whose mood follows the
 // day's marks (9.7), then one of the 9.12 states; for the student's subjects, the strip of days and
@@ -183,17 +182,7 @@ export function Classes({ copy, subjects }: ClassesProps) {
         <ClassNote copy={copy} code="SYS-900" retry={view.retry} next={title} />
       )}
       {view.state === 'noSubjects' && (
-        <EmptyState
-          headingLevel={2}
-          illustration={<MovingMascot kind="phosphate" mood="neutral" />}
-          title={copy.noSubjects.title}
-          text={copy.noSubjects.text}
-          action={
-            <Link href="/app/settings/academics" className="ui-button ui-button--primary">
-              {copy.noSubjects.action}
-            </Link>
-          }
-        />
+        <NoSubjects copy={copy.noSubjects} mascot="phosphate" headingLevel={2} />
       )}
       {day !== null && (
         <>

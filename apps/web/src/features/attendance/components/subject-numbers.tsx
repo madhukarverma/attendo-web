@@ -5,7 +5,7 @@ import { formatPercent } from '../../../lib/numbers';
 import { subjectColor } from '../../../lib/subject-color';
 import type { SubjectNumbers } from '../class-rows';
 import type { SubjectCopy } from './copy';
-import { lineText, outlookText, percentText } from './mark-text';
+import { lineText, outlookText, percentText, toneText } from './mark-text';
 import { ToneChip } from './tone-chip';
 
 /** How a subject stands (spec 8.4): the large percent, the status line and the outlook (5.1), and
@@ -31,7 +31,7 @@ export function NumbersCard({
     <Card className="flex flex-col gap-4">
       <p className="font-display text-number-xl tabular-nums">{percentText(numbers, 1)}</p>
       <div className="flex flex-wrap items-center gap-2">
-        <ToneChip tone={numbers.tone} targetPercent={targetPercent} labels={copy.tones} />
+        <ToneChip tone={numbers.tone}>{toneText(numbers, copy.tones)}</ToneChip>
         <p>{lineText(numbers, copy.lines)}</p>
       </div>
       <ProgressBar

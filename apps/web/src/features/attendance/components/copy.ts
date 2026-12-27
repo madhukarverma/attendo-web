@@ -8,12 +8,26 @@ import type {
 } from '@attendo/core';
 import type { MarkError } from '../hooks/use-marking';
 
-// The words of the Classes screen and of a subject's page (spec 8.4), resolved on the server from
-// messages/en.json (4.7) and handed to the client parts. {name}, {day}, {target} and {count} stay
-// in for them.
+// The words of the Classes screen and of a subject's page (spec 8.4), and of Home's attendance card
+// (8.3), resolved on the server from messages/en.json (4.7) and handed to the client parts. {name},
+// {day}, {target} and {count} stay in for them.
 
-/** What both say of a subject and of its marks. */
-export interface MarkingCopy {
+/** While what a screen shows isn't there yet, and when it can't be shown (9.12). */
+export interface StateCopy {
+  loading: string;
+  stillLoading: string;
+  errors: Record<MarkError, string>;
+  /** A {message} that doesn't stand on its subject's card: "DSA: …". */
+  about: string;
+  retry: string;
+  reportProblem: string;
+}
+
+/** What a student without subjects sees (9.12). */
+export type NoSubjectsCopy = Record<'title' | 'text' | 'action', string>;
+
+/** What both screens say of a subject and of its marks. */
+export interface MarkingCopy extends StateCopy {
   statuses: Record<MarkStatus, string>;
   /** Names a subject's three buttons, and its ×2, for screen readers. */
   marksOf: string;
@@ -27,13 +41,25 @@ export interface MarkingCopy {
   undone: string;
   /** A mark in words: "Marked DSA present", with " ×2" for {marked} twice. */
   marked: Record<MarkStatus | 'twice' | 'cleared' | 'undo', string>;
-  loading: string;
-  stillLoading: string;
-  errors: Record<MarkError, string>;
-  /** A {message} that doesn't stand on its subject's card: "DSA: …". */
-  about: string;
-  retry: string;
-  reportProblem: string;
+}
+
+/** Home's card. */
+export interface OverviewCopy extends StateCopy {
+  title: string;
+  /** Stands for the percent until it is known. */
+  noPercent: string;
+  noSubjects: NoSubjectsCopy;
+  nothingMarked: string;
+  allOnTrack: string;
+  oneOnTrack: string;
+  /** Below the {target} they share, or each below its own (Stage 2 D6). */
+  below: string;
+  oneBelow: string;
+  belowOwn: string;
+  oneBelowOwn: string;
+  lecturesLeft: string;
+  oneLectureLeft: string;
+  lecturesOver: string;
 }
 
 export interface ClassesCopy extends MarkingCopy {
@@ -49,7 +75,7 @@ export interface ClassesCopy extends MarkingCopy {
   /** Names the shown day's pill when pressing it goes back to today. */
   backToToday: string;
   chooseDate: string;
-  noSubjects: { title: string; text: string; action: string };
+  noSubjects: NoSubjectsCopy;
   /** The switch between the two views, and its name for screen readers. */
   views: Record<'label' | 'list' | 'swipe', string>;
   swipe: {

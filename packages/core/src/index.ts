@@ -112,6 +112,11 @@ export type { SwipeDirection } from './attendance/swipe';
 export { dropUndo, recordUndo, returnUndo } from './attendance/undo';
 export type { UndoEntry, UndoHistory } from './attendance/undo';
 
+// Home (spec 8.3): the greeting and the nickname in it.
+export { greeting } from './home/greeting';
+export type { Greeting } from './home/greeting';
+export { nickname } from './home/nickname';
+
 // The mascots' moods (spec 9.7).
 export { pentoseMood, phosphateMood } from './mascots/mood';
 export type { Mood } from './mascots/mood';

@@ -13,6 +13,16 @@ export interface TermMarks {
   marks: readonly DayMark[];
 }
 
+/** Each subject with its own marks. */
+export function bySubject({
+  subjects,
+  marks,
+}: TermMarks): { subject: SubjectRow; marks: DayMark[] }[] {
+  const own = new Map(subjects.map(({ id }) => [id, [] as DayMark[]]));
+  for (const mark of marks) own.get(mark.subject_id)?.push(mark);
+  return subjects.map((subject) => ({ subject, marks: own.get(subject.id) ?? [] }));
+}
+
 /** What a mark is for. */
 export interface MarkPlace {
   subjectId: string;

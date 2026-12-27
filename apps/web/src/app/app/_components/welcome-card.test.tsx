@@ -41,6 +41,13 @@ describe('8.2 the one-time welcome card', () => {
     );
   });
 
+  it('9.7 the three mascots join on it, a drawing that says nothing', () => {
+    renderCard();
+    const drawing = screen.getByRole('region').querySelector('.ui-nucleotide');
+    expect(drawing?.getAttribute('aria-hidden')).toBe('true');
+    expect(drawing?.children).toHaveLength(3);
+  });
+
   it('8.2 "Got it" puts it away and moves focus to the page heading', async () => {
     window.history.replaceState(null, '', '/app');
     renderCard();

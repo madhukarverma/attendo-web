@@ -21,6 +21,7 @@ step.
 | `src/attendance/swipe.ts` | Swipe mode: which mark a drag, a flick or a key makes, and which way a card leans (ATT-F-020) | Swiping in Classes |
 | `src/attendance/undo.ts` | The undo history, 50 changes (ATT-F-030) | Undo in Classes |
 | `src/attendance/memo.ts` | Summaries memoised by their data (PERF-N-016) | A screen with several subjects |
+| `src/home/greeting.ts`, `src/home/nickname.ts` | Home's greeting by the college's time of day (HOME-F-001), and the short name in it (5.3) | Home's header, greeting a student |
 | `src/mascots/mood.ts` | Pentose's and Phosphate's moods (9.7) | A mascot on Home, Classes or a subject page |
 | `src/onboarding/institutions.ts` | Active institutions, preselection (ONB-F-001, ONB-F-002) | Step 1, preselecting a sole option |
 | `src/onboarding/terms.ts` | Semesters with a published term, the term for a semester (ONB-F-002) | Step 2, which term a student joins |
@@ -28,7 +29,7 @@ step.
 | `src/onboarding/steps.ts` | The step to resume at (ONB-F-005) | Reloading onboarding |
 | `src/auth/password.ts` | Password rules and the strength meter (AUTH-F-001) | Sign-up, reset, AUTH-104 |
 | `src/auth/display-name.ts` | Display name rules (AUTH-F-002) | Sign-up, the welcome page |
-| `src/text.ts`, `src/text/graphemes.ts` | Code-point length (Postgres `char_length`); grapheme clusters and the letter-or-digit test | Any length limit, cutting names as a reader sees them |
+| `src/text.ts`, `src/text/graphemes.ts` | Code-point length (Postgres `char_length`); grapheme clusters, and which start with a letter or a digit | Any length limit, cutting names as a reader sees them |
 | `src/test-fixtures/` | For tests only (not exported, not in coverage): `nitt.ts` has NIT Trichy MCA rows, `marks.ts` makes marks | Writing a test |
 | `src/**/*.test.ts` | Vitest tests next to the code they prove; names carry the spec ID or section | Changing any rule |
 | `vitest.config.js` | Reporters and the 95% coverage gate (spec 14.1) | Coverage or test output |
