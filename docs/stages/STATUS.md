@@ -114,9 +114,11 @@ What earlier task groups left in place, newest first; read it before changing an
 
 Since Stage 2 TG10 a new device shows what the student has at once (HOME-U-001): the first pull is
 stored whole, with its last page, in one transaction; later ones page by page. `watchRow` and
-`watchRows` tell a screen with each read whether a first pull had finished before it, so "none" is
-never said of rows that are on their way. A device whose database can't be opened now says so
-(`followDevice`, `lib/sync/device-read.ts`): Dexie's `liveQuery` keeps that to itself.
+`watchRows` tell a screen with each read whether a first pull had finished before it, so a list of
+subjects isn't called empty while they are on their way. Subjects that are there are shown at once,
+also on a device that 0.1.1 left with subjects and without marks: until its first pull ends, about a
+second, once, it can say "No classes marked yet." A device whose database can't be opened now says
+so (`followDevice`, `lib/sync/device-read.ts`): Dexie's `liveQuery` keeps that to itself.
 
 Since 26 Dec 2026 `/sign-up` says when an email already has an account (AUTH-110, ADR-0037), and
 `/verify-email` opens only when a mail was sent. Supabase Auth tells the server by a made-up user
