@@ -1,7 +1,8 @@
 import { createSummaryMemo, fixedClock } from '@attendo/core';
 import { afterEach, describe, expect, test, vi } from 'vitest';
+import { PULLED_KEY } from './db';
 import { deleteRow, saveRow } from './local-write';
-import { pullChanges } from './pull';
+import { PULL_PAGE_SIZE, pullChanges } from './pull';
 import { FakeSyncServer } from './test-support/fake-server';
 import {
   freshDatabase,
@@ -11,7 +12,7 @@ import {
   subjectInput,
   USER,
 } from './test-support/rows';
-import { watchPulled, watchRow, watchRows } from './watch';
+import { watchRow, watchRows } from './watch';
 
 const clock = fixedClock('2026-09-15T09:00:00+05:30');
 const db = freshDatabase();
@@ -165,7 +166,7 @@ describe('4.4.4 a screen follows marks, by day and by subject', () => {
     const listener = vi.fn();
     const stop = watchRows(db, 'attendance_marks', 'subject_id', [], listener, vi.fn());
     await vi.waitFor(() => {
-      expect(listener).toHaveBeenCalledWith([]);
+      expect(listener).toHaveBeenCalledWith([], false);
     });
     stop();
   });
@@ -197,25 +198,117 @@ describe('4.4.4 a screen follows marks, by day and by subject', () => {
   });
 });
 
-describe('HOME-U-001 a screen knows whether an empty list was ever fetched', () => {
-  test('false until a first pull has finished, then true', async () => {
-    const empty = freshDatabase();
-    const seen: boolean[] = [];
+describe('HOME-U-001 a screen knows whether what it lacks was ever fetched', () => {
+  /** Follows the term's subjects on a new device: how many there are, and "pulled" once it has. */
+  function newDevice() {
+    const device = freshDatabase();
+    const seen: [number, boolean][] = [];
     const onError = vi.fn();
-    const stop = watchPulled(empty, (pulled) => seen.push(pulled), onError);
+    const stop = watchRows(
+      device,
+      'subjects',
+      'term_id',
+      [TERM],
+      (rows, pulled) => seen.push([rows.length, pulled]),
+      onError,
+    );
+    return { device, seen, onError, stop };
+  }
+
+  test('a first pull that finds none says so, and later ones say nothing more', async () => {
+    const { device, seen, onError, stop } = newDevice();
     await vi.waitFor(() => {
-      expect(seen).toEqual([false]);
+      expect(seen).toEqual([[0, false]]);
     });
     const server = new FakeSyncServer(USER, clock);
-    await pullChanges(empty, server);
+    await pullChanges(device, server);
     await vi.waitFor(() => {
-      expect(seen).toEqual([false, true]);
+      expect(seen).toEqual([
+        [0, false],
+        [0, true],
+      ]);
     });
-    // Later pulls change nothing, so the screen isn't told again.
-    await pullChanges(empty, server);
+    await pullChanges(device, server);
     await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(seen).toEqual([false, true]);
+    expect(seen).toHaveLength(2);
     stop();
     expect(onError).not.toHaveBeenCalled();
+  });
+
+  test('a first pull shows everything it brought at once: never none, and never a part', async () => {
+    const { device, seen, stop } = newDevice();
+    await vi.waitFor(() => {
+      expect(seen).toHaveLength(1);
+    });
+    const server = new FakeSyncServer(USER, clock);
+    // A page and one more.
+    for (let i = 0; i <= PULL_PAGE_SIZE; i += 1) {
+      server.writeAsServer('subjects', subjectInput({ term_id: TERM }));
+    }
+    await pullChanges(device, server);
+    await vi.waitFor(
+      () => {
+        expect(seen).toHaveLength(2);
+      },
+      { timeout: 4_000 },
+    );
+    expect(seen).toEqual([
+      [0, false],
+      [PULL_PAGE_SIZE + 1, true],
+    ]);
+    stop();
+  });
+
+  test('a first pull of another tab that ends during a read never makes it "none"', async () => {
+    const device = freshDatabase();
+    await device.open();
+    // The read waits at its question about a first pull until one has finished.
+    let answer: () => void = () => undefined;
+    const finished = new Promise<void>((resolve) => (answer = resolve));
+    const get = device.meta.get.bind(device.meta);
+    const asked = vi.spyOn(device.meta, 'get').mockImplementationOnce((async (key: string) => {
+      await finished;
+      return get(key);
+    }) as unknown as typeof get);
+    const listener = vi.fn();
+    const row = subjectInput({ term_id: TERM });
+    const stop = watchRows(device, 'subjects', 'term_id', [TERM], listener, vi.fn());
+    await vi.waitFor(() => {
+      expect(asked).toHaveBeenCalled();
+    });
+    // The other tab's news comes later than its rows, so they are written past Dexie here.
+    const tab = device.backendDB().transaction(['subjects', 'meta'], 'readwrite');
+    tab.objectStore('subjects').put(row);
+    tab.objectStore('meta').put({ key: PULLED_KEY, value: 1 });
+    await new Promise((resolve) => {
+      tab.addEventListener('complete', resolve);
+    });
+    answer();
+    await vi.waitFor(() => {
+      expect(listener).toHaveBeenCalled();
+    });
+    expect(listener).toHaveBeenCalledExactlyOnceWith([row], true);
+    stop();
+  });
+
+  test('a row that is not there says the same', async () => {
+    const device = freshDatabase();
+    const seen: [string | undefined, boolean][] = [];
+    const id = subjectInput().id;
+    const stop = watchRow(
+      device,
+      'subjects',
+      id,
+      (row, pulled) => seen.push([row?.name, pulled]),
+      vi.fn(),
+    );
+    await vi.waitFor(() => {
+      expect(seen).toEqual([[undefined, false]]);
+    });
+    await pullChanges(device, new FakeSyncServer(USER, clock));
+    await vi.waitFor(() => {
+      expect(seen.at(-1)).toEqual([undefined, true]);
+    });
+    stop();
   });
 });

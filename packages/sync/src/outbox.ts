@@ -32,19 +32,21 @@ export function pendingEntries(
   return db.outbox.where('[table+rowId]').equals([table, rowId]).sortBy('seq');
 }
 
-/** The newest pending `client_updated_at` for a row, in epoch microseconds, or null. */
-export async function newestPendingChange(
+/** A row's name among those of every table. */
+const rowKey = (table: string, rowId: string) => `${table}|${rowId}`;
+
+/** Gives the newest pending `client_updated_at` of a row, in epoch microseconds, or null. */
+export async function newestPendingChanges(
   db: SyncDatabase,
-  table: OutboxEntry['table'],
-  rowId: string,
-): Promise<number | null> {
-  let newest: number | null = null;
-  for (const entry of await pendingEntries(db, table, rowId)) {
+): Promise<(table: string, rowId: string) => number | null> {
+  const newest = new Map<string, number>();
+  for (const { table, rowId, row } of await db.outbox.toArray()) {
+    const key = rowKey(table, rowId);
     // A local write's stamp passed the schema, so it always reads.
-    const at = timestampMicros(entry.row.client_updated_at);
-    if (at !== null && (newest === null || at > newest)) newest = at;
+    const at = timestampMicros(row.client_updated_at);
+    if (at !== null && at > (newest.get(key) ?? 0)) newest.set(key, at);
   }
-  return newest;
+  return (table, rowId) => newest.get(rowKey(table, rowId)) ?? null;
 }
 
 /**
@@ -56,7 +58,7 @@ export async function dropReplacedChanges(
   db: SyncDatabase,
   settled: readonly (OutboxEntry & { seq: number })[],
 ): Promise<void> {
-  const keyOf = ({ table, rowId }: OutboxEntry) => `${table}|${rowId}`;
+  const keyOf = ({ table, rowId }: OutboxEntry) => rowKey(table, rowId);
   // Oldest first, so the newest settled change of a row stays in the map.
   const newest = new Map(settled.map((entry) => [keyOf(entry), entry.seq]));
   const isReplaced = (entry: OutboxEntry) =>

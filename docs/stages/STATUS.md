@@ -4,7 +4,7 @@ The handoff note between sessions. Each session starts from its summary (CLAUDE.
 session"); update it at the end of every task group: tick the box, then rewrite "Next action" and
 "Open issues". Never put secret values here.
 
-Last updated: 26 Dec 2026
+Last updated: 28 Dec 2026
 
 ## Stages
 
@@ -101,15 +101,22 @@ The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24
 
 ## Next action
 
-Stage 2 TG10 ([stage-02-plan.md](stage-02-plan.md)): Home and the avatar menu. It also marks a
-pressed tab or name at once and stores a first pull's pages together (both under "Open issues"). The
-Owner can try on staging: Classes (List, Swipe, a subject's page by pressing its name, "Add a
-subject" below the cards) and signing up with an email that has an account. Release 0.1.1 is live
-and has its first users, so the next release waits on the backups (under "Owner steps").
+Stage 2 TG10 ([stage-02-plan.md](stage-02-plan.md)), in three parts: the first pull stored whole
+(done), Home with its attendance card, then the avatar menu, which also marks a pressed tab or name
+at once ("Open issues"). The Owner can try on staging: Classes (List, Swipe, a subject's page by
+pressing its name, "Add a subject" below the cards) and signing up with an email that has an
+account. Release 0.1.1 is live and has its first users, so the next release waits on the backups
+(under "Owner steps").
 
 ## How things work now
 
 What earlier task groups left in place, newest first; read it before changing any of it.
+
+Since Stage 2 TG10 a new device shows what the student has at once (HOME-U-001): the first pull is
+stored whole, with its last page, in one transaction; later ones page by page. `watchRow` and
+`watchRows` tell a screen with each read whether a first pull had finished before it, so "none" is
+never said of rows that are on their way. A device whose database can't be opened now says so
+(`followDevice`, `lib/sync/device-read.ts`): Dexie's `liveQuery` keeps that to itself.
 
 Since 26 Dec 2026 `/sign-up` says when an email already has an account (AUTH-110, ADR-0037), and
 `/verify-email` opens only when a mail was sent. Supabase Auth tells the server by a made-up user
@@ -321,8 +328,8 @@ one browser, Chromium and WebKit: both sync, this version gets every mark once i
 a rollback 0.1.1 sends the marks made offline. The engine talks to the server only with the session
 of the database's own student (`lib/supabase/session-user.ts` reads it from the cookie; SYNC-202
 otherwise), and a change the server settles drops the older refused ones of the same row.
-`hasPulled` and `watchPulled` say whether a first pull has finished, so a screen can tell "none"
-from "not fetched yet".
+`hasPulled` says whether a first pull has finished, so a screen can tell "none" from "not fetched
+yet".
 
 Since Stage 2 TG3 the database keeps `attendance_marks`, and `sync_push` and `sync_pull` carry them
 (`supabase/CLAUDE.md`). A refused op comes back with the code of the rule that refused it, such as
@@ -481,12 +488,6 @@ Dec 2026).
   slow connection takes longer than the 100 ms of PERF-N-004 (tried on 25 Dec 2026: with the
   server's answer held back, the bar went on showing the old tab). Stage 2 TG10, which changes the
   shell, marks what was pressed at once (`useLinkStatus` of Next.js).
-- Stage 2 TG9: a first pull of more than 500 rows is stored page by page, so a new device can show
-  percentages from part of the marks until its next page is there. TG10, whose Home needs the same
-  (HOME-U-001), stores the pages of a first pull together and says "none" only from the same read
-  that found none. It also has `follow` (`packages/sync/src/watch.ts`) say when the device's
-  database can't be opened: Dexie's `liveQuery` keeps that to itself, so a screen would wait for
-  ever (rare, and never seen).
 - Stage 1 TG11: subjects saved for a semester the student then left by going Back in onboarding
   stay on the device and sync as subjects of that term. If the server refuses them (a term of
   another programme), they stay queued and step 3 keeps showing SYNC-203, then SYNC-204, since it

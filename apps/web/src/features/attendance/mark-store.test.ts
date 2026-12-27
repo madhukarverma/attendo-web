@@ -43,14 +43,19 @@ function follow(watch = watchTermMarks, id = TERM) {
   return { seen, onError, latest: () => seen.at(-1) };
 }
 
-/** A pull that finds these subjects on the server, a first one if it is the first. */
-async function pull(...subjects: SyncRows['subjects'][]): Promise<void> {
+const pulled = (table: string, rows: object[]) => rows.map((row) => ({ table, row: { ...row } }));
+
+/** A pull that finds these on the server, a first one if it is the first. */
+async function pull(
+  subjects: SyncRows['subjects'][] = [],
+  marks: SyncRows['attendance_marks'][] = [],
+): Promise<void> {
   const engine = createSyncEngine({
     db,
     transport: {
       push: () => Promise.resolve([]),
       pull: () => {
-        const rows = subjects.map((row) => ({ table: 'subjects', row: { ...row } }));
+        const rows = [...pulled('subjects', subjects), ...pulled('attendance_marks', marks)];
         return Promise.resolve({ rows, maxSeq: rows.length });
       },
     },
@@ -129,6 +134,31 @@ describe('8.4 following the term on this device', () => {
     });
   });
 
+  it('HOME-U-001 on a new device shows what the first pull brings, and never "none" before it', async () => {
+    await db.subjects.clear();
+    const { seen, onError } = follow();
+    await vi.waitFor(() => {
+      expect(seen).toEqual([null]);
+    });
+    const at = '2026-09-15T03:00:00.000Z';
+    const mark = {
+      id: attendanceMarkId(USER, DSA, TODAY),
+      user_id: USER,
+      subject_id: DSA,
+      date: TODAY,
+      ...twice,
+      deleted_at: null,
+      client_updated_at: at,
+    };
+    await pull([subject(DSA), subject(OS)], [mark]);
+    await vi.waitFor(() => {
+      expect(seen).toHaveLength(2);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(seen).toMatchObject([null, { subjects: [{ id: DSA }, { id: OS }], marks: [twice] }]);
+    expect(onError).not.toHaveBeenCalled();
+  });
+
   it('tells nothing more once stopped', async () => {
     const { seen } = follow();
     await vi.waitFor(() => {
@@ -178,7 +208,7 @@ describe('8.4 following one subject on this device', () => {
       expect(deleted.latest()).toEqual({ subjects: [], marks: [] });
     });
     // Made on another device since.
-    await pull(subject(MATHS));
+    await pull([subject(MATHS)]);
     await vi.waitFor(() => {
       expect(maths.latest()).toMatchObject({ subjects: [{ id: MATHS }], marks: [] });
     });

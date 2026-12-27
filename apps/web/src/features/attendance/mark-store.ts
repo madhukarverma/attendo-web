@@ -1,5 +1,5 @@
 import { attendanceMarkId, localDate, markBlock, systemClock, type Mark } from '@attendo/core';
-import { watchPulled, watchRow, watchRows, type SyncDatabase } from '@attendo/sync';
+import { watchRow, watchRows, type SyncDatabase } from '@attendo/sync';
 import { followDevice } from '../../lib/sync/device-read';
 import { writeOnDevice } from '../../lib/sync/device-write';
 import type { SubjectRow } from '../academics';
@@ -15,43 +15,44 @@ import type { MarkPlace, TermMarks } from './term-marks';
  */
 type Listener = (value: TermMarks | null) => void;
 type OnError = (error: unknown) => void;
+/** Hears the subjects as they are now, and whether a first pull had finished by then. */
+type TellSubjects = (subjects: SubjectRow[], pulled: boolean) => void;
 
 /** Follows the subjects that `follow` tells of, and their marks, until the returned stop. */
 function followMarks(
   userId: string,
-  follow: (db: SyncDatabase, tell: (subjects: SubjectRow[]) => void) => () => void,
+  follow: (db: SyncDatabase, tell: TellSubjects) => () => void,
   listener: Listener,
   onError: OnError,
 ): () => void {
-  return followDevice(userId, (db) => {
-    let stopMarks: () => void = () => undefined;
-    const stopSubjects = follow(db, (subjects) => {
-      stopMarks();
-      stopMarks =
-        subjects.length === 0
-          ? watchPulled(
-              db,
-              (pulled) => {
-                listener(pulled ? { subjects, marks: [] } : null);
-              },
-              onError,
-            )
-          : watchRows(
-              db,
-              'attendance_marks',
-              'subject_id',
-              subjects.map((row) => row.id),
-              (marks) => {
-                listener({ subjects, marks });
-              },
-              onError,
-            );
-    });
-    return () => {
-      stopSubjects();
-      stopMarks();
-    };
-  });
+  return followDevice(
+    userId,
+    (db) => {
+      let stopMarks: () => void = () => undefined;
+      const stopSubjects = follow(db, (subjects, pulled) => {
+        stopMarks();
+        if (subjects.length === 0) {
+          listener(pulled ? { subjects, marks: [] } : null);
+          return;
+        }
+        stopMarks = watchRows(
+          db,
+          'attendance_marks',
+          'subject_id',
+          subjects.map((row) => row.id),
+          (marks) => {
+            listener({ subjects, marks });
+          },
+          onError,
+        );
+      });
+      return () => {
+        stopSubjects();
+        stopMarks();
+      };
+    },
+    onError,
+  );
 }
 
 /** Follows the term's active subjects. */
@@ -69,8 +70,11 @@ export function watchTermMarks(
         'subjects',
         'term_id',
         [termId],
-        (rows) => {
-          tell(rows.filter((row) => row.archived_at === null));
+        (rows, pulled) => {
+          tell(
+            rows.filter((row) => row.archived_at === null),
+            pulled,
+          );
         },
         onError,
       ),
@@ -93,8 +97,8 @@ export function watchSubjectMarks(
         db,
         'subjects',
         subjectId,
-        (row) => {
-          tell(row === undefined || row.deleted_at !== null ? [] : [row]);
+        (row, pulled) => {
+          tell(row === undefined || row.deleted_at !== null ? [] : [row], pulled);
         },
         onError,
       ),
