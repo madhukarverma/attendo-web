@@ -72,6 +72,14 @@ describe('8.4 the rows of the Classes screen', () => {
     expect(rows[2]?.targetPercent).toBe(90);
   });
 
+  it('5.1 have no lectures left to speak of when none are planned', () => {
+    const subjects = [40, 0, null].map((lecture_hours, index) =>
+      subjectRow('abc'.charAt(index), 'abc'.charAt(index), { lecture_hours }),
+    );
+    const rows = classRows({ subjects, marks: marks('a', 'present', 1) }, input());
+    expect(rows.map(({ summary }) => summary.lecturesLeft)).toEqual([39, null, null]);
+  });
+
   it('ATT-F-010 ATT-F-011 carry the day’s own mark, with its ×2', () => {
     const subjects = ['none', 'one', 'two'].map((id) => subjectRow(id, id));
     const day = (subjectId: string, status: DayMark['status'], sessions: 1 | 2): DayMark => ({

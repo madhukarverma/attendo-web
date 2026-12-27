@@ -101,16 +101,33 @@ The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24
 
 ## Next action
 
-Stage 2 TG10 ([stage-02-plan.md](stage-02-plan.md)), in three parts: the first pull stored whole
-(done), Home with its attendance card, then the avatar menu, which also marks a pressed tab or name
-at once ("Open issues"). The Owner can try on staging: Classes (List, Swipe, a subject's page by
-pressing its name, "Add a subject" below the cards) and signing up with an email that has an
+Stage 2 TG10 ([stage-02-plan.md](stage-02-plan.md)), in three parts: the first pull stored whole and
+Home with its attendance card (done), then the avatar menu, which also marks a pressed tab or name
+at once ("Open issues"). The Owner can try on staging: Home, Classes (List, Swipe, a subject's page
+by pressing its name, "Add a subject" below the cards) and signing up with an email that has an
 account. Release 0.1.1 is live and has its first users, so the next release waits on the backups
 (under "Owner steps").
 
 ## How things work now
 
 What earlier task groups left in place, newest first; read it before changing any of it.
+
+Since Stage 2 TG10 `/app` is Home (8.3): the greeting with the nickname, the date and the weekend's
+line, the welcome card with the three mascots, and the attendance card. The server's page holds
+nothing of the student's but their ID (D3). The header has the name and the college's clock from
+`useStudent()`; the card (`AttendanceCard`, exported by `attendance`) has the term's marks from the
+device through `useTermMarks`, as Classes does now, and its numbers from `overview.ts`. `HomeCards`
+puts the cards in the order of `home_layout`: a feature's card is one more in the `cards` of
+`src/app/app/page.tsx`, under its name in `HOME_CARDS` (`packages/db`).
+
+What is largest on Home is there from the first paint and only changes its words (PERF-N-001): the
+heading says "Hi" and the card "–%" where 9.12 would have grey blocks. Chrome counts a text for the
+largest paint once, when it first shows. A percent in an element of its own, which on a new device
+comes last, made Lighthouse's score there 72; now it is 92 on the same computer, where the empty
+page before it had 93. So the `h1` and the percent stay the same elements while the data comes. With
+the CPU slowed four times, the percent is there 0.9 seconds into a later visit (PERF-N-005) and 1.3
+seconds into the first one on a new device, or 4.2 on slow 4G. That was measured by hand: beside
+other tests the time says more about the computer, so its own check comes with TG12.
 
 Since Stage 2 TG10 a new device shows what the student has at once (HOME-U-001): the first pull is
 stored whole, with its last page, in one transaction; later ones page by page. `watchRow` and
@@ -486,6 +503,9 @@ Dec 2026).
 - Stage 2 TG7: a script can't open the date picker on an iPhone, so a see-through date field lies
   over the calendar button and takes the tap (since TG9; until then it lay beside the button, over
   the day's pill). Playwright has no real iPhone: try it in Stage 2's UAT.
+- Stage 2 TG10: Home shows all its cards until the device has said which of them the student hides.
+  Nobody can hide one yet. With Stage 3's control a hidden card would show for a moment on each
+  visit: keep the last layout where the first paint has it, or wait for it.
 - Stage 1 TG10: a pressed tab, or a subject's name, shows nothing until its page arrives, which on a
   slow connection takes longer than the 100 ms of PERF-N-004 (tried on 25 Dec 2026: with the
   server's answer held back, the bar went on showing the old tab). Stage 2 TG10, which changes the

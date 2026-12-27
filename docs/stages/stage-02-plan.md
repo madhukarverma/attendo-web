@@ -129,8 +129,8 @@ Stage 3)
 - b. ATT-F-011: ×2 carries over between present and absent. "No class" always stores 1, and
   leaving it starts at 1 again.
 - c. 9.2 and 9.7: "within 5 points" includes exactly 5 (80% at a 75% target is "Close to 75%"). A
-  subject with nothing held is on track. Pentose with no subjects is neutral. Phosphate looks at
-  the subjects marked on the selected day, "No class" included.
+  subject with nothing held is on track. Pentose is neutral with no subjects, and until a first
+  class was held. Phosphate looks at the subjects marked on the selected day, "No class" included.
 - d. 5.1: the outlook's "ends at Y%" has one decimal, rounded down (it's below the target).
 - e. 5.1: the "active" subjects of Classes and Home are those of the student's current term that
   aren't archived. A semester changed in Settings keeps the old term's subjects until the move of
@@ -161,7 +161,8 @@ Stage 3)
   (8.12). "Sign out" runs the same steps as Settings › Account (4.4.9). The unread dot on the
   notifications button comes with notifications (Stage 5).
 - n. HOME-U-001: the device remembers that a first pull has finished, so "no subjects yet" is
-  never shown for "not fetched yet".
+  never shown for "not fetched yet". Until then Home says "Hi" and "–%" where 9.12 has blocks:
+  they are its largest texts, and Chrome only counts when a text first shows (PERF-N-001).
 - o. 4.8, updates: the toast "A new version is ready · Reload" stays until it is pressed or
   closed, not 5 seconds. "Reload" lets the new worker take over and reloads that tab only.
 - p. 4.4.9 and 4.8: signing out also deletes the worker's kept pages, which carry the student's

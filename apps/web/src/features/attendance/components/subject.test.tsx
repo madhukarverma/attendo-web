@@ -12,11 +12,11 @@ import {
   leaveClasses,
   MATHS,
   OS,
-  past,
   pulled,
   student,
   subjectPage,
 } from '../../../test/classes';
+import { past } from '../../../test/subject-row';
 import { handOver } from '../handed-over';
 import type { DayMark } from '../term-marks';
 

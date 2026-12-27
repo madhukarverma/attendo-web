@@ -4,10 +4,10 @@ import { ErrorNote } from '@attendo/ui/components/error-note';
 import type { RefObject } from 'react';
 import { fill, helpHref } from '../../../lib/copy';
 import type { MarkError } from '../hooks/use-marking';
-import type { MarkingCopy } from './copy';
+import type { StateCopy } from './copy';
 
 export interface ClassNoteProps {
-  copy: MarkingCopy;
+  copy: StateCopy;
   code: MarkError;
   /** The subject it is about, where it doesn't stand on that subject's card. */
   subject?: string;

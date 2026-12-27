@@ -9,7 +9,7 @@ import type { ClassRow } from '../class-rows';
 import type { ClassesCopy } from './copy';
 import { GrowingName } from './growing-name';
 import { MarkControls } from './mark-controls';
-import { lineText, percentText } from './mark-text';
+import { lineText, percentText, toneText } from './mark-text';
 import { ToneChip } from './tone-chip';
 
 // A subject on the Classes screen (spec 8.4): its short and full name, its percent with what that
@@ -61,7 +61,7 @@ export function SubjectCard({
         {percentText(row)}
       </p>
       <div className="flex flex-wrap items-center gap-2">
-        <ToneChip tone={row.tone} targetPercent={row.targetPercent} labels={copy.tones} />
+        <ToneChip tone={row.tone}>{toneText(row, copy.tones)}</ToneChip>
         <p className="text-small">{lineText(row, copy.lines)}</p>
       </div>
       <MarkControls

@@ -9,7 +9,7 @@ import {
   type Mark,
 } from '@attendo/core';
 import type { SubjectRow } from '../academics';
-import type { DayMark, TermMarks } from './term-marks';
+import { bySubject, type TermMarks } from './term-marks';
 
 /** A subject and how its attendance stands, as its card and its page show it (spec 8.4). */
 export interface SubjectNumbers {
@@ -37,7 +37,8 @@ export function subjectNumbers(
 ): SubjectNumbers {
   const summary = summaryOf(subject.id, marks, {
     targetPercent: subject.target_percent,
-    lectureHours: subject.lecture_hours,
+    // With 0 there are none that could be left or over, as without any.
+    lectureHours: subject.lecture_hours === 0 ? null : subject.lecture_hours,
   });
   return {
     id: subject.id,
@@ -71,26 +72,19 @@ const BY_NAME = new Intl.Collator('en-IN', { numeric: true });
 
 /** The day's rows, A to Z by short name (Stage 2 D5: the timetable's order comes with Stage 3). */
 export function classRows(
-  { subjects, marks }: TermMarks,
+  term: TermMarks,
   { date, refused, ...input }: ClassRowsInput,
 ): ClassRow[] {
-  const bySubject = new Map<string, DayMark[]>();
-  for (const mark of marks) {
-    const own = bySubject.get(mark.subject_id);
-    if (own) own.push(mark);
-    else bySubject.set(mark.subject_id, [mark]);
-  }
-  const rows = subjects.map((subject): ClassRow => {
-    const own = bySubject.get(subject.id) ?? [];
-    const marked = own.find((mark) => mark.date === date);
+  const rows = bySubject(term).map(({ subject, marks }): ClassRow => {
+    const marked = marks.find((mark) => mark.date === date);
     return {
-      ...subjectNumbers(subject, own, input),
+      ...subjectNumbers(subject, marks, input),
       mark: marked ? { status: marked.status, sessions: marked.sessions } : null,
       archived: false,
     };
   });
   const gone = refused
-    .filter((row) => !subjects.some((subject) => subject.id === row.id))
+    .filter((row) => !term.subjects.some((subject) => subject.id === row.id))
     .map((row) => ({ ...row, archived: true }));
   return [...rows, ...gone].sort(
     (a, b) => BY_NAME.compare(a.shortName, b.shortName) || BY_NAME.compare(a.name, b.name),

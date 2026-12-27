@@ -565,9 +565,16 @@
   },
   "home": {
     "title": "Home",
+    "greeting": {
+      "morning": "Good morning, {name}",
+      "afternoon": "Good afternoon, {name}",
+      "evening": "Good evening, {name}",
+      "hi": "Hi, {name}",
+      "unknown": "Hi"
+    },
     "welcome": {
       "title": "You're all set",
-      "text": "Your college, semester and subjects are saved. Mark each day's classes in Classes. The other parts of Attendo show up here as they arrive.",
+      "text": "Your college, semester and subjects are saved. Mark each day's classes in Classes, and this page shows how your attendance stands.",
       "dismiss": "Got it"
     }
   },
@@ -601,10 +608,6 @@
       "retry": "Retry"
     },
     "soon": {
-      "home": {
-        "title": "Your day shows up here",
-        "text": "Your attendance, your next class and today's tasks appear here as each part of Attendo arrives."
-      },
       "tasks": {
         "title": "Tasks are on the way",
         "text": "A daily checklist, a board and reminders arrive in a later update."
@@ -672,6 +675,19 @@
           "text": "Every subject is marked for {day}."
         }
       }
+    },
+    "overview": {
+      "title": "Attendance",
+      "noPercent": "–%",
+      "notBegun": "No attendance marked yet.",
+      "allOnTrack": "All {count} subjects on track",
+      "oneOnTrack": "Your subject is on track",
+      "below": "{count} subjects below {target}",
+      "oneBelow": "1 subject below {target}",
+      "belowOwn": "{count} subjects below target",
+      "oneBelowOwn": "1 subject below target",
+      "lecturesLeft": "{count} lectures left",
+      "oneLectureLeft": "1 lecture left"
     },
     "marksOf": "{name}, {day}",
     "double": "×2",

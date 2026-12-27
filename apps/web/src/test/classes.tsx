@@ -19,7 +19,7 @@ import type {
 import type { MarkRefusal, MarkTarget } from '../features/attendance/mark-store';
 import { withMark, type TermMarks } from '../features/attendance/term-marks';
 import { courseRecord } from './course-record';
-import { subjectRow } from './subject-row';
+import { past, subjectRow } from './subject-row';
 
 type Academic = ReturnType<typeof realUseStudent>;
 type Ready = Extract<Academic, { state: 'ready' }>;
@@ -160,16 +160,6 @@ export const OS = subjectRow('os', 'Operating Systems', {
   course_id: 'course-os',
   target_percent: 80,
 });
-
-/** `present` of `held` classes, one a day, from the 13th of August. */
-export function past(subjectId: string, present: number, held: number): TermMarks['marks'] {
-  return Array.from({ length: held }, (_, day) => ({
-    subject_id: subjectId,
-    date: `2026-08-${String(13 + day)}`,
-    status: day < present ? ('present' as const) : ('absent' as const),
-    sessions: 1 as const,
-  }));
-}
 
 /** Fixes today, 9:00 in India, and leaves the timers real. */
 export function on(date: string) {

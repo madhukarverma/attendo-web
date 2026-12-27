@@ -28,7 +28,7 @@ import { useTold } from '../hooks/use-told';
 import { ClassNote } from './class-note';
 import type { ClassesCopy } from './copy';
 import { STACK, SWIPE } from './layout';
-import { lineText, numbersText, percentText } from './mark-text';
+import { lineText, numbersText, percentText, toneText } from './mark-text';
 import { ToneChip } from './tone-chip';
 
 // Swipe mode (ATT-F-020): the day's unmarked subjects as a stack of cards, A to Z. A swipe, the
@@ -192,7 +192,7 @@ function Subject({ copy, row }: { copy: ClassesCopy; row: ClassRow }) {
         {percentText(row)}
       </p>
       <div className="col-span-2 flex flex-wrap items-center gap-2 self-end">
-        <ToneChip tone={row.tone} targetPercent={row.targetPercent} labels={copy.tones} />
+        <ToneChip tone={row.tone}>{toneText(row, copy.tones)}</ToneChip>
         <p className="text-small">{lineText(row, copy.lines)}</p>
       </div>
     </div>

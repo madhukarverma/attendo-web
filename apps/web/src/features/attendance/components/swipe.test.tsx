@@ -11,10 +11,10 @@ import {
   MATHS,
   openClasses,
   OS,
-  past,
   pulled,
   TODAY,
 } from '../../../test/classes';
+import { past } from '../../../test/subject-row';
 import { withMark } from '../term-marks';
 
 // Swipe mode (ATT-F-020) on the Classes screen: the stack of the day's unmarked subjects, its five

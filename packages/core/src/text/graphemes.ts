@@ -6,7 +6,12 @@ export function graphemes(text: string): string[] {
   return Array.from(segmenter.segment(text), (part) => part.segment);
 }
 
-/** True when the character starts with a letter or a digit, in any script. */
+/** Whether a character starts with a letter, in any script. */
+export function isLetter(character: string): boolean {
+  return /^\p{L}/u.test(character);
+}
+
+/** Whether it starts with a letter or a digit, in any script. */
 export function isLetterOrDigit(character: string): boolean {
   return /^[\p{L}\p{N}]/u.test(character);
 }

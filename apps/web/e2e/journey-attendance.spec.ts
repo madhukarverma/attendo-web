@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
+  atHome,
   chooseSemesterOne,
   finishOnboarding,
   SIGNED_IN,
@@ -9,13 +10,14 @@ import {
   TEST_MORNING,
 } from './journeys';
 import { appSettled, seriousAxeIssues } from './page-checks';
+import { hold } from './slow-network';
 
 // Journeys 2 and 3 (14.2) for a seeded student, against the local Supabase (14.1): Classes in list
-// mode, today and the days around it, and undoing with the toast; then swipe mode on another day,
-// and one undo for both; a subject's page; adding subjects; and last how that page opens. The page's
-// clock starts at 14.3's fixed time and runs on; the server's is the real one. Once the sync chip
-// says all is saved (4.4.8), a new browser, whose device database is empty, signs in as the same
-// student and finds the marks: they came back from the server.
+// mode, today and the days around it, undoing with the toast, and what Home makes of it; then swipe
+// mode on another day, and one undo for both; a subject's page; adding subjects; and last how that
+// page opens. The page's clock starts at 14.3's fixed time and runs on; the server's is the real
+// one. Once the sync chip says all is saved (4.4.8), a new browser, whose device database is empty,
+// signs in as the same student and finds the marks: they came back from the server.
 
 // In turn: they share the student.
 test.describe.configure({ mode: 'default' });
@@ -66,6 +68,9 @@ test.describe('8.4 marking classes', { tag: '@smoke' }, () => {
     await expect(page).toHaveURL('/onboarding');
     await chooseSemesterOne(page);
     await finishOnboarding(page);
+    const attendance = page.getByRole('region', { name: 'Attendance' });
+    await expect(attendance).toContainText('0%');
+    await expect(attendance).toContainText('No attendance marked yet.');
     await page
       .getByRole('navigation', { name: 'Main' })
       .getByRole('link', { name: 'Classes' })
@@ -193,6 +198,31 @@ test.describe('8.4 marking classes', { tag: '@smoke' }, () => {
     await expect(page.getByRole('status', { name: 'Sync status' })).toHaveText('Saved', {
       timeout: 15_000,
     });
+
+    await test.step('HOME-F-002 HOME-U-001 Home shows how the semester stands, and on the next visit before the server answers', async () => {
+      await page
+        .getByRole('navigation', { name: 'Main' })
+        .getByRole('link', { name: 'Home' })
+        .click();
+      await atHome(page);
+      const expectNumbers = async () => {
+        // DSA 1 of 2 and OS 0 of 2, of the 200 lectures planned.
+        await expect(attendance).toContainText('25%');
+        await expect(attendance).toContainText('2 subjects below 75%');
+        await expect(attendance).toContainText('196 lectures left');
+      };
+      await expectNumbers();
+      for (const colorScheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme });
+        expect(await seriousAxeIssues(page), colorScheme).toEqual([]);
+      }
+      const letAnswersGo = await hold(page, '**/rest/v1/**');
+      await page.reload();
+      await expectNumbers();
+      await atHome(page);
+      letAnswersGo();
+    });
+
     const other = await browser.newContext();
     const phone = await other.newPage();
     await phone.clock.install({ time: TEST_MORNING });

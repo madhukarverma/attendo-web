@@ -15,10 +15,18 @@ function subscribe(onChange: () => void): () => void {
 }
 
 /**
- * The college's date now (spec 0.6): from the device's clock in the college's time zone, never the
- * phone's own. It moves on at midnight with the page open. Null until the zone is known.
+ * What `read` makes of the time now: from the device's clock in the college's time zone (spec 0.6),
+ * never the phone's own. It moves on with the page open. Null until the zone is known.
  */
+export function useCollegeTime<T extends string>(
+  timeZone: string | null,
+  read: (now: Date, timeZone: string) => T,
+): T | null {
+  const now = () => (timeZone === null ? null : read(systemClock.now(), timeZone));
+  return useSyncExternalStore(subscribe, now, now);
+}
+
+/** The college's date now, which changes at midnight. */
 export function useToday(timeZone: string | null): IsoDate | null {
-  const read = () => (timeZone === null ? null : localDate(systemClock.now(), timeZone));
-  return useSyncExternalStore(subscribe, read, read);
+  return useCollegeTime(timeZone, localDate);
 }

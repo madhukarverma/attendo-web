@@ -13,12 +13,12 @@ import {
   on,
   openClasses,
   OS,
-  past,
   pulled,
   student,
   TODAY,
 } from '../../../test/classes';
 import { later } from '../../../test/later';
+import { past } from '../../../test/subject-row';
 import { handedOver } from '../handed-over';
 import { withMark } from '../term-marks';
 
