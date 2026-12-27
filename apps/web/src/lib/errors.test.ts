@@ -28,6 +28,7 @@ describe('SEC-S-025 error bodies', () => {
       'AUTH-107',
       'AUTH-108',
       'AUTH-109',
+      'AUTH-110',
     ]);
     expect(messages.errors['AUTH-109']).toContain('{date}');
   });

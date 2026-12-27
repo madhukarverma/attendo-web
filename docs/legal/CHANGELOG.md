@@ -9,6 +9,14 @@ either document comes with a new heading here and the same date in `legal.ts`.
 When a change alters what Attendo collects or how it uses it, students are told in Attendo before
 it applies (both documents promise this).
 
+## 2026-12-26
+
+- "Who can see what" in the privacy policy says that anyone who types an email address when creating
+  an account is told if it already has one. The Owner asked for this (ADR-0037).
+- The policy names one more cookie, `attendo-sign-up`: a random code and a time that tell, when the
+  link in the confirmation email is opened, whether the account has the password typed last. Attendo
+  collects nothing new about students.
+
 ## 2026-12-17
 
 - First version of the privacy policy and the terms of use, for release 0.1.0 (Stage 1 decision

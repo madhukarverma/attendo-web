@@ -3,10 +3,13 @@
 // keeps the sign-in pages inside the 150 KB public budget (PERF-N-003).
 import type { ReactNode } from 'react';
 import { fill } from '../../../lib/copy';
-import type { AuthErrorCode } from '../server/result';
+import type { AuthErrorCode, AuthFailure } from '../server/result';
 
 /** Every code an auth screen can show: the actions' codes and the Google callback's. */
 export type ShownCode = AuthErrorCode | 'AUTH-106' | 'AUTH-107';
+
+/** What a form shows: its action's failure, or a code that came another way. */
+export type ShownFailure = { code: ShownCode } & Omit<AuthFailure, 'ok' | 'code'>;
 
 /** `errors.<CODE>` for each code. AUTH-109 keeps its `{date}` placeholder. */
 export type ErrorCopy = Record<ShownCode, string>;
@@ -43,7 +46,10 @@ export interface ConsentCopy {
 /** An inline link inside a sentence: underlined, so it isn't told apart by colour alone. */
 export const TEXT_LINK = 'font-semibold text-ink underline underline-offset-4';
 
+/** A link on its own, not inside a sentence: the 9.9 touch target. */
+export const TOUCH_LINK = `inline-flex min-h-[44px] items-center ${TEXT_LINK}`;
+
 /** The failure's message, with AUTH-109's date filled in. */
-export function failureMessage(errors: ErrorCopy, failure: { code: ShownCode; until?: string }) {
+export function failureMessage(errors: ErrorCopy, failure: ShownFailure) {
   return fill(errors[failure.code], { date: failure.until ?? '' });
 }

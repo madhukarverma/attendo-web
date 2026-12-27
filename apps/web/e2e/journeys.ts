@@ -43,12 +43,17 @@ export function studentFor(journey: keyof typeof STUDENTS, project: string): str
 /** 14.3's fixed time, a Tuesday of Semester I: 9:00 in India. */
 export const TEST_MORNING = new Date('2026-09-15T09:00:00+05:30');
 
-/** Signs a seeded user in with email and password, and waits until sign-in has let them in. */
-export async function signIn(page: Page, email: string): Promise<void> {
+/** Fills the sign-in form and sends it. */
+export async function sendSignIn(page: Page, email: string, password: string): Promise<void> {
   await page.goto('/sign-in');
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(testUserPassword());
+  await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
+}
+
+/** Signs a seeded user in with email and password, and waits until sign-in has let them in. */
+export async function signIn(page: Page, email: string): Promise<void> {
+  await sendSignIn(page, email, testUserPassword());
   await expect(page).not.toHaveURL(/\/sign-in/u);
 }
 
@@ -61,16 +66,26 @@ export async function signInOnboarded(page: Page, email: string): Promise<void> 
   }
 }
 
-/** Signs a new address up with email, as a new student would. Ends on /verify-email. */
-export async function signUp(page: Page, email: string): Promise<void> {
+/** A password no one else has, as a new student's would be. */
+export function newPassword(): string {
+  return `Journey-${crypto.randomUUID()}`;
+}
+
+/** Fills the sign-up form and sends it. */
+export async function sendSignUp(page: Page, email: string, password: string): Promise<void> {
   await standInTurnstile(page);
   await page.goto('/sign-up');
   await page.getByLabel('Your name').fill('Asha Rao');
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password', { exact: true }).fill(`Journey-${crypto.randomUUID()}`);
+  await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByLabel("I'm 18 or older").check();
   await page.getByRole('checkbox', { name: /I accept the terms/u }).check();
   await page.getByRole('button', { name: 'Create account' }).click();
+}
+
+/** Signs a new address up with email, as a new student would. Ends on /verify-email. */
+export async function signUp(page: Page, email: string, password = newPassword()): Promise<void> {
+  await sendSignUp(page, email, password);
   await expect(page).toHaveURL('/verify-email');
 }
 

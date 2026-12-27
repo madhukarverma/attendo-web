@@ -1,6 +1,8 @@
 # ADR-0006: Sign-in with Google, or email and password
 
-- Status: Accepted; for session cookies, refined by [ADR-0029](0029-readable-session-cookies.md)
+- Status: Accepted; for session cookies, refined by [ADR-0029](0029-readable-session-cookies.md);
+  for what sign-up says of an account that exists, changed by
+  [ADR-0037](0037-sign-up-says-an-account-exists.md)
 - Date: 2026-12-10
 
 ## Context

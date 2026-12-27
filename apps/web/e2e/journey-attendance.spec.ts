@@ -281,16 +281,29 @@ test('14.2-3 8.4 ATT-F-020 ATT-F-030 ATT-U-021 A11Y-N-001 a student swipes a day
 
   await test.step('ATT-U-021 the buttons are above the navigation on small phones', async () => {
     const size = page.viewportSize();
-    for (const [width, height, scrolls] of [
-      [320, 568, true],
-      [360, 640, false],
-      [390, 664, false],
+    const scrolls = () =>
+      page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight);
+    /** How much higher the cards are than the longest one needs, which the device's font decides. */
+    const spare = () =>
+      page.locator('.ui-swipe').evaluate((stack) => {
+        const cards = [...stack.querySelectorAll<HTMLElement>('.ui-swipe__card')];
+        const highest = () => Math.max(...cards.map((each) => each.offsetHeight));
+        const height = highest();
+        for (const each of cards) each.style.alignSelf = 'start';
+        const needed = highest();
+        for (const each of cards) each.style.alignSelf = '';
+        return height - needed;
+      });
+    for (const [width, height] of [
+      [320, 568],
+      [360, 640],
+      [390, 664],
+      [412, 732],
     ] as const) {
       await page.setViewportSize({ width, height });
-      // The card takes exactly the height that is left; the smallest screen has too little for it.
-      await expect
-        .poll(() => page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight))
-        .toBe(scrolls);
+      // The cards take the height that is left, so the page scrolls only when they need more.
+      await expect.poll(async () => ((await scrolls()) ? await spare() : 0)).toBeLessThanOrEqual(1);
+      const fits = !(await scrolls());
       const top = async (locator: Locator) => (await locator.boundingBox())?.y ?? 0;
       const navigation = page.getByRole('navigation', { name: 'Main' });
       for (const name of ['Undo', 'Absent', 'No class', 'Present', 'Present ×2']) {
@@ -299,11 +312,13 @@ test('14.2-3 8.4 ATT-F-020 ATT-F-030 ATT-U-021 A11Y-N-001 a student swipes a day
         const above = async () =>
           (await top(navigation)) - (await top(place)) - ((await place.boundingBox())?.height ?? 0);
         await expect.poll(above).toBeGreaterThanOrEqual(0);
-        if (!scrolls) expect(await above()).toBeLessThan(20);
+        if (fits) expect(await above()).toBeLessThan(20);
         // Nothing lies over it.
         await button(name).click({ trial: true });
       }
     }
+    // The last of them has room for a wide font too.
+    expect(await scrolls()).toBe(false);
     if (size) await page.setViewportSize(size);
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme });

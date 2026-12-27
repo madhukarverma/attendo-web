@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { authCopy, fakeTurnstile } from '../../../test/auth-ui';
+import { authCopy, fakeTurnstile, lateTurnstile } from '../../../test/auth-ui';
 import { ForgotPasswordForm } from './forgot-password-form';
 import { rememberEmail } from './remembered-email';
 import { ResendForm, RESEND_WAIT_MS } from './resend-form';
@@ -16,6 +16,7 @@ const actions = vi.hoisted(() => ({
   recordConsentAction: vi.fn(),
 }));
 vi.mock('../server/actions', () => actions);
+vi.mock('../../../lib/sentry/report', () => ({ reportError: vi.fn() }));
 vi.mock('next-intl/server', () => import('../../../test/intl'));
 vi.mock('next/link', () => import('../../../test/link'));
 
@@ -59,6 +60,13 @@ describe('AUTH-F-004 forgot password', () => {
     );
   });
 
+  it('AUTH-F-004 AUTH-F-008 starts with the address a sign-up used in this tab', () => {
+    fakeTurnstile();
+    rememberEmail('asha@example.com');
+    renderForm();
+    expect(screen.getByLabelText<HTMLInputElement>('Email').value).toBe('asha@example.com');
+  });
+
   it('AUTH-F-004 a failed security check shows AUTH-108 and renews the token', async () => {
     const turnstile = fakeTurnstile();
     actions.forgotPasswordAction.mockResolvedValue({ ok: false, code: 'AUTH-108' });
@@ -70,14 +78,147 @@ describe('AUTH-F-004 forgot password', () => {
     expect(turnstile.reset).toHaveBeenCalled();
   });
 
-  it('AUTH-F-004 no token yet: AUTH-108 without a call', async () => {
-    fakeTurnstile(null);
+  it('AUTH-F-004 a check that fails in the browser: AUTH-108 without a call, and a new check', async () => {
+    const turnstile = fakeTurnstile(null);
     renderForm();
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Email'), 'who@example.com');
-    await user.click(screen.getByRole('button', { name: 'Send link' }));
+    const send = screen.getByRole('button', { name: 'Send link' });
+    await user.click(send);
     expect((await screen.findByRole('alert')).textContent).toContain('(AUTH-108)');
+    expect(turnstile.reset).toHaveBeenCalledExactlyOnceWith('widget-1');
+    // The next press waits for that one.
+    await user.click(send);
+    expect(send.getAttribute('aria-disabled')).toBe('true');
     expect(actions.forgotPasswordAction).not.toHaveBeenCalled();
+  });
+
+  it('AUTH-F-004 a check that can not be shown: AUTH-108 at every press, without a wait', async () => {
+    const turnstile = fakeTurnstile();
+    turnstile.render.mockReturnValue(undefined);
+    renderForm();
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Email'), 'who@example.com');
+    const send = screen.getByRole('button', { name: 'Send link' });
+    for (let press = 1; press <= 2; press += 1) {
+      await user.click(send);
+      expect(send.getAttribute('aria-disabled')).toBeNull();
+      expect((await screen.findByRole('alert')).textContent).toContain('(AUTH-108)');
+    }
+    expect(turnstile.reset).not.toHaveBeenCalled();
+  });
+
+  describe('AUTH-F-004 a press that comes before the check is done', () => {
+    /** Types the address and presses. */
+    async function pressEarly(user = userEvent.setup()) {
+      const turnstile = lateTurnstile();
+      renderForm();
+      await user.type(screen.getByLabelText('Email'), 'who@example.com');
+      const send = screen.getByRole('button', { name: 'Send link' });
+      const press = async () => {
+        await user.click(send);
+        expect(send.getAttribute('aria-disabled')).toBe('true');
+        expect(actions.forgotPasswordAction).not.toHaveBeenCalled();
+      };
+      await press();
+      return { ...turnstile, user, send, press };
+    }
+
+    it('AUTH-F-004 waits for its token, also after a try that failed or never came back', async () => {
+      actions.forgotPasswordAction
+        .mockResolvedValueOnce({ ok: false, code: 'SYS-429' })
+        .mockRejectedValueOnce(new Error('offline'))
+        .mockResolvedValueOnce({ ok: false, code: 'SYS-500' });
+      const { send, press, answer } = await pressEarly();
+      for (const [token, code] of [
+        ['token-1', 'SYS-429'],
+        ['token-2', 'SYS-900'],
+        ['token-3', 'SYS-500'],
+      ] as const) {
+        if (token !== 'token-1') await press();
+        answer(token);
+        await waitFor(() => {
+          expect(screen.getByRole('alert').textContent).toContain(`(${code})`);
+          expect(send.getAttribute('aria-disabled')).toBeNull();
+        });
+        expect(actions.forgotPasswordAction).toHaveBeenCalledExactlyOnceWith({
+          email: 'who@example.com',
+          turnstileToken: token,
+        });
+        actions.forgotPasswordAction.mockClear();
+      }
+    });
+
+    it('AUTH-F-004 waits for a new token when the last one has expired', async () => {
+      const { answer } = lateTurnstile();
+      renderForm();
+      const user = userEvent.setup();
+      await user.type(screen.getByLabelText('Email'), 'who@example.com');
+      answer('token-1');
+      answer();
+      const send = screen.getByRole('button', { name: 'Send link' });
+      await user.click(send);
+      // A check that begins again isn't an answer either.
+      answer();
+      expect(send.getAttribute('aria-disabled')).toBe('true');
+      expect(screen.queryByRole('alert')).toBeNull();
+      actions.forgotPasswordAction.mockResolvedValue({ ok: true });
+      answer('token-2');
+      await screen.findByRole('status');
+      expect(actions.forgotPasswordAction).toHaveBeenCalledExactlyOnceWith({
+        email: 'who@example.com',
+        turnstileToken: 'token-2',
+      });
+    });
+
+    it('AUTH-F-004 sends what the field holds by then', async () => {
+      actions.forgotPasswordAction.mockResolvedValue({ ok: true });
+      const { user, answer } = await pressEarly();
+      await user.type(screen.getByLabelText('Email'), '.in');
+      answer('token-1');
+      await screen.findByRole('status');
+      expect(actions.forgotPasswordAction).toHaveBeenCalledExactlyOnceWith({
+        email: 'who@example.com.in',
+        turnstileToken: 'token-1',
+      });
+    });
+
+    it('AUTH-F-004 sends nothing once the student has left', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      const { answer } = await pressEarly(
+        userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) }),
+      );
+      cleanup();
+      answer('token-1');
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(actions.forgotPasswordAction).not.toHaveBeenCalled();
+    });
+
+    it('AUTH-F-004 gives up after ten seconds of its own (AUTH-108), as when the check wants a tick', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      actions.forgotPasswordAction.mockResolvedValue({ ok: false, code: 'SYS-429' });
+      const { api, send, press, answer } = await pressEarly(
+        userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) }),
+      );
+      await act(() => vi.advanceTimersByTimeAsync(5_000));
+      answer('token-1');
+      expect((await screen.findByRole('alert')).textContent).toContain('(SYS-429)');
+      actions.forgotPasswordAction.mockClear();
+      await press();
+      await act(() => vi.advanceTimersByTimeAsync(9_000));
+      expect(send.getAttribute('aria-disabled')).toBe('true');
+      await act(() => vi.advanceTimersByTimeAsync(1_000));
+      expect(send.getAttribute('aria-disabled')).toBeNull();
+      expect(screen.getByRole('alert').textContent).toContain('(AUTH-108)');
+      expect(actions.forgotPasswordAction).not.toHaveBeenCalled();
+      // The check goes on (only the first token was renewed), so another press waits again.
+      expect(api.reset).toHaveBeenCalledTimes(1);
+      await press();
+      answer('token-2');
+      await waitFor(() => {
+        expect(actions.forgotPasswordAction).toHaveBeenCalledTimes(1);
+      });
+    });
   });
 });
 

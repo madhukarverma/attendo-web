@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { authCopy, fakeTurnstile } from '../../../test/auth-ui';
 import { isRedirectError } from '../hooks/use-auth-submit';
+import type { BotCheck } from '../hooks/use-bot-check';
 import { failureMessage } from './copy';
 import { GoogleButton, googleRedirect } from './google-button';
 import { PasswordField, PasswordMeter } from './password-field';
@@ -77,11 +78,21 @@ describe('AUTH-F-001 the strength meter', () => {
 });
 
 describe('AUTH-F-002 Turnstile', () => {
+  /** The widget on its own, and what it tells the form's check. */
+  function renderWidget() {
+    const check = {
+      report: vi.fn<BotCheck['report']>(),
+      onWidget: vi.fn<BotCheck['onWidget']>(),
+      submit: vi.fn<BotCheck['submit']>(),
+    };
+    return {
+      ...check,
+      ...render(<Turnstile siteKey="site-key" label="Security check" check={check} />),
+    };
+  }
+
   it('AUTH-F-002 adds the script once, renders the widget and passes its token on', async () => {
-    const onToken = vi.fn();
-    const { rerender, unmount } = render(
-      <Turnstile siteKey="site-key" label="Security check" onToken={onToken} resetKey={0} />,
-    );
+    const { unmount, report, onWidget } = renderWidget();
     const script = document.head.querySelector('script');
     expect(script?.src).toBe(
       'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit',
@@ -89,16 +100,15 @@ describe('AUTH-F-002 Turnstile', () => {
     const api = fakeTurnstile('token-1');
     script?.dispatchEvent(new Event('load'));
     await waitFor(() => {
-      expect(onToken).toHaveBeenCalledWith('token-1');
+      expect(report).toHaveBeenCalledWith('token-1');
     });
+    expect(onWidget).toHaveBeenCalledExactlyOnceWith('widget-1');
     const options = api.render.mock.calls[0]?.[1];
+    // A new check runs by itself.
     options?.['expired-callback']();
-    expect(onToken).toHaveBeenLastCalledWith(null);
+    expect(report).toHaveBeenLastCalledWith();
     expect(options?.['error-callback']()).toBe(true);
-    rerender(
-      <Turnstile siteKey="site-key" label="Security check" onToken={onToken} resetKey={1} />,
-    );
-    expect(api.reset).toHaveBeenCalledWith('widget-1');
+    expect(report).toHaveBeenLastCalledWith(null);
     unmount();
     expect(api.remove).toHaveBeenCalledWith('widget-1');
   });
@@ -108,9 +118,7 @@ describe('AUTH-F-002 Turnstile', () => {
     document.documentElement.dataset.theme = 'dark';
     const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(360);
     try {
-      const first = render(
-        <Turnstile siteKey="site-key" label="Security check" onToken={vi.fn()} resetKey={0} />,
-      );
+      const first = renderWidget();
       await waitFor(() => {
         expect(api.render).toHaveBeenCalledTimes(1);
       });
@@ -118,9 +126,7 @@ describe('AUTH-F-002 Turnstile', () => {
       first.unmount();
       delete document.documentElement.dataset.theme;
       width.mockReturnValue(288);
-      render(
-        <Turnstile siteKey="site-key" label="Security check" onToken={vi.fn()} resetKey={0} />,
-      );
+      renderWidget();
       await waitFor(() => {
         expect(api.render).toHaveBeenCalledTimes(2);
       });
@@ -132,20 +138,18 @@ describe('AUTH-F-002 Turnstile', () => {
   });
 
   it('AUTH-F-002 a script that fails to load leaves no token, so the form shows AUTH-108', async () => {
-    const onToken = vi.fn();
-    render(<Turnstile siteKey="site-key" label="Security check" onToken={onToken} resetKey={0} />);
+    const { onWidget } = renderWidget();
     document.head.querySelector('script')?.dispatchEvent(new Event('error'));
     await waitFor(() => {
-      expect(onToken).toHaveBeenCalledWith(null);
+      expect(onWidget).toHaveBeenCalledWith(undefined);
     });
   });
 
   it('AUTH-F-002 a script without the API counts as failed', async () => {
-    const onToken = vi.fn();
-    render(<Turnstile siteKey="site-key" label="Security check" onToken={onToken} resetKey={0} />);
+    const { onWidget } = renderWidget();
     document.head.querySelector('script')?.dispatchEvent(new Event('load'));
     await waitFor(() => {
-      expect(onToken).toHaveBeenCalledWith(null);
+      expect(onWidget).toHaveBeenCalledWith(undefined);
     });
   });
 });

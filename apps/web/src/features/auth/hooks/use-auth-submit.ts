@@ -2,7 +2,8 @@
 import { useEffect, useState, useTransition } from 'react';
 import { isRedirectError } from '../../../lib/redirect-error';
 import { reportLazily } from '../../../lib/sentry/report-lazily';
-import type { AuthFailure, AuthResult } from '../server/result';
+import type { ShownCode, ShownFailure } from '../components/copy';
+import type { AuthResult } from '../server/result';
 
 // Runs a form's submit task (check the input with its schema, then call the server action) and
 // keeps what the form shows: pending while it runs, then the failure (a section 17 code), or
@@ -26,9 +27,12 @@ function preloadSchemas(): void {
   loadSchemas().catch(() => undefined);
 }
 
-export function useAuthSubmit() {
+/** `arrivedWith` is a code to show from the start, which /auth/callback sent. */
+export function useAuthSubmit(arrivedWith?: ShownCode) {
   const [pending, startTransition] = useTransition();
-  const [failure, setFailure] = useState<AuthFailure | null>(null);
+  const [failure, setFailure] = useState<ShownFailure | null>(
+    arrivedWith ? { code: arrivedWith } : null,
+  );
   useEffect(preloadSchemas, []);
 
   function run(task: () => Promise<AuthResult>) {

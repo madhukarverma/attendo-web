@@ -85,17 +85,15 @@ test.describe('auth screens', { tag: '@smoke' }, () => {
     const create = page.getByRole('button', { name: 'Create account' });
     await create.click();
     letScriptsGo();
-    // The early press counts, though the bot check isn't there yet.
-    await expect(note(page)).toContainText('(AUTH-108)');
+    // The early press counts, and waits for the bot check, which isn't there yet.
+    await expect(create).toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByText('Password strength: strong')).toBeVisible();
     await expect(age).toBeChecked();
     await expect(terms).toBeChecked();
 
-    letBotCheckGo();
-    await expect(page.getByText('Security check stand-in')).toBeVisible();
     // A form that had lost a field or a tick would stop here with SYS-900.
     const sent = page.waitForRequest((request) => request.method() === 'POST');
-    await create.click();
+    letBotCheckGo();
     expect((await sent).postData()).toContain('asha@example.com');
     await expect(note(page)).toContainText('(AUTH-108)');
     await expect(page).toHaveURL('/sign-up');
@@ -113,11 +111,9 @@ test.describe('auth screens', { tag: '@smoke' }, () => {
 
   test('AUTH-F-003 /verify-email offers "Resend email"', async ({ page }) => {
     await page.goto('/verify-email');
-    await expect(page.getByText('Check your inbox and your spam folder')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Sign in instead.' })).toHaveAttribute(
-      'href',
-      '/sign-in',
-    );
+    await expect(page.getByText("We've sent you a link.")).toBeVisible();
+    const main = page.getByRole('main');
+    await expect(main.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/sign-in');
     await expect(page.getByRole('button', { name: 'Resend email' })).toBeVisible();
   });
 
@@ -128,6 +124,32 @@ test.describe('auth screens', { tag: '@smoke' }, () => {
     await page.getByLabel('Email').fill('asha@example.com');
     await page.getByRole('button', { name: 'Send link' }).click();
     await expect(note(page)).toContainText('(AUTH-108)');
+  });
+
+  // The address is filled in after a sign-up in this tab, so the press can come at once.
+  test('AUTH-F-004 a press before the bot check is ready waits for it, and holds nobody up', async ({
+    page,
+  }) => {
+    await standInTurnstile(page);
+    const letBotCheckGo = await hold(page, 'https://challenges.cloudflare.com/**');
+    const send = page.getByRole('button', { name: 'Send link' });
+    async function pressEarly() {
+      await page.getByLabel('Email').fill('no-account@example.com');
+      await send.click();
+      await expect(send).toHaveAttribute('aria-disabled', 'true');
+    }
+    // Not until its load event, which would wait for the check's script too.
+    await page.goto('/forgot-password', { waitUntil: 'commit' });
+    await pressEarly();
+    await page.getByRole('link', { name: 'Back to sign in' }).click();
+    await expect(page).toHaveURL('/sign-in');
+    await page.getByRole('link', { name: 'Forgot your password?' }).click();
+    await expect(page).toHaveURL('/forgot-password');
+    await pressEarly();
+    letBotCheckGo();
+    await expect(page.getByRole('status')).toContainText(
+      "If an account exists, we've sent a link.",
+    );
   });
 });
 

@@ -319,8 +319,10 @@
       // Allow/disallow the phone provider. When false, users can't sign up or sign in with SMS.
       // To block new signups only, set enable_signup = false under [auth] instead.
       "enabled": false,
-      // If enabled, users need to confirm their phone number before signing in.
-      "enable_confirmations": false,
+      // If enabled, users need to confirm their phone number before signing in. Attendo: on, as in
+      // both hosted projects. Nobody signs in by phone, but this also decides how Auth answers an
+      // email sign-up for an address that has an account: with a made-up user, not an error.
+      "enable_confirmations": true,
       // Template for sending OTP to users
       "template": "Your code is {{ .Code }}",
       // Controls the minimum amount of time that must pass before sending another sms otp.

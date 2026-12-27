@@ -1,15 +1,15 @@
 'use client';
 import { Button } from '@attendo/ui/components/button';
-import { useRouter } from 'next/navigation';
-import { useState, type SubmitEvent } from 'react';
+import { useState, type ReactNode, type SubmitEvent } from 'react';
 import { Form } from '../../../lib/forms/form';
 import { loadSchemas, useAuthSubmit } from '../hooks/use-auth-submit';
+import { useBotCheck } from '../hooks/use-bot-check';
 import { signUpAction } from '../server/actions';
-import { fail, invalidInput } from '../server/result';
+import { invalidInput } from '../server/result';
 import { EmailField } from './email-field';
 import { NameField } from './name-field';
 import { ConsentFields } from './consent-fields';
-import type { ConsentCopy, FieldsCopy } from './copy';
+import type { ConsentCopy, FieldsCopy, ShownCode } from './copy';
 import { FormError } from './form-error';
 import { GoogleButton } from './google-button';
 import { OrDivider } from './or-divider';
@@ -18,34 +18,36 @@ import { rememberEmail } from './remembered-email';
 import { Turnstile } from './turnstile';
 
 // AUTH-F-001, AUTH-F-002, AUTH-F-008, PRV-P-002: name, email, password with the meter, the 18+
-// confirmation, the terms, and Turnstile. The schema checks the form first (4.6). Whether the
-// address is new or already has an account, success looks the same: /verify-email.
+// confirmation, the terms, and Turnstile. The schema checks the form first (4.6). A new address
+// goes on to /verify-email; one that has an account stays here, with the ways in (AUTH-110).
 
 export interface SignUpFormProps {
   copy: FieldsCopy;
   consent: ConsentCopy;
   submitLabel: string;
   turnstileSiteKey: string;
+  /** What to do about a failure, by its code: for AUTH-110, the ways into the account. */
+  whatNow: Partial<Record<ShownCode, ReactNode>>;
 }
 
-export function SignUpForm({ copy, consent, submitLabel, turnstileSiteKey }: SignUpFormProps) {
-  const router = useRouter();
+export function SignUpForm({
+  copy,
+  consent,
+  submitLabel,
+  turnstileSiteKey,
+  whatNow,
+}: SignUpFormProps) {
   const { pending, failure, setFailure, run } = useAuthSubmit();
+  const { check, waiting } = useBotCheck();
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
-  const [token, setToken] = useState<string | null>(null);
-  const [resetKey, setResetKey] = useState(0);
-  const [googleDown, setGoogleDown] = useState(false);
   const passwordShown = passwordProblem(failure) !== null;
 
   function onSubmit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setGoogleDown(false);
-    run(async () => {
-      if (token === null) return fail('AUTH-108', { fields: ['turnstileToken'] });
+    check.submit(event, run, async (turnstileToken) => {
       const { signUpSchema } = await loadSchemas();
       const parsed = signUpSchema.safeParse({
         email,
@@ -53,18 +55,12 @@ export function SignUpForm({ copy, consent, submitLabel, turnstileSiteKey }: Sig
         displayName,
         ageConfirmed,
         termsAccepted,
-        turnstileToken: token,
+        turnstileToken,
       });
       if (!parsed.success) return invalidInput(parsed.error);
-      const result = await signUpAction(parsed.data);
-      if (result.ok) {
-        rememberEmail(parsed.data.email);
-        router.push('/verify-email');
-      } else {
-        // The token was spent on this try.
-        setResetKey((key) => key + 1);
-      }
-      return result;
+      // For the field on /verify-email, or on /sign-in when the address has an account.
+      rememberEmail(parsed.data.email);
+      return signUpAction(parsed.data);
     });
   }
 
@@ -73,8 +69,7 @@ export function SignUpForm({ copy, consent, submitLabel, turnstileSiteKey }: Sig
       <GoogleButton
         label={copy.google}
         onUnavailable={() => {
-          setFailure(null);
-          setGoogleDown(true);
+          setFailure({ code: 'AUTH-107' });
         }}
       />
       <OrDivider label={copy.or} />
@@ -95,17 +90,13 @@ export function SignUpForm({ copy, consent, submitLabel, turnstileSiteKey }: Sig
           onAgeConfirmed={setAgeConfirmed}
           onTermsAccepted={setTermsAccepted}
         />
-        <Turnstile
-          siteKey={turnstileSiteKey}
-          label={copy.securityCheck}
-          onToken={setToken}
-          resetKey={resetKey}
-        />
+        <Turnstile siteKey={turnstileSiteKey} label={copy.securityCheck} check={check} />
         <FormError
           copy={copy}
-          failure={passwordShown ? null : (failure ?? (googleDown ? { code: 'AUTH-107' } : null))}
+          failure={passwordShown ? null : failure}
+          action={failure ? whatNow[failure.code] : undefined}
         />
-        <Button type="submit" className="w-full" loading={pending}>
+        <Button type="submit" className="w-full" loading={pending || waiting}>
           {submitLabel}
         </Button>
       </Form>
