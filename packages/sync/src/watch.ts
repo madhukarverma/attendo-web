@@ -9,12 +9,29 @@ import type { SyncDatabase } from './db';
 import { hasPulled } from './pull';
 import type { SyncRows, SyncTable } from './tables';
 
+/**
+ * What a listener hears beside the rows: whether a first pull had finished on this device before
+ * they were read. Until then nothing found means "not fetched yet", not "none" (HOME-U-001).
+ */
+type Listener<T> = (found: T, pulled: boolean) => void;
+
 function follow<T>(
+  db: SyncDatabase,
   read: () => Promise<T>,
-  listener: (value: T) => void,
+  listener: Listener<T>,
   onError: (error: unknown) => void,
 ): () => void {
-  const subscription = liveQuery(read).subscribe({ next: listener, error: onError });
+  // Async, so a read that throws at once (a closed database) also reaches onError.
+  const subscription = liveQuery(async () => {
+    // Asked first: if a pull ends in another tab between the two, its rows are found too.
+    const pulled = await hasPulled(db);
+    return { found: await read(), pulled };
+  }).subscribe({
+    next({ found, pulled }) {
+      listener(found, pulled);
+    },
+    error: onError,
+  });
   return () => {
     subscription.unsubscribe();
   };
@@ -28,27 +45,15 @@ export function watchRow<T extends SyncTable>(
   db: SyncDatabase,
   table: T,
   id: string,
-  listener: (row: SyncRows[T] | undefined) => void,
+  listener: Listener<SyncRows[T] | undefined>,
   onError: (error: unknown) => void,
 ): () => void {
-  // Async, so a read that throws at once (a closed database) also reaches onError.
   return follow(
+    db,
     async () => (await db.table(table).get(id)) as SyncRows[T] | undefined,
     listener,
     onError,
   );
-}
-
-/**
- * Calls `listener` with whether a first pull has finished on this device (HOME-U-001), now and
- * once it has, and `onError` if a read fails. Returns the stop.
- */
-export function watchPulled(
-  db: SyncDatabase,
-  listener: (pulled: boolean) => void,
-  onError: (error: unknown) => void,
-): () => void {
-  return follow(() => hasPulled(db), listener, onError);
 }
 
 /**
@@ -71,10 +76,11 @@ export function watchRows<T extends SyncTable>(
   table: T,
   field: WatchIndexes[T],
   values: readonly string[],
-  listener: (rows: SyncRows[T][]) => void,
+  listener: Listener<SyncRows[T][]>,
   onError: (error: unknown) => void,
 ): () => void {
   return follow(
+    db,
     async () => {
       const rows = (await db.table(table).where(field).anyOf(values).toArray()) as SyncRows[T][];
       return rows.filter((row) => row.deleted_at === null);

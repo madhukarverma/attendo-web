@@ -1,4 +1,4 @@
-import { createSharedCopy } from '@attendo/sync';
+import { createSharedCopy, type SyncDatabase } from '@attendo/sync';
 import type { QueryClient } from '@tanstack/react-query';
 import { persistQueryClient, type PersistedClient } from '@tanstack/react-query-persist-client';
 import { followDevice } from './device-read';
@@ -27,7 +27,7 @@ export function keepSharedData(
   queryClient: QueryClient,
   { onRestored, onError }: SharedDataListeners,
 ): () => void {
-  return followDevice(userId, (db) => {
+  const follow = (db: SyncDatabase) => {
     let live = true;
     // What was under way at the stop has no database left to work with.
     const report = (error: unknown) => {
@@ -61,5 +61,9 @@ export function keepSharedData(
       unsubscribe();
       copy.stop();
     };
+  };
+  return followDevice(userId, follow, (error) => {
+    onError(error);
+    onRestored();
   });
 }

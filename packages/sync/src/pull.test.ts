@@ -45,26 +45,76 @@ describe('4.4.6 pull', () => {
     expect(await readCursor(db)).toBe(1_200);
   });
 
-  test('HOME-U-001 remembers that a first pull has finished, not that one began', async () => {
+  /** The server, but the connection drops after the first page. */
+  function dropsAfterOnePage(server: FakeSyncServer) {
+    let pages = 0;
+    return {
+      push: server.push.bind(server),
+      pull: (sinceSeq: number, limit: number) => {
+        pages += 1;
+        if (pages > 1) server.failWith = 'SYNC-201';
+        return server.pull(sinceSeq, limit);
+      },
+    };
+  }
+
+  test('HOME-U-001 a first pull is stored whole, or not at all', async () => {
     const { clock, db, server } = setup();
     for (let i = 0; i < 600; i += 1) server.writeAsServer('subjects', subjectInput({}, clock));
     expect(await hasPulled(db)).toBe(false);
 
-    // The connection drops after the first page.
-    const firstPageOnly = {
-      push: server.push.bind(server),
-      pull: (sinceSeq: number, limit: number) => {
-        if (sinceSeq > 0) server.failWith = 'SYNC-201';
-        return server.pull(sinceSeq, limit);
-      },
-    };
-    await expect(pullChanges(db, firstPageOnly)).rejects.toMatchObject({ code: 'SYNC-201' });
-    expect(await db.subjects.count()).toBe(500);
+    await expect(pullChanges(db, dropsAfterOnePage(server))).rejects.toMatchObject({
+      code: 'SYNC-201',
+    });
+    expect(await db.subjects.count()).toBe(0);
+    expect(await readCursor(db)).toBe(0);
     expect(await hasPulled(db)).toBe(false);
 
     server.failWith = null;
-    expect(await pullChanges(db, server)).toEqual({ stored: 100, kept: 0 });
+    expect(await pullChanges(db, server)).toEqual({ stored: 600, kept: 0 });
+    expect(await db.subjects.count()).toBe(600);
+    expect(await readCursor(db)).toBe(600);
     expect(await hasPulled(db)).toBe(true);
+  });
+
+  test('HOME-U-001 a first pull that finds nothing has finished too', async () => {
+    const { db, server } = setup();
+    expect(await pullChanges(db, server)).toEqual({ stored: 0, kept: 0 });
+    expect(await hasPulled(db)).toBe(true);
+  });
+
+  test('a later pull keeps the pages it got before the connection dropped', async () => {
+    const { clock, db, server } = setup();
+    await pullChanges(db, server);
+    for (let i = 0; i < 1_200; i += 1) server.writeAsServer('subjects', subjectInput({}, clock));
+
+    await expect(pullChanges(db, dropsAfterOnePage(server))).rejects.toMatchObject({
+      code: 'SYNC-201',
+    });
+    expect(await db.subjects.count()).toBe(500);
+    expect(await readCursor(db)).toBe(500);
+    server.failWith = null;
+    // Two more pages, each stored once.
+    expect(await pullChanges(db, server)).toEqual({ stored: 700, kept: 0 });
+    expect(await readCursor(db)).toBe(1_200);
+  });
+
+  test('a row changed on the server between two pages of a first pull has its newest version', async () => {
+    const { clock, db, server } = setup();
+    const input = subjectInput({}, clock);
+    server.writeAsServer('subjects', { ...input, name: 'Before' });
+    for (let i = 0; i < 600; i += 1) server.writeAsServer('subjects', subjectInput({}, clock));
+    const changing = {
+      push: server.push.bind(server),
+      pull: async (sinceSeq: number, limit: number) => {
+        const page = await server.pull(sinceSeq, limit);
+        if (sinceSeq === 0) server.writeAsServer('subjects', { ...input, name: 'After' });
+        return page;
+      },
+    };
+    await pullChanges(db, changing);
+    expect((await db.subjects.get(input.id))?.name).toBe('After');
+    expect(await db.subjects.count()).toBe(601);
   });
 
   test('a later pull asks only for what is new since the cursor', async () => {
@@ -102,6 +152,27 @@ describe('4.4.6 pull', () => {
     expect(await pullChanges(db, server)).toEqual({ stored: 0, kept: 1 });
     expect((await db.subjects.get(input.id))?.name).toBe('Newer here');
     expect(await readCursor(db)).toBe(1);
+  });
+
+  test("of a row's pending changes the newest counts, whatever the order they wait in", async () => {
+    const { clock, db, server } = setup();
+    const input = subjectInput({}, clock);
+    await saveRow(db, 'subjects', { ...input, name: 'Older here' }, clock);
+    clock.advance(2_000);
+    await saveRow(db, 'subjects', { ...input, name: 'Newer here' }, clock);
+    // "Retry" can put an older change behind a newer one.
+    const [older] = await db.outbox.orderBy('seq').toArray();
+    if (older?.seq === undefined) throw new Error('the change is missing');
+    await db.outbox.delete(older.seq);
+    await db.outbox.add({ ...older, seq: undefined });
+    server.writeAsServer('subjects', {
+      ...input,
+      name: 'Between the two',
+      client_updated_at: '2026-09-15T03:30:01.000Z',
+    });
+
+    expect(await pullChanges(db, server)).toEqual({ stored: 0, kept: 1 });
+    expect((await db.subjects.get(input.id))?.name).toBe('Newer here');
   });
 
   test('a newer change from the server replaces an older pending one', async () => {

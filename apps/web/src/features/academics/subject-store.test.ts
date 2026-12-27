@@ -20,6 +20,7 @@ const device = vi.hoisted(() => {
   const stored = new Map<string, unknown>();
   const engine = { save: vi.fn((_table: string, row: unknown) => Promise.resolve(row)) };
   const db = {
+    open: vi.fn(() => Promise.resolve()),
     close: vi.fn(),
     subjects: { get: vi.fn((id: string) => Promise.resolve(stored.get(id))) },
   };
@@ -75,24 +76,37 @@ afterEach(() => {
 });
 
 describe('ONB-F-006 following the term on this device', () => {
-  it('watches the term by its index and closes the database when stopped', () => {
+  it('watches the term by its index and closes the database when stopped', async () => {
     sync.openSyncDatabase.mockReturnValue(device.db);
     sync.watchRows.mockReturnValue(sync.unwatch);
     const listener = vi.fn();
     const onError = vi.fn();
     const stop = watchSubjects(USER, TERM, listener, onError);
     expect(sync.openSyncDatabase).toHaveBeenCalledWith(USER);
-    expect(sync.watchRows).toHaveBeenCalledWith(
-      device.db,
-      'subjects',
-      'term_id',
-      [TERM],
-      listener,
-      onError,
-    );
+    await vi.waitFor(() => {
+      expect(sync.watchRows).toHaveBeenCalledWith(
+        device.db,
+        'subjects',
+        'term_id',
+        [TERM],
+        listener,
+        onError,
+      );
+    });
     stop();
     expect(sync.unwatch).toHaveBeenCalled();
     expect(device.db.close).toHaveBeenCalled();
+  });
+
+  it("9.12 says when the device's database can't be opened", async () => {
+    const error = new Error('Internal error opening backing store');
+    sync.openSyncDatabase.mockReturnValue(device.db);
+    device.db.open.mockRejectedValueOnce(error);
+    const onError = vi.fn();
+    watchSubjects(USER, TERM, vi.fn(), onError);
+    await vi.waitFor(() => {
+      expect(onError).toHaveBeenCalledExactlyOnceWith(error);
+    });
   });
 });
 

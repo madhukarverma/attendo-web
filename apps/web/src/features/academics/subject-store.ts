@@ -17,8 +17,10 @@ export function watchSubjects(
   listener: (rows: SubjectRow[]) => void,
   onError: (error: unknown) => void,
 ): () => void {
-  return followDevice(userId, (db) =>
-    watchRows(db, 'subjects', 'term_id', [termId], listener, onError),
+  return followDevice(
+    userId,
+    (db) => watchRows(db, 'subjects', 'term_id', [termId], listener, onError),
+    onError,
   );
 }
 

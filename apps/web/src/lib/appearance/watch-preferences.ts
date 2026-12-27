@@ -10,7 +10,9 @@ import { mirrorPreferences } from './appearance';
 
 /** Follows the row into the appearance copy until the returned stop is called. */
 export function watchPreferences(userId: string, report: (error: unknown) => void): () => void {
-  return followDevice(userId, (db) =>
-    watchRow(db, 'user_preferences', userId, mirrorPreferences, report),
+  return followDevice(
+    userId,
+    (db) => watchRow(db, 'user_preferences', userId, mirrorPreferences, report),
+    report,
   );
 }

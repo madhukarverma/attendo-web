@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { openSyncDatabase, SHARED_COPY_DELAY_MS } from '@attendo/sync';
+import { openSyncDatabase, SHARED_COPY_DELAY_MS, SyncDatabase } from '@attendo/sync';
 import { MutationObserver, onlineManager, QueryClient } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -166,11 +166,26 @@ describe('PERF-N-008 a copy that cannot be read', () => {
     for (const spy of quiet) spy.mockRestore();
   });
 
+  it("is reported when the device's database can't even be opened", async () => {
+    const error = new Error('Internal error opening backing store');
+    const open = vi.spyOn(SyncDatabase.prototype, 'open').mockRejectedValueOnce(error);
+    await openPage();
+    expect(onError).toHaveBeenCalledExactlyOnceWith(error);
+    open.mockRestore();
+  });
+
   it('4.4.9 says nothing when the page was stopped meanwhile', async () => {
+    // One to throw away, which the closed database refuses.
+    await changedCopy({ buster: '' });
     const onRestored = vi.fn();
     const quiet = [vi.spyOn(console, 'error'), vi.spyOn(console, 'warn')];
     for (const spy of quiet) spy.mockImplementation(() => undefined);
-    keepSharedData(USER, new QueryClient(), { onRestored, onError })();
+    const open = vi.spyOn(SyncDatabase.prototype, 'open');
+    const stop = keepSharedData(USER, new QueryClient(), { onRestored, onError });
+    // The database is open, and the copy is being read.
+    await open.mock.results[0]?.value;
+    stop();
+    open.mockRestore();
     await openPage();
     expect(onRestored).not.toHaveBeenCalled();
     expect(onError).not.toHaveBeenCalled();
