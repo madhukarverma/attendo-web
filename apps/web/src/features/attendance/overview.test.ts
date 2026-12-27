@@ -1,6 +1,6 @@
 import { createSummaryMemo } from '@attendo/core';
 import { describe, expect, it } from 'vitest';
-import { past, subjectRow } from '../../test/subject-row';
+import { cancelled, past, subjectRow } from '../../test/subject-row';
 import { overview } from './overview';
 import type { TermMarks } from './term-marks';
 
@@ -20,7 +20,6 @@ describe('HOME-F-002 how the semester stands', () => {
     const marks = [...past('a', 9, 10), ...past('b', 1, 4)];
     // 10 of 14. The subjects' own 90% and 25% would make 58%.
     expect(of({ subjects: withTargets(75, 75), marks }).percent).toBe(71);
-    expect(of({ subjects: withTargets(75), marks: [] }).percent).toBe(0);
   });
 
   it('HOME-F-002 9.2 never shows a target that isn’t met: with several, the highest', () => {
@@ -31,6 +30,20 @@ describe('HOME-F-002 how the semester stands', () => {
     const marks = [...past('a', 19, 19), ...past('b', 19, 19), ...past('c', 5, 16)];
     expect(of({ subjects: withTargets(75, 75, 75), marks }).percent).toBe(80);
     expect(of({ subjects: withTargets(75, 80, 75), marks }).percent).toBe(79);
+  });
+
+  it('HOME-F-002 5.1 9.7 begins with the first class held: "No class" is none', () => {
+    const subjects = withTargets(75, 75);
+    const nothing = { percent: 0, begun: false, mood: 'neutral', below: 0 };
+    expect(of({ subjects, marks: [] })).toMatchObject(nothing);
+    const noClass = cancelled(past('a', 1, 1));
+    expect(of({ subjects, marks: noClass })).toMatchObject(nothing);
+    const one = [...noClass, ...past('b', 1, 1)];
+    expect(of({ subjects, marks: one })).toMatchObject({
+      percent: 100,
+      begun: true,
+      mood: 'happy',
+    });
   });
 
   it('HOME-F-002 9.7 counts the subjects below their target, and Pentose looks like the worst', () => {
@@ -63,5 +76,7 @@ describe('HOME-F-002 how the semester stands', () => {
     expect(left(40, 10, null)).toBe(36 + 9);
     expect(left(4, null, null)).toBe(0);
     expect(left(null, null)).toBeNull();
+    // 0 planned is none planned, not none left.
+    expect(left(0, null)).toBeNull();
   });
 });

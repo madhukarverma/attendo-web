@@ -679,6 +679,7 @@
     "overview": {
       "title": "Attendance",
       "noPercent": "–%",
+      "notBegun": "No attendance marked yet.",
       "allOnTrack": "All {count} subjects on track",
       "oneOnTrack": "Your subject is on track",
       "below": "{count} subjects below {target}",

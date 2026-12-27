@@ -90,7 +90,7 @@ export async function overviewCopy(): Promise<OverviewCopy> {
     title: t('title'),
     noPercent: t('noPercent'),
     noSubjects,
-    nothingMarked: subject('history.none'),
+    notBegun: t('notBegun'),
     allOnTrack: t('allOnTrack', COUNT),
     oneOnTrack: t('oneOnTrack'),
     below: t('below', { ...COUNT, ...TARGET }),

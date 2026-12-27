@@ -70,6 +70,8 @@ describe('8.3 Home’s cards', () => {
   it('HOME-F-002 are all there until the device has answered, and when it can’t', async () => {
     await showCards();
     expect(shown()).toEqual(['Attendance', 'Focus', 'Exams']);
+    tell({ order: ['focus', 'exams'], hidden: ['attendance'] });
+    expect(shown()).toEqual(['Focus', 'Exams']);
     act(() => {
       device.fail(new Error('read failed'));
     });

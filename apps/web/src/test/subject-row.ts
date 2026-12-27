@@ -33,3 +33,8 @@ export function past(subjectId: string, present: number, held: number): TermMark
     sessions: 1 as const,
   }));
 }
+
+/** The same days, but there was no class. */
+export function cancelled(marks: TermMarks['marks']): TermMarks['marks'] {
+  return marks.map((mark) => ({ ...mark, status: 'cancelled' }));
+}

@@ -13,7 +13,7 @@ import {
   pulled,
   student,
 } from '../../../test/classes';
-import { past } from '../../../test/subject-row';
+import { cancelled, past } from '../../../test/subject-row';
 import type { TermMarks } from '../term-marks';
 
 // Spec 8.3, HOME-F-002: Home's attendance card in each of its states (9.12), in the words of
@@ -97,10 +97,17 @@ describe('8.3 Home’s attendance card', () => {
     expect(lines()).toEqual(['100%', 'All 2 subjects on track', said]);
   });
 
-  it('HOME-F-002 before the first mark it judges nothing', async () => {
-    await showCard({ subjects: [{ ...DSA, ...lectures(40) }, OS], marks: [] });
-    expect(lines()).toEqual(['0%', 'No classes marked yet.', '40 lectures left']);
-  });
+  it.each([
+    ['a mark', []],
+    ['a class but "No class"', cancelled(past('dsa', 1, 1))],
+  ])(
+    'HOME-F-002 9.7 without %s it judges nothing, and neither does Pentose',
+    async (_case, marks) => {
+      await showCard({ subjects: [{ ...DSA, ...lectures(40) }, OS], marks });
+      expect(lines()).toEqual(['0%', 'No attendance marked yet.', '40 lectures left']);
+      expect(mascot()).toBe('pentose neutral');
+    },
+  );
 
   it('4.4.4 HOME-F-002 a mark made in Classes, or on another device, shows at once', async () => {
     await showCard({ subjects: [DSA, MATHS], marks: past('dsa', 3, 3) });

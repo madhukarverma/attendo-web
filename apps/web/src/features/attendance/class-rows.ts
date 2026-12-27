@@ -37,7 +37,8 @@ export function subjectNumbers(
 ): SubjectNumbers {
   const summary = summaryOf(subject.id, marks, {
     targetPercent: subject.target_percent,
-    lectureHours: subject.lecture_hours,
+    // With 0 there are none that could be left or over, as without any.
+    lectureHours: subject.lecture_hours === 0 ? null : subject.lecture_hours,
   });
   return {
     id: subject.id,

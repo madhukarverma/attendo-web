@@ -129,8 +129,8 @@ Stage 3)
 - b. ATT-F-011: ×2 carries over between present and absent. "No class" always stores 1, and
   leaving it starts at 1 again.
 - c. 9.2 and 9.7: "within 5 points" includes exactly 5 (80% at a 75% target is "Close to 75%"). A
-  subject with nothing held is on track. Pentose with no subjects is neutral. Phosphate looks at
-  the subjects marked on the selected day, "No class" included.
+  subject with nothing held is on track. Pentose is neutral with no subjects, and until a first
+  class was held. Phosphate looks at the subjects marked on the selected day, "No class" included.
 - d. 5.1: the outlook's "ends at Y%" has one decimal, rounded down (it's below the target).
 - e. 5.1: the "active" subjects of Classes and Home are those of the student's current term that
   aren't archived. A semester changed in Settings keeps the old term's subjects until the move of

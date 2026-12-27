@@ -35,7 +35,7 @@ flowchart LR
   GCal["Google Calendar<br/>or any calendar app"] -->|"subscribes"| API
 ```
 
-What exists after Stage 2 TG7:
+What exists after Stage 2 TG10:
 
 | Box | State |
 |---|---|

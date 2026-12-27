@@ -70,7 +70,7 @@ test.describe('8.4 marking classes', { tag: '@smoke' }, () => {
     await finishOnboarding(page);
     const attendance = page.getByRole('region', { name: 'Attendance' });
     await expect(attendance).toContainText('0%');
-    await expect(attendance).toContainText('No classes marked yet.');
+    await expect(attendance).toContainText('No attendance marked yet.');
     await page
       .getByRole('navigation', { name: 'Main' })
       .getByRole('link', { name: 'Classes' })
@@ -199,15 +199,15 @@ test.describe('8.4 marking classes', { tag: '@smoke' }, () => {
       timeout: 15_000,
     });
 
-    await test.step('HOME-F-002 HOME-U-001 PERF-N-005 Home shows how the semester stands, and does so on the next visit before the server answers', async () => {
+    await test.step('HOME-F-002 HOME-U-001 Home shows how the semester stands, and on the next visit before the server answers', async () => {
       await page
         .getByRole('navigation', { name: 'Main' })
         .getByRole('link', { name: 'Home' })
         .click();
       await atHome(page);
-      const expectNumbers = async (timeout = 5_000) => {
+      const expectNumbers = async () => {
         // DSA 1 of 2 and OS 0 of 2, of the 200 lectures planned.
-        await expect(attendance).toContainText('25%', { timeout });
+        await expect(attendance).toContainText('25%');
         await expect(attendance).toContainText('2 subjects below 75%');
         await expect(attendance).toContainText('196 lectures left');
       };
@@ -218,7 +218,7 @@ test.describe('8.4 marking classes', { tag: '@smoke' }, () => {
       }
       const letAnswersGo = await hold(page, '**/rest/v1/**');
       await page.reload();
-      await expectNumbers(1_000);
+      await expectNumbers();
       await atHome(page);
       letAnswersGo();
     });

@@ -49,7 +49,8 @@ export interface OverviewCopy extends StateCopy {
   /** Stands for the percent until it is known. */
   noPercent: string;
   noSubjects: NoSubjectsCopy;
-  nothingMarked: string;
+  /** Before the first class held. */
+  notBegun: string;
   allOnTrack: string;
   oneOnTrack: string;
   /** Below the {target} they share, or each below its own (Stage 2 D6). */

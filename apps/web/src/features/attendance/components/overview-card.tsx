@@ -70,12 +70,12 @@ export function OverviewCard({ copy }: { copy: OverviewCopy }) {
       )}
       {term !== null && (
         <div className={LINES}>
-          {value?.marks.marks.length ? (
+          {term.begun ? (
             <ToneChip tone={term.below > 0 ? 'below' : 'onTrack'}>
               {standingText(term, copy)}
             </ToneChip>
           ) : (
-            <p>{copy.nothingMarked}</p>
+            <p>{copy.notBegun}</p>
           )}
           {lectures !== null && <p className="text-ink-2">{lectures}</p>}
         </div>
