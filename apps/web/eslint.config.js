@@ -6,7 +6,11 @@ import { defineAttendoConfig } from '@attendo/config/eslint';
 import reactHooks from 'eslint-plugin-react-hooks';
 import { defineConfig } from 'eslint/config';
 
-export default defineConfig(defineAttendoConfig({ tsconfigRootDir: import.meta.dirname }), {
-  files: ['**/*.{ts,tsx}'],
-  extends: [nextPlugin.configs['core-web-vitals'], reactHooks.configs.flat['recommended-latest']],
-});
+export default defineConfig(
+  // The bundled service worker (serwist.config.js).
+  defineAttendoConfig({ tsconfigRootDir: import.meta.dirname, ignores: ['public/sw.js'] }),
+  {
+    files: ['**/*.{ts,tsx}'],
+    extends: [nextPlugin.configs['core-web-vitals'], reactHooks.configs.flat['recommended-latest']],
+  },
+);

@@ -1,11 +1,12 @@
 import { clearLocalData, prepareSignOut, UnsyncedError } from '@attendo/sync';
+import { forgetPages } from '../../lib/pwa/forget-pages';
 import { afterWrites, writeOnDevice } from '../../lib/sync/device-write';
 import { closePage } from '../../lib/sync/own-session';
 import type { DeviceSync } from '../../lib/sync/sync-provider';
 
 // Signing out on this device (spec 4.4.9), through the sync package: a final push, then deleting
-// the user's device database. Loaded in a chunk of its own when the student signs out, so no page
-// carries it.
+// the user's device database, and the copies of the app's pages. Loaded in a chunk of its own when
+// the student signs out, so no page carries it.
 
 /**
  * Deletes the user's device database, once sync has stopped in every tab. In its turn among this
@@ -31,6 +32,7 @@ export async function leaveDevice(device: DeviceSync, agreed: number): Promise<n
   }
   try {
     await device.leave(() => clearDevice(device.userId, agreed));
+    await forgetPages();
     return 0;
   } catch (error) {
     device.rejoin();

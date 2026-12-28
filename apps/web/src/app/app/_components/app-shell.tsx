@@ -10,6 +10,7 @@ import { applyAppearance } from '../../../lib/appearance/appearance';
 import { useAppearance } from '../../../lib/appearance/use-appearance';
 import { ErrorCopyProvider } from '../../../lib/error-copy';
 import { LinkIcon } from '../../../lib/link-status';
+import { OfflineApp } from '../../../lib/pwa/offline-app';
 import { SyncProvider } from '../../../lib/sync/sync-provider';
 import { Toasts } from '../../../lib/toasts';
 import { AppHeader } from './app-header';
@@ -25,8 +26,9 @@ import { useMotionMode } from './use-motion-mode';
 // page of a visit shows at once, since a fade would hold back its largest paint (PERF-N-002). The
 // theme and motion follow the student's choice in Settings, else the device (SET-F-010,
 // SET-F-030): the pre-paint script set them before the first paint, and the shell keeps <html> in
-// step as they change. Personal data syncs underneath (SyncProvider), and signing out from the
-// header and from Settings is one and the same (SignOutProvider).
+// step as they change. Personal data syncs underneath (SyncProvider), the pages open without a
+// connection (OfflineApp), and signing out from the header and from Settings is one and the same
+// (SignOutProvider).
 
 function NavLink({ href, children, ...rest }: NavLinkProps) {
   return (
@@ -69,6 +71,7 @@ export function AppFrame({
   return (
     // Another student's page starts afresh, also when a refresh brings it into this one.
     <SyncProvider key={userId} userId={userId}>
+      <OfflineApp pathname={pathname} />
       <SignOutProvider pathname={pathname}>
         <MotionRoot mode={mode} className="flex min-h-dvh flex-col lg:pl-[248px]">
           <AppHeader copy={copy} pathname={pathname} />
