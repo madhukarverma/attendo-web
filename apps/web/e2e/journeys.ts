@@ -15,6 +15,9 @@ export const SIGNED_IN = path.join(import.meta.dirname, '.auth', 'student.json')
 /** The session of the seeded account with no consent yet (student6), on /welcome. */
 export const NO_CONSENT = path.join(import.meta.dirname, '.auth', 'no-consent.json');
 
+/** The session of the student who has marked a week, saved by speed.spec.ts for Lighthouse. */
+export const MARKED_WEEK = path.join(import.meta.dirname, '.auth', 'marked-week.json');
+
 /** The password the users were seeded with, from the same TEST_USER_PASSWORD as the script. */
 function testUserPassword(): string {
   const password = process.env.TEST_USER_PASSWORD;
@@ -31,7 +34,9 @@ function testUserPassword(): string {
 const STUDENTS = {
   academics: { chromium: 1, webkit: 3, 'pixel-7': 4, 'iphone-14': 5 },
   attendance: { chromium: 7, webkit: 8, 'pixel-7': 9, 'iphone-14': 10 },
+  'marking offline': { chromium: 11, webkit: 12, 'pixel-7': 13, 'iphone-14': 14 },
   offline: { chromium: 15, webkit: 16, 'pixel-7': 17, 'iphone-14': 18 },
+  speed: { 'pixel-7': 19 },
 } satisfies Record<string, Record<string, number>>;
 
 export function studentFor(journey: keyof typeof STUDENTS, project: string): string {

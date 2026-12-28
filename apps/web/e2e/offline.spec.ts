@@ -4,6 +4,15 @@ import { FIRST_PAGES, KEPT_PAGES } from '../src/lib/pwa/kept-pages';
 import { SYNC_TAG } from '../src/lib/pwa/messages';
 import { NEXT_RELEASE, test } from './connection';
 import {
+  cacheNames,
+  keptAddresses,
+  keptPages,
+  opensOffline,
+  sharedData,
+  syncStatus,
+  watchOffline,
+} from './device';
+import {
   atHome,
   card,
   mark,
@@ -25,15 +34,10 @@ test.describe.configure({ mode: 'default' });
 const MARK = 'attendo-app-student-';
 
 const title = (page: Page) => page.getByRole('heading', { level: 1 });
-const syncStatus = (page: Page) => page.getByRole('status', { name: 'Sync status' });
 
 const NEW_VERSION = 'A new version is ready';
 /** For what the page and the browser do once they are idle, on a busy machine too. */
 const IN_ITS_TIME = { timeout: 15_000 };
-
-function cacheNames(page: Page): Promise<string[]> {
-  return page.evaluate(() => caches.keys());
-}
 
 /** The releases whose copies of the app's pages this browser has. */
 async function releases(page: Page): Promise<string[]> {
@@ -49,92 +53,12 @@ function waiting(page: Page): Promise<ServiceWorkerState | undefined> {
   });
 }
 
-/** The copies of pages that this browser keeps, by address: the app's, or the public ones. */
-async function keptPages(page: Page, whose = 'attendo-app-'): Promise<Map<string, string>> {
-  const pages = await page.evaluate(async (start) => {
-    const found: [string, string][] = [];
-    for (const name of (await caches.keys()).filter((one) => one.startsWith(start))) {
-      const cache = await caches.open(name);
-      for (const request of await cache.keys()) {
-        const html = await (await cache.match(request))?.text();
-        found.push([new URL(request.url).pathname, html ?? '']);
-      }
-    }
-    return found;
-  }, whose);
-  return new Map(pages);
-}
-
-async function keptAddresses(page: Page): Promise<string[]> {
-  return [...(await keptPages(page)).keys()].sort();
-}
-
-interface SharedData {
-  student?: {
-    displayName: string;
-    institutionId: string;
-    programmeId: string;
-    term: { id: string; endsOn: string };
-  };
-  college?: unknown;
-}
-
-/** The device's copy of the shared data (4.6), as TanStack Query's persister writes it. */
-async function sharedData(page: Page): Promise<SharedData> {
-  interface Copy {
-    value: { clientState: { queries: { queryKey: string[]; state: { data: unknown } }[] } };
-  }
-  const copies = await page.evaluate(async () => {
-    const [database] = await indexedDB.databases();
-    if (database?.name === undefined) return [];
-    const opening = indexedDB.open(database.name);
-    return new Promise<Copy[]>((resolve) => {
-      opening.onsuccess = () => {
-        const db = opening.result;
-        const asking = db.transaction('shared').objectStore('shared').getAll();
-        asking.onsuccess = () => {
-          db.close();
-          resolve(asking.result as Copy[]);
-        };
-      };
-    });
-  });
-  const queries = copies.flatMap(({ value }) => value.clientState.queries);
-  return Object.fromEntries(
-    queries.map(({ queryKey, state }) => [queryKey[0], state.data]),
-  ) as SharedData;
-}
-
 /** Marks DSA present on Monday, on Classes without a connection, and waits until that is saved. */
 async function markOffline(page: Page): Promise<void> {
   await page.goto('/app/classes?date=2026-09-14');
   await mark(page, 'DSA', 'Present').click();
   await expect(page.getByText('Marked DSA present')).toBeVisible();
   await expect(card(page, 'DSA')).toContainText('100%');
-}
-
-/** Home, once this device has all it needs to open the app without a connection. */
-async function opensOffline(page: Page): Promise<void> {
-  await atHome(page);
-  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
-  await expect.poll(() => keptAddresses(page)).toEqual(FIRST_PAGES);
-  // Written a second after it came.
-  await expect.poll(() => sharedData(page)).toHaveProperty('college');
-  await appSettled(page);
-}
-
-/**
- * Collects what the page logs but for what can't be helped without a connection: the browser says
- * of each request that it failed, and Next.js that it opens a link's page afresh instead.
- */
-function watchOffline(page: Page): () => string[] {
-  const problems = watchConsole(page);
-  const expected = [
-    /^error: Failed to load resource: net::ERR_INTERNET_DISCONNECTED$/u,
-    /^error: Failed to load resource: WebKit encountered an internal error$/u,
-    /^error: Failed to fetch RSC payload for \S+\. Falling back to browser navigation\. /u,
-  ];
-  return () => problems.filter((line) => !expected.some((one) => one.test(line)));
 }
 
 test.beforeEach(async ({ page }) => {

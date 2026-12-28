@@ -173,7 +173,7 @@ Stage 3)
   `student18@example.com`. For each browser of the nightly run: one for marking (journeys 2 and 3
   run one after the other), one for the offline journey and one for the offline pages (TG11),
   since the files run side by side. The browser's clock is fixed at 15 Sep 2026; the server's is
-  real.
+  real. (TG12 added one more, `student19@example.com`, for the speed checks.)
 - s. 10.1 asks for landing screenshots "from staging with seed data". Staging has no test
   students, so they come from the same app on the local stack with made-up marks. Features of
   later stages keep their mascots until they exist.
