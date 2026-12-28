@@ -152,9 +152,7 @@ test.describe('8.12 Settings', { tag: '@smoke' }, () => {
     };
     await signOut();
     const warning = errorAlert(page, 'SYNC-205');
-    await expect(warning).toBeFocused();
     await expect(page.getByRole('menu')).toHaveCount(0);
-    // The menu, leaving, doesn't take the focus back from it.
     await expect(warning).toBeFocused();
     for (const theme of ['dark', 'light'] as const) {
       await page.evaluate((choice) => {

@@ -11,9 +11,17 @@ import { SignOutIcon, UserIcon } from '@phosphor-icons/react/ssr';
 import type { Route } from 'next';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { createContext, use, useRef, useState, useTransition, type ComponentProps } from 'react';
+import {
+  createContext,
+  use,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+  type ComponentProps,
+} from 'react';
 import { useStudent } from '../../../features/academics';
-import { SignOutNote, type useSignOut } from '../../../features/settings';
+import { SignOutNote, useSignOut } from '../../../features/settings';
 import { helpHref } from '../../../lib/copy';
 import { LinkIcon } from '../../../lib/link-status';
 import { usePart } from '../../../lib/use-part';
@@ -61,21 +69,36 @@ function MenuLink({ href, children, ...rest }: NavLinkProps) {
 export interface AppHeaderProps {
   copy: ShellCopy;
   pathname: string;
-  signOut: ReturnType<typeof useSignOut>;
 }
 
-export function AppHeader({ copy, pathname, signOut }: AppHeaderProps) {
+export function AppHeader({ copy, pathname }: AppHeaderProps) {
+  const signOut = useSignOut();
+  const { state } = signOut;
   const academic = useStudent();
   const router = useRouter();
   const [going, startGoing] = useTransition();
   const avatar = useRef<HTMLButtonElement>(null);
-  /** The press that asked for the menu: on another page it isn't wanted any more. */
+  /** The first press that opened the menu, or the one that waits for its file. */
   const [press, setPress] = useState<{ on: string; opened: 'by key' | 'by pointer' } | null>(null);
-  if (press !== null && press.on !== pathname) setPress(null);
   const menu = usePart(loadMenu, press !== null);
+  const waiting = press !== null && menu.state === 'loading';
+  // Whoever has gone on, to another page or to something else on this one, doesn't want it any more.
+  if (press !== null && menu.state !== 'ready' && press.on !== pathname) setPress(null);
+  useEffect(() => {
+    if (!waiting) return;
+    const goneOn = () => {
+      setPress(null);
+    };
+    document.addEventListener('pointerdown', goneOn);
+    document.addEventListener('focusin', goneOn);
+    return () => {
+      document.removeEventListener('pointerdown', goneOn);
+      document.removeEventListener('focusin', goneOn);
+    };
+  }, [waiting]);
 
-  const leaving = signOut.state.step === 'busy';
-  const busy = leaving || going || (press !== null && menu.state === 'loading');
+  const leaving = state.step === 'busy';
+  const busy = leaving || going || waiting;
   const letter =
     academic.state === 'ready' ? initial(academic.value.student.displayName) : undefined;
   const avatarButton = (more?: Partial<ComponentProps<typeof IconButton>>) => (
@@ -118,7 +141,8 @@ export function AppHeader({ copy, pathname, signOut }: AppHeaderProps) {
               </LinkIcon>
             </span>
           </Link>
-          {menu.state === 'ready' ? (
+          {/* Only once it is opened: another button in its place would lose the focus. */}
+          {press !== null && menu.state === 'ready' ? (
             <Go
               value={(href) => {
                 startGoing(() => {
@@ -128,7 +152,7 @@ export function AppHeader({ copy, pathname, signOut }: AppHeaderProps) {
             >
               <menu.value.Menu
                 trigger={avatarButton()}
-                opened={press?.opened}
+                opened={press.opened}
                 link={MenuLink}
                 groups={[
                   ACCOUNT.map((name) => {
@@ -140,7 +164,7 @@ export function AppHeader({ copy, pathname, signOut }: AppHeaderProps) {
                       label: copy.account.signOut,
                       icon: SignOutIcon,
                       onSelect: () => {
-                        signOut.start('local');
+                        signOut.start({ kind: 'local', place: 'menu' });
                       },
                     },
                   ],
@@ -153,6 +177,7 @@ export function AppHeader({ copy, pathname, signOut }: AppHeaderProps) {
               onPointerEnter: fetchMenu,
               onFocus: fetchMenu,
               onClick: ({ detail }) => {
+                if (menu.state === 'failed') menu.retry();
                 setPress({ on: pathname, opened: detail === 0 ? 'by key' : 'by pointer' });
               },
             })
@@ -179,8 +204,10 @@ export function AppHeader({ copy, pathname, signOut }: AppHeaderProps) {
             }
           />
         )}
-        {/* The warning asks something of its own: the card keeps it apart from the page. */}
-        {signOut.state.step === 'confirm' ? <Card>{note}</Card> : note}
+        {state.step !== 'idle' &&
+          state.place === 'menu' &&
+          // The warning asks something of its own: the card keeps it apart from the page.
+          (state.step === 'confirm' ? <Card>{note}</Card> : note)}
       </div>
     </>
   );

@@ -4,7 +4,7 @@ import { ErrorNote } from '@attendo/ui/components/error-note';
 import { useEffect, useRef } from 'react';
 import { fill, helpHref } from '../../../lib/copy';
 import type { SignOutCopy } from '../copy';
-import type { SignOut } from '../hooks/use-sign-out';
+import type { SignOut } from './sign-out-provider';
 
 export interface SignOutNoteProps {
   copy: SignOutCopy;

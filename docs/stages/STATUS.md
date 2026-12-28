@@ -117,13 +117,18 @@ name, once the device knows it, whose menu has the pages that the bottom bar has
 "Sign out" (`src/app/app/_components/app-header.tsx`). The bell stands beside it below 1024 px,
 where there is no sidebar. The menu's file, 34 KB with Radix, comes with the first press
 (`usePart`), or a moment earlier with the pointer or the focus, and the menu is open as it comes.
-What was pressed on one page opens nothing on the next.
+Whoever has gone on meanwhile, to another page or to something else on this one, isn't shown it.
 
-Signing out (4.4.9) is `useSignOut` in `settings`, for Settings › Account and for the menu, and
-what stands in its way (unsent changes, SYNC-205; no connection; an error) is `SignOutNote`, under
-the header for the menu. Meanwhile the page is `inert`: what the student saved now would be deleted
-with the rest. After a sign-out that failed, sync starts again, and each screen that follows the
-device opens its database anew, so the page goes on.
+Signing out (4.4.9) is one and the same for the whole page (`SignOutProvider` in `settings`),
+whether Settings › Account asks for it or the menu. A second one would find the page closed, and
+start sync again while the first still ends the session: the student's data would stay on the
+device. What stands in the way (unsent changes, SYNC-205; no connection; an error) is
+`SignOutNote`, in Settings' card or under the header. The device's part is
+`settings/sign-out-store.ts`. The database goes in its turn among the page's writes, and never with
+more unsent changes than the student has agreed to lose: a mark undone while the final push still
+goes brings the warning, and one after the database is gone is refused. After a sign-out that
+failed, sync starts again, and each screen that follows the device opens its database anew, so the
+page goes on.
 
 A pressed link answers at once, also while the server takes its time (PERF-N-004):
 `lib/link-status.tsx` puts a spinner in the place of a link's icon (`LinkIcon`), or over the label
@@ -525,6 +530,9 @@ Dec 2026).
 - Stage 2 TG10: Home shows all its cards until the device has said which of them the student hides.
   Nobody can hide one yet. With Stage 3's control a hidden card would show for a moment on each
   visit: keep the last layout where the first paint has it, or wait for it.
+- Stage 2 TG10: a sync request has no time limit of its own. On a connection that is up but dead,
+  signing out with unsent changes waits for its final push until the browser gives up, which can
+  take a minute or more; the page goes on meanwhile. TG12's offline tests settle it.
 - Stage 1 TG11: subjects saved for a semester the student then left by going Back in onboarding
   stay on the device and sync as subjects of that term. If the server refuses them (a term of
   another programme), they stay queued and step 3 keeps showing SYNC-203, then SYNC-204, since it

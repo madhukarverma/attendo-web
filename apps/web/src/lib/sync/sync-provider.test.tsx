@@ -225,13 +225,9 @@ describe('4.4.8 the sync provider', () => {
     seen.client?.setQueryData(['shared'], 1);
     const clear = vi.fn(() => {
       expect(shared.stop).toHaveBeenCalledTimes(1);
-      // The clearing itself still opens the database.
-      expect(session.closePage).not.toHaveBeenCalled();
       return Promise.resolve();
     });
     await device?.leave(clear);
-    // From now on a late save can't make the database again.
-    expect(session.closePage).toHaveBeenCalledTimes(1);
     expect(preferences.unwatch).toHaveBeenCalledTimes(1);
     expect(shared.stop).toHaveBeenCalledTimes(1);
     expect(coordinate.signOut).toHaveBeenCalledWith(clear);

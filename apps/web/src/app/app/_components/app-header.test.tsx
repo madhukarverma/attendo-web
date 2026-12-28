@@ -19,6 +19,15 @@ vi.mock('next/link', () => import('../../../test/link'));
 const router = vi.hoisted(() => ({ push: vi.fn<(href: string) => void>() }));
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
 vi.mock('../../../features/academics', () => import('../../../test/classes'));
+type SignOut = ReturnType<typeof import('../../../features/settings').useSignOut>;
+const signOut = vi.hoisted(() => {
+  const now: { state: SignOut['state'] } = { state: { step: 'idle' } };
+  return Object.assign(now, { start: vi.fn(), confirm: vi.fn(), forget: vi.fn() });
+});
+vi.mock('../../../features/settings', async (original) => ({
+  ...(await original<typeof import('../../../features/settings')>()),
+  useSignOut: () => signOut,
+}));
 vi.mock('../../../lib/sentry/report', () => ({ reportError: vi.fn() }));
 
 /** The menu's file. Once it has come it stays, so the tests that hold it back are the first ones. */
@@ -33,9 +42,6 @@ const { AppHeader } = await import('./app-header');
 const { shellCopy } = await import('./shell-copy-server');
 const copy = await shellCopy();
 
-type SignOut = Parameters<typeof AppHeader>[0]['signOut'];
-const signOut = { start: vi.fn(), confirm: vi.fn(), forget: vi.fn() };
-
 /** Pages that are still on their way. */
 let coming: Partial<Record<string, Promise<unknown>>>;
 
@@ -46,12 +52,15 @@ function Page({ path }: { path: string }) {
 }
 
 /** The header over a page, with a router that goes on once the next page has arrived. */
-function App({ at, state = { step: 'idle' } }: { at: string; state?: SignOut['state'] }) {
+function App({ at }: { at: string }) {
   const [path, setPath] = useState(at);
   router.push.mockImplementation(setPath);
   return (
     <>
-      <AppHeader copy={copy} pathname={path} signOut={{ ...signOut, state }} />
+      <AppHeader copy={copy} pathname={path} />
+      <label>
+        Note <input />
+      </label>
       <a
         href="#tasks"
         onClick={() => {
@@ -88,26 +97,88 @@ beforeEach(() => {
   academic.data = student();
   coming = {};
   file.arrival = Promise.resolve();
+  signOut.state = { step: 'idle' };
 });
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
 });
 
+/** The file doesn't come, this time. */
+async function never({ fail }: { fail: (error: Error) => void }) {
+  fail(new Error('ChunkLoadError'));
+  await settle();
+}
+
 describe('PERF-N-003 the menu comes with the first press', () => {
-  it('SYS-900 what never came belongs to its page: the next one opens nothing by itself', async () => {
-    const { promise, fail } = later();
-    file.arrival = promise;
+  it('PERF-N-003 it is asked for when the pointer or the focus comes near, and says nothing of it', async () => {
+    const [pointed, focused] = [later(), later()];
+    file.arrival = pointed.promise;
+    render(<App at="/app" />);
+    expect(file.asked).toBe(0);
+    fireEvent.pointerEnter(avatar());
+    await settle();
+    expect(file.asked).toBe(1);
+    expect(busy()).toBe(false);
+    await never(pointed);
+    file.arrival = focused.promise;
+    act(() => {
+      avatar().focus();
+    });
+    await settle();
+    expect(file.asked).toBe(2);
+    await never(focused);
+    expect(busy()).toBe(false);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it.each([
+    [
+      'to another page',
+      () => {
+        fireEvent.click(screen.getByRole('link', { name: 'Tasks' }));
+      },
+    ],
+    [
+      'to a field',
+      () => {
+        screen.getByRole('textbox').focus();
+      },
+    ],
+    [
+      'to something that takes no focus',
+      () => {
+        fireEvent.pointerDown(screen.getByRole('main'));
+      },
+    ],
+  ])('SYS-900 whoever has gone on %s doesn’t hear of the menu any more', async (_where, goOn) => {
+    const held = later();
+    file.arrival = held.promise;
     render(<App at="/app" />);
     await userEvent.click(avatar());
     expect(busy()).toBe(true);
-    await userEvent.click(screen.getByRole('link', { name: 'Tasks' }));
+    act(goOn);
     expect(busy()).toBe(false);
-    fail(new Error('ChunkLoadError'));
-    await settle();
+    await never(held);
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.queryByRole('menu')).toBeNull();
     expect(busy()).toBe(false);
+  });
+
+  it('SYS-900 without its file, the avatar asks for it again too', async () => {
+    const first = later();
+    file.arrival = first.promise;
+    render(<App at="/app" />);
+    await userEvent.click(avatar());
+    await never(first);
+    expect(screen.getByRole('alert').textContent).toContain('(SYS-900)');
+    const second = later();
+    file.arrival = second.promise;
+    await userEvent.click(avatar());
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(busy()).toBe(true);
+    await never(second);
+    expect(screen.getByRole('alert')).toBeTruthy();
   });
 
   it('PERF-N-004 SYS-900 the avatar says it is on its way, or that it never came, with another try', async () => {
@@ -136,18 +207,19 @@ describe('PERF-N-003 the menu comes with the first press', () => {
     expect(avatar().getAttribute('aria-expanded')).toBe('true');
   });
 
-  it('PERF-N-003 it is asked for when the pointer or the focus comes near, and opens on the press alone', async () => {
-    const { asked } = file;
+  it('A11Y-N-001 a file that comes after the student has gone on leaves the focus on the avatar', async () => {
     render(<App at="/app" />);
-    fireEvent.pointerEnter(avatar());
     act(() => {
       avatar().focus();
+      // Pressed, and then the page changes, before the file has had the time to come.
+      fireEvent.click(avatar());
+      fireEvent.click(screen.getByRole('link', { name: 'Tasks' }));
     });
     await settle();
-    // Here by now, so it isn't fetched again.
-    expect(file.asked).toBe(asked);
+    expect(screen.getByRole('main').textContent).toBe('/app/tasks');
     expect(screen.queryByRole('menu')).toBeNull();
-    expect(busy()).toBe(false);
+    expect(document.activeElement).toBe(avatar());
+    await openMenu();
   });
 });
 
@@ -236,18 +308,29 @@ describe('AUTH-F-006 signing out from the menu', () => {
     const { rerender } = render(<App at="/app" />);
     await openMenu();
     await userEvent.click(screen.getByRole('menuitem', { name: 'Sign out' }));
-    expect(signOut.start).toHaveBeenCalledExactlyOnceWith('local');
-    rerender(<App at="/app" state={{ step: 'busy', kind: 'local' }} />);
+    expect(signOut.start).toHaveBeenCalledExactlyOnceWith({ kind: 'local', place: 'menu' });
+    signOut.state = { step: 'busy', kind: 'local', place: 'menu' };
+    rerender(<App at="/app" />);
     const button = screen.getByRole('button', { name: 'Signing out…' });
     expect(button.ariaBusy).toBe('true');
     expect(button.querySelector('.ui-spinner')).not.toBeNull();
+  });
+
+  it('AUTH-F-006 what comes of it stands under the header, unless Settings was asked', () => {
+    signOut.state = { step: 'offline', kind: 'local', place: 'settings' };
+    const { rerender } = render(<App at="/app" />);
+    expect(screen.queryByRole('alert')).toBeNull();
+    signOut.state = { step: 'offline', kind: 'local', place: 'menu' };
+    rerender(<App at="/app" />);
+    expect(screen.getByRole('alert').textContent).toBe(copy.signOut.offline);
   });
 
   it.each([
     ['Sign out anyway', signOut.confirm],
     ['Keep me signed in', signOut.forget],
   ])('SYNC-205 "%s" does so, with the focus back on the avatar', async (choice, chosen) => {
-    render(<App at="/app" state={{ step: 'confirm', kind: 'local', unsynced: 2 }} />);
+    signOut.state = { step: 'confirm', kind: 'local', place: 'menu', unsynced: 2 };
+    render(<App at="/app" />);
     const warning = screen.getByRole('alert');
     expect(warning.textContent).toContain('2 changes on this device will be lost.');
     // It stands under the header, before the page.

@@ -1,6 +1,6 @@
 'use client';
 import { swipeKeyAction } from '@attendo/core';
-import { useEffect, useEffectEvent } from 'react';
+import { useEffectEvent, useLayoutEffect } from 'react';
 
 type SwipeAction = NonNullable<ReturnType<typeof swipeKeyAction>>;
 
@@ -13,7 +13,8 @@ type SwipeAction = NonNullable<ReturnType<typeof swipeKeyAction>>;
 export function useSwipeKeys(act: (action: SwipeAction) => boolean): void {
   const press = useEffectEvent(act);
 
-  useEffect(() => {
+  // With the cards, not a moment after they show: the first arrow would go to the switch.
+  useLayoutEffect(() => {
     // Whether a mouse or a finger put the focus where it is, such as on the switch, to open this.
     const { activeElement } = document;
     let pointed =

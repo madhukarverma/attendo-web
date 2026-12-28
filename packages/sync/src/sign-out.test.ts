@@ -1,7 +1,7 @@
 import { Dexie } from 'dexie';
 import { describe, expect, test } from 'vitest';
 import { createSyncEngine } from './engine';
-import { clearLocalData, prepareSignOut } from './sign-out';
+import { clearLocalData, prepareSignOut, UnsyncedError } from './sign-out';
 import { FakeSyncServer } from './test-support/fake-server';
 import { freshDatabase, movableClock, subjectInput, USER } from './test-support/rows';
 
@@ -51,7 +51,7 @@ describe('4.4.9 sign-out', () => {
     const { engine, db, server, clock } = setup();
     await engine.save('subjects', subjectInput({}, clock));
     const going = engine.sync();
-    await clearLocalData(engine, db);
+    await clearLocalData(engine, db, 0);
     await going;
 
     expect(server.pushCalls).toHaveLength(1);
@@ -70,16 +70,24 @@ describe('4.4.9 sign-out', () => {
     await engine.save('subjects', subjectInput({}, clock));
     const going = engine.sync();
 
-    await clearLocalData(engine, db);
+    await clearLocalData(engine, db, 1);
     await expect(going).rejects.toThrow('bug');
     expect(await Dexie.exists(db.name)).toBe(false);
   });
 
-  test('clearing removes the user database from the device', async () => {
-    const { engine, db, clock } = setup();
+  test('SYNC-205 clearing removes no more changes than the student has agreed to lose', async () => {
+    const { engine, db, server, clock } = setup();
+    server.failWith = 'SYNC-201';
     await engine.save('subjects', subjectInput({}, clock));
-    expect(await Dexie.exists(db.name)).toBe(true);
-    await clearLocalData(engine, db);
+    expect(await prepareSignOut(engine)).toEqual({ unsynced: 1, warning: 'SYNC-205' });
+    // Saved after the student was asked.
+    await engine.save('subjects', subjectInput({}, clock));
+    const refused = clearLocalData(engine, db, 1);
+    await expect(refused).rejects.toBeInstanceOf(UnsyncedError);
+    await expect(refused).rejects.toHaveProperty('unsynced', 2);
+    expect(await db.outbox.count()).toBe(2);
+
+    await clearLocalData(engine, db, 2);
     expect(await Dexie.exists(db.name)).toBe(false);
   });
 });

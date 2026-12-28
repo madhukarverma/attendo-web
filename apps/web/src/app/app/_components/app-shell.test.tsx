@@ -2,14 +2,15 @@
 import type { SyncChip, SyncSnapshot } from '@attendo/sync';
 import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { later } from '../../../test/later';
 import { pagesOnTheirWay } from '../../../test/link';
 
 // The app shell (4.3, 9.6, 9.9, 4.4.8, MOT-U-002): the 5 primary destinations and the sidebar's
 // others, the current page marked, the header before them, the sync chip, the theme and motion mode
-// from the student's choice or the device, and the page while the student signs out. The header's
-// avatar and menu are in app-header.test.tsx.
+// from the student's choice or the device, and one sign-out for the header and the page. The
+// header's avatar and menu are in app-header.test.tsx.
 
 vi.hoisted(() => {
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'http://127.0.0.1:54321');
@@ -24,7 +25,7 @@ vi.mock('next/navigation', () => ({
 vi.mock('next/link', () => import('../../../test/link'));
 vi.mock('next-intl/server', () => import('../../../test/intl'));
 vi.mock('../../../features/academics', () => import('../../../test/classes'));
-const signingOut = vi.hoisted(() => ({ checkSignOut: vi.fn() }));
+const signingOut = vi.hoisted(() => ({ leaveDevice: vi.fn<() => Promise<number>>() }));
 vi.mock('../../../features/settings/sign-out-store', () => signingOut);
 const sync = vi.hoisted(() => {
   const holder: { report: (snapshot: SyncSnapshot) => void } = { report: () => undefined };
@@ -51,7 +52,10 @@ vi.mock('../../../lib/appearance/watch-preferences', () => ({
 
 const { AppShell } = await import('./app-shell');
 const { shellCopy } = await import('./shell-copy-server');
+const { AccountActions } = await import('../../../features/settings/components/account-actions');
+const { accountCopy } = await import('../../../features/settings/copy-server');
 const copy = await shellCopy();
+const account = await accountCopy();
 
 let reducedMotion = false;
 beforeEach(() => {
@@ -70,11 +74,12 @@ afterEach(() => {
   delete document.documentElement.dataset.motion;
 });
 
-function shell(userId = 'user-1') {
+function shell(userId = 'user-1', page: ReactNode = null) {
   return (
     <AppShell userId={userId} copy={copy}>
       <main id="main">
         <h1>Page</h1>
+        {page}
       </main>
     </AppShell>
   );
@@ -145,23 +150,26 @@ describe('9.6 the app shell', () => {
     for (const link of links) expect(link.querySelector('.ui-spinner')).not.toBeNull();
   });
 
-  it('4.4.9 while the student signs out the page takes no presses; a warning stays on its page', async () => {
-    const check = later<object>();
-    signingOut.checkSignOut.mockReturnValue(check.promise);
-    const { container, rerender } = renderShell('/app');
-    const inert = () => container.querySelector('.app-page')?.hasAttribute('inert');
-    expect(inert()).toBe(false);
-    await userEvent.click(screen.getByRole('button', { name: 'Account menu' }));
+  it('4.4.9 there is one sign-out: the menu starts none beside the one from Settings', async () => {
+    const waiting = later<number>();
+    signingOut.leaveDevice.mockReturnValue(waiting.promise);
+    route.pathname = '/app/settings/account';
+    const { rerender } = render(shell('user-1', <AccountActions copy={account} />));
+    const main = within(screen.getByRole('main'));
+    await userEvent.click(main.getByRole('button', { name: 'Sign out' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Signing out…' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Sign out' }));
-    expect(inert()).toBe(true);
-    // What the student would lose is theirs to decide, and they may look at it first.
-    check.settle({ unsynced: 1, warning: 'SYNC-205' });
-    expect((await screen.findByRole('alert')).textContent).toContain('(SYNC-205)');
-    expect(inert()).toBe(false);
+    expect(signingOut.leaveDevice).toHaveBeenCalledTimes(1);
+    // On another page the header has the answer, which stays on that page.
+    route.pathname = '/app';
+    rerender(shell());
+    waiting.settle(1);
+    const warning = await screen.findByRole('alert');
+    expect(warning.textContent).toContain('(SYNC-205)');
+    expect(screen.getByRole('main').contains(warning)).toBe(false);
     route.pathname = '/app/classes';
     rerender(shell());
     expect(screen.queryByRole('alert')).toBeNull();
-    expect(inert()).toBe(false);
   });
 
   it('4.4.8 the header chip follows sync, and says nothing before the first report', () => {

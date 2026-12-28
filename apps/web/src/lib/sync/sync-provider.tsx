@@ -31,8 +31,8 @@ export interface DeviceSync {
   retry(): Promise<void>;
   /**
    * Sign-out (4.4.9): stops following the preferences and keeping the shared data, stops sync here
-   * and in the user's other tabs, runs `clear` (deleting the device database) once no engine has
-   * it open, and clears the query cache.
+   * and in the user's other tabs, runs `clear` (deleting the device database and closing the page)
+   * once no engine has it open, and clears the query cache.
    */
   leave(clear: () => Promise<void>): Promise<void>;
   /** Starts again after a sign-out that failed. */
@@ -188,7 +188,6 @@ export function SyncProvider({
         current.unfollow();
         await current.session.signOut(clear);
       }
-      closePage();
       queryClient.clear();
     },
     rejoin() {
