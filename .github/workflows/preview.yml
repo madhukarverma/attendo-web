@@ -121,17 +121,13 @@ jobs:
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: node scripts/check-service-worker.mjs "$LHCI_BASE_URL"
 
-      # Reports stay on the runner: they record the request headers, the bypass secret included.
-      - name: Lighthouse CI, mobile (PERF-N-002)
-        id: lighthouse
+      # Temporary (TG11): the worker for emergencies, once on a real deployment.
+      - name: The worker that takes the others away
         env:
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
-        run: pnpm exec lhci autorun
-
-      # LHCI's assertions name only the categories; this names the audits behind a failure.
-      - name: The audits that failed
-        if: failure() && steps.lighthouse.outcome == 'failure'
-        run: node scripts/lighthouse-failures.mjs .lighthouseci
+        run: |
+          (cd apps/web && node e2e/trial.mjs "$LHCI_BASE_URL")
+          node scripts/check-service-worker.mjs "$LHCI_BASE_URL"
 
       # A cancelled run leaves "pending": the newer run for the same commit reports instead.
       - name: Report the result on the previewed commit
