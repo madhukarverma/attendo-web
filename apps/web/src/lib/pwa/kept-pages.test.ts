@@ -26,7 +26,7 @@ describe('4.8 the pages that are kept', () => {
     }
   });
 
-  it('SEC-S-001 a page that holds more of the student than their ID is never kept', () => {
+  it('4.4.9 a page that holds more of the student than their ID is never kept', () => {
     for (const path of [
       '/app/settings/account',
       '/app/settings/academics',

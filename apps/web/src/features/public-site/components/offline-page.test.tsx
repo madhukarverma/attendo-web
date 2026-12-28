@@ -51,18 +51,21 @@ describe('4.8 the offline page', () => {
     expect(reload).toHaveBeenCalledTimes(1);
 
     looks();
-    online();
     vi.advanceTimersByTime(1000);
     expect(reload).toHaveBeenCalledTimes(2);
+    looks();
+    online();
+    vi.advanceTimersByTime(1000);
+    expect(reload).toHaveBeenCalledTimes(3);
     seen.mockReturnValue('hidden');
     looks();
     vi.advanceTimersByTime(1000);
-    expect(reload).toHaveBeenCalledTimes(2);
+    expect(reload).toHaveBeenCalledTimes(3);
 
     online();
     unmount();
     online();
     vi.advanceTimersByTime(1000);
-    expect(reload).toHaveBeenCalledTimes(2);
+    expect(reload).toHaveBeenCalledTimes(3);
   });
 });

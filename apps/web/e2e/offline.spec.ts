@@ -20,6 +20,8 @@ test.use({ serviceWorkers: 'allow' });
 test.describe.configure({ mode: 'default' });
 
 const FIRST_PAGES = ['/app', '/app/classes', '/app/classes/any'];
+/** An empty cache named for the student: whose the copies are. */
+const MARK = 'attendo-app-student-';
 
 const title = (page: Page) => page.getByRole('heading', { level: 1 });
 const syncStatus = (page: Page) => page.getByRole('status', { name: 'Sync status' });
@@ -48,23 +50,40 @@ async function keptAddresses(page: Page): Promise<string[]> {
   return [...(await keptPages(page)).keys()].sort();
 }
 
-/** The device's copy of the shared data (4.6): the student's term, the college's dates. */
-function sharedData(page: Page): Promise<string> {
-  return page.evaluate(async () => {
+interface SharedData {
+  student?: {
+    displayName: string;
+    institutionId: string;
+    programmeId: string;
+    term: { id: string; endsOn: string };
+  };
+  college?: unknown;
+}
+
+/** The device's copy of the shared data (4.6), as TanStack Query's persister writes it. */
+async function sharedData(page: Page): Promise<SharedData> {
+  interface Copy {
+    value: { clientState: { queries: { queryKey: string[]; state: { data: unknown } }[] } };
+  }
+  const copies = await page.evaluate(async () => {
     const [database] = await indexedDB.databases();
-    if (database?.name === undefined) return '';
+    if (database?.name === undefined) return [];
     const opening = indexedDB.open(database.name);
-    return new Promise<string>((resolve) => {
+    return new Promise<Copy[]>((resolve) => {
       opening.onsuccess = () => {
         const db = opening.result;
         const asking = db.transaction('shared').objectStore('shared').getAll();
         asking.onsuccess = () => {
           db.close();
-          resolve(JSON.stringify(asking.result));
+          resolve(asking.result as Copy[]);
         };
       };
     });
   });
+  const queries = copies.flatMap(({ value }) => value.clientState.queries);
+  return Object.fromEntries(
+    queries.map(({ queryKey, state }) => [queryKey[0], state.data]),
+  ) as SharedData;
 }
 
 /** Marks DSA present on Monday, on Classes without a connection, and waits until that is saved. */
@@ -81,7 +100,7 @@ async function opensOffline(page: Page): Promise<void> {
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   await expect.poll(() => keptAddresses(page)).toEqual(FIRST_PAGES);
   // Written a second after it came.
-  await expect.poll(() => sharedData(page)).toContain('"college"');
+  await expect.poll(() => sharedData(page)).toHaveProperty('college');
   await appSettled(page);
 }
 
@@ -209,7 +228,7 @@ test.describe('4.8 the app without a connection', { tag: '@smoke' }, () => {
 });
 
 test.describe('4.4.9 the copies of pages that a browser keeps', { tag: '@smoke' }, () => {
-  test('4.4.9 SEC-S-001 show nothing to the next student on the browser, however slow the connection', async ({
+  test('4.4.9 show nothing to the next student on the browser, however slow the connection', async ({
     page,
     context,
     connection,
@@ -248,13 +267,16 @@ test.describe('4.4.9 the copies of pages that a browser keeps', { tag: '@smoke' 
     expect(problems).toEqual([]);
   });
 
-  test('4.4.9 4.8 hold nothing of the student’s but their ID, and signing out deletes them', async ({
+  test('AUTH-F-006 4.4.9 hold nothing of the student’s but their ID, and signing out deletes them', async ({
     page,
   }, testInfo) => {
     test.slow();
     const email = studentFor('offline', testInfo.project.name);
     await signInOnboarded(page, email);
     await opensOffline(page);
+    // Home has more in it now than the copy that answers every address of it.
+    await page.goto('/app?welcome=1');
+    await expect(page.getByRole('main')).toContainText("You're all set");
     await page.goto('/app/settings/account');
     await expect(page.getByRole('main')).toContainText(email);
     await page.goto('/app/settings/academics');
@@ -262,13 +284,19 @@ test.describe('4.4.9 the copies of pages that a browser keeps', { tag: '@smoke' 
     await page.goto('/console');
     await page.goto('/api/health');
     await page.goto('/app/settings');
-    await expect.poll(() => keptAddresses(page)).toContain('/app/settings');
+    await expect.poll(() => keptAddresses(page)).toEqual([...FIRST_PAGES, '/app/settings']);
 
-    expect(await keptAddresses(page)).toEqual([...FIRST_PAGES, '/app/settings']);
+    const { student } = await sharedData(page);
+    if (student === undefined) throw new Error('The device has no copy of the student.');
+    const { displayName, institutionId, programmeId, term } = student;
+    const more = [email, displayName, institutionId, programmeId, term.id, 'all set'];
+    const whose = (await cacheNames(page)).find((name) => name.startsWith(MARK)) ?? '';
     for (const [address, html] of await keptPages(page)) {
-      expect(html, address).not.toContain(email);
-      expect(html, address).not.toContain(email.replace('s', 'S').replace(/(\d+)@.*$/u, ' $1'));
-      expect(html, address).not.toContain('2026-12-17');
+      expect(html, address).toContain(whose.slice(MARK.length));
+      expect(
+        more.filter((text) => html.includes(text)),
+        address,
+      ).toEqual([]);
     }
 
     await page.getByRole('button', { name: 'Account menu' }).click();
@@ -291,7 +319,8 @@ test.describe('4.4.9 the copies of pages that a browser keeps', { tag: '@smoke' 
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await page.getByRole('button', { name: 'Save subjects' }).click();
     await expect(page.getByRole('heading', { name: 'Subjects', exact: true })).toBeFocused();
-    await expect.poll(() => sharedData(page)).toContain('2027-05-14');
+    const lastDay = async () => (await sharedData(page)).student?.term.endsOn;
+    await expect.poll(lastDay).toBe('2027-05-14');
     await context.setOffline(true);
 
     await page.clock.setSystemTime(new Date('2027-01-12T09:00:00+05:30'));

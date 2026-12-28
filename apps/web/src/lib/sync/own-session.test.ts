@@ -121,6 +121,7 @@ describe("4.4.9 whether a page is the signed-in student's", () => {
     forgetPages.mockReturnValueOnce(gone.promise);
     expect(before.holdsSession(ASHA)).toBe(false);
     // A kept copy would answer it on a slow connection, for Asha again (4.8).
+    expect(forgetPages).toHaveBeenCalledTimes(1);
     expect(location.reload).not.toHaveBeenCalled();
     gone.settle(undefined);
     await vi.waitFor(() => {

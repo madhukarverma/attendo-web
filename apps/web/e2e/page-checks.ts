@@ -59,6 +59,8 @@ export function answer(route: Route, json: unknown = { rows: [], max_seq: 0 }): 
  * another: the mark buttons' fade for 100 ms (MOT-U-002), also when the theme changes.
  */
 export async function seriousAxeIssues(page: Page): Promise<string[]> {
+  // Next.js sends the title after the page, also in the answer to a form.
+  await expect(page).toHaveTitle(/\S/u);
   await page.evaluate(async () => {
     const transitions = document.getAnimations().filter((one) => one instanceof CSSTransition);
     await Promise.allSettled(transitions.map(({ finished }) => finished));

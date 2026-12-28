@@ -94,14 +94,31 @@ describe('4.8 keeping pages', () => {
     expect(store.kept()).toEqual({});
   });
 
-  it('4.4.9 a page that arrives after the student has signed out is not kept', async () => {
-    server.mockImplementation(async () => {
+  describe('4.4.9 a page that arrives after the student has signed out', () => {
+    const signOut = async () => {
       await store.caches.delete(MARK);
       await store.caches.delete(pagesCache('r2'));
-      return page();
+    };
+
+    it('4.4.9 is not kept', async () => {
+      server.mockImplementation(async () => {
+        await signOut();
+        return page();
+      });
+      await keepPages(['/app'], RELEASE);
+      expect(store.kept()).toEqual({});
     });
-    await keepPages(['/app'], RELEASE);
-    expect(store.kept()).toEqual({});
+
+    it('4.4.9 is not kept either in the cache that the worker opens a moment later', async () => {
+      // They sign out just after the worker has seen that there is a student.
+      vi.spyOn(store.caches, 'keys').mockImplementationOnce(async () => {
+        await signOut();
+        return [MARK];
+      });
+      await keepPages(['/app'], RELEASE);
+      expect(server).toHaveBeenCalledTimes(1);
+      expect(store.kept()).toEqual({ [pagesCache('r2')]: [] });
+    });
   });
 });
 
