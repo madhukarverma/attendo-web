@@ -7,7 +7,12 @@ import { describe, expect, it, vi } from 'vitest';
 // structure. Their look, sizes and motion are checked in a browser by the story checks (e2e/).
 
 const sonner = vi.hoisted(() => ({
-  toast: vi.fn<(message: string, options: { action?: { onClick: () => void } }) => void>(),
+  toast: Object.assign(
+    vi.fn<(message: string, options: { action: ReactNode; duration: number }) => string>(
+      () => 'this toast',
+    ),
+    { dismiss: vi.fn<(id: string) => void>() },
+  ),
   toasterProps: [] as object[],
 }));
 
@@ -302,15 +307,43 @@ describe('Toast (9.6)', () => {
     expect(TOAST_DURATION_MS).toBe(5_000);
   });
 
-  it('shows a message, with an action when given', () => {
+  /** Its buttons, which sonner is handed as one element, by what they do. */
+  function presses(action: ReactNode) {
+    const { type: Buttons, props } = action as ReactElement<object, (props: object) => ReactNode>;
+    const buttons = elements(Buttons(props)).filter(({ type }) => type === 'button');
+    return buttons.map((button) => button.props.onClick as () => void);
+  }
+
+  it('shows a message for 5 seconds, with an action when given', () => {
     const onClick = vi.fn();
     showToast('Marked present');
     showToast('Marked present', { action: { label: 'Undo', onClick } });
     const [plain, undoable] = sonner.toast.mock.calls;
-    expect(plain).toMatchObject(['Marked present', { action: undefined }]);
-    expect(undoable).toMatchObject(['Marked present', { action: { label: 'Undo' } }]);
-    undoable?.[1].action?.onClick();
+    expect(plain).toMatchObject(['Marked present', { duration: TOAST_DURATION_MS }]);
+    expect(html(plain?.[1].action)).toBe('');
+    expect(undoable).toMatchObject(['Marked present', { duration: TOAST_DURATION_MS }]);
+    expect(html(undoable?.[1].action)).toBe(
+      '<button type="button" class="ui-toast__action">Undo</button>',
+    );
+    const [undo, ...others] = presses(undoable?.[1].action);
+    expect(others).toEqual([]);
+    undo?.();
     expect(onClick).toHaveBeenCalledTimes(1);
+    expect(sonner.toast.dismiss).toHaveBeenCalledExactlyOnceWith('this toast');
+  });
+
+  it('A11Y-N-001 4.8 with a closing button, which has a name, it stays until it is pressed', () => {
+    const onClick = vi.fn();
+    showToast('A new version is ready', { action: { label: 'Reload', onClick }, close: 'Close' });
+    const [, options] = sonner.toast.mock.lastCall ?? [];
+    expect(options?.duration).toBe(Infinity);
+    expect(html(options?.action)).toMatch(
+      /Reload<\/button><button type="button" class="ui-toast__close" aria-label="Close"><svg/u,
+    );
+    sonner.toast.dismiss.mockClear();
+    presses(options?.action)[1]?.();
+    expect(sonner.toast.dismiss).toHaveBeenCalledExactlyOnceWith('this toast');
+    expect(onClick).not.toHaveBeenCalled();
   });
 });
 

@@ -4,15 +4,23 @@ import { Button } from './button';
 import { hideToast, showToast, Toaster } from './toast';
 
 // Toast (9.6): bottom centre above the navigation, --ink with --paper text, 5 seconds, an
-// optional action. The "Shown" stories open one on load for the story checks. In "One slot" each
-// press shows the next toast in the place of the one before.
+// optional action. One with a closing button stays until one of its buttons is pressed. The "Shown"
+// stories open one on load for the story checks. In "One slot" each press shows the next toast in
+// the place of the one before.
 
-function Demo({ message, action, open }: { message: string; action?: string; open: boolean }) {
+interface DemoProps {
+  message: string;
+  action?: string;
+  close?: string;
+  open: boolean;
+}
+
+function Demo({ message, action, close, open }: DemoProps) {
   const show = () => {
-    showToast(
-      message,
-      action === undefined ? {} : { action: { label: action, onClick: () => undefined } },
-    );
+    showToast(message, {
+      action: action === undefined ? undefined : { label: action, onClick: () => undefined },
+      close,
+    });
   };
   useEffect(() => {
     // Opens once when the story loads.
@@ -41,6 +49,10 @@ type Story = StoryObj<typeof meta>;
 export const Shown: Story = {};
 
 export const ShownWithAction: Story = { args: { action: 'Undo' } };
+
+export const ShownUntilClosed: Story = {
+  args: { message: 'A new version is ready', action: 'Reload', close: 'Close' },
+};
 
 export const OnPress: Story = { args: { open: false } };
 
