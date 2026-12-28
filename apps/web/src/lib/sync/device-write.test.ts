@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { later } from '../../test/later';
 
 // Spec 4.4.4: a screen's write goes through an engine of its own that stops at once (the running
 // tab pushes, once it is told), one write at a time, and the database closes whatever happens.
@@ -23,7 +24,7 @@ const session = vi.hoisted(() => ({ holdsSession: vi.fn(() => true) }));
 vi.mock('./own-session', () => session);
 
 const { onDeviceChange } = await import('./device-changes');
-const { writeOnDevice } = await import('./device-write');
+const { afterWrites, writeOnDevice } = await import('./device-write');
 const USER = '0194f3a2-7c1e-7d3b-9a4f-2b6c8d0e1f20';
 
 describe('4.4.4 writes on this device', () => {
@@ -71,6 +72,27 @@ describe('4.4.4 writes on this device', () => {
     expect(order).toEqual(['first starts', 'first ends', 'second', 'third']);
     const db = sync.openSyncDatabase.mock.results.at(-2)?.value as { close: () => void };
     expect(db.close).toHaveBeenCalled();
+  });
+
+  it('4.4.9 a task that waits for the server starts after the writes before it, and holds up none', async () => {
+    const order: string[] = [];
+    const note = (what: string) => () => {
+      order.push(what);
+      return Promise.resolve();
+    };
+    const answer = later();
+    const before = writeOnDevice(USER, note('before'));
+    const push = afterWrites(USER, async () => {
+      order.push('push');
+      await answer.promise;
+      order.push('answered');
+    });
+    await writeOnDevice(USER, note('after'));
+    await before;
+    expect(order).toEqual(['before', 'push', 'after']);
+    answer.settle(undefined);
+    await push;
+    expect(order.at(-1)).toBe('answered');
   });
 
   it('tells the page of each write, also of one that failed after saving some of its rows', async () => {

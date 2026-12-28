@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import type { Mark } from '@attendo/core';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useLayoutEffect } from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   device,
@@ -15,6 +16,7 @@ import {
   TODAY,
 } from '../../../test/classes';
 import { past } from '../../../test/subject-row';
+import { useSwipeKeys } from '../hooks/use-swipe-keys';
 import { withMark } from '../term-marks';
 
 // Swipe mode (ATT-F-020) on the Classes screen: the stack of the day's unmarked subjects, its five
@@ -247,6 +249,23 @@ describe('8.4 the switch between List and Swipe', () => {
     await userEvent.setup().keyboard('{ArrowLeft}');
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
     expect(markOf('dsa')).toBeNull();
+  });
+
+  it('8.4 the arrows are the cards’ as soon as these are in the page', () => {
+    const act = vi.fn(() => true);
+    const Cards = () => {
+      useSwipeKeys(act);
+      return null;
+    };
+    const Page = () => {
+      // It runs before the browser draws them.
+      useLayoutEffect(() => {
+        key('ArrowRight');
+      }, []);
+      return <Cards />;
+    };
+    render(<Page />);
+    expect(act).toHaveBeenCalledWith('right');
   });
 
   it('ATT-F-020 a key acts once however long it is held, and leaves other places alone', async () => {

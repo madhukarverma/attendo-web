@@ -33,8 +33,8 @@ vi.mock('./coordinate', () => ({
 }));
 const session = vi.hoisted(() => ({
   holdsSession: vi.fn(() => true),
-  closePage: vi.fn(),
-  reopenPage: vi.fn(),
+  leavePage: vi.fn(),
+  reopenPage: vi.fn(() => true),
 }));
 vi.mock('./own-session', () => session);
 const preferences = vi.hoisted(() => ({ unwatch: vi.fn(), watchPreferences: vi.fn() }));
@@ -225,13 +225,9 @@ describe('4.4.8 the sync provider', () => {
     seen.client?.setQueryData(['shared'], 1);
     const clear = vi.fn(() => {
       expect(shared.stop).toHaveBeenCalledTimes(1);
-      // The clearing itself still opens the database.
-      expect(session.closePage).not.toHaveBeenCalled();
       return Promise.resolve();
     });
     await device?.leave(clear);
-    // From now on a late save can't make the database again.
-    expect(session.closePage).toHaveBeenCalledTimes(1);
     expect(preferences.unwatch).toHaveBeenCalledTimes(1);
     expect(shared.stop).toHaveBeenCalledTimes(1);
     expect(coordinate.signOut).toHaveBeenCalledWith(clear);
@@ -254,11 +250,11 @@ describe('4.4.8 the sync provider', () => {
     });
     await sharedKept();
     window.sessionStorage.setItem('picks', 'x');
-    expect(session.closePage).not.toHaveBeenCalled();
+    expect(session.leavePage).not.toHaveBeenCalled();
     coordinate.listeners.onSignOut();
     expect(shared.stop).toHaveBeenCalledTimes(1);
     // Nor can a save on this page, while /sign-in loads, make the database again.
-    expect(session.closePage).toHaveBeenCalledTimes(1);
+    expect(session.leavePage).toHaveBeenCalledTimes(1);
     expect(preferences.unwatch).toHaveBeenCalledTimes(1);
     expect(window.sessionStorage.length).toBe(0);
     expect(elsewhere).toHaveBeenCalledTimes(1);
@@ -277,6 +273,18 @@ describe('4.4.8 the sync provider', () => {
     expect(device?.generation).toBe(before + 1);
     device?.sync();
     expect(coordinate.sync).toHaveBeenCalledTimes(1);
+  });
+
+  it('4.4.9 rejoin() starts nothing on a page that another tab has signed out meanwhile', async () => {
+    renderWithDevice();
+    const before = device?.generation;
+    await device?.leave(() => Promise.resolve());
+    session.reopenPage.mockReturnValueOnce(false);
+    act(() => {
+      device?.rejoin();
+    });
+    expect(coordinate.startSync).toHaveBeenCalledTimes(1);
+    expect(device?.generation).toBe(before);
   });
 
   it('PERF-N-008 queries wait for the copy on this device, then ask the server', async () => {

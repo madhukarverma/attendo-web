@@ -9,7 +9,7 @@ export { PULL_PAGE_SIZE } from './pull';
 export { MAX_ATTEMPTS, PUSH_BATCH_SIZE } from './push';
 export { createSharedCopy, SHARED_COPY_DELAY_MS } from './shared-copy';
 export type { SharedCopy } from './shared-copy';
-export { clearLocalData, prepareSignOut } from './sign-out';
+export { clearLocalData, prepareSignOut, UnsyncedError } from './sign-out';
 export type { SignOutCheck } from './sign-out';
 export { syncChip } from './status';
 export type { SyncChip } from './status';

@@ -7,4 +7,3 @@ export { VerifyEmailScreen } from './components/verify-email-screen';
 export { WelcomeScreen } from './components/welcome-screen';
 export { signOutAction, signOutEverywhereAction } from './server/actions';
 export { callbackTarget } from './server/callback';
-export type { AuthResult } from './server/result';

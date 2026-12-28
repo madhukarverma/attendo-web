@@ -9,6 +9,10 @@ export { isCurrentPath };
 // safe area; from 1024 px a 248 px sidebar with the same 5, then the secondary ones. The selected
 // item sits on a --brand capsule with the filled icon; the others use the bold icon. The app
 // passes its links (next/link) and labels.
+//
+// A pressed item takes the capsule at once, and its icon turns into a spinner if its page takes longer
+// than 400 ms (PERF-N-004). Only the app's link knows that its page is on its way: it says so with
+// a Spinner in the item's `mark`, and components.css does the rest.
 
 export interface NavItem {
   href: string;
@@ -32,6 +36,8 @@ export interface NavigationProps {
   pathname: string;
   /** The app's link component; a plain <a> by default. */
   link?: ComponentType<NavLinkProps>;
+  /** Stands in each link: a Spinner while the link's page is on its way, else nothing. */
+  mark?: ReactNode;
   className?: string;
 }
 
@@ -44,11 +50,13 @@ function Items({
   items,
   pathname,
   Link,
+  mark,
   className,
 }: {
   items: readonly NavItem[];
   pathname: string;
   Link: ComponentType<NavLinkProps>;
+  mark: ReactNode;
   className: string;
 }) {
   return (
@@ -62,7 +70,10 @@ function Items({
               className={cx('ui-nav__item', current && 'ui-nav__item--current')}
               aria-current={current ? 'page' : undefined}
             >
-              <ItemIcon size={24} weight={current ? 'fill' : 'bold'} aria-hidden />
+              <span className="ui-nav__icon">
+                <ItemIcon size={24} weight={current ? 'fill' : 'bold'} aria-hidden />
+                {mark}
+              </span>
               <span className="ui-nav__label">{label}</span>
             </Link>
           </li>
@@ -78,18 +89,15 @@ export function Navigation({
   secondary = [],
   pathname,
   link = PlainLink,
+  mark,
   className,
 }: NavigationProps) {
+  const shared = { pathname, Link: link, mark };
   return (
     <nav aria-label={label} className={cx('ui-nav', className)}>
-      <Items items={primary} pathname={pathname} Link={link} className="ui-nav__list" />
+      <Items {...shared} items={primary} className="ui-nav__list" />
       {secondary.length > 0 && (
-        <Items
-          items={secondary}
-          pathname={pathname}
-          Link={link}
-          className="ui-nav__list ui-nav__list--more"
-        />
+        <Items {...shared} items={secondary} className="ui-nav__list ui-nav__list--more" />
       )}
     </nav>
   );

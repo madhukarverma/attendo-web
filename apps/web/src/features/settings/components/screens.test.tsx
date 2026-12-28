@@ -2,6 +2,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import type { ReactElement, ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { pagesOnTheirWay } from '../../../test/link';
 
 // The settings pages (spec 8.12): the list of sections built so far, a section's page with its
 // way back, one still to come, and Account's "Signed in as".
@@ -50,6 +51,15 @@ describe('8.12 the settings pages', () => {
     expect(links[0]?.textContent).toContain('College, programme, semester and subjects');
     expect(links[1]?.textContent).toContain('Theme and motion');
     expect(screen.getByText(/arrive in later updates/)).toBeTruthy();
+  });
+
+  it('PERF-N-004 a pressed section says that its page is on its way', async () => {
+    pagesOnTheirWay();
+    render(await SettingsScreen());
+    for (const link of screen.getAllByRole('link')) {
+      expect(link.querySelector('.ui-spinner')).not.toBeNull();
+      expect(link.querySelector('svg')).toBeNull();
+    }
   });
 
   it('a section page has one h1, a way back to all settings, and its content', async () => {

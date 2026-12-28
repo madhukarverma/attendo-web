@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, MouseEvent, ReactNode, Ref } from 'react';
 import { cx } from './helpers';
+import { Spinner } from './spinner';
 
 // Button (spec 9.6, 9.5). Primary and secondary sit on a solid shadow and press down 3 px
 // (MOT-U-005); the press runs on the snappy spring from the motion registry (components.css).
@@ -19,10 +20,6 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
    * The button stays focusable (aria-disabled, not disabled), so focus isn't lost mid-submit.
    */
   loading?: boolean;
-}
-
-function Spinner() {
-  return <span className="ui-spinner" aria-hidden="true" />;
 }
 
 export function Button({
@@ -52,7 +49,6 @@ export function Button({
         'ui-button',
         `ui-button--${variant}`,
         size === 'sm' && 'ui-button--sm',
-        loading && !icon && 'ui-button--busy',
         className,
       )}
     >

@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 import type { ButtonVariant } from './button';
 import { cx } from './helpers';
 
@@ -6,6 +6,8 @@ import { cx } from './helpers';
 // because sign-up, which has Button and none of these, is at the limit of its size (PERF-N-003).
 
 export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
+  /** The button element, for moving focus to it. */
+  ref?: Ref<HTMLButtonElement>;
   /** What the button does, read by screen readers (the icon has no text). */
   label: string;
   /** A Phosphor icon at 24 px. */

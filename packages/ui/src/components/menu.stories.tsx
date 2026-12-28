@@ -11,8 +11,8 @@ import { Button } from './button';
 import { IconButton } from './icon-button';
 import { Menu } from './menu';
 
-// Menu (MOT-U-008): it grows from its button. Links and actions, in groups. The story checks open
-// it, look at it and press beside it.
+// Menu (MOT-U-008): it grows from its button. Links, one to the page shown now, and actions, in
+// groups. The story checks open it, look at it and press beside it.
 
 function Demo() {
   const [signedOut, setSignedOut] = useState(false);
@@ -32,7 +32,7 @@ function Demo() {
             [
               { href: '#groups', label: 'Groups', icon: UsersThreeIcon },
               { href: '#calendar', label: 'Calendar', icon: CalendarDotsIcon },
-              { href: '#settings', label: 'Settings', icon: GearSixIcon },
+              { href: '#settings', label: 'Settings', icon: GearSixIcon, current: true },
             ],
             [
               {

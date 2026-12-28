@@ -12,7 +12,9 @@ import {
   UsersThreeIcon,
 } from '@phosphor-icons/react';
 import type { Meta, StoryObj } from '@storybook/nextjs';
-import { Navigation, type NavItem } from './navigation';
+import { createContext, use } from 'react';
+import { Navigation, PlainLink, type NavItem, type NavLinkProps } from './navigation';
+import { Spinner } from './spinner';
 
 // Navigation (9.6): a bottom bar on phones, a 248 px sidebar from 1024 px with the secondary
 // items after the 5 primary ones. Resize the canvas, or see the Wide story.
@@ -33,6 +35,21 @@ const SECONDARY: readonly NavItem[] = [
   { href: '/notifications', label: 'Notifications', icon: BellIcon },
   { href: '/settings', label: 'Settings', icon: GearSixIcon },
 ];
+
+// As the app does it: its link knows whether it has been pressed, and `mark` asks.
+const Pressed = createContext(false);
+
+function PressedClasses({ children, ...rest }: NavLinkProps) {
+  return (
+    <PlainLink {...rest}>
+      <Pressed value={rest.href === '/classes'}>{children}</Pressed>
+    </PlainLink>
+  );
+}
+
+function Mark() {
+  return use(Pressed) && <Spinner />;
+}
 
 const meta = {
   title: 'Components/Navigation',
@@ -56,3 +73,6 @@ export const OnHome: Story = {};
 export const OnAChildPage: Story = { args: { pathname: '/classes/data-structures' } };
 
 export const OnASecondaryPage: Story = { args: { pathname: '/settings' } };
+
+/** Classes has been pressed, and its page is on its way (PERF-N-004). */
+export const OnItsWay: Story = { args: { link: PressedClasses, mark: <Mark /> } };

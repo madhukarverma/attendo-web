@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { later } from '../../../test/later';
 import { accountCopy } from '../copy-server';
 
-// Settings › Account (AUTH-F-006, spec 4.4.9): a final push first; waiting changes bring the
-// SYNC-205 warning and the student decides; then sync stops in every tab and the device database
-// is deleted under the sync lock, the server ends the session, the tab forgets the rest and
-// /sign-in loads. A failure starts sync again.
+// Settings › Account (AUTH-F-006, spec 4.4.9), and the one sign-out that it shares with the avatar's
+// menu: changes that would be lost bring the SYNC-205 warning and the student decides; once the
+// device has forgotten them (sign-out-store.test.ts), the server ends the session, the tab forgets
+// the rest and /sign-in loads. A failure starts sync again.
 
 vi.mock('next-intl/server', () => import('../../../test/intl'));
 const order: string[] = [];
@@ -18,7 +20,9 @@ const device = vi.hoisted(() => ({
   rejoin: vi.fn(),
 }));
 vi.mock('../../../lib/sync/sync-provider', () => ({ useDeviceSync: () => device }));
-const store = vi.hoisted(() => ({ checkSignOut: vi.fn(), clearDevice: vi.fn() }));
+const store = vi.hoisted(() => ({
+  leaveDevice: vi.fn<(device: unknown, agreed: number) => Promise<number>>(),
+}));
 vi.mock('../sign-out-store', () => store);
 const auth = vi.hoisted(() => ({ signOutAction: vi.fn(), signOutEverywhereAction: vi.fn() }));
 vi.mock('../../auth', () => auth);
@@ -26,6 +30,7 @@ const sentry = vi.hoisted(() => ({ reportError: vi.fn() }));
 vi.mock('../../../lib/sentry/report', () => sentry);
 
 const { AccountActions } = await import('./account-actions');
+const { SignOutProvider, useSignOut } = await import('./sign-out-provider');
 const copy = await accountCopy();
 const onSignedOut = vi.fn(() => order.push('navigate'));
 
@@ -34,14 +39,9 @@ beforeEach(() => {
   online = true;
   order.length = 0;
   vi.spyOn(navigator, 'onLine', 'get').mockImplementation(() => online);
-  store.checkSignOut.mockResolvedValue({ unsynced: 0, warning: null });
-  store.clearDevice.mockImplementation(() => {
-    order.push('clear');
-    return Promise.resolve();
-  });
-  device.leave.mockImplementation((clear: () => Promise<void>) => {
-    order.push('leave');
-    return clear();
+  store.leaveDevice.mockImplementation(() => {
+    order.push('device');
+    return Promise.resolve(0);
   });
   auth.signOutAction.mockImplementation(() => {
     order.push('server');
@@ -62,20 +62,34 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function show() {
-  render(<AccountActions copy={copy} onSignedOut={onSignedOut} />);
+/** The one sign-out, as the avatar's menu sees it. */
+let shared: ReturnType<typeof useSignOut>;
+function Menu() {
+  const signOut = useSignOut();
+  useEffect(() => {
+    shared = signOut;
+  });
+  return null;
 }
 
+const page = (pathname: string) => (
+  <SignOutProvider pathname={pathname} onSignedOut={onSignedOut}>
+    <Menu />
+    {pathname === '/app/settings/account' && <AccountActions copy={copy} />}
+  </SignOutProvider>
+);
+const show = () => render(page('/app/settings/account'));
+const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name });
+
 describe('AUTH-F-006 sign out', () => {
-  it('4.4.9 with nothing waiting: stops sync, forgets the device, ends the session, loads sign-in', async () => {
+  it('4.4.9 with nothing waiting: forgets the device, ends the session, loads sign-in', async () => {
     show();
-    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    await userEvent.click(button('Sign out'));
     await vi.waitFor(() => {
       expect(onSignedOut).toHaveBeenCalledTimes(1);
     });
-    expect(store.checkSignOut).toHaveBeenCalledWith('user-1');
-    expect(order).toEqual(['leave', 'clear', 'server', 'navigate']);
-    expect(store.clearDevice).toHaveBeenCalledWith('user-1');
+    expect(store.leaveDevice).toHaveBeenCalledExactlyOnceWith(device, 0);
+    expect(order).toEqual(['device', 'server', 'navigate']);
     expect(window.localStorage.getItem('attendo-appearance')).toBeNull();
     expect(window.sessionStorage.length).toBe(0);
     expect(auth.signOutEverywhereAction).not.toHaveBeenCalled();
@@ -83,48 +97,69 @@ describe('AUTH-F-006 sign out', () => {
 
   it('AUTH-F-006 everywhere ends every session', async () => {
     show();
-    await userEvent.click(screen.getByRole('button', { name: 'Sign out everywhere' }));
+    await userEvent.click(button('Sign out everywhere'));
     await vi.waitFor(() => {
       expect(onSignedOut).toHaveBeenCalledTimes(1);
     });
-    expect(order).toEqual(['leave', 'clear', 'server everywhere', 'navigate']);
+    expect(order).toEqual(['device', 'server everywhere', 'navigate']);
     expect(auth.signOutAction).not.toHaveBeenCalled();
   });
 
-  it('SYNC-205 waiting changes bring the warning, with how many; "Sign out anyway" goes on', async () => {
-    store.checkSignOut.mockResolvedValue({ unsynced: 3, warning: 'SYNC-205' });
+  it.each([
+    ['Sign out', 'server'],
+    ['Sign out everywhere', 'server everywhere'],
+  ])(
+    'SYNC-205 "%s" with waiting changes warns, with how many; "Sign out anyway" goes on',
+    async (name, end) => {
+      store.leaveDevice.mockResolvedValueOnce(3);
+      show();
+      await userEvent.click(button(name));
+      const warning = await screen.findByRole('alert');
+      expect(warning.textContent).toContain("You have changes that haven't synced yet. (SYNC-205)");
+      expect(warning.textContent).toContain('3 changes on this device will be lost.');
+      expect(warning.textContent).toContain('Sign out anyway?');
+      expect(order).toEqual([]);
+      await userEvent.click(button('Sign out anyway'));
+      expect(document.activeElement).toBe(button(name));
+      await vi.waitFor(() => {
+        expect(onSignedOut).toHaveBeenCalledTimes(1);
+      });
+      // The student has agreed to lose these three.
+      expect(store.leaveDevice).toHaveBeenLastCalledWith(device, 3);
+      expect(order).toEqual(['device', end, 'navigate']);
+    },
+  );
+
+  it('SYNC-205 a change saved since then isn’t lost either: the warning comes again, for all of them', async () => {
+    store.leaveDevice.mockResolvedValueOnce(1).mockResolvedValueOnce(2);
     show();
-    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    await userEvent.click(button('Sign out'));
+    expect((await screen.findByRole('alert')).textContent).toContain('1 change on this device');
+    await userEvent.click(button('Sign out anyway'));
     const warning = await screen.findByRole('alert');
-    expect(warning.textContent).toContain("You have changes that haven't synced yet. (SYNC-205)");
-    expect(warning.textContent).toContain('3 changes on this device will be lost.');
-    expect(warning.textContent).toContain('Sign out anyway?');
-    expect(device.leave).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole('button', { name: 'Sign out anyway' }));
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Sign out' }));
+    expect(warning.textContent).toContain('2 changes on this device will be lost.');
+    expect(document.activeElement).toBe(warning);
+    expect(order).toEqual([]);
+    await userEvent.click(button('Sign out anyway'));
     await vi.waitFor(() => {
       expect(onSignedOut).toHaveBeenCalledTimes(1);
     });
-    // The student decided: no second check.
-    expect(store.checkSignOut).toHaveBeenCalledTimes(1);
-    expect(order).toEqual(['leave', 'clear', 'server', 'navigate']);
+    expect(store.leaveDevice.mock.calls.map(([, agreed]) => agreed)).toEqual([0, 1, 2]);
   });
 
   it('SYNC-205 one waiting change says so; "Keep me signed in" changes nothing', async () => {
-    store.checkSignOut.mockResolvedValue({ unsynced: 1, warning: 'SYNC-205' });
+    store.leaveDevice.mockResolvedValueOnce(1);
     show();
-    await userEvent.click(screen.getByRole('button', { name: 'Sign out everywhere' }));
+    await userEvent.click(button('Sign out everywhere'));
     const warning = await screen.findByRole('alert');
     expect(warning.textContent).toContain('1 change on this device will be lost.');
     // A11Y-N-001: the warning takes focus, and focus goes back to the button after "Keep".
     await vi.waitFor(() => {
       expect(document.activeElement).toBe(warning);
     });
-    await userEvent.click(screen.getByRole('button', { name: 'Keep me signed in' }));
+    await userEvent.click(button('Keep me signed in'));
     expect(screen.queryByRole('alert')).toBeNull();
-    expect(document.activeElement).toBe(
-      screen.getByRole('button', { name: 'Sign out everywhere' }),
-    );
+    expect(document.activeElement).toBe(button('Sign out everywhere'));
     expect(order).toEqual([]);
     expect(window.localStorage.getItem('attendo-appearance')).not.toBeNull();
   });
@@ -132,16 +167,15 @@ describe('AUTH-F-006 sign out', () => {
   it('offline: says sign-out needs a connection and does nothing', async () => {
     online = false;
     show();
-    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    await userEvent.click(button('Sign out'));
     expect((await screen.findByRole('alert')).textContent).toBe(copy.offline);
-    expect(store.checkSignOut).not.toHaveBeenCalled();
     expect(order).toEqual([]);
   });
 
   it('SYS-500 everywhere failing on the server: sync starts again and the error shows', async () => {
     auth.signOutEverywhereAction.mockResolvedValue({ ok: false, code: 'SYS-500' });
     show();
-    await userEvent.click(screen.getByRole('button', { name: 'Sign out everywhere' }));
+    await userEvent.click(button('Sign out everywhere'));
     expect((await screen.findByRole('alert')).textContent).toContain('(SYS-500)');
     expect(device.rejoin).toHaveBeenCalledTimes(1);
     expect(onSignedOut).not.toHaveBeenCalled();
@@ -154,7 +188,7 @@ describe('AUTH-F-006 sign out', () => {
     const failure = new TypeError('Failed to fetch');
     auth.signOutAction.mockRejectedValue(failure);
     show();
-    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    await userEvent.click(button('Sign out'));
     expect((await screen.findByRole('alert')).textContent).toContain('(SYS-900)');
     await vi.waitFor(() => {
       expect(sentry.reportError).toHaveBeenCalledWith(failure, 'SYS-900');
@@ -162,38 +196,82 @@ describe('AUTH-F-006 sign out', () => {
     expect(device.rejoin).toHaveBeenCalledTimes(1);
   });
 
-  it('SYS-900 a device step that fails is reported, nothing reaches the server, sync starts again', async () => {
+  it('SYS-900 a device step that fails is reported, and nothing reaches the server', async () => {
     const failure = new Error('blocked');
-    store.clearDevice.mockRejectedValue(failure);
+    store.leaveDevice.mockRejectedValue(failure);
     show();
-    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    await userEvent.click(button('Sign out'));
     expect((await screen.findByRole('alert')).textContent).toContain('(SYS-900)');
     expect(auth.signOutAction).not.toHaveBeenCalled();
-    expect(device.rejoin).toHaveBeenCalledTimes(1);
+    // The device's part has started sync again itself, if it had stopped it.
+    expect(device.rejoin).not.toHaveBeenCalled();
     await vi.waitFor(() => {
       expect(sentry.reportError).toHaveBeenCalledWith(failure, 'SYS-900');
     });
   });
+});
 
-  it('the other button waits while one is busy', async () => {
-    let finish: (value: { unsynced: number; warning: null }) => void = () => undefined;
-    store.checkSignOut.mockReturnValue(
-      new Promise((resolve) => {
-        finish = resolve;
-      }),
-    );
+describe('4.4.9 one sign-out for the whole page', () => {
+  it('while one goes on, the other button waits, and the menu starts no second one', async () => {
+    const answer = later<number>();
+    store.leaveDevice.mockReturnValue(answer.promise);
     show();
-    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
-    await vi.waitFor(() => {
-      expect(store.checkSignOut).toHaveBeenCalled();
+    await userEvent.click(button('Sign out'));
+    expect(button('Sign out').ariaBusy).toBe('true');
+    expect(button('Sign out everywhere').disabled).toBe(true);
+    act(() => {
+      shared.start({ kind: 'local', place: 'menu' });
     });
-    expect(screen.getByRole('button', { name: 'Sign out' }).getAttribute('aria-busy')).toBe('true');
-    expect(
-      screen.getByRole<HTMLButtonElement>('button', { name: 'Sign out everywhere' }).disabled,
-    ).toBe(true);
-    finish({ unsynced: 0, warning: null });
+    expect(shared.state).toEqual({ step: 'busy', kind: 'local', place: 'settings' });
+    answer.settle(0);
     await vi.waitFor(() => {
-      expect(onSignedOut).toHaveBeenCalled();
+      expect(onSignedOut).toHaveBeenCalledTimes(1);
     });
+    expect(store.leaveDevice).toHaveBeenCalledTimes(1);
+  });
+
+  it('asked for in the menu, it is told of there, and both buttons wait', async () => {
+    store.leaveDevice.mockResolvedValueOnce(1);
+    show();
+    act(() => {
+      shared.start({ kind: 'local', place: 'menu' });
+    });
+    await vi.waitFor(() => {
+      expect(shared.state).toMatchObject({ step: 'confirm', place: 'menu', unsynced: 1 });
+    });
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(button('Sign out').ariaBusy).toBeNull();
+    expect([button('Sign out').disabled, button('Sign out everywhere').disabled]).toEqual([
+      true,
+      true,
+    ]);
+  });
+
+  it('on another page the header tells of what still goes on, for as long as it does', async () => {
+    const answer = later<number>();
+    store.leaveDevice.mockReturnValueOnce(answer.promise);
+    const { rerender } = show();
+    await userEvent.click(button('Sign out everywhere'));
+    for (const pathname of ['/app/classes', '/app/tasks', '/app']) {
+      rerender(page(pathname));
+      expect(shared.state).toEqual({ step: 'busy', kind: 'everywhere', place: 'menu' });
+    }
+    answer.settle(2);
+    await vi.waitFor(() => {
+      expect(shared.state).toMatchObject({ step: 'confirm', kind: 'everywhere', place: 'menu' });
+    });
+  });
+
+  it('an answer may come while the next page is on its way: it stays for that one, no longer', async () => {
+    store.leaveDevice.mockResolvedValueOnce(1);
+    const { rerender } = show();
+    await userEvent.click(button('Sign out'));
+    await screen.findByRole('alert');
+    expect(shared.state).toMatchObject({ step: 'confirm', place: 'settings' });
+    rerender(page('/app'));
+    expect(shared.state).toMatchObject({ step: 'confirm', place: 'menu', unsynced: 1 });
+    rerender(page('/app/settings/account'));
+    expect(shared.state).toEqual({ step: 'idle' });
+    expect(button('Sign out').disabled).toBe(false);
   });
 });

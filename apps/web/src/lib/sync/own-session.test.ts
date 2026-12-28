@@ -71,7 +71,7 @@ describe("4.4.9 whether a page is the signed-in student's", () => {
     expect(holdsSession(ASHA)).toBe(false);
   });
 
-  it('is nobody any more once they sign out, here or in another tab, until that fails', async () => {
+  it('is nobody any more once they sign out here, until that fails', async () => {
     cookie.userId = ASHA;
     const { closePage, holdsSession, reopenPage } = await loadPage();
     holdsSession(ASHA);
@@ -80,8 +80,21 @@ describe("4.4.9 whether a page is the signed-in student's", () => {
     // Whoever closed the page sends it on.
     expect(location.reload).not.toHaveBeenCalled();
     expect(location.replace).not.toHaveBeenCalled();
-    reopenPage();
+    expect(reopenPage()).toBe(true);
     expect(holdsSession(ASHA)).toBe(true);
+  });
+
+  it('is nobody any more, for good, once they sign out in another tab', async () => {
+    cookie.userId = ASHA;
+    const { closePage, holdsSession, leavePage, reopenPage } = await loadPage();
+    holdsSession(ASHA);
+    leavePage();
+    // A sign-out of its own that was under way fails now, and mustn't start it again.
+    closePage();
+    expect(reopenPage()).toBe(false);
+    expect(holdsSession(ASHA)).toBe(false);
+    expect(location.reload).not.toHaveBeenCalled();
+    expect(location.replace).not.toHaveBeenCalled();
   });
 
   it('a page that never had a session leaves for /sign-in, once, and comes back after it', async () => {
@@ -102,6 +115,7 @@ describe("4.4.9 whether a page is the signed-in student's", () => {
     expect(before.holdsSession(ASHA)).toBe(false);
     expect(location.reload).toHaveBeenCalledTimes(1);
     expect(location.replace).not.toHaveBeenCalled();
+    expect(before.reopenPage()).toBe(false);
 
     // The server now renders it for Ravi, and a later change of student loads it again too.
     const theirs = await loadPage();

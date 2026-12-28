@@ -10,6 +10,10 @@ import { ErrorScreen } from './error-screen';
 // What stands in for a page that failed (PUB-F-002, 9.12): its code, the help link and "Try
 // again", in the public pages' words with a way home, and in the app's, whose navigation stays.
 
+vi.hoisted(() => {
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'http://127.0.0.1:54321');
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'ci-placeholder-anon-key-not-a-secret');
+});
 vi.mock('next-intl/server', () => import('../test/intl'));
 vi.mock('next/link', () => import('../test/link'));
 const sentry = vi.hoisted(() => ({ reportError: vi.fn() }));

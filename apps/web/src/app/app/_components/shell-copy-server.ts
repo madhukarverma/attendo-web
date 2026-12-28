@@ -1,5 +1,6 @@
 import 'server-only';
 import { getTranslations } from 'next-intl/server';
+import { signOutCopy } from '../../../features/settings';
 import { PRIMARY, SECONDARY, type ShellCopy } from './shell-copy';
 
 export async function shellCopy(): Promise<ShellCopy> {
@@ -17,6 +18,12 @@ export async function shellCopy(): Promise<ShellCopy> {
     messagesLabel: t('messages'),
     navLabel: t('nav.label'),
     nav,
+    account: {
+      label: t('account.label'),
+      signOut: settings('account.signOut.action'),
+      signingOut: t('account.signingOut'),
+    },
+    signOut: await signOutCopy(),
     error: {
       title: t('error.title'),
       text: t('error.text'),

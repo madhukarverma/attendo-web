@@ -193,7 +193,7 @@
 
   /* Loading without an icon: the label keeps its width under the spinner, and stays in the
    accessibility tree (opacity, not visibility), so the button keeps its name. */
-  .ui-button--busy .ui-button__label {
+  .ui-button:has(> .ui-button__overlay) > .ui-button__label {
     opacity: 0;
   }
 
@@ -231,6 +231,24 @@
   .ui-icon-button .ui-button__icon {
     width: 24px;
     height: 24px;
+  }
+
+  /* ---------- Avatar ---------- */
+
+  .ui-avatar {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--space-8);
+    height: var(--space-8);
+    border-radius: var(--corner-full);
+    background: var(--ink);
+    color: var(--paper);
+    font-family: var(--type-body-strong-face);
+    font-size: var(--type-body-strong-size);
+    line-height: 1;
+    font-weight: 700;
   }
 
   /* ---------- TextField ---------- */
@@ -1230,6 +1248,10 @@
     outline-offset: calc(-1 * var(--focus-width));
   }
 
+  .ui-menu__item[aria-current='page'] {
+    font-weight: 600;
+  }
+
   .ui-menu__line {
     height: 1px;
     margin: var(--space-1) var(--space-3);
@@ -1284,9 +1306,48 @@
     text-decoration: none;
   }
 
-  .ui-nav__item--current {
+  .ui-nav__item--current,
+  .ui-nav__item:has(.ui-spinner) {
     background: var(--brand);
     color: var(--on-brand);
+  }
+
+  /* Pressed, an item takes the capsule from the current one at once (PERF-N-004), ... */
+  .ui-nav:has(.ui-spinner) .ui-nav__item--current:not(:has(.ui-spinner)) {
+    background: transparent;
+    color: var(--ink-2);
+  }
+
+  .ui-nav__icon {
+    position: relative;
+    display: inline-flex;
+  }
+
+  /* ... and its icon gives way to the spinner when its page takes longer than 400 ms. */
+  .ui-nav__icon > .ui-spinner {
+    position: absolute;
+    inset: 2px;
+    visibility: hidden;
+    animation:
+      ui-spin var(--ui-spin-period) linear infinite,
+      ui-nav-come 0s linear 400ms forwards;
+    animation-play-state: var(--motion-idle, paused), running;
+  }
+
+  .ui-nav__icon:has(> .ui-spinner) > svg {
+    animation: ui-nav-go 0s linear 400ms forwards;
+  }
+
+  @keyframes ui-nav-come {
+    to {
+      visibility: visible;
+    }
+  }
+
+  @keyframes ui-nav-go {
+    to {
+      visibility: hidden;
+    }
   }
 
   @media (min-width: 1024px) {

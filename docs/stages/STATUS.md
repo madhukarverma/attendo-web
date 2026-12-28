@@ -93,7 +93,7 @@ The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24
 - [x] TG7 `feat/stage2-classes`: Classes, list mode
 - [x] TG8 `feat/stage2-swipe`: swipe mode
 - [x] TG9 `feat/stage2-subject-page`: a page per subject, and adding subjects
-- [ ] TG10 `feat/stage2-home`: Home and the avatar menu
+- [x] TG10 `feat/stage2-home`: Home and the avatar menu
 - [ ] TG11 `feat/stage2-pwa`: the service worker, offline pages and install
 - [ ] TG12 `test/stage2-offline`: journey 4 on every engine, and the speed checks
 - [ ] TG13 `feat/stage2-landing`: real screenshots on the landing page
@@ -101,16 +101,41 @@ The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24
 
 ## Next action
 
-Stage 2 TG10 ([stage-02-plan.md](stage-02-plan.md)), in three parts: the first pull stored whole and
-Home with its attendance card (done), then the avatar menu, which also marks a pressed tab or name
-at once ("Open issues"). The Owner can try on staging: Home, Classes (List, Swipe, a subject's page
-by pressing its name, "Add a subject" below the cards) and signing up with an email that has an
+Stage 2 TG11 ([stage-02-plan.md](stage-02-plan.md)): the service worker, so that Attendo opens
+without internet and installs like an app. The Owner can try on staging: Home, the menu under the
+round button with their initial (with "Sign out"), Classes (List, Swipe, a subject's page by
+pressing its name, "Add a subject" below the cards) and signing up with an email that has an
 account. Release 0.1.1 is live and has its first users, so the next release waits on the backups
 (under "Owner steps").
 
 ## How things work now
 
 What earlier task groups left in place, newest first; read it before changing any of it.
+
+Since Stage 2 TG10 the header has the avatar (8.3): a button with the first letter of the student's
+name, once the device knows it, whose menu has the pages that the bottom bar has no room for, then
+"Sign out" (`src/app/app/_components/app-header.tsx`). The bell stands beside it below 1024 px,
+where there is no sidebar. The menu's file, 34 KB with Radix, comes with the first press
+(`usePart`), or a moment earlier with the pointer or the focus, and the menu is open as it comes.
+Whoever has gone on meanwhile, to another page or to something else on this one, isn't shown it.
+
+Signing out (4.4.9) is one and the same for the whole page (`SignOutProvider` in `settings`),
+whether Settings › Account asks for it or the menu. A second one would find the page closed, and
+start sync again while the first still ends the session: the student's data would stay on the
+device. What stands in the way (unsent changes, SYNC-205; no connection; an error) is
+`SignOutNote`, in Settings' card or under the header. The device's part is
+`settings/sign-out-store.ts`. The final push holds up no write, so a mark undone meanwhile is saved,
+and brings the warning. The database goes in its turn among the page's writes, and never with more
+unsent changes than the student has agreed to lose; from then on a save is refused (SYS-900). After
+a sign-out that failed, sync starts again, and each screen that follows the device opens its
+database anew, so the page goes on; but not on a page that another tab has signed out meanwhile
+(`leavePage` in `own-session.ts`), which is loading /sign-in.
+
+A pressed link answers at once, also while the server takes its time (PERF-N-004):
+`lib/link-status.tsx` puts a spinner in the place of a link's icon (`LinkIcon`), or over the label
+of one that looks like a button (`LinkLabel`). In the navigation the pressed item takes the capsule
+from the current one, and its icon becomes a spinner after 400 ms. The menu is gone by the time its
+page is on its way, so there the avatar has the spinner. A new link inside the app needs one too.
 
 Since Stage 2 TG10 `/app` is Home (8.3): the greeting with the nickname, the date and the weekend's
 line, the welcome card with the three mascots, and the attendance card. The server's page holds
@@ -309,7 +334,7 @@ subject page and the header need. `Sheet` (9.6) asks to be closed through `onClo
 `open` turns false, so a form may keep it. The focus then goes to its `opener`, the button that
 opened it (for one opened from the menu, the menu's button). It weighs 38 KB gzipped with Radix and
 Motion, so a screen loads it when it's first opened (TG9). `Menu` takes groups of links and actions,
-and is for the avatar in the header (TG10). A press beside either only closes it: with Radix alone,
+and is the avatar's in the header (TG10). A press beside either only closes it: with Radix alone,
 a finger's tap beside the menu also pressed the button under it, a mark for example. A gesture reads
 the motion mode from `useMotionRootMode()`. A test that opens either in jsdom needs a stub for
 `getAnimations` (`panels.test.tsx`). `MovingMascot` plays the idle loop of its mood (9.7) while it
@@ -506,10 +531,10 @@ Dec 2026).
 - Stage 2 TG10: Home shows all its cards until the device has said which of them the student hides.
   Nobody can hide one yet. With Stage 3's control a hidden card would show for a moment on each
   visit: keep the last layout where the first paint has it, or wait for it.
-- Stage 1 TG10: a pressed tab, or a subject's name, shows nothing until its page arrives, which on a
-  slow connection takes longer than the 100 ms of PERF-N-004 (tried on 25 Dec 2026: with the
-  server's answer held back, the bar went on showing the old tab). Stage 2 TG10, which changes the
-  shell, marks what was pressed at once (`useLinkStatus` of Next.js).
+- Stage 2 TG10: a sync request has no time limit of its own, nor has the server action that ends the
+  session. On a connection that is up but dead, signing out waits for them until the browser gives
+  up, which can take minutes. What the student does meanwhile is saved, until this device has
+  forgotten their data; after that a save is refused. TG12's offline tests settle it.
 - Stage 1 TG11: subjects saved for a semester the student then left by going Back in onboarding
   stay on the device and sync as subjects of that term. If the server refuses them (a term of
   another programme), they stay queued and step 3 keeps showing SYNC-203, then SYNC-204, since it

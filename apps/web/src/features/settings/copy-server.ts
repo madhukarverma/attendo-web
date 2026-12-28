@@ -1,6 +1,12 @@
 import 'server-only';
 import { getTranslations } from 'next-intl/server';
-import type { AccountCopy, AppearanceCopy, SettingsCode, SettingsErrorCopy } from './copy';
+import type {
+  AccountCopy,
+  AppearanceCopy,
+  SettingsCode,
+  SettingsErrorCopy,
+  SignOutCopy,
+} from './copy';
 
 const CODES: readonly SettingsCode[] = ['SYS-500', 'SYS-900', 'SYNC-205'];
 
@@ -37,10 +43,26 @@ export async function appearanceCopy(): Promise<AppearanceCopy> {
   };
 }
 
-export async function accountCopy(): Promise<AccountCopy> {
+export async function signOutCopy(): Promise<SignOutCopy> {
   const t = await getTranslations('settings.account');
   return {
     ...(await errorCopy()),
+    confirm: {
+      question: t('confirm.question'),
+      lostOne: t('confirm.lostOne'),
+      // The count is filled in on the device: keep the slot.
+      lostMany: String(t.raw('confirm.lostMany')),
+      go: t('confirm.go'),
+      cancel: t('confirm.cancel'),
+    },
+    offline: t('offline'),
+  };
+}
+
+export async function accountCopy(): Promise<AccountCopy> {
+  const t = await getTranslations('settings.account');
+  return {
+    ...(await signOutCopy()),
     signOut: {
       title: t('signOut.title'),
       text: t('signOut.text'),
@@ -51,14 +73,5 @@ export async function accountCopy(): Promise<AccountCopy> {
       text: t('everywhere.text'),
       action: t('everywhere.action'),
     },
-    confirm: {
-      question: t('confirm.question'),
-      lostOne: t('confirm.lostOne'),
-      // The count is filled in on the device: keep the slot.
-      lostMany: String(t.raw('confirm.lostMany')),
-      go: t('confirm.go'),
-      cancel: t('confirm.cancel'),
-    },
-    offline: t('offline'),
   };
 }

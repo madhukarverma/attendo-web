@@ -16,6 +16,7 @@ import {
   student,
   subjectPage,
 } from '../../../test/classes';
+import { pagesOnTheirWay } from '../../../test/link';
 import { past } from '../../../test/subject-row';
 import { handOver } from '../handed-over';
 import type { DayMark } from '../term-marks';
@@ -24,6 +25,7 @@ import type { DayMark } from '../term-marks';
 // of 9.12. The student and the device are stand-ins (test/classes.tsx).
 
 vi.mock('next-intl/server', () => import('../../../test/intl'));
+vi.mock('next/link', () => import('../../../test/link'));
 vi.mock('next/navigation', () => import('../../../test/address'));
 vi.mock('../../../lib/sentry/report', () => ({ reportError: vi.fn() }));
 vi.mock('../../../lib/sync/sync-provider', () => import('../../../test/classes'));
@@ -409,12 +411,14 @@ describe('ATT-302 an archive from another device, while a day is open', () => {
 
 describe('9.12 before there is a subject to show', () => {
   it('9.12 a link that names none of the student’s subjects says so, with a way back', async () => {
+    pagesOnTheirWay();
     render(await subjectPage('nothing'));
     expect(await screen.findByRole('heading', { name: 'No such subject' })).toBeTruthy();
     expect(title().textContent).toBe('Subject');
-    expect(screen.getByRole('link', { name: 'See your classes' }).getAttribute('href')).toBe(
-      '/app/classes',
-    );
+    const back = screen.getByRole('link', { name: 'See your classes' });
+    expect(back.getAttribute('href')).toBe('/app/classes');
+    // PERF-N-004.
+    expect(back.querySelector('.ui-spinner')).not.toBeNull();
   });
 
   it('HOME-U-001 waits while the subject may still come', async () => {

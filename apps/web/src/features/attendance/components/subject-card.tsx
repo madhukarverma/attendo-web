@@ -5,6 +5,7 @@ import { CaretRightIcon } from '@phosphor-icons/react/ssr';
 import type { Route } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { LinkIcon } from '../../../lib/link-status';
 import type { ClassRow } from '../class-rows';
 import type { ClassesCopy } from './copy';
 import { GrowingName } from './growing-name';
@@ -51,9 +52,11 @@ export function SubjectCard({
         prefetch={false}
         className="min-h-[44px] min-w-0 rounded-6 @2xl:col-span-2 @4xl:col-span-1"
       >
-        <h2 className="flex items-center gap-1 text-h3">
+        <h2 className="flex items-center gap-1 text-h3 [&>.ui-spinner]:ml-1">
           <GrowingName id={row.id} name={row.shortName} />
-          <CaretRightIcon size={20} weight="bold" className="text-ink-2" aria-hidden />
+          <LinkIcon>
+            <CaretRightIcon size={20} weight="bold" className="text-ink-2" aria-hidden />
+          </LinkIcon>
         </h2>
         <p className="text-small text-ink-2">{row.name}</p>
       </Link>

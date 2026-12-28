@@ -16,17 +16,23 @@ const RELOADED_KEY = 'attendo-reloaded';
 
 /** Whose session this page has last seen: signing in as another student needs no new load. */
 let held: string | null = null;
-/** The page is leaving: nothing of the student's is opened here any more. */
-let closed = false;
+/** Nothing of the student's is opened here any more: while they sign out, or for good. */
+let closed: 'signing out' | 'leaving' | null = null;
 
-/** 4.4.9: the student has signed out, here or in another tab, and /sign-in is about to load. */
+/** 4.4.9: their data has gone from this device, and the server is about to end the session. */
 export function closePage(): void {
-  closed = true;
+  closed ??= 'signing out';
 }
 
-/** The sign-out failed: the page goes on. */
-export function reopenPage(): void {
-  closed = false;
+/** Another tab has signed the student out, or the session isn't theirs: another page is loading. */
+export function leavePage(): void {
+  closed = 'leaving';
+}
+
+/** The sign-out failed. Says whether the page goes on: not when it is leaving all the same. */
+export function reopenPage(): boolean {
+  if (closed !== 'leaving') closed = null;
+  return closed === null;
 }
 
 /** Notes the reload; false when the tab has just made one, or can't note it. */
@@ -41,7 +47,7 @@ function firstReload(): boolean {
 }
 
 function leave(current: string | null): void {
-  closePage();
+  leavePage();
   const { location } = window;
   if (current !== null && firstReload()) location.reload();
   else location.replace(signInFor(`${location.pathname}${location.search}`));
@@ -49,7 +55,7 @@ function leave(current: string | null): void {
 
 /** Whether this page may open the data of its student. If not, the page is leaving. */
 export function holdsSession(userId: string): boolean {
-  if (closed) return false;
+  if (closed !== null) return false;
   const current = sessionUserId();
   if (current === userId) {
     if (held !== userId) {

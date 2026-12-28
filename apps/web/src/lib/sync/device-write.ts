@@ -53,17 +53,21 @@ export async function closeDevice({ db, engine }: DeviceWriter): Promise<void> {
 
 let queue: Promise<unknown> = Promise.resolve();
 
+type Task<T> = (writer: DeviceWriter) => Promise<T>;
+
 /** Runs `task` with the user's database and an engine, after the writes queued before it. */
-export function writeOnDevice<T>(
-  userId: string,
-  task: (writer: DeviceWriter) => Promise<T>,
-): Promise<T> {
-  const next = queue.then(() => writeNow(userId, task));
+export function writeOnDevice<T>(userId: string, task: Task<T>): Promise<T> {
+  const next = afterWrites(userId, task);
   queue = next.catch(() => undefined);
   return next;
 }
 
-async function writeNow<T>(userId: string, task: (writer: DeviceWriter) => Promise<T>): Promise<T> {
+/** The same for a task that waits for the server: the writes queued after it don't wait for it. */
+export function afterWrites<T>(userId: string, task: Task<T>): Promise<T> {
+  return queue.then(() => writeNow(userId, task));
+}
+
+async function writeNow<T>(userId: string, task: Task<T>): Promise<T> {
   const device = openDevice(userId);
   try {
     return await task(device);

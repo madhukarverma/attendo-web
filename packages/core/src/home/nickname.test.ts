@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { nickname } from './nickname';
+import { initial, nickname } from './nickname';
 
 describe('5.3 the nickname', () => {
   test.each([
@@ -29,5 +29,19 @@ describe('5.3 the nickname', () => {
     // 10 characters, of 20 code points.
     expect(nickname('प्रभांशु कुमार वर्मा')).toBe('प्रभांशु कुमार वर्मा');
     expect(nickname('प्रभांशु कुमार वर्मा जी')).toBe('प्रभांशुकु');
+  });
+});
+
+describe('HOME-F-001 the letter on the avatar', () => {
+  test.each([
+    ['Asha Verma', 'A'],
+    ['  priya', 'P'],
+    // The nickname starts with the same one.
+    ['.Vik Alexander', 'V'],
+    ['प्रभांशु कुमार', 'प्र'],
+    // Without a letter, whatever it starts with.
+    ['42', '4'],
+  ])('HOME-F-001 "%s" is shown as "%s"', (name, expected) => {
+    expect(initial(name)).toBe(expected);
   });
 });

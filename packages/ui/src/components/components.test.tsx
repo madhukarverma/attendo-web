@@ -26,6 +26,7 @@ vi.mock('react', async (importOriginal) => ({
   useId: () => ':r0:',
 }));
 
+const { Avatar } = await import('./avatar');
 const { Button } = await import('./button');
 const { Card } = await import('./card');
 const { Chip, StaticChip } = await import('./chip');
@@ -95,7 +96,6 @@ describe('Button and IconButton (9.6)', () => {
     expect(out).toContain('aria-busy="true"');
     expect(out).toContain('aria-disabled="true"');
     expect(out).not.toContain('disabled=""');
-    expect(out).toContain('ui-button--busy');
     expect(out).toContain('<span class="ui-button__label">Saving</span>');
     expect(out).toContain(
       'class="ui-button__overlay"><span class="ui-spinner" aria-hidden="true">',
@@ -118,7 +118,6 @@ describe('Button and IconButton (9.6)', () => {
     expect(out).toContain('<span class="ui-button__icon"><span class="ui-spinner"');
     expect(out).not.toContain('<svg');
     expect(out).not.toContain('ui-button__overlay');
-    expect(out).not.toContain('ui-button--busy');
   });
 
   it('passes presses through when not loading, and disabled when asked', () => {
@@ -441,6 +440,12 @@ describe('Menu and Sheet (9.6), closed', () => {
   });
 });
 
+describe('Avatar (8.3)', () => {
+  it('A11Y-N-001 is a picture of the letter in it: what it belongs to has the name', () => {
+    expect(html(<Avatar>A</Avatar>)).toBe('<span class="ui-avatar" aria-hidden="true">A</span>');
+  });
+});
+
 describe('Navigation (9.6)', () => {
   const FakeIcon = (({ weight }: { weight: string }) => (
     <svg data-weight={weight} />
@@ -454,10 +459,20 @@ describe('Navigation (9.6)', () => {
     const out = html(<Navigation label="Main" primary={primary} pathname="/classes/dsa" />);
     expect(out).toContain('<nav aria-label="Main" class="ui-nav">');
     expect(out).toContain(
-      '<a href="/classes" class="ui-nav__item ui-nav__item--current" aria-current="page"><svg data-weight="fill">',
+      '<a href="/classes" class="ui-nav__item ui-nav__item--current" aria-current="page"><span class="ui-nav__icon"><svg data-weight="fill">',
     );
-    expect(out).toContain('<a href="/" class="ui-nav__item"><svg data-weight="bold">');
+    expect(out).toContain(
+      '<a href="/" class="ui-nav__item"><span class="ui-nav__icon"><svg data-weight="bold">',
+    );
     expect(out).not.toContain('ui-nav__list--more');
+  });
+
+  it('PERF-N-004 has room in every link for the sign that its page is on its way', () => {
+    const out = html(
+      <Navigation label="Main" primary={primary} pathname="/" mark={<i>coming</i>} />,
+    );
+    expect(out).toContain('<svg data-weight="bold"></svg><i>coming</i></span>');
+    expect(out.match(/coming/g)).toHaveLength(2);
   });
 
   it('adds the secondary list, and uses the app link component', () => {
