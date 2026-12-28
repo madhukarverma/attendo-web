@@ -28,7 +28,11 @@ type Obstacle =
   | { step: 'confirm'; unsynced: number }
   | { step: 'failed'; code: 'SYS-500' | 'SYS-900' };
 
-export type SignOutState = { step: 'idle' } | (Asked & ({ step: 'busy' } | Obstacle));
+export type SignOutState =
+  | { step: 'idle' }
+  | (Asked & { step: 'busy' })
+  /** `seen`: it has been said on one page already. */
+  | (Asked & Obstacle & { seen?: true });
 
 export interface SignOut {
   state: SignOutState;
@@ -41,6 +45,16 @@ export interface SignOut {
 }
 
 const IDLE: SignOutState = { step: 'idle' };
+
+/**
+ * How it stands on another page, where the header tells of it. An answer goes with its page, but
+ * the first one after it may have been on its way already when it came: there it is said again.
+ */
+function onNextPage(state: SignOutState): SignOutState {
+  if (state.step === 'idle') return state;
+  if (state.step === 'busy') return { ...state, place: 'menu' };
+  return state.seen ? IDLE : { ...state, place: 'menu', seen: true };
+}
 
 function forgetSession(): void {
   forgetAppearance();
@@ -114,8 +128,7 @@ export function SignOutProvider({
   const [page, setPage] = useState(pathname);
   if (page !== pathname) {
     setPage(pathname);
-    // What was said belongs to the page before. What still goes on, the header will tell of.
-    setState(state.step === 'busy' ? { ...state, place: 'menu' } : IDLE);
+    setState(onNextPage(state));
   }
 
   async function run({ kind, place }: Asked, agreed: number): Promise<void> {

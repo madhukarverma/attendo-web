@@ -6,7 +6,7 @@ import { reportLazily } from '../sentry/report-lazily';
 import { startSync, type SyncSession } from './coordinate';
 import { onDeviceChange } from './device-changes';
 import { followLazily } from './follow-lazily';
-import { closePage, holdsSession, reopenPage } from './own-session';
+import { holdsSession, leavePage, reopenPage } from './own-session';
 import { createQueryClient } from './query-client';
 
 // The data layer under /app (spec 4.4, 4.6): TanStack Query for shared data, read online and kept
@@ -35,7 +35,7 @@ export interface DeviceSync {
    * once no engine has it open, and clears the query cache.
    */
   leave(clear: () => Promise<void>): Promise<void>;
-  /** Starts again after a sign-out that failed. */
+  /** Starts again after a sign-out that failed, unless another tab has signed the student out. */
   rejoin(): void;
 }
 
@@ -132,7 +132,7 @@ export function SyncProvider({
       // Another tab is signing the user out: stop reading the database it is about to delete,
       // and leave.
       onSignOut() {
-        closePage();
+        leavePage();
         unfollow();
         queryClient.clear();
         try {
@@ -191,8 +191,7 @@ export function SyncProvider({
       queryClient.clear();
     },
     rejoin() {
-      reopenPage();
-      setGeneration((value) => value + 1);
+      if (reopenPage()) setGeneration((value) => value + 1);
     },
   };
 

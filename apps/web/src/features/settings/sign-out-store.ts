@@ -1,5 +1,5 @@
 import { clearLocalData, prepareSignOut, UnsyncedError } from '@attendo/sync';
-import { writeOnDevice } from '../../lib/sync/device-write';
+import { afterWrites, writeOnDevice } from '../../lib/sync/device-write';
 import { closePage } from '../../lib/sync/own-session';
 import type { DeviceSync } from '../../lib/sync/sync-provider';
 
@@ -23,9 +23,10 @@ function clearDevice(userId: string, agreed: number): Promise<void> {
  * changes would be lost (SYNC-205), when that is more than the student has `agreed` to lose.
  */
 export async function leaveDevice(device: DeviceSync, agreed: number): Promise<number> {
-  // Once the student has decided, nothing is pushed again.
+  // Once the student has decided, nothing is pushed again. On a slow connection this takes long, so
+  // what they change meanwhile doesn't wait for it: it is saved, and counted.
   if (agreed === 0) {
-    const { unsynced } = await writeOnDevice(device.userId, ({ engine }) => prepareSignOut(engine));
+    const { unsynced } = await afterWrites(device.userId, ({ engine }) => prepareSignOut(engine));
     if (unsynced > 0) return unsynced;
   }
   try {

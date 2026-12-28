@@ -160,14 +160,18 @@ describe('9.6 the app shell', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Signing out…' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Sign out' }));
     expect(signingOut.leaveDevice).toHaveBeenCalledTimes(1);
-    // On another page the header has the answer, which stays on that page.
+    // On another page the header has the answer.
     route.pathname = '/app';
     rerender(shell());
     waiting.settle(1);
     const warning = await screen.findByRole('alert');
     expect(warning.textContent).toContain('(SYNC-205)');
     expect(screen.getByRole('main').contains(warning)).toBe(false);
+    // This page may have been on its way when it came, but not the one after it.
     route.pathname = '/app/classes';
+    rerender(shell());
+    expect(screen.getByRole('alert')).toBe(warning);
+    route.pathname = '/app/tasks';
     rerender(shell());
     expect(screen.queryByRole('alert')).toBeNull();
   });

@@ -124,11 +124,12 @@ whether Settings › Account asks for it or the menu. A second one would find th
 start sync again while the first still ends the session: the student's data would stay on the
 device. What stands in the way (unsent changes, SYNC-205; no connection; an error) is
 `SignOutNote`, in Settings' card or under the header. The device's part is
-`settings/sign-out-store.ts`. The database goes in its turn among the page's writes, and never with
-more unsent changes than the student has agreed to lose: a mark undone while the final push still
-goes brings the warning, and one after the database is gone is refused. After a sign-out that
-failed, sync starts again, and each screen that follows the device opens its database anew, so the
-page goes on.
+`settings/sign-out-store.ts`. The final push holds up no write, so a mark undone meanwhile is saved,
+and brings the warning. The database goes in its turn among the page's writes, and never with more
+unsent changes than the student has agreed to lose; from then on a save is refused (SYS-900). After
+a sign-out that failed, sync starts again, and each screen that follows the device opens its
+database anew, so the page goes on; but not on a page that another tab has signed out meanwhile
+(`leavePage` in `own-session.ts`), which is loading /sign-in.
 
 A pressed link answers at once, also while the server takes its time (PERF-N-004):
 `lib/link-status.tsx` puts a spinner in the place of a link's icon (`LinkIcon`), or over the label
@@ -530,9 +531,10 @@ Dec 2026).
 - Stage 2 TG10: Home shows all its cards until the device has said which of them the student hides.
   Nobody can hide one yet. With Stage 3's control a hidden card would show for a moment on each
   visit: keep the last layout where the first paint has it, or wait for it.
-- Stage 2 TG10: a sync request has no time limit of its own. On a connection that is up but dead,
-  signing out with unsent changes waits for its final push until the browser gives up, which can
-  take a minute or more; the page goes on meanwhile. TG12's offline tests settle it.
+- Stage 2 TG10: a sync request has no time limit of its own, nor has the server action that ends the
+  session. On a connection that is up but dead, signing out waits for them until the browser gives
+  up, which can take minutes. What the student does meanwhile is saved, until this device has
+  forgotten their data; after that a save is refused. TG12's offline tests settle it.
 - Stage 1 TG11: subjects saved for a semester the student then left by going Back in onboarding
   stay on the device and sync as subjects of that term. If the server refuses them (a term of
   another programme), they stay queued and step 3 keeps showing SYNC-203, then SYNC-204, since it

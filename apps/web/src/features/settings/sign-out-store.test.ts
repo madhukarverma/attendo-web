@@ -93,6 +93,18 @@ describe('4.4.9 sign-out on this device', () => {
     await save();
   });
 
+  it('4.4.4 what the student saves while the final push still goes waits for nothing', async () => {
+    const pushed = later<{ unsynced: number; warning: 'SYNC-205' | null }>();
+    sync.prepareSignOut.mockReturnValue(pushed.promise);
+    const done = leaveDevice(device, 0);
+    await vi.waitFor(() => {
+      expect(sync.prepareSignOut).toHaveBeenCalledTimes(1);
+    });
+    await save();
+    pushed.settle({ unsynced: 1, warning: 'SYNC-205' });
+    expect(await done).toBe(1);
+  });
+
   it('SYNC-205 once the student has agreed to lose them, nothing is pushed again', async () => {
     expect(await leaveDevice(device, 2)).toBe(0);
     expect(sync.prepareSignOut).not.toHaveBeenCalled();

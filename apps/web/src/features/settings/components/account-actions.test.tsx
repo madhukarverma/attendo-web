@@ -247,18 +247,31 @@ describe('4.4.9 one sign-out for the whole page', () => {
     ]);
   });
 
-  it('on another page the header tells of what still goes on; what was said stays behind', async () => {
+  it('on another page the header tells of what still goes on, for as long as it does', async () => {
     const answer = later<number>();
     store.leaveDevice.mockReturnValueOnce(answer.promise);
     const { rerender } = show();
     await userEvent.click(button('Sign out everywhere'));
-    rerender(page('/app/classes'));
-    expect(shared.state).toEqual({ step: 'busy', kind: 'everywhere', place: 'menu' });
+    for (const pathname of ['/app/classes', '/app/tasks', '/app']) {
+      rerender(page(pathname));
+      expect(shared.state).toEqual({ step: 'busy', kind: 'everywhere', place: 'menu' });
+    }
     answer.settle(2);
     await vi.waitFor(() => {
       expect(shared.state).toMatchObject({ step: 'confirm', kind: 'everywhere', place: 'menu' });
     });
+  });
+
+  it('an answer may come while the next page is on its way: it stays for that one, no longer', async () => {
+    store.leaveDevice.mockResolvedValueOnce(1);
+    const { rerender } = show();
+    await userEvent.click(button('Sign out'));
+    await screen.findByRole('alert');
+    expect(shared.state).toMatchObject({ step: 'confirm', place: 'settings' });
     rerender(page('/app'));
+    expect(shared.state).toMatchObject({ step: 'confirm', place: 'menu', unsynced: 1 });
+    rerender(page('/app/settings/account'));
     expect(shared.state).toEqual({ step: 'idle' });
+    expect(button('Sign out').disabled).toBe(false);
   });
 });
