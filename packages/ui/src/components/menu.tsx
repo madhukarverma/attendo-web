@@ -22,10 +22,17 @@ import { PlainLink, type NavItem, type NavLinkProps } from './navigation';
 // its click then pressed what lay under the finger: a mark, say, which is always the student's own
 // action (0.4 rule 8). So a pane over the page takes the whole press, and the menu opens on the
 // click as well, or its own tap would end on that pane. Scrolling the page closes it too: the menu
-// goes out of sight with its button, and the pane would swallow the next press.
+// goes out of sight with its button, and the pane would swallow the next press. So does going back,
+// which takes the page away under it.
+//
+// With Radix it weighs 34 KB, so the app loads this file with the first press on the button, and the
+// menu it brings is open from the start (`opened`).
 
 /** Goes to a page: a destination of the navigation, say. */
-export type MenuLink = Pick<NavItem, 'href' | 'label' | 'icon'>;
+export interface MenuLink extends Pick<NavItem, 'href' | 'label' | 'icon'> {
+  /** It's the page shown now. */
+  current?: boolean;
+}
 
 /** Does something. */
 export interface MenuAction {
@@ -43,27 +50,42 @@ export interface MenuProps {
   groups: readonly (readonly MenuItem[])[];
   /** The app's link component; a plain <a> by default. */
   link?: ComponentType<NavLinkProps>;
+  /** Open from the start, by the press that loaded it: a pointer's, or a key's. */
+  opened?: 'by pointer' | 'by key';
 }
 
-export function Menu({ trigger, groups, link = PlainLink }: MenuProps) {
-  const [open, setOpen] = useState(false);
+export function Menu({ trigger, groups, link = PlainLink, opened }: MenuProps) {
+  const [open, setOpen] = useState(opened !== undefined);
+  const [openedByKey] = useState(opened === 'by key');
   const [present, panel] = usePresence<HTMLDivElement>(open);
   const mode = useMotionRootMode();
   const button = useRef<HTMLButtonElement>(null);
-  const scrolled = useRef(false);
 
   useEffect(() => {
     if (!open) return;
-    scrolled.current = false;
     const leave = () => {
-      scrolled.current = true;
       setOpen(false);
     };
-    window.addEventListener('scroll', leave, { passive: true });
+    // The browser tells of a scroll a frame later: one that ended with this press isn't meant.
+    const from = window.scrollY;
+    const scrolled = () => {
+      if (window.scrollY !== from) leave();
+    };
+    window.addEventListener('scroll', scrolled, { passive: true });
+    window.addEventListener('popstate', leave);
     return () => {
-      window.removeEventListener('scroll', leave);
+      window.removeEventListener('scroll', scrolled);
+      window.removeEventListener('popstate', leave);
     };
   }, [open]);
+
+  // A key that opens the menu takes the focus to the first item. Radix sees to that, but it wasn't
+  // there yet for the press that loaded it.
+  useEffect(() => {
+    if (!openedByKey) return;
+    const first = panel.current?.querySelector<HTMLElement>('[role="menuitem"]');
+    first?.focus({ preventScroll: true });
+  }, [openedByKey, panel]);
 
   return (
     // Not modal: the page behind stays there for a screen reader, which can then leave the menu.
@@ -106,9 +128,12 @@ export function Menu({ trigger, groups, link = PlainLink }: MenuProps) {
               onFocusOutside={(event) => {
                 if (event.target === button.current) event.preventDefault();
               }}
-              // The focus goes back to the button, unless the page would scroll back to it.
+              // The focus goes back to the button, unless what an item did has moved it on by now.
+              // The page stays where it is: it may have been scrolled, or be another one.
               onCloseAutoFocus={(event) => {
-                if (scrolled.current) event.preventDefault();
+                event.preventDefault();
+                if (document.activeElement !== document.body) return;
+                button.current?.focus({ preventScroll: true });
               }}
               // On its way out it takes no more presses or keys.
               inert={!open}
@@ -131,15 +156,16 @@ export function Menu({ trigger, groups, link = PlainLink }: MenuProps) {
 
 function Item({ item, Link }: { item: MenuItem; Link: ComponentType<NavLinkProps> }) {
   const { label, icon: ItemIcon } = item;
+  const current = 'href' in item && item.current === true;
   const face = (
     <>
-      <ItemIcon size={20} weight="bold" aria-hidden />
+      <ItemIcon size={20} weight={current ? 'fill' : 'bold'} aria-hidden />
       {label}
     </>
   );
   return 'href' in item ? (
     <DropdownMenu.Item asChild>
-      <Link href={item.href} className="ui-menu__item">
+      <Link href={item.href} className="ui-menu__item" aria-current={current ? 'page' : undefined}>
         {face}
       </Link>
     </DropdownMenu.Item>

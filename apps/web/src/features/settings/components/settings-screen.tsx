@@ -3,6 +3,7 @@ import { CaretRightIcon } from '@phosphor-icons/react/ssr';
 import type { Route } from 'next';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
+import { LinkIcon } from '../../../lib/link-status';
 import { READY_SECTIONS } from '../sections';
 
 // /app/settings (spec 8.12): the sections built so far, each opening its own page, and one line
@@ -24,7 +25,9 @@ export async function SettingsScreen() {
                 <span className="text-h3">{t(`sections.${section}`)}</span>
                 <span className="text-ink-2">{t(`descriptions.${section}`)}</span>
               </span>
-              <CaretRightIcon size={20} weight="bold" aria-hidden />
+              <LinkIcon>
+                <CaretRightIcon size={20} weight="bold" aria-hidden />
+              </LinkIcon>
             </Link>
           </li>
         ))}

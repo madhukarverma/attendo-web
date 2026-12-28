@@ -9,7 +9,7 @@ import {
   studentFor,
   TEST_MORNING,
 } from './journeys';
-import { appSettled, seriousAxeIssues } from './page-checks';
+import { appSettled, deviceDatabases, errorAlert, seriousAxeIssues } from './page-checks';
 import { hold } from './slow-network';
 
 // Journeys 2 and 3 (14.2) for a seeded student, against the local Supabase (14.1): Classes in list
@@ -233,6 +233,39 @@ test.describe('8.4 marking classes', { tag: '@smoke' }, () => {
     await day(phone, '14 Sep').check();
     await expect(card(phone, 'DSA').getByRole('button', PRESSED)).toHaveText(['Absent']);
     await other.close();
+
+    await test.step('AUTH-F-006 4.4.9 signs out from the avatar’s menu, and nothing stays on the device', async () => {
+      await page
+        .getByRole('navigation', { name: 'Main' })
+        .getByRole('link', { name: 'Classes' })
+        .click();
+      await expectMarks(page);
+      const signOut = async () => {
+        await page.getByRole('button', { name: 'Account menu' }).click();
+        await page.getByRole('menuitem', { name: 'Sign out' }).click();
+      };
+      // The connection drops just as the server should end the session: the student stays signed
+      // in, and the marks come back to the device, on the screen that was open all along.
+      await page.route('**/app/classes', (route) =>
+        route.request().method() === 'POST' ? route.abort() : route.fallback(),
+      );
+      await signOut();
+      await expect(errorAlert(page, 'SYS-900')).toBeVisible();
+      await page.unroute('**/app/classes');
+      await expectMarks(page);
+      await mark(page, 'Python', 'Present').click();
+      await expect(card(page, 'Python')).toContainText('100%');
+      await mark(page, 'Python', 'Present').click();
+      await expect(card(page, 'Python')).toContainText('0%');
+
+      await signOut();
+      // Without a session the open page leads to sign-in too, and in Safari that load can win.
+      await expect(page).toHaveURL(/\/sign-in(\?next=%2Fapp)?$/u);
+      expect(await deviceDatabases(page)).toEqual([]);
+      await page.goBack();
+      await expect(page).toHaveURL(/\/sign-in\?next=/u);
+      expect(await deviceDatabases(page)).toEqual([]);
+    });
   });
 });
 

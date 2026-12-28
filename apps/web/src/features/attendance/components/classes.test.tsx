@@ -18,6 +18,7 @@ import {
   TODAY,
 } from '../../../test/classes';
 import { later } from '../../../test/later';
+import { pagesOnTheirWay } from '../../../test/link';
 import { past } from '../../../test/subject-row';
 import { handedOver } from '../handed-over';
 import { withMark } from '../term-marks';
@@ -97,6 +98,14 @@ describe('8.4 today’s classes', () => {
     expect(name().dataset.prefetch).toBe('false');
     await userEvent.setup().click(screen.getByRole('radio', { name: /^Mon, 14 Sep/u }));
     expect(name().getAttribute('href')).toBe('/app/classes/dsa?date=2026-09-14');
+  });
+
+  it('PERF-N-004 a pressed name says that its page is on its way', async () => {
+    pagesOnTheirWay();
+    await openClasses();
+    const name = card('DSA').getByRole('link');
+    expect(name.querySelector('.ui-spinner')).not.toBeNull();
+    expect(name.querySelector('svg')).toBeNull();
   });
 
   it('8.4 a subject is added below the cards, to their term', async () => {
@@ -591,10 +600,13 @@ describe('9.12 the other states', () => {
     ['no semester chosen', () => (academic.data = student({ term: null }))],
   ])('9.12 with %s it offers to add some', async (_case, given) => {
     given();
+    pagesOnTheirWay();
     render(await classesScreen());
     expect(await screen.findByRole('heading', { level: 2, name: 'No subjects yet' })).toBeTruthy();
     const add = screen.getByRole('link', { name: 'Add subjects' });
     expect(add.getAttribute('href')).toBe('/app/settings/academics');
+    // PERF-N-004.
+    expect(add.querySelector('.ui-spinner')).not.toBeNull();
     expect(screen.queryByTestId('add-subject')).toBeNull();
     // One Phosphate, in the empty state itself.
     expect(screen.getByTestId('mascot').textContent).toBe('phosphate neutral');

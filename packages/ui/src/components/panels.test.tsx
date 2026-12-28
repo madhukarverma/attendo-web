@@ -3,10 +3,11 @@ import { UserIcon, UsersThreeIcon } from '@phosphor-icons/react/ssr';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useEffect, useRef, useState } from 'react';
-import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi, type Mock } from 'vitest';
 import { Button } from './button';
 import { IconButton } from './icon-button';
-import { Menu } from './menu';
+import { Menu, type MenuProps } from './menu';
 import { MotionRoot } from './motion-root';
 import { Sheet, SheetFoot } from './sheet';
 
@@ -212,8 +213,7 @@ describe('Sheet (9.6)', () => {
 });
 
 describe('Menu (9.6)', () => {
-  function opened() {
-    const onSelect = vi.fn();
+  function shown(more: Partial<MenuProps> = {}, onSelect = vi.fn()) {
     render(
       <Menu
         trigger={<IconButton label="Your account" icon={<UserIcon size={24} />} />}
@@ -221,14 +221,19 @@ describe('Menu (9.6)', () => {
           [{ href: '#groups', label: 'Groups', icon: UsersThreeIcon }],
           [{ label: 'Sign out', icon: UserIcon, onSelect }],
         ]}
+        {...more}
       />,
     );
-    const button = screen.getByRole('button', { name: 'Your account' });
+    return { onSelect, button: screen.getByRole('button', { name: 'Your account' }) };
+  }
+
+  function opened(onSelect?: Mock) {
+    const { button, ...rest } = shown({}, onSelect);
     // On the click, not on the way down: a finger's click would land beside the open menu.
     fireEvent.pointerDown(button);
     expect(screen.queryByRole('menu')).toBeNull();
     fireEvent.click(button);
-    return { onSelect, button, menu: screen.getByRole('menu', { name: 'Your account' }) };
+    return { ...rest, button, menu: screen.getByRole('menu', { name: 'Your account' }) };
   }
 
   it('leaves when an item is chosen, which does what it says once', async () => {
@@ -241,6 +246,73 @@ describe('Menu (9.6)', () => {
     expect(onSelect).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('menu')).toBeNull();
     expect(document.activeElement).toBe(button);
+  });
+
+  // As a warning does that comes while the menu is going, or once it has let go.
+  it.each([
+    ['at once', queueMicrotask],
+    ['a moment later', requestAnimationFrame],
+  ])('leaves the focus where an item has moved it %s', async (_when, soon) => {
+    render(<button type="button">Keep me signed in</button>);
+    const elsewhere = screen.getByRole('button', { name: 'Keep me signed in' });
+    opened(
+      vi.fn(() => {
+        soon(() => {
+          elsewhere.focus();
+        });
+      }),
+    );
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Sign out' }));
+    await settle();
+    await settle();
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(document.activeElement).toBe(elsewhere);
+  });
+
+  it('marks the page shown now', () => {
+    shown({
+      opened: 'by pointer',
+      groups: [
+        [
+          { href: '#groups', label: 'Groups', icon: UsersThreeIcon },
+          { href: '#you', label: 'You', icon: UserIcon, current: true },
+        ],
+      ],
+    });
+    const [groups, you] = screen.getAllByRole('menuitem');
+    expect(you?.getAttribute('aria-current')).toBe('page');
+    expect(groups?.hasAttribute('aria-current')).toBe(false);
+    // Filled, as in the navigation.
+    expect(you?.innerHTML).toBe(
+      renderToStaticMarkup(
+        <>
+          <UserIcon size={20} weight="fill" aria-hidden />
+          You
+        </>,
+      ),
+    );
+  });
+
+  it('A11Y-N-001 is open from the start for the press that loaded it, a key’s on its first item', async () => {
+    const byPointer = shown({ opened: 'by pointer' });
+    await settle();
+    expect(document.activeElement).toBe(screen.getByRole('menu'));
+    await userEvent.keyboard('{Escape}');
+    await settle();
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(document.activeElement).toBe(byPointer.button);
+    cleanup();
+
+    const byKey = shown({ opened: 'by key' });
+    await settle();
+    expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Groups' }));
+    await userEvent.keyboard('{Escape}');
+    await settle();
+    expect(document.activeElement).toBe(byKey.button);
+    // From then on it's as any other: a click opens it, with the focus on the menu.
+    fireEvent.click(byKey.button);
+    await settle();
+    expect(screen.getByRole('menu').contains(document.activeElement)).toBe(true);
   });
 
   it('is closed by the whole press beside it, not by its first half', async () => {
@@ -268,20 +340,41 @@ describe('Menu (9.6)', () => {
     expect(screen.queryByRole('menu')).toBeNull();
   });
 
-  it('leaves as the page scrolls, without taking the page back to its button', async () => {
-    const { button } = opened();
-    await settle();
+  /** The page is this far down now, and the browser says so. */
+  function scrolledTo(top: number) {
+    vi.spyOn(window, 'scrollY', 'get').mockReturnValue(top);
     fireEvent.scroll(window);
+  }
+
+  it('stays when the browser only now tells of the scroll that brought its button back', async () => {
+    vi.spyOn(window, 'scrollY', 'get').mockReturnValue(40);
+    opened();
+    scrolledTo(40);
+    await settle();
+    expect(screen.getByRole('menu')).toBeTruthy();
+    scrolledTo(41);
     await settle();
     expect(screen.queryByRole('menu')).toBeNull();
-    // The focus would come a moment after it has left.
+  });
+
+  it.each([
+    [
+      'as the page scrolls',
+      () => {
+        scrolledTo(900);
+      },
+    ],
+    ['as the student goes back', () => fireEvent.popState(window)],
+  ])('leaves %s, and the page isn’t taken back to its button with the focus', async (_, leave) => {
+    const { button } = opened();
     await settle();
-    expect(document.activeElement).not.toBe(button);
-    // Closed another way the next time, it gives the focus back again.
-    fireEvent.click(button);
+    const focus = vi.spyOn(button, 'focus');
+    leave();
     await settle();
-    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).toBeNull();
+    // The focus comes a moment after it has left.
     await settle();
     expect(document.activeElement).toBe(button);
+    expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
   });
 });

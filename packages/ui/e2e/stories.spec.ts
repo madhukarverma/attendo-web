@@ -265,6 +265,40 @@ test.describe('9.6 sizes', () => {
     await expect(page.locator('[aria-current="page"]')).toHaveText('Settings');
   });
 
+  test('PERF-N-004 a pressed item has the capsule at once, and a spinner for its icon after 400 ms', async ({
+    page,
+  }) => {
+    for (const motion of ['apple', 'none'] as const) {
+      await open(page, 'components-navigation--on-its-way', 'light', motion);
+      const seen = await page.evaluate(() => {
+        const capsule = (href: string) =>
+          getComputedStyle(document.querySelector(`.ui-nav__item[href="${href}"]`) ?? document.body)
+            .backgroundColor;
+        const icon = document.querySelector('.ui-nav__icon:has(> .ui-spinner)');
+        /** Which of the icon and the spinner shows, so long after the press. */
+        const after = (time: number) => {
+          for (const animation of icon?.getAnimations({ subtree: true }) ?? []) {
+            animation.pause();
+            animation.currentTime = time;
+          }
+          return [...(icon?.children ?? [])]
+            .filter((element) => getComputedStyle(element).visibility === 'visible')
+            .map(({ tagName }) => tagName.toLowerCase());
+        };
+        return {
+          pressed: capsule('/classes'),
+          current: capsule('/'),
+          shows: [0, 399, 401, 60_000].map(after),
+        };
+      });
+      expect(seen).toEqual({
+        pressed: 'oklch(0.86 0.17 92)',
+        current: 'rgba(0, 0, 0, 0)',
+        shows: [['svg'], ['svg'], ['span'], ['span']],
+      });
+    }
+  });
+
   test('toasts sit at the bottom centre, above the bar on phones', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page, 'components-toast--shown-with-action');

@@ -14,9 +14,8 @@ export interface AppearanceCopy extends SettingsErrorCopy {
   motion: { label: string; apple: string; none: string; hint: string; reduced: string };
 }
 
-export interface AccountCopy extends SettingsErrorCopy {
-  signOut: { title: string; text: string; action: string };
-  everywhere: { title: string; text: string; action: string };
+/** What can stand in the way of signing out (4.4.9), in Settings and under the app's header. */
+export interface SignOutCopy extends SettingsErrorCopy {
   confirm: {
     question: string;
     /** "1 change on this device will be lost." */
@@ -27,4 +26,9 @@ export interface AccountCopy extends SettingsErrorCopy {
     cancel: string;
   };
   offline: string;
+}
+
+export interface AccountCopy extends SignOutCopy {
+  signOut: { title: string; text: string; action: string };
+  everywhere: { title: string; text: string; action: string };
 }

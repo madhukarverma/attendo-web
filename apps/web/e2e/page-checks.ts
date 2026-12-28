@@ -42,6 +42,11 @@ export function errorAlert(page: Page, code: string): Locator {
   return page.getByRole('alert').filter({ hasText: code });
 }
 
+/** The databases that the browser keeps for this site, by name. */
+export function deviceDatabases(page: Page): Promise<(string | undefined)[]> {
+  return page.evaluate(async () => (await indexedDB.databases()).map(({ name }) => name));
+}
+
 /** Answers a request as the server would; to a sync pull, that there is nothing new. */
 export function answer(route: Route, json: unknown = { rows: [], max_seq: 0 }): Promise<void> {
   return route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, json });

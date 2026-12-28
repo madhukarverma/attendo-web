@@ -2,6 +2,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { pagesOnTheirWay } from '../../../test/link';
 import { MCA, NITT, SEM1_TERM, USER } from '../../../test/pack-fixtures';
 import type { AcademicsData } from '../queries';
 
@@ -80,11 +81,13 @@ describe('ONB-F-006 the Academics page on the server', () => {
 
   it('9.12 a failed read is SYS-500, reported, with a way to try again', async () => {
     session.fail = 'profiles';
+    pagesOnTheirWay();
     render(await AcademicsScreen());
     expect(screen.getByText(/Something went wrong on our side/)).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Try again' }).getAttribute('href')).toBe(
-      '/app/settings/academics',
-    );
+    const again = screen.getByRole('link', { name: 'Try again' });
+    expect(again.getAttribute('href')).toBe('/app/settings/academics');
+    // PERF-N-004.
+    expect(again.querySelector('.ui-spinner')).not.toBeNull();
     expect(sentry.reportError).toHaveBeenCalledWith(expect.any(Error), 'SYS-500');
   });
 

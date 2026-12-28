@@ -594,6 +594,10 @@
       "notifications": "Notifications",
       "settings": "Settings"
     },
+    "account": {
+      "label": "Account menu",
+      "signingOut": "Signing out…"
+    },
     "error": {
       "title": "Something went wrong",
       "text": "This screen couldn't be shown. Try again, or open another one."

@@ -2,6 +2,7 @@ import { EmptyState, type EmptyStateProps } from '@attendo/ui/components/empty-s
 import type { MascotProps } from '@attendo/ui/components/mascot';
 import { MovingMascot } from '@attendo/ui/components/moving-mascot';
 import Link from 'next/link';
+import { LinkLabel } from '../../../lib/link-status';
 import type { NoSubjectsCopy } from './copy';
 
 export interface NoSubjectsProps {
@@ -21,7 +22,7 @@ export function NoSubjects({ copy, mascot, headingLevel }: NoSubjectsProps) {
       text={copy.text}
       action={
         <Link href="/app/settings/academics" className="ui-button ui-button--primary">
-          {copy.action}
+          <LinkLabel>{copy.action}</LinkLabel>
         </Link>
       }
     />

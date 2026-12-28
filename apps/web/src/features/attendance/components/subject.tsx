@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { BackLink } from '../../../lib/back-link';
+import { LinkLabel } from '../../../lib/link-status';
 import { Loading } from '../../../lib/loading';
 import { SubjectActions, type SubjectsCopy } from '../../academics';
 import { withDay } from '../day-address';
@@ -106,7 +107,7 @@ export function Subject({ copy, actions }: SubjectProps) {
           text={copy.notFound.text}
           action={
             <Link href={classes} className="ui-button ui-button--primary">
-              {copy.notFound.action}
+              <LinkLabel>{copy.notFound.action}</LinkLabel>
             </Link>
           }
         />

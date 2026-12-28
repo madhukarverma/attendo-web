@@ -6,6 +6,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 // The banner under the header (4.4.5, 4.4.9): what stops the student's changes from reaching the
 // server, and what they can do about it.
 
+vi.hoisted(() => {
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'http://127.0.0.1:54321');
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'ci-placeholder-anon-key-not-a-secret');
+});
 vi.mock('next-intl/server', () => import('../../../test/intl'));
 const route = vi.hoisted(() => ({ search: '' }));
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(route.search) }));

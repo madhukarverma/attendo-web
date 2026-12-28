@@ -1,19 +1,31 @@
 // @vitest-environment jsdom
 import type { SyncChip, SyncSnapshot } from '@attendo/sync';
 import { act, cleanup, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { later } from '../../../test/later';
+import { pagesOnTheirWay } from '../../../test/link';
 
 // The app shell (4.3, 9.6, 9.9, 4.4.8, MOT-U-002): the 5 primary destinations and the sidebar's
-// others, the current page marked, Notifications and Settings in the header for phones, the sync
-// chip, and the theme and motion mode from the student's choice or the device.
+// others, the current page marked, the header before them, the sync chip, the theme and motion mode
+// from the student's choice or the device, and the page while the student signs out. The header's
+// avatar and menu are in app-header.test.tsx.
 
+vi.hoisted(() => {
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'http://127.0.0.1:54321');
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'ci-placeholder-anon-key-not-a-secret');
+});
 const route = vi.hoisted(() => ({ pathname: '/app' }));
 vi.mock('next/navigation', () => ({
   usePathname: () => route.pathname,
+  useRouter: () => ({ push: () => undefined }),
   useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock('next/link', () => import('../../../test/link'));
 vi.mock('next-intl/server', () => import('../../../test/intl'));
+vi.mock('../../../features/academics', () => import('../../../test/classes'));
+const signingOut = vi.hoisted(() => ({ checkSignOut: vi.fn() }));
+vi.mock('../../../features/settings/sign-out-store', () => signingOut);
 const sync = vi.hoisted(() => {
   const holder: { report: (snapshot: SyncSnapshot) => void } = { report: () => undefined };
   return holder;
@@ -44,6 +56,7 @@ const copy = await shellCopy();
 let reducedMotion = false;
 beforeEach(() => {
   reducedMotion = false;
+  Element.prototype.getAnimations = () => [];
   window.matchMedia = vi.fn((query: string) => ({
     matches: query === '(prefers-reduced-motion: reduce)' && reducedMotion,
     addEventListener: vi.fn(),
@@ -115,32 +128,40 @@ describe('9.6 the app shell', () => {
     ).toBe('page');
   });
 
-  it('9.9 on phones the header links to Notifications and Settings', () => {
+  it('9.9 the header comes before the navigation, so the keyboard reaches it first', () => {
     renderShell();
     const header = screen.getByRole('banner');
-    expect(within(header).getByRole('link', { name: 'Notifications' }).getAttribute('href')).toBe(
-      '/app/notifications',
-    );
-    expect(within(header).getByRole('link', { name: 'Settings' }).getAttribute('href')).toBe(
-      '/app/settings',
-    );
-    // It comes before the navigation, so the keyboard reaches it first, as the eye does.
+    expect(within(header).getByRole('link', { name: 'Notifications' })).toBeTruthy();
+    expect(within(header).getByRole('button', { name: 'Account menu' })).toBeTruthy();
     const nav = screen.getByRole('navigation', { name: 'Main' });
     expect(header.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(
-      within(header).getByRole('link', { name: 'Settings' }).hasAttribute('aria-current'),
-    ).toBe(false);
   });
 
-  it('A11Y-N-001 the header marks Settings while a settings page is open', () => {
-    renderShell('/app/settings/profile');
-    const header = screen.getByRole('banner');
-    expect(
-      within(header).getByRole('link', { name: 'Settings' }).getAttribute('aria-current'),
-    ).toBe('page');
-    expect(
-      within(header).getByRole('link', { name: 'Notifications' }).hasAttribute('aria-current'),
-    ).toBe(false);
+  it('PERF-N-004 every link of the header and the navigation says that its page is on its way', () => {
+    pagesOnTheirWay();
+    renderShell();
+    const links = screen.getAllByRole('link');
+    expect(links).toHaveLength(12);
+    for (const link of links) expect(link.querySelector('.ui-spinner')).not.toBeNull();
+  });
+
+  it('4.4.9 while the student signs out the page takes no presses; a warning stays on its page', async () => {
+    const check = later<object>();
+    signingOut.checkSignOut.mockReturnValue(check.promise);
+    const { container, rerender } = renderShell('/app');
+    const inert = () => container.querySelector('.app-page')?.hasAttribute('inert');
+    expect(inert()).toBe(false);
+    await userEvent.click(screen.getByRole('button', { name: 'Account menu' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Sign out' }));
+    expect(inert()).toBe(true);
+    // What the student would lose is theirs to decide, and they may look at it first.
+    check.settle({ unsynced: 1, warning: 'SYNC-205' });
+    expect((await screen.findByRole('alert')).textContent).toContain('(SYNC-205)');
+    expect(inert()).toBe(false);
+    route.pathname = '/app/classes';
+    rerender(shell());
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(inert()).toBe(false);
   });
 
   it('4.4.8 the header chip follows sync, and says nothing before the first report', () => {

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { accountCopy } from '../copy-server';
@@ -26,6 +26,7 @@ const sentry = vi.hoisted(() => ({ reportError: vi.fn() }));
 vi.mock('../../../lib/sentry/report', () => sentry);
 
 const { AccountActions } = await import('./account-actions');
+const { useSignOut } = await import('../hooks/use-sign-out');
 const copy = await accountCopy();
 const onSignedOut = vi.fn(() => order.push('navigate'));
 
@@ -91,24 +92,30 @@ describe('AUTH-F-006 sign out', () => {
     expect(auth.signOutAction).not.toHaveBeenCalled();
   });
 
-  it('SYNC-205 waiting changes bring the warning, with how many; "Sign out anyway" goes on', async () => {
-    store.checkSignOut.mockResolvedValue({ unsynced: 3, warning: 'SYNC-205' });
-    show();
-    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
-    const warning = await screen.findByRole('alert');
-    expect(warning.textContent).toContain("You have changes that haven't synced yet. (SYNC-205)");
-    expect(warning.textContent).toContain('3 changes on this device will be lost.');
-    expect(warning.textContent).toContain('Sign out anyway?');
-    expect(device.leave).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole('button', { name: 'Sign out anyway' }));
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Sign out' }));
-    await vi.waitFor(() => {
-      expect(onSignedOut).toHaveBeenCalledTimes(1);
-    });
-    // The student decided: no second check.
-    expect(store.checkSignOut).toHaveBeenCalledTimes(1);
-    expect(order).toEqual(['leave', 'clear', 'server', 'navigate']);
-  });
+  it.each([
+    ['Sign out', 'server'],
+    ['Sign out everywhere', 'server everywhere'],
+  ])(
+    'SYNC-205 "%s" with waiting changes warns, with how many; "Sign out anyway" goes on',
+    async (name, end) => {
+      store.checkSignOut.mockResolvedValue({ unsynced: 3, warning: 'SYNC-205' });
+      show();
+      await userEvent.click(screen.getByRole('button', { name }));
+      const warning = await screen.findByRole('alert');
+      expect(warning.textContent).toContain("You have changes that haven't synced yet. (SYNC-205)");
+      expect(warning.textContent).toContain('3 changes on this device will be lost.');
+      expect(warning.textContent).toContain('Sign out anyway?');
+      expect(device.leave).not.toHaveBeenCalled();
+      await userEvent.click(screen.getByRole('button', { name: 'Sign out anyway' }));
+      expect(document.activeElement).toBe(screen.getByRole('button', { name }));
+      await vi.waitFor(() => {
+        expect(onSignedOut).toHaveBeenCalledTimes(1);
+      });
+      // The student decided: no second check.
+      expect(store.checkSignOut).toHaveBeenCalledTimes(1);
+      expect(order).toEqual(['leave', 'clear', end, 'navigate']);
+    },
+  );
 
   it('SYNC-205 one waiting change says so; "Keep me signed in" changes nothing', async () => {
     store.checkSignOut.mockResolvedValue({ unsynced: 1, warning: 'SYNC-205' });
@@ -195,5 +202,21 @@ describe('AUTH-F-006 sign out', () => {
     await vi.waitFor(() => {
       expect(onSignedOut).toHaveBeenCalled();
     });
+  });
+
+  it('once it has begun, neither another press nor another page changes it', async () => {
+    const { result } = renderHook(() => useSignOut(onSignedOut));
+    act(() => {
+      result.current.start('local');
+    });
+    act(() => {
+      result.current.start('everywhere');
+      result.current.forget();
+    });
+    expect(result.current.state).toEqual({ step: 'busy', kind: 'local' });
+    await vi.waitFor(() => {
+      expect(onSignedOut).toHaveBeenCalled();
+    });
+    expect(order).toEqual(['leave', 'clear', 'server', 'navigate']);
   });
 });

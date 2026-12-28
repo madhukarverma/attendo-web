@@ -479,6 +479,7 @@ test.describe('9.6 the menu', () => {
     await page.mouse.move(100, 200);
     await page.mouse.wheel(0, 900);
     await expect(menu(page)).toHaveCount(0);
+    await expect(account(page)).toBeFocused();
     await frames(page);
     expect(await page.evaluate(() => window.scrollY)).toBe(900);
   });
