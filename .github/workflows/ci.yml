@@ -260,7 +260,7 @@ jobs:
         run: node scripts/check-bundle-budgets.mjs
 
       - name: Install Chromium for Playwright
-        run: pnpm --filter @attendo/web exec playwright install --with-deps chromium
+        run: pnpm --filter @attendo/web exec playwright install --with-deps --no-shell chromium
 
       - name: Smoke set on next start (Playwright @smoke, axe, headers, redirects)
         run: pnpm --filter @attendo/web test:smoke

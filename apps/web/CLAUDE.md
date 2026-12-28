@@ -121,7 +121,8 @@ ADR-0025 (`docs/adr/0025-vercel-root-build.md`).
   stack's URL and publishable key, then run Playwright with the same `TEST_USER_PASSWORD`. The
   academics and attendance journeys want their students new: before running them again,
   `pnpm exec supabase db reset` and seed the users again. Cloudflare checks the dummy Turnstile
-  token under its test secret, so sign-up needs the internet. Where Playwright can't download
+  token under its test secret, so sign-up needs the internet. The tests run in the whole Chromium,
+  not in Playwright's headless shell, which has no Background Sync. Where Playwright can't download
   browsers, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to an installed Chromium (it serves `chromium` and
   `pixel-7`; WebKit then can't run). On the Owner's Windows PC, set `PLAYWRIGHT_BROWSERS_PATH` to a
   folder on `D:` before `playwright install`, so the browsers don't fill `C:`. With `E2E_BASE_URL`

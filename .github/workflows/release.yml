@@ -191,7 +191,7 @@ jobs:
 
       - name: Install Chromium for Playwright
         if: ${{ !inputs.dry-run }}
-        run: pnpm --filter @attendo/web exec playwright install --with-deps chromium
+        run: pnpm --filter @attendo/web exec playwright install --with-deps --no-shell chromium
 
       # No sign-in and no server of its own: the tests tagged @production in apps/web/e2e open
       # production's public pages (apps/web/playwright.config.ts).
