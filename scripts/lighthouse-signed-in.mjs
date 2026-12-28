@@ -1,12 +1,12 @@
-// PERF-N-002 (spec 14.1, 14.3): Lighthouse on /app as a seeded student. Lighthouse opens its page
-// in the browser's default context, so this starts Chrome on a debugging port with the session
-// that apps/web/e2e/signed-in.setup.ts saved: Playwright adds its cookies over the DevTools
-// protocol and lets go (a page Playwright stays attached to never paints for Lighthouse). Then it
-// runs the command it is given, `lhci collect --additive`, with LHCI_SIGNED_IN_PORT set, so
-// lighthouserc.cjs measures /app once in that Chrome.
+// PERF-N-002 (spec 14.1, 14.3): Lighthouse on Home and Classes as a seeded student with a week of
+// marks. Lighthouse opens its page in the browser's default context, so this starts Chrome on a
+// debugging port with the session that apps/web/e2e/speed.spec.ts saved: Playwright adds its
+// cookies over the DevTools protocol and lets go (a page Playwright stays attached to never paints
+// for Lighthouse). Then it runs the command it is given, `lhci collect --additive`, for the page,
+// with LHCI_SIGNED_IN_PORT set, so that lighthouserc.cjs has it opened once in that Chrome.
 //
-// It does so RUNS times, each in a new Chrome from Lighthouse's own launcher, as Lighthouse CI
-// does for the public pages. In a Chrome that has loaded /app before, the page's process is used
+// It does so RUNS times a page, each in a new Chrome from Lighthouse's own launcher, as Lighthouse
+// CI does for the public pages. In a Chrome that has loaded /app before, the page's process is used
 // again, and Lighthouse's debugger walks everything left on its heap just as the next load starts:
 // a tenth of a second of work that isn't the page's, and 10 points off its score.
 //
@@ -20,6 +20,7 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
 const REPORTS = '.lighthouseci';
+const PAGES = ['http://localhost:3100/app', 'http://localhost:3100/app/classes'];
 const RUNS = 5;
 
 /**
@@ -76,8 +77,8 @@ export function readJson(path) {
 }
 
 /**
- * Runs the command RUNS times, each against a new Chrome that holds the session, and returns its
- * exit code, or 1 when a run is missing or bad.
+ * Runs the command RUNS times for each page, each against a new Chrome that holds the session, and
+ * returns its exit code, or 1 when a run is missing or bad.
  * @param {Cookie[]} cookies
  * @param {string[]} command
  * @returns {Promise<number>}
@@ -92,7 +93,8 @@ async function measure(cookies, command) {
   const { ci } = require('../lighthouserc.cjs');
   const [program = '', ...args] = command;
   const before = reportFiles();
-  for (let run = 0; run < RUNS; run += 1) {
+  const opened = PAGES.flatMap((page) => Array.from({ length: RUNS }, () => page));
+  for (const url of opened) {
     const chrome = await launch({
       // The Chromium the Playwright config uses: its own, or PLAYWRIGHT_CHROMIUM_EXECUTABLE.
       chromePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ?? chromium.executablePath(),
@@ -102,7 +104,7 @@ async function measure(cookies, command) {
       const browser = await chromium.connectOverCDP(`http://127.0.0.1:${String(chrome.port)}`);
       await browser.contexts()[0]?.addCookies(cookies);
       await browser.close();
-      const { status } = spawnSync(program, args, {
+      const { status } = spawnSync(program, [...args, `--url=${url}`], {
         stdio: 'inherit',
         env: { ...process.env, LHCI_SIGNED_IN_PORT: String(chrome.port) },
       });
@@ -114,7 +116,8 @@ async function measure(cookies, command) {
   const added = [...reportFiles()].filter((name) => !before.has(name));
   /** @type {Report[]} */
   const reports = added.map((name) => /** @type {Report} */ (readJson(join(REPORTS, name))));
-  const problems = reports.length === RUNS ? badRuns(reports) : ['A Lighthouse run is missing.'];
+  const problems =
+    reports.length === opened.length ? badRuns(reports) : ['A Lighthouse run is missing.'];
   for (const line of problems) process.stdout.write(`${line}\n`);
   return problems.length === 0 ? 0 : 1;
 }

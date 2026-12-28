@@ -13,7 +13,8 @@
     "lint": "next typegen && eslint . --max-warnings=0",
     "typecheck": "next typegen && tsc --noEmit && tsc --noEmit -p src/sw",
     "test:smoke": "playwright test --project=chromium --grep @smoke",
-    "test:e2e": "playwright test",
+    "test:e2e": "playwright test --grep-invert @speed",
+    "test:speed": "playwright test --project=pixel-7 --no-deps --grep @speed",
     "test": "vitest run --coverage"
   },
   "dependencies": {

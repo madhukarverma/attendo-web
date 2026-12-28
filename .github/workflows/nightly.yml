@@ -1,15 +1,16 @@
 # Nightly checks on main (spec 14.1, 15.4; Stage 0 TG15): the full Playwright set with axe on
 # Chromium, WebKit, Pixel 7 and iPhone 14 against a production build wired to the local Supabase
-# stack with the 14.3 test users (Stage 1 TG15), Lighthouse CI on a build of its own (the public
-# pages, and /app as a seeded student on its own stack), and the dependency audits (SEC-S-029),
-# which can turn red with no code change when a new advisory is published. Pull requests run only
-# the smoke set on Chromium (ci.yml, web job).
+# stack with the 14.3 test users (Stage 1 TG15), the speed checks on a build and a stack of their
+# own (Lighthouse CI on the public pages, and on Home and Classes as a seeded student, whose later
+# visits are timed too), and the dependency audits (SEC-S-029), which can turn red with no code
+# change when a new advisory is published. Pull requests run only the smoke set on Chromium (ci.yml,
+# web job).
 #
 # GitHub emails a failed scheduled run to whoever last changed the cron line, and pauses schedules
 # after 60 days with no repository activity. A pull request that changes this file, the Playwright
-# projects, the local stack's action, the Lighthouse settings or the signed-in Lighthouse script
-# runs it too, so a change is proven before it merges. The Release workflow calls it on the commit
-# it releases, dry runs too, so these checks pass before each release (14.1, 15.4).
+# projects, the local stack's action or the speed checks runs it too, so a change is proven before
+# it merges. The Release workflow calls it on the commit it releases, dry runs too, so these checks
+# pass before each release (14.1, 15.4).
 name: Nightly
 
 on:
@@ -25,6 +26,7 @@ on:
       - .github/actions/local-supabase/**
       - lighthouserc.cjs
       - scripts/lighthouse-signed-in.mjs
+      - apps/web/e2e/speed.spec.ts
 
 permissions:
   contents: read
@@ -99,9 +101,9 @@ jobs:
     name: lighthouse (local production build)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    # The Supabase pair comes from the local stack: /app is measured as a seeded student
-    # (PERF-N-002), signed in as in the e2e job. TEST_USER_PASSWORD is not a secret: it signs in
-    # throwaway users (14.3) on a stack that lives and dies with this job.
+    # The Supabase pair comes from the local stack: Home and Classes are measured as a seeded
+    # student (PERF-N-002, PERF-N-005). TEST_USER_PASSWORD is not a secret: it signs in throwaway
+    # users (14.3) on a stack that lives and dies with this job.
     env:
       TEST_USER_PASSWORD: ci-local-test-users-only
     steps:
@@ -137,20 +139,20 @@ jobs:
       - name: Install Chromium for Playwright
         run: pnpm --filter @attendo/web exec playwright install --with-deps --no-shell chromium
 
-      # e2e/signed-in.setup.ts signs an onboarded student in and keeps the session, as the e2e job
-      # does.
-      - name: A seeded student signs in (14.3)
-        run: pnpm --filter @attendo/web exec playwright test --project=setup
+      # Alone on this runner, on the phone that Lighthouse plays. e2e/speed.spec.ts signs a seeded
+      # student in, marks a week for them and keeps the session.
+      - name: Home and Classes show their numbers within a second on a later visit (PERF-N-005)
+        run: pnpm --filter @attendo/web test:speed
 
       # Playwright's Chromium with that session, new for each run; Lighthouse connects to it (the
       # script's header). The app stays up from one run to the next.
-      - name: Lighthouse CI on /app as the student, mobile (PERF-N-002)
+      - name: Lighthouse CI on Home and Classes as that student, mobile (PERF-N-002)
         run: |
           pnpm --filter @attendo/web start --port 3100 > "$RUNNER_TEMP/next-start.log" 2>&1 &
           curl --silent --show-error --output /dev/null --retry 30 --retry-delay 1 \
             --retry-connrefused http://localhost:3100/sign-in ||
             { cat "$RUNNER_TEMP/next-start.log"; exit 1; }
-          node scripts/lighthouse-signed-in.mjs apps/web/e2e/.auth/student.json \
+          node scripts/lighthouse-signed-in.mjs apps/web/e2e/.auth/marked-week.json \
             pnpm exec lhci collect --additive
 
       - name: Performance 95 or more on the public pages, 90 on /app (PERF-N-002, PUB-N-013)

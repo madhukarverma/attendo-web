@@ -101,8 +101,9 @@ The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24
 
 ## Next action
 
-Stage 2 TG12 ([stage-02-plan.md](stage-02-plan.md)): the offline journey in every browser, and the
-speed checks. TG11, opening without internet and installing like an app, is merged with this note.
+Stage 2 TG12 ([stage-02-plan.md](stage-02-plan.md)), its second part: how long the app waits for a
+server that never answers (under "Open issues"). The first part, the offline journey with two
+devices and the speed checks, is merged with this note. Then TG13, the landing page's screenshots.
 The Owner can try on staging: "Install app" in the menu under the round button with their initial
 (Chrome or Edge; on an iPhone Safari's Share, then "Add to Home Screen"), Attendo without internet
 (open Home once, then switch it off), Home, Classes (List, Swipe, a subject's page by pressing its
@@ -113,6 +114,16 @@ steps").
 ## How things work now
 
 What earlier task groups left in place, newest first; read it before changing any of it.
+
+Since Stage 2 TG12 the nightly Lighthouse job times later visits too, alone on its runner
+(`e2e/speed.spec.ts`, `pnpm test:speed`). A seeded student marks a week, then Home and Classes must
+show their numbers within a second of being opened, as the median of five visits with the CPU slowed
+four times, as Lighthouse slows it (PERF-N-005). After that Lighthouse opens both as that student,
+on a device that is new. Home must score 90. Classes has no such score: its largest text is a
+subject's name, which waits for the server on a new device, so it is held to what doesn't wait, how
+long its scripts block it and that nothing moves (`lighthouserc.cjs`). Journey 4 marks on one device
+without a connection and finds the marks on another (`e2e/journey-offline.spec.ts`); what it shares
+with `offline.spec.ts` is in `e2e/device.ts`.
 
 Since Stage 2 TG11 the app opens without a connection (4.8, ADR-0036). `next build` makes a service
 worker with the list of its own files (`serwist.config.ts`, in Next.js's hook after the compile: a
@@ -128,8 +139,9 @@ deletes it and them at sign-out and before another student's page loads, and the
 without it. A copy runs only with its own build's scripts: each build is a release of its own, and a
 page that names a file the worker lacks is shown and not kept. A preview and a release are asked for
 every file on the list (`scripts/check-service-worker.mjs`), since one that is missing would keep
-the worker from installing. In Playwright the worker is blocked but in `offline.spec.ts`:
-`page.route` sees nothing that it fetches, and in WebKit nothing of a page that has one.
+the worker from installing. In Playwright the worker is blocked but in the tests that need it
+(`serviceWorkers: 'allow'`): `page.route` sees nothing that it fetches, and in WebKit nothing of a
+page that has one.
 
 A new release's worker waits, so that no open page loses its files. Each page under `/app` asks it
 whether it is of that release (`lib/pwa/new-release.ts`): one that isn't says "A new version is
@@ -182,8 +194,7 @@ largest paint once, when it first shows. A percent in an element of its own, whi
 comes last, made Lighthouse's score there 72; now it is 92 on the same computer, where the empty
 page before it had 93. So the `h1` and the percent stay the same elements while the data comes. With
 the CPU slowed four times, the percent is there 0.9 seconds into a later visit (PERF-N-005) and 1.3
-seconds into the first one on a new device, or 4.2 on slow 4G. That was measured by hand: beside
-other tests the time says more about the computer, so its own check comes with TG12.
+seconds into the first one on a new device, or 4.2 on slow 4G.
 
 Since Stage 2 TG10 a new device shows what the student has at once (HOME-U-001): the first pull is
 stored whole, with its last page, in one transaction; later ones page by page. `watchRow` and
@@ -441,13 +452,13 @@ preview check fails on `*`. Since TG15 the Release workflow (`release.yml`,
 `chore(release): X.Y.Z` PR versioned (ADR-0031), after running `nightly.yml` on the commit; a dry
 run, the default, changes nothing, and a real one ends with the read-only public-page checks (tagged
 `@production`) against production. The journeys sign in to a local Supabase stack with the 14.3 test
-users (`.github/actions/local-supabase`), the nightly Lighthouse job measures `/app` as one of them
-(`scripts/lighthouse-signed-in.mjs`), and the story checks compare screenshots in Playwright's
-container image. Since TG14 `/privacy` and `/terms` show `docs/legal/privacy.md` and `terms.md`
-(`public-site/legal-document.ts` reads their small Markdown subset when the page is built, and
-anything else fails the build) under the date of `TERMS_VERSION`, which a test keeps equal to the
-newest heading of `docs/legal/CHANGELOG.md`: a change to either document adds a heading there and
-the same date in `apps/web/src/lib/legal.ts`. TG13 built `apps/web/src/features/public-site/`: the
+users (`.github/actions/local-supabase`), the nightly Lighthouse job measures Home and Classes as
+one of them (`scripts/lighthouse-signed-in.mjs`), and the story checks compare screenshots in
+Playwright's container image. Since TG14 `/privacy` and `/terms` show `docs/legal/privacy.md` and
+`terms.md` (`public-site/legal-document.ts` reads their small Markdown subset when the page is
+built, and anything else fails the build) under the date of `TERMS_VERSION`, which a test keeps
+equal to the newest heading of `docs/legal/CHANGELOG.md`: a change to either document adds a heading
+there and the same date in `apps/web/src/lib/legal.ts`. TG13 built `apps/web/src/features/public-site/`: the
 landing page, the public header and footer, the 404 and 500, the SEO set (`publicPageMetadata`,
 `JsonLd`, `sitemap.ts`, `robots.ts`, `manifest.ts`, `/llms.txt`, `lib/site-url.ts`), `/help`
 (questions by topic from `publicSite.help.topics` in en.json, a search box, FAQPage JSON-LD, the
@@ -664,8 +675,9 @@ Dec 2026).
   traffic on an error. When `/sign-in` loads Turnstile (Stage 1), the header would reach
   Cloudflare too: switch to Vercel's bypass cookie or block that host then.
 - Since TG15 the nightly Lighthouse job measures `/app` as a seeded student (90 or more,
-  PERF-N-002) on its own local stack, beside `/` and `/sign-in`; the preview check can't, because
-  staging (tables since 18 Dec 2026) has no test users. It failed on 21 and 23 Dec 2026 (IST) on
+  PERF-N-002; since Stage 2 TG12 with a week of marks, and Classes too) on its own local stack,
+  beside `/` and `/sign-in`; the preview check can't, because staging (tables since 18 Dec 2026)
+  has no test users. It failed on 21 and 23 Dec 2026 (IST) on
   Total Blocking Time, largely through the check itself: its runs shared one Chrome, and
   Lighthouse's debugger walked what earlier loads had left on the page's heap just as the next one
   started. Since #76 every run has a new Chrome, and a page's score is the median of its runs.
