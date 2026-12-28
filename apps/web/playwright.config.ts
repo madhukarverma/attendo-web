@@ -5,11 +5,12 @@ import { E2E_CRON_SECRET } from './e2e/cron-secret';
 // Runs against a production build (spec 14.1): `pnpm build` first, then Playwright starts
 // `next start`. Four projects: Chromium, WebKit and the mobile viewports Pixel 7 (Chromium) and
 // iPhone 14 (WebKit). PRs run the smoke set on Chromium (`test:smoke`); the nightly workflow runs
-// every test on all four (`test:e2e`). CI installs the browsers with `playwright install`. Where
-// the download is blocked, PLAYWRIGHT_CHROMIUM_EXECUTABLE points at a Chromium already installed
-// (it serves the two Chromium projects; WebKit then can't run). After a release, the Release
-// workflow runs the checks tagged @production against production itself (15.7 step 7):
-// E2E_BASE_URL names the deployed site, and no server starts.
+// every test on all four (`test:e2e`), and the speed checks alone (`test:speed`). CI installs the
+// browsers with `playwright install`. Where the download is blocked,
+// PLAYWRIGHT_CHROMIUM_EXECUTABLE points at a Chromium already installed (it serves the two Chromium
+// projects; WebKit then can't run). After a release, the Release workflow runs the checks tagged
+// @production against production itself (15.7 step 7): E2E_BASE_URL names the deployed site, and no
+// server starts.
 const port = 3100;
 const deployed = process.env.E2E_BASE_URL;
 // localhost, not 127.0.0.1: `next start` builds request URLs on localhost, so a redirect from a

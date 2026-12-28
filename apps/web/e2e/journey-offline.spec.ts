@@ -9,18 +9,18 @@ import { appSettled } from './page-checks';
 
 test.use({ serviceWorkers: 'allow' });
 
-/** The classes this student marks, how, and what each subject then stands at. */
+/** The classes this student marks, how, and what a subject then says that it didn't before. */
 const MARKED = [
-  { subject: 'DSA', as: 'Present', percent: '100%' },
-  { subject: 'Maths', as: 'Absent', percent: '0%' },
-  { subject: 'OS', as: 'No class', percent: null },
+  { subject: 'DSA', as: 'Present', says: '100%' },
+  { subject: 'Maths', as: 'Absent', says: 'Below 75%' },
+  { subject: 'OS', as: 'No class', says: null },
 ] as const;
 
 /** The subjects marked on the day that Classes shows, and nothing else. */
 async function expectMarks(page: Page, marks: readonly (typeof MARKED)[number][]): Promise<void> {
-  for (const { subject, as, percent } of marks) {
+  for (const { subject, as, says } of marks) {
     await expect(mark(page, subject, as)).toHaveAttribute('aria-pressed', 'true');
-    if (percent !== null) await expect(card(page, subject)).toContainText(percent);
+    if (says !== null) await expect(card(page, subject)).toContainText(says);
   }
   const pressed = page.getByRole('listitem').getByRole('button', { pressed: true });
   await expect(pressed).toHaveCount(marks.length);

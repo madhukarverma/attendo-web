@@ -59,16 +59,17 @@ module.exports = {
         },
         {
           // Classes on a new device shows its largest text, a subject's name, once the server has
-          // sent the student's data, so its score is printed and not judged. What is judged doesn't
-          // wait for that: nothing moves, and nothing holds the page up (PERF-N-001). How soon a
-          // later visit shows the classes is speed.spec.ts's.
+          // sent the student's data: after some 5 s on Lighthouse's slow phone, so its score is
+          // printed and not judged (STATUS.md, Open issues). What is judged doesn't wait for that:
+          // nothing moves, by more than PERF-N-001 allows, and nothing holds the page up for longer
+          // than what Lighthouse itself calls fast. A later visit is speed.spec.ts's.
           matchingUrlPattern: '/app/classes$',
           assertions: {
             'cumulative-layout-shift': [
               'error',
               { maxNumericValue: 0.05, aggregationMethod: 'median' },
             ],
-            'total-blocking-time': ['error', { maxNumericValue: 300, aggregationMethod: 'median' }],
+            'total-blocking-time': ['error', { maxNumericValue: 200, aggregationMethod: 'median' }],
           },
         },
         {

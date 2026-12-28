@@ -113,9 +113,9 @@ ADR-0025 (`docs/adr/0025-vercel-root-build.md`).
   `pnpm start`, `pnpm lint` (runs `next typegen` first, so the typed `PageProps` exist),
   `pnpm typecheck`, `pnpm test` (Vitest).
 - `pnpm build && pnpm test:smoke`: the smoke set on `next start` (port 3100), Chromium only, as
-  every PR runs it. `pnpm test:e2e` runs every test on all four projects (`chromium`, `webkit`,
-  `pixel-7`, `iphone-14`), as the nightly workflow does; `--project=<name>` picks one.
-  `pnpm test:speed` times later visits, with nothing else running. All three sign in to the local
+  every PR runs it. `pnpm test:e2e` runs every test but the speed checks on all four projects
+  (`chromium`, `webkit`, `pixel-7`, `iphone-14`), as the nightly workflow does; `--project=<name>`
+  picks one. `pnpm test:speed` runs those, with nothing beside them. All three sign in to the local
   Supabase stack, as CI does (`.github/actions/local-supabase`): start it, run
   `pnpm seed:test-users` from the root with `SUPABASE_SERVICE_ROLE_KEY` (the stack's `SECRET_KEY`
   from `pnpm exec supabase status`) and a `TEST_USER_PASSWORD` of your choice, build with the

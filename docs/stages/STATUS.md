@@ -573,6 +573,11 @@ Dec 2026).
 - Stage 2 TG11: Playwright can't install a site. In a plain Chromium the browser finds nothing in the
   way and "Install app" is in the menu; try it on a real Android phone in Stage 2's UAT, and on an
   iPhone "Add to Home Screen", then opening that app without a connection.
+- Stage 2 TG12: Classes, opened by its own address on a device that is new, shows its largest text, a
+  subject's name, after some 5 s on Lighthouse's slow phone: the app's scripts come first, then the
+  student's data. PERF-N-001 asks for 2.5 s in three visits of four. Most people's first page is
+  Home, which passes, and later visits have both pages within a second. What students' own phones
+  need, Speed Insights will tell once it is on (OPS-N-005).
 - Stage 2 TG10: Home shows all its cards until the device has said which of them the student hides.
   Nobody can hide one yet. With Stage 3's control a hidden card would show for a moment on each
   visit: keep the last layout where the first paint has it, or wait for it.
