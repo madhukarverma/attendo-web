@@ -85,10 +85,11 @@ export function AppFrame({
             mark={<LinkIcon />}
           />
           {/* A new element per page, so each tab's page fades in (globals.css, MOT-U-002). It has
-              all the height that is left, and so has a page that grows (ATT-U-021). */}
+              all the height that is left, and so has a page that grows (ATT-U-021). Its end stays
+              clear of the bar, and of a toast that stays. */}
           <div
             key={pathname}
-            className={`app-page${fade} flex grow flex-col pb-[calc(64px+env(safe-area-inset-bottom))] *:w-full lg:pb-0`}
+            className={`app-page${fade} flex grow flex-col pb-[calc(64px+env(safe-area-inset-bottom)+var(--ui-toast-room))] *:w-full lg:pb-(--ui-toast-room)`}
           >
             <ErrorCopyProvider copy={copy.error}>{children}</ErrorCopyProvider>
           </div>

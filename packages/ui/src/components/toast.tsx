@@ -23,6 +23,9 @@ export function Toaster({ label }: ToasterProps) {
       containerAriaLabel={label}
       className="ui-toaster"
       position="bottom-center"
+      // One above the other: beside a toast that stays, "Undo" can still be read and pressed.
+      expand
+      gap={8}
       // No swipe to dismiss: sonner's swipe-out runs CSS keyframes, which can't be interrupted
       // (MOT-U-009). Toasts leave on their own or through their action.
       swipeDirections={[]}

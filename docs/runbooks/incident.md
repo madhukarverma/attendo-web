@@ -57,17 +57,23 @@ Stop the harm first; the real fix comes in step 5. Pick the first option that wo
    server or lost to a newer one, and signing out then fails with SYS-900; nothing is lost, and
    the next release goes on from there. A browser that has opened 0.2.0 also keeps its service
    worker, since 0.1.1 has none to take its place: with a connection students see 0.1.1, and the
-   copies from 0.2.0 without one, or when a page takes over 3 seconds. Either way, go forward again
-   as soon as you can.
+   copies from 0.2.0 without one, or when a page takes over 3 seconds. A public page comes from its
+   copy once more, and signing out leaves the copies, which hold no more of the student than their
+   ID. Either way, go forward again as soon as you can.
 2. **Take the service worker away** when it does the harm itself (ADR-0036): pages don't open, or
-   stay old, in browsers that have been on the site before, while a private window is fine. A
-   rollback can't help there. In `apps/web/serwist.config.ts` set `WORKER` to `'src/sw/remove.ts'`
-   and release that as in step 5. A moment after a browser opens any page of the site, this worker
-   takes the other's place, deletes its copies of pages and files, and removes itself. What a student
-   has marked stays on the device. So never ask students to clear the site's data: that would delete
-   what hasn't synced. The app needs a connection from then on, until the repaired worker is released
-   with `WORKER` set back. `node scripts/check-service-worker.mjs <address>` says which of the two a
-   site serves.
+   stay old, in browsers that have been on the site before, while a private window is fine.
+   - If the version before had a worker that was fine, roll back first: no more browsers get the
+     broken one. Those that have it let go of it once all their tabs of the site are closed.
+   - Then, in `apps/web/serwist.config.ts`, set `SERVED` to `'remove'` and release that as in step
+     5, with a changeset. A moment after a browser opens any page of the site, this worker takes the
+     other's place, deletes its copies of pages and files, and removes itself. The app needs a
+     connection from then on. `node scripts/check-service-worker.mjs <address>` says which of the
+     two a site serves. The browser tests pass with it too: they take both workers from the build.
+   - What a student has marked stays on the device. So never ask students to clear the site's data:
+     that would delete what hasn't synced.
+   - Set `SERVED` back only with the repaired worker, and as late as you can: a browser that wasn't
+     on the site meanwhile still has the broken one, and gets the repaired one once all its tabs of
+     the site are closed.
 3. **Turn a feature off.** Each risky feature sits behind a row in `public.feature_flags`
    (`enabled = false`). The console's flag switch arrives with the console; until then, ask Claude
    for the one-line update and run it in Supabase › SQL Editor of that project.

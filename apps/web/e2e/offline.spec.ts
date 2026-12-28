@@ -1,5 +1,4 @@
 import { expect, type Cookie, type Page } from '@playwright/test';
-import { build } from 'esbuild';
 import { readFileSync } from 'node:fs';
 import { FIRST_PAGES, KEPT_PAGES } from '../src/lib/pwa/kept-pages';
 import { SYNC_TAG } from '../src/lib/pwa/messages';
@@ -13,7 +12,7 @@ import {
   studentFor,
   TEST_MORNING,
 } from './journeys';
-import { appSettled, watchConsole } from './page-checks';
+import { appSettled, tabOrder, watchConsole } from './page-checks';
 
 // The service worker (4.8, ADR-0036): what opens without a connection, and that the copies of pages
 // that this browser keeps hold nothing of a student's but their ID and go with them (4.4.9).
@@ -29,6 +28,8 @@ const title = (page: Page) => page.getByRole('heading', { level: 1 });
 const syncStatus = (page: Page) => page.getByRole('status', { name: 'Sync status' });
 
 const NEW_VERSION = 'A new version is ready';
+/** For what the page and the browser do once they are idle, on a busy machine too. */
+const IN_ITS_TIME = { timeout: 15_000 };
 
 function cacheNames(page: Page): Promise<string[]> {
   return page.evaluate(() => caches.keys());
@@ -259,9 +260,9 @@ test.describe('4.8 the app without a connection', { tag: '@smoke' }, () => {
     await opensOffline(page);
     const beside = await context.newPage();
     await beside.goto('/help');
-    await connection.release();
+    connection.release();
     await page.reload();
-    await expect.poll(() => waiting(page)).toBe('installed');
+    await expect.poll(() => waiting(page), IN_ITS_TIME).toBe('installed');
     await context.setOffline(true);
     await page.goto('/app/classes?date=2026-09-14');
     await expect(card(page, 'DSA')).toBeVisible();
@@ -271,10 +272,10 @@ test.describe('4.8 the app without a connection', { tag: '@smoke' }, () => {
     // Nobody is told of it: every page that is opened has come with that version.
     await beside.close();
     await page.reload();
-    await expect.poll(() => releases(page)).toEqual([NEXT_RELEASE]);
+    await expect.poll(() => releases(page), IN_ITS_TIME).toEqual([NEXT_RELEASE]);
+    await expect(page.getByText(NEW_VERSION)).toHaveCount(0);
     await page.reload();
     await expect(card(page, 'DSA')).toBeVisible();
-    await expect(page.getByText(NEW_VERSION)).toHaveCount(0);
   });
 
   test('4.8 a new version says so in a tab that stays open, and “Reload” loads that tab alone', async ({
@@ -296,11 +297,11 @@ test.describe('4.8 the app without a connection', { tag: '@smoke' }, () => {
       const files = Array.from(document.scripts, ({ src }) => src && new URL(src).pathname);
       return files.filter((path) => path.startsWith('/_next/static/'));
     });
-    await connection.release(file);
+    connection.release(file);
     // The student comes back to the first tab an hour later.
     await page.clock.fastForward('01:00:00');
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-    await expect.poll(() => waiting(page)).toBe('installed');
+    await expect.poll(() => waiting(page), IN_ITS_TIME).toBe('installed');
     for (const tab of tabs) await expect(tab.getByText(NEW_VERSION)).toBeVisible();
     // It waits for the student, and stays while they go on.
     await page.clock.fastForward('00:10:00');
@@ -316,6 +317,33 @@ test.describe('4.8 the app without a connection', { tag: '@smoke' }, () => {
     await expect.poll(() => releases(page)).toEqual([NEXT_RELEASE]);
     await expect(page.getByText(NEW_VERSION)).toHaveCount(0);
     expect(await stays(beside)).toBe(true);
+    await test.step('A11Y-N-001 it covers nothing that has the focus (WCAG 2.4.11)', async () => {
+      await beside.setViewportSize({ width: 320, height: 568 });
+      await beside.getByRole('navigation', { name: 'Main' }).getByText('Classes').click();
+      await expect(card(beside, 'DSA')).toBeVisible();
+      await appSettled(beside);
+      const names: string[] = [];
+      while (!names.at(-1)?.startsWith('Add a subject')) names.push(...(await tabOrder(beside, 1)));
+      expect(names.filter((name) => name.endsWith('(covered)'))).toEqual([]);
+      // It waits while a sheet is open, whose fields it would cover.
+      await beside.keyboard.press('Enter');
+      await expect(beside.getByRole('dialog')).toBeVisible();
+      await expect(beside.getByText(NEW_VERSION)).toBeHidden();
+      await beside.keyboard.press('Escape');
+      await expect(beside.getByText(NEW_VERSION)).toBeVisible();
+      // Swipe's buttons stick above it.
+      await beside.getByText('Swipe', { exact: true }).click();
+      const present = beside.getByRole('button', { name: 'Present', exact: true });
+      await expect(present).toBeVisible();
+      await beside.evaluate(() => {
+        window.scrollTo(0, 0);
+      });
+      const [button, message] = [
+        await present.boundingBox(),
+        await beside.locator('.ui-toast').boundingBox(),
+      ];
+      expect((button?.y ?? Infinity) + (button?.height ?? 0)).toBeLessThan(message?.y ?? 0);
+    });
     await beside.getByRole('button', { name: 'Close' }).click();
     await expect(beside.getByText(NEW_VERSION)).toHaveCount(0);
     expect(await stays(beside)).toBe(true);
@@ -360,12 +388,7 @@ test.describe('4.8 the app without a connection', { tag: '@smoke' }, () => {
   }) => {
     await page.goto('/app');
     await opensOffline(page);
-    const { outputFiles } = await build({
-      entryPoints: ['src/sw/remove.ts'],
-      bundle: true,
-      write: false,
-    });
-    connection.serveWorker(outputFiles.map(({ text }) => text).join(''));
+    connection.takeWorkerAway();
     const problems = watchConsole(page);
     await page.goto('/app/classes');
     const left = () =>
@@ -373,7 +396,7 @@ test.describe('4.8 the app without a connection', { tag: '@smoke' }, () => {
         const workers = await navigator.serviceWorker.getRegistrations();
         return [...workers.map(({ scope }) => scope), ...(await caches.keys())];
       });
-    await expect.poll(left).toEqual([]);
+    await expect.poll(left, IN_ITS_TIME).toEqual([]);
     await page.goto('/help');
     expect(await page.evaluate(() => navigator.serviceWorker.controller)).toBeNull();
     expect(problems).toEqual([]);

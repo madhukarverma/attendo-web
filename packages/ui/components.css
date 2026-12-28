@@ -13,6 +13,8 @@
   :root {
     /* Room the bottom navigation takes on phones and tablets, for toasts (9.6). */
     --ui-nav-clearance: calc(64px + env(safe-area-inset-bottom, 0px) + var(--space-4));
+    /* And the room that a toast which stays takes above it: for the page to keep clear of. */
+    --ui-toast-room: 0px;
     /* Loop periods. Loops aren't transitions: the registry only turns them on or off (idle, 9.8),
      through --motion-idle. The spec gives a period for the mascots (9.7) and none for the others. */
     --ui-spin-period: 0.8s;
@@ -1260,9 +1262,10 @@
 
   /* ---------- Navigation ---------- */
 
-  /* What gets the focus is brought clear of the bottom bar (WCAG 2.4.11, A11Y-N-001). */
+  /* What gets the focus is brought clear of the bottom bar, and of a toast that stays above it
+     (WCAG 2.4.11, A11Y-N-001). */
   :root:has(.ui-nav) {
-    scroll-padding-bottom: var(--ui-nav-clearance);
+    scroll-padding-bottom: calc(var(--ui-nav-clearance) + var(--ui-toast-room));
   }
 
   .ui-nav {
@@ -1425,6 +1428,11 @@
   pointer-events: auto;
 }
 
+/* The gap above it, which sonner covers for the mouse, is the page's to press. */
+[data-sonner-toast].ui-toast::after {
+  pointer-events: none;
+}
+
 /* Leaving, in every removed state (sonner's most specific one has five attributes). */
 [data-sonner-toast].ui-toast[data-removed='true'][data-front][data-swipe-out][data-expanded] {
   transition:
@@ -1477,4 +1485,16 @@
   display: grid;
   place-items: center;
   width: 44px;
+}
+
+/* A toast with a closing button stays: the page makes room for it, for two lines and a gap, and an
+   open sheet, whose fields it would cover, has it wait. */
+:root:has(.ui-toast__close) {
+  --ui-toast-room: calc(
+    2 * var(--type-small-size) * var(--type-small-leading) + 2 * var(--space-3) + var(--space-2)
+  );
+}
+
+:root:has(.ui-sheet) [data-sonner-toast].ui-toast:has(.ui-toast__close) {
+  visibility: hidden;
 }

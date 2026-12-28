@@ -204,11 +204,11 @@
           "questions": {
             "offline": {
               "question": "Does Attendo work without internet?",
-              "answer": "Yes, once you've opened it on that device with internet. From then on Home, Classes and your subjects open without it too, and marks are saved on your device first. They sync to your account when you're back online and reach your other devices within a minute. Safari deletes what a site keeps on a device after 7 days of browsing without a visit, so sync before then or add Attendo to your Home Screen, where that doesn't happen."
+              "answer": "Yes, once you've opened it on that device with internet. From then on Home, Classes and your subjects open without it too, and marks are saved on your device first. They sync to your account when you're back online and reach your other devices within a minute. In Safari, open Attendo with internet at least every 7 days: after a week without a visit, Safari clears what a site keeps on the device, marks that haven't synced included. The app on your Home Screen isn't cleared like that, but it starts with only what has synced."
             },
             "install": {
               "question": "Can I install Attendo like an app?",
-              "answer": "Yes. In Chrome or Edge, on Android or a computer, sign in, press the round button with your initial at the top and choose Install app. If it isn't there, look in the browser's own menu. On iPhone, open the site in Safari, tap Share, then Add to Home Screen, and sign in again there if it asks. Attendo then opens full screen, like an app."
+              "answer": "Yes. In Chrome or Edge, on Android or a computer, sign in, press the round button with your initial at the top and choose Install app. If it isn't there, look in the browser's own menu. On iPhone, open the site in Safari, tap Share, then Add to Home Screen, and sign in again there if it asks. Attendo then opens like an app, without the browser around it."
             },
             "notifications": {
               "question": "Will Attendo send me notifications?",

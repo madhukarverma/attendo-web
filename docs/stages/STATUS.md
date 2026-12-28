@@ -131,10 +131,12 @@ every file on the list (`scripts/check-service-worker.mjs`), since one that is m
 the worker from installing. In Playwright the worker is blocked but in `offline.spec.ts`:
 `page.route` sees nothing that it fetches, and in WebKit nothing of a page that has one.
 
-A new release's worker waits, so that no open page loses its files. Each page asks it whether it is
-of that release (`lib/pwa/new-release.ts`): one that isn't says "A new version is ready", in a toast
-that belongs to no screen (`showToast` in `lib/toasts.tsx`), and when the only page open is, the
-worker takes over by itself. What pages and worker say to each other is in `lib/pwa/messages.ts`.
+A new release's worker waits, so that no open page loses its files. Each page under `/app` asks it
+whether it is of that release (`lib/pwa/new-release.ts`): one that isn't says "A new version is
+ready", in a toast that belongs to no screen (`showToast` in `lib/toasts.tsx`), and when the only
+page open is, the worker takes over by itself. What pages and worker say to each other is in
+`lib/pwa/messages.ts`. A toast that stays takes room at the bottom: what sticks there, and the end
+of a page, adds `--ui-toast-room` to its distance.
 "Install app" is in the avatar's menu while the browser offers it (`lib/pwa/install.ts`), which
 Playwright's browsers never do, so a test makes the offer up. While changes wait for a connection,
 `lib/pwa/background-sync.ts` has Chrome and Edge wake the worker, which asks an open page to sync.

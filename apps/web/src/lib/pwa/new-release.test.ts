@@ -68,7 +68,9 @@ function comeBack(after: number, visibility: DocumentVisibilityState = 'visible'
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-09-15T09:00:00+05:30') });
-  document.head.innerHTML = `<script src="${OWN[0] ?? ''}"></script><script>inline()</script>`;
+  // With one from another site, as Vercel's analytics are, which no release has on its list.
+  document.head.innerHTML = `<script src="${OWN[0] ?? ''}"></script><script>inline()</script>
+    <script src="https://example.com/script.js"></script>`;
   vi.spyOn(document, 'styleSheets', 'get').mockReturnValue([
     { href: new URL(OWN[1] ?? '', document.baseURI).href },
     { href: null },

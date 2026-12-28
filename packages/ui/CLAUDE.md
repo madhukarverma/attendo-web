@@ -38,7 +38,8 @@ and their Storybook stories.
 - Panels: the page under one never gets the press that closes it, which on a phone comes as a
   click after the finger has lifted. A pane of its own takes the whole press (`menu.tsx`).
 - What sticks or is fixed at the bottom may not cover what has the focus: it gives its scroller a
-  scroll padding of its own height (`--ui-nav-clearance`, `--sheet-foot`).
+  scroll padding of its own height (`--ui-nav-clearance`, `--sheet-foot`, and `--ui-toast-room`,
+  which is 0 but while a toast that stays is there).
 - If a contrast pair fails, change only that token's L in steps of 0.01, note it in `tokens.css`,
   and record it in ADR-0014. Never lower a minimum.
 - Themes: `<html data-theme="light|dark">`, or no attribute for "Match device". The dark values

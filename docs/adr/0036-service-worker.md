@@ -33,14 +33,15 @@ until it takes over, and then deletes the older ones.
 
 **When a new release takes over** (`apps/web/src/lib/pwa/new-release.ts`,
 `apps/web/src/sw/open-pages.ts`). Pages come from the network first, so one that is opened while the
-new worker waits is of the new release already. Each page asks the waiting worker whether it has all
-the scripts and styles that the page runs:
+new worker waits is of the new release already. Each page of the app asks the waiting worker whether
+it has all the scripts and styles that the page runs:
 
 - If it has them, the page has nothing to be told. If no other page of the site is open either, the
   worker takes over, unseen.
 - If it hasn't, as with a tab that has been open since before the release, "A new version is ready"
   shows, with "Reload" and a button that closes it, until one of them is pressed (the plan's
-  clarification o). "Reload" has the new worker take over and loads that tab only.
+  clarification o). "Reload" has the new worker take over and loads that tab only. While the message
+  shows, the page keeps what it has at the bottom clear of it (`--ui-toast-room` in the UI kit).
 
 Nothing reloads by itself. The browser looks for a new release whenever a page is opened; a tab that
 stays open looks when the student comes back to it, at most once an hour. The worker answers a page
@@ -60,8 +61,11 @@ Edge, on Android and computers. Nothing pops up by itself. `/help` has the steps
 installed app asks the browser not to clear its data when the device runs out of space.
 
 **Taking it away.** `apps/web/src/sw/remove.ts` is a worker that deletes every copy and removes
-itself. In an emergency one constant in `apps/web/serwist.config.ts` puts it in the other's place,
-at the same address (`docs/runbooks/incident.md`).
+itself. Each build makes both; in an emergency one constant in `apps/web/serwist.config.ts` has the
+site serve this one, at the same address (`docs/runbooks/incident.md`). The browser tests take the
+workers from the build and not from the site, so they pass in that release too. Tried once on
+Vercel, on 28 Dec 2026: Chrome opened a preview, which then got a build that served `remove.ts`; at
+the next opening of a page it had no worker and no copy left.
 
 **What it does with a request** (`apps/web/src/sw/requests.ts`):
 
