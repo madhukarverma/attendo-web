@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { SIGNED_IN } from './journeys';
-import { answer, appSettled, errorAlert, seriousAxeIssues } from './page-checks';
+import { answer, appSettled, errorAlert, nextKey, seriousAxeIssues, tabOrder } from './page-checks';
 import { hold } from './slow-network';
 
 // Stage 1 TG10's proof for the app shell (spec 4.3, 9.6, 9.9): the keyboard order, the current
@@ -21,43 +21,6 @@ async function open(page: Page, tab?: string) {
   expect(response?.status()).toBe(200);
   await expect(page).toHaveURL(path);
   await expect(page.locator('h1')).toHaveCount(1);
-}
-
-/**
- * The key that moves focus to the next link. WebKit's Tab skips links unless the system's
- * "keyboard navigation" setting is on; Option-Tab (Alt+Tab) always includes them.
- */
-function nextKey(page: Page): string {
-  return page.context().browser()?.browserType().name() === 'webkit' ? 'Alt+Tab' : 'Tab';
-}
-
-/** Presses Tab `count` times and names each element that takes focus. */
-async function tabOrder(page: Page, count: number): Promise<string[]> {
-  const names: string[] = [];
-  for (let step = 0; step < count; step += 1) {
-    await page.keyboard.press(nextKey(page));
-    names.push(
-      await page.evaluate(async () => {
-        // WebKit scrolls to it with the next frame.
-        await new Promise((drawn) => {
-          requestAnimationFrame(() => requestAnimationFrame(drawn));
-        });
-        const focused = document.activeElement;
-        if (!focused) return '';
-        const name = focused.getAttribute('aria-label') ?? focused.textContent.trim();
-        // A focused navigation item must show the 9.2 ring.
-        const ring = getComputedStyle(focused).outlineStyle !== 'none';
-        if (focused.matches('.ui-nav__item, .ui-button') && !ring) return `${name} (no ring)`;
-        // The navigation may not cover any of what the page has.
-        const nav = document.querySelector('.ui-nav')?.getBoundingClientRect();
-        const box = focused.getBoundingClientRect();
-        const covered =
-          focused.closest('main') && nav && box.left < nav.right && box.bottom > nav.top;
-        return covered ? `${name} (covered)` : name;
-      }),
-    );
-  }
-  return names;
 }
 
 test.describe('9.6 the app shell', { tag: '@smoke' }, () => {
@@ -122,12 +85,14 @@ test.describe('9.6 the app shell', { tag: '@smoke' }, () => {
     await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
   });
 
-  test('HOME-F-001 A11Y-N-001 the avatar opens a menu with the other pages and "Sign out"', async ({
+  test('HOME-F-001 4.8 A11Y-N-001 the avatar opens a menu with the other pages, "Install app" and "Sign out"', async ({
     page,
   }) => {
     await page.setViewportSize(PHONE);
     await open(page, 'settings');
     await appSettled(page);
+    // As Chrome and Edge do once Attendo can be installed.
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeinstallprompt')));
     const avatar = page.getByRole('button', { name: 'Account menu' });
     // The seeded student's name is "Student 2".
     await expect(avatar).toHaveText('S');
@@ -140,6 +105,7 @@ test.describe('9.6 the app shell', { tag: '@smoke' }, () => {
       'Timetable',
       'Friends',
       'Settings',
+      'Install app',
       'Sign out',
     ]);
     await expect(menu.locator('[aria-current="page"]')).toHaveText('Settings');

@@ -2,6 +2,7 @@
 // and passed to the client shell as props, like the auth forms' copy.
 import type { SignOutCopy } from '../../../features/settings';
 import type { ErrorCopy } from '../../../lib/error-copy';
+import type { ReleaseCopy } from '../../../lib/pwa/offline-app';
 
 export const PRIMARY = ['home', 'classes', 'tasks', 'focus', 'stats'] as const;
 export const SECONDARY = [
@@ -26,6 +27,8 @@ export interface ShellCopy {
   account: {
     /** Names the avatar's button, and its menu. */
     label: string;
+    /** Where the browser offers it (4.8). */
+    install: string;
     signOut: string;
     /** Names the button meanwhile. */
     signingOut: string;
@@ -34,6 +37,7 @@ export interface ShellCopy {
   signOut: SignOutCopy;
   /** For a screen that failed (error.tsx). */
   error: ErrorCopy;
+  release: ReleaseCopy;
   sync: {
     /** The chip's words for each state (4.4.8); `problem` already ends with its code. */
     label: string;

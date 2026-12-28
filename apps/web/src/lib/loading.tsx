@@ -33,7 +33,10 @@ export function Loading({ label, slowNote, className, testId, children }: Loadin
       <div aria-busy="true" className={`reveal-after-150ms ${className}`} data-testid={testId}>
         {children}
       </div>
-      <p role="status" className="sticky bottom-(--ui-nav-clearance) -mx-3 self-start">
+      <p
+        role="status"
+        className="sticky bottom-[calc(var(--ui-nav-clearance)+var(--ui-toast-room))] -mx-3 self-start"
+      >
         <span className="reveal-after-10s block rounded-full bg-paper px-3 py-1 text-ink-2">
           {slowNote}
         </span>

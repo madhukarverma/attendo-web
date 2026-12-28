@@ -1,12 +1,19 @@
 import { holdsSession } from '../sync/own-session';
 import { forgetPages } from './forget-pages';
-import { FIRST_PAGES, markOf, type KeepMessage } from './kept-pages';
+import { FIRST_PAGES, markOf } from './kept-pages';
+import type { ToWorker } from './messages';
+import { watchReleases, type TellOfRelease } from './new-release';
 
 // The page's part in opening without a connection (spec 4.8, ADR-0036), loaded once a page of the
 // app is idle: it starts the service worker, which keeps the build's files, and has it keep the
-// app's first pages and the one shown now, for this student alone.
+// app's first pages and the one shown now, for this student alone. From then on it also looks out
+// for new releases.
 
-export async function openOffline(userId: string, pathname: string): Promise<void> {
+export async function openOffline(
+  userId: string,
+  pathname: string,
+  tellOfRelease: TellOfRelease,
+): Promise<void> {
   if (!('serviceWorker' in navigator)) return;
   const mark = markOf(userId);
   const marked = await caches.has(mark);
@@ -15,10 +22,13 @@ export async function openOffline(userId: string, pathname: string): Promise<voi
   // Not for a student who is signing out, or whose page this isn't.
   if (!holdsSession(userId)) return;
   if (!marked) await caches.open(mark);
-  await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+  const registration = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+  watchReleases(registration, tellOfRelease);
   // As it starts it fetches the first pages by itself: asked for again here, they are there then,
   // unless the connection failed, or another student signed in.
   const { active, waiting } = await navigator.serviceWorker.ready;
-  const message: KeepMessage = { type: 'keep', addresses: [...FIRST_PAGES, pathname] };
+  const message: ToWorker = { type: 'keep', addresses: [...FIRST_PAGES, pathname] };
   for (const worker of [active, waiting]) worker?.postMessage(message);
+  // An installed app asks the browser not to clear what it keeps when the device is short of space.
+  if (window.matchMedia('(display-mode: standalone)').matches) await navigator.storage.persist();
 }

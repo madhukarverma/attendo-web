@@ -54,9 +54,3 @@ export function isMark(cacheName: string): boolean {
 export function goesWithStudent(cacheName: string): boolean {
   return cacheName.startsWith(OF_STUDENT);
 }
-
-/** What a page asks of the worker: to keep the pages of these addresses, those on the list. */
-export interface KeepMessage {
-  type: 'keep';
-  addresses: readonly string[];
-}

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Toasts, useToast } from './toasts';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { showToast, Toasts, useToast } from './toasts';
 
 // Toasts for the app's screens (9.6): the kit's Toaster comes with the first screen that has a use
 // for it (PERF-N-003), and a screen's toasts go with it. The kit is the real one, with sonner; its
@@ -30,6 +30,10 @@ function openScreen() {
   };
 }
 
+beforeAll(async () => {
+  // The kit draws one of its icons. Node.js reads all of them, which takes a while.
+  await import('@phosphor-icons/react/ssr');
+}, 30_000);
 beforeEach(() => {
   render(<Toasts label="Messages" />);
 });
@@ -79,5 +83,30 @@ describe('9.6 the app’s toasts', () => {
     say('Marked OS absent');
     await act(() => new Promise((done) => setTimeout(done, 50)));
     expect(screen.queryByText('Marked OS absent')).toBeNull();
+  });
+
+  it('4.8 one that belongs to no screen stays, until one of its buttons is pressed', async () => {
+    const reload = vi.fn();
+    const { say, leave } = openScreen();
+    act(() => {
+      showToast('A new version is ready', {
+        action: { label: 'Reload', onClick: reload },
+        close: 'Close',
+        slot: 'release',
+      });
+    });
+    await screen.findByText('A new version is ready');
+    say('Marked DSA present');
+    await screen.findByText('Marked DSA present');
+    leave();
+    await waitFor(() => {
+      expect(screen.queryByText('Marked DSA present')).toBeNull();
+    });
+    expect(screen.getByRole('button', { name: 'Reload' })).toBeTruthy();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Close' }));
+    await waitFor(() => {
+      expect(screen.queryByText('A new version is ready')).toBeNull();
+    });
+    expect(reload).not.toHaveBeenCalled();
   });
 });

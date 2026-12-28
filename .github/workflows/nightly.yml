@@ -81,7 +81,7 @@ jobs:
         run: pnpm --filter @attendo/web build
 
       - name: Install Chromium and WebKit for Playwright
-        run: pnpm --filter @attendo/web exec playwright install --with-deps chromium webkit
+        run: pnpm --filter @attendo/web exec playwright install --with-deps --no-shell chromium webkit
 
       - name: Full Playwright set with axe, every project (14.1, A11Y-N-001)
         run: pnpm --filter @attendo/web test:e2e
@@ -135,7 +135,7 @@ jobs:
           --start-server-ready-pattern="Ready in"
 
       - name: Install Chromium for Playwright
-        run: pnpm --filter @attendo/web exec playwright install --with-deps chromium
+        run: pnpm --filter @attendo/web exec playwright install --with-deps --no-shell chromium
 
       # e2e/signed-in.setup.ts signs an onboarded student in and keeps the session, as the e2e job
       # does.

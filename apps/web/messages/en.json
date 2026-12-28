@@ -204,11 +204,11 @@
           "questions": {
             "offline": {
               "question": "Does Attendo work without internet?",
-              "answer": "Yes. Marks are saved on your device first, so you can mark classes offline. They sync to your account when you're back online and reach your other devices within a minute."
+              "answer": "Yes, once you've opened it on that device with internet. From then on Home, Classes and your subjects open without it too, and marks are saved on your device first. They sync to your account when you're back online and reach your other devices within a minute. On an iPhone or iPad, and in Safari on a Mac, open Attendo with internet at least every 7 days: after a week without a visit, the browser clears what a site keeps on the device, marks that haven't synced included. The app on your Home Screen isn't cleared like that, but it starts without the marks that haven't synced, so connect before you add it."
             },
             "install": {
               "question": "Can I install Attendo like an app?",
-              "answer": "Yes. On Android, open the site in Chrome and choose Install app. On iPhone, open it in Safari, tap Share, then Add to Home Screen. It then opens full screen, like an app."
+              "answer": "Yes. In Chrome or Edge, on Android or a computer, sign in, press the round button with your initial at the top and choose Install app. If it isn't there, look in the browser's own menu. On iPhone, open the site in Safari, tap Share, then Add to Home Screen, and sign in again there if it asks. Attendo then opens like an app, without the browser around it."
             },
             "notifications": {
               "question": "Will Attendo send me notifications?",
@@ -599,7 +599,12 @@
     },
     "account": {
       "label": "Account menu",
+      "install": "Install app",
       "signingOut": "Signing out…"
+    },
+    "release": {
+      "ready": "A new version is ready",
+      "reload": "Reload"
     },
     "error": {
       "title": "Something went wrong",

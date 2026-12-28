@@ -27,8 +27,8 @@ import { useMotionMode } from './use-motion-mode';
 // theme and motion follow the student's choice in Settings, else the device (SET-F-010,
 // SET-F-030): the pre-paint script set them before the first paint, and the shell keeps <html> in
 // step as they change. Personal data syncs underneath (SyncProvider), the pages open without a
-// connection (OfflineApp), and signing out from the header and from Settings is one and the same
-// (SignOutProvider).
+// connection and a new version announces itself (OfflineApp), and signing out from the header and
+// from Settings is one and the same (SignOutProvider).
 
 function NavLink({ href, children, ...rest }: NavLinkProps) {
   return (
@@ -71,7 +71,7 @@ export function AppFrame({
   return (
     // Another student's page starts afresh, also when a refresh brings it into this one.
     <SyncProvider key={userId} userId={userId}>
-      <OfflineApp pathname={pathname} />
+      <OfflineApp pathname={pathname} copy={copy.release} />
       <SignOutProvider pathname={pathname}>
         <MotionRoot mode={mode} className="flex min-h-dvh flex-col lg:pl-[248px]">
           <AppHeader copy={copy} pathname={pathname} />
@@ -85,10 +85,11 @@ export function AppFrame({
             mark={<LinkIcon />}
           />
           {/* A new element per page, so each tab's page fades in (globals.css, MOT-U-002). It has
-              all the height that is left, and so has a page that grows (ATT-U-021). */}
+              all the height that is left, and so has a page that grows (ATT-U-021). Its end stays
+              clear of the bar, and of a toast that stays. */}
           <div
             key={pathname}
-            className={`app-page${fade} flex grow flex-col pb-[calc(64px+env(safe-area-inset-bottom))] *:w-full lg:pb-0`}
+            className={`app-page${fade} flex grow flex-col pb-[calc(64px+env(safe-area-inset-bottom)+var(--ui-toast-room))] *:w-full lg:pb-(--ui-toast-room)`}
           >
             <ErrorCopyProvider copy={copy.error}>{children}</ErrorCopyProvider>
           </div>

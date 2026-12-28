@@ -17,7 +17,11 @@ const deployed = process.env.E2E_BASE_URL;
 const baseURL = deployed ?? `http://localhost:${String(port)}`;
 const ci = Boolean(process.env.CI);
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
-const chromiumLaunch = { launchOptions: executablePath ? { executablePath } : {} };
+// The whole Chromium, as students have it. Left to itself, Playwright starts a cut-down one without
+// a window, which has no Background Sync (4.4.7).
+const chromiumLaunch = executablePath
+  ? { launchOptions: { executablePath } }
+  : { channel: 'chromium' };
 
 // The server the tests start, unless E2E_BASE_URL names a deployed site.
 const server: PlaywrightTestConfig['webServer'] = {

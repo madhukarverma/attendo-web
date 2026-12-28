@@ -113,7 +113,7 @@ Versions checked with `pnpm view` on 10 Dec 2026.
 | `react`, `react-dom`        | 19        | 19.3.1 |                                                                                                                                                           |
 | `next-intl`                 | 4         | 4.17.4 | One locale, `en`, without i18n routing (4.7). Its message extractor brings `@swc/core` and `@parcel/watcher`, whose install scripts stay blocked (unused) |
 | `tailwindcss`               | 4         | 4.3.5  | Same pin as TG7, now also a dev dependency of `apps/web`                                                                                                  |
-| `@playwright/test`          |           | 1.66.1 | CI installs Chromium with `playwright install --with-deps chromium`; the nightly run (TG15) adds WebKit                                                   |
+| `@playwright/test`          |           | 1.66.1 | CI installs the whole Chromium, not its headless shell (`playwright install --with-deps --no-shell chromium`); the nightly run (TG15) adds WebKit         |
 | `@axe-core/playwright`      |           | 4.14.1 |                                                                                                                                                           |
 | `@next/eslint-plugin-next`  |           | 16.5.3 | D5, ADR-0024: Next.js 16 no longer ships `next lint`                                                                                                      |
 | `eslint-plugin-react-hooks` |           | 7.1.1  | D5, ADR-0024: hook rules and the React Compiler rules (PERF-N-010)                                                                                        |

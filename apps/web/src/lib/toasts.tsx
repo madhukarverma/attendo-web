@@ -23,6 +23,13 @@ async function withKit(call: (kit: Kit) => void): Promise<void> {
   call(kit);
 }
 
+/** Shows a toast that belongs to no screen: it stays when the student goes to another one. */
+export function showToast(message: string, options: ToastOptions): void {
+  void withKit((loaded) => {
+    loaded.showToast(message, options);
+  });
+}
+
 /**
  * Shows a screen's toasts, one at a time: a new one takes the place of the one before without
  * moving (MOT-U-002). They go when the student leaves the screen, and so does what they offer.

@@ -72,6 +72,47 @@ export async function seriousAxeIssues(page: Page): Promise<string[]> {
 }
 
 /**
+ * The key that moves focus to the next link. WebKit's Tab skips links unless the system's
+ * "keyboard navigation" setting is on; Option-Tab (Alt+Tab) always includes them.
+ */
+export function nextKey(page: Page): string {
+  return page.context().browser()?.browserType().name() === 'webkit' ? 'Alt+Tab' : 'Tab';
+}
+
+/**
+ * Presses Tab `count` times and names each element that takes focus, with what is wrong with it: a
+ * navigation item or button without the 9.2 ring, or part of the page that the navigation, a
+ * message or the end of the screen covers (WCAG 2.4.11).
+ */
+export async function tabOrder(page: Page, count: number): Promise<string[]> {
+  const names: string[] = [];
+  for (let step = 0; step < count; step += 1) {
+    await page.keyboard.press(nextKey(page));
+    names.push(
+      await page.evaluate(async () => {
+        // WebKit scrolls to it with the next frame.
+        await new Promise((drawn) => {
+          requestAnimationFrame(() => requestAnimationFrame(drawn));
+        });
+        const focused = document.activeElement;
+        if (!focused) return '';
+        const name = focused.getAttribute('aria-label') ?? focused.textContent.trim();
+        const ring = getComputedStyle(focused).outlineStyle !== 'none';
+        if (focused.matches('.ui-nav__item, .ui-button') && !ring) return `${name} (no ring)`;
+        const box = focused.getBoundingClientRect();
+        const over = [...document.querySelectorAll('.ui-nav, .ui-toast')].some((one) => {
+          const { left, right, top, bottom } = one.getBoundingClientRect();
+          return box.left < right && box.right > left && box.top < bottom && box.bottom > top;
+        });
+        const covered = focused.closest('main') && (over || box.bottom > innerHeight);
+        return covered ? `${name} (covered)` : name;
+      }),
+    );
+  }
+  return names;
+}
+
+/**
  * Opens `path` and checks the page: a 200 that stays at that address, one h1, no serious axe
  * issues, no console errors or warnings and nothing the CSP blocked. `ready` waits for whatever
  * the page settles first.

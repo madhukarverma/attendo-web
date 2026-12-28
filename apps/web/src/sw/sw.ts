@@ -6,7 +6,8 @@ import {
   type PrecacheEntry,
   type RouteMatchCallback,
 } from 'serwist';
-import { keptAddress, pagesCache, type KeepMessage } from '../lib/pwa/kept-pages';
+import { keptAddress, pagesCache } from '../lib/pwa/kept-pages';
+import { SYNC_TAG, type ToWorker } from '../lib/pwa/messages';
 import {
   dropOlderCopies,
   keepFirstPages,
@@ -15,13 +16,14 @@ import {
   toKeep,
   type Release,
 } from './copies';
+import { askToSync, compare } from './open-pages';
 import { wayOf, type Way } from './requests';
 
 // The service worker (spec 4.8, ADR-0036), which `next build` makes with the app
 // (serwist.config.ts): it puts a list of files in place of `self.__SW_MANIFEST`, the build's
 // scripts, styles, fonts and icons, and /offline. All of them are fetched when the worker installs,
-// with the app's first pages. A new version waits until no Attendo page is open, or until a student
-// says "Reload"; it never reloads a page by itself.
+// with the app's first pages. A new version waits until no page of an older one is open, or until a
+// student says "Reload" (new-release.ts); it never reloads a page by itself.
 
 declare const self: ServiceWorkerGlobalScope & { __SW_MANIFEST: PrecacheEntry[] };
 
@@ -84,8 +86,19 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(dropOlderCopies(release));
 });
+
 self.addEventListener('message', (event) => {
-  const message = event.data as KeepMessage | null;
+  const message = event.data as ToWorker | null;
   if (message?.type === 'keep') event.waitUntil(keepPages(message.addresses, release));
+  if (message?.type === 'runs') event.waitUntil(compare(message.files, release, event, self));
+});
+
+/** Background Sync's event, which only Chrome and Edge have, and TypeScript doesn't know. */
+interface SyncEvent extends ExtendableEvent {
+  readonly tag: string;
+}
+self.addEventListener('sync', (event) => {
+  const { tag } = event as SyncEvent;
+  if (tag === SYNC_TAG) (event as SyncEvent).waitUntil(askToSync(self.clients));
 });
 serwist.addEventListeners();

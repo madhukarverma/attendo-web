@@ -73,6 +73,20 @@ describe('4.8 a deployment serves its service worker', () => {
     }
   });
 
+  test('4.8 the worker that takes itself away passes, and only without a list', async () => {
+    const worker = 'self.addEventListener("activate",()=>self.registration.unregister())';
+    const serving = (/** @type {string} */ text) =>
+      new Response(text, { headers: { 'content-type': 'text/javascript' } });
+    assert.deepEqual(await checkServiceWorker(deployment(FILES, { '/sw.js': serving(worker) })), {
+      files: 0,
+      problems: [],
+      removes: true,
+    });
+    const both = `${workerWith(['/offline'])};${worker}`;
+    const { problems } = await checkServiceWorker(deployment(FILES, { '/sw.js': serving(both) }));
+    assert.equal(problems[0], 'the list has not even a script');
+  });
+
   test('PERF-N-008 a file on the list that is not there fails', async () => {
     const { problems } = await checkServiceWorker(
       deployment([...FILES, '/_next/static/chunks/gone.js']),

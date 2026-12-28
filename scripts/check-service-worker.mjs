@@ -1,6 +1,8 @@
 // 4.8, PERF-N-008: a deployment serves its service worker, and every file on the worker's list. With
 // one of them missing no browser installs it, so nothing opens offline, and nothing says so. Only a
-// deployment shows it: Vercel takes the build apart in a way of its own (ADR-0036).
+// deployment shows it: Vercel takes the build apart in a way of its own (ADR-0036). The worker that
+// takes the others away in an emergency (apps/web/src/sw/remove.ts) has no list and passes too, with
+// a warning on the run in case it was forgotten there.
 // Usage: node scripts/check-service-worker.mjs <base URL>, for example the Vercel preview (with
 // VERCEL_AUTOMATION_BYPASS_SECRET, as in check-headers.mjs) or http://127.0.0.1:3100.
 import { fetcherFor } from './check-headers.mjs';
@@ -29,7 +31,7 @@ export function listOf(worker) {
 
 /**
  * @param {(path: string) => Promise<Response>} fetchPath
- * @returns {Promise<{ files: number, problems: string[] }>}
+ * @returns {Promise<{ files: number, problems: string[], removes?: true }>}
  */
 export async function checkServiceWorker(fetchPath) {
   const script = await fetchPath('/sw.js');
@@ -37,7 +39,11 @@ export async function checkServiceWorker(fetchPath) {
   if (script.status !== 200 || !type.includes('javascript')) {
     return { files: 0, problems: [`/sw.js answered ${String(script.status)}, ${type}`] };
   }
-  const list = listOf(await script.text());
+  const worker = await script.text();
+  const list = listOf(worker);
+  if (list.length === 0 && worker.includes('.unregister()')) {
+    return { files: 0, problems: [], removes: true };
+  }
   const problems = Object.entries(KINDS)
     .filter(([, kind]) => !list.some(({ url }) => kind.test(url)))
     .map(([name]) => `the list has not even ${name}`);
@@ -74,10 +80,14 @@ if (import.meta.main) {
     process.stderr.write('Usage: node scripts/check-service-worker.mjs <base URL>\n');
     process.exit(2);
   }
-  const { files, problems } = await checkServiceWorker(fetcherFor(base));
+  const { files, problems, removes } = await checkServiceWorker(fetcherFor(base));
   if (problems.length > 0) {
     process.stderr.write(`Service worker:\n${problems.map((p) => `  ${p}`).join('\n')}\n`);
     process.exit(1);
   }
-  process.stdout.write(`Service worker: served, with all ${String(files)} files on its list.\n`);
+  process.stdout.write(
+    removes
+      ? '::warning::The service worker takes itself away from every browser (docs/runbooks/incident.md).\n'
+      : `Service worker: served, with all ${String(files)} files on its list.\n`,
+  );
 }

@@ -122,7 +122,7 @@ export function Swipe({ copy, day }: { copy: ClassesCopy; day: ClassesDay }) {
         )}
       </div>
       {/* In sight above the navigation on a screen that is too low for the card and them. */}
-      <div className="sticky bottom-[calc(var(--ui-nav-clearance)-var(--space-4))] z-[2] flex bg-paper pt-2 pb-4">
+      <div className="sticky bottom-[calc(var(--ui-nav-clearance)-var(--space-4)+var(--ui-toast-room))] z-[2] flex bg-paper pt-2 pb-4">
         <RoundButton
           className="w-1/5"
           label={copy.marked.undo}

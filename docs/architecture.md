@@ -45,7 +45,7 @@ What exists after Stage 2 TG11:
 | Postgres | Four migrations: the base (enums, `profiles` with its sign-up trigger, `platform_roles`, `audit_log`, `feature_flags`, `job_runs`, `health()`), the college pack (institutions to courses, writable only by `is_pack_editor()`, with `set_academic_context` and `record_consent`), sync (`subjects`, `user_preferences`, `sync_push`, `sync_pull`, `complete_onboarding`), and `attendance_marks` with its part of sync; RLS on every table, 359 pgTAP assertions. The college pack seed is generated from `seed/` |
 | Auth | Email and Google. The flows are server actions in `apps/web/src/features/auth` with Turnstile (sign-up, forgot password), the Upstash limits and the Pwned Passwords check in front |
 | TanStack Query, Dexie, the sync RPCs | `packages/sync` runs in the tab that holds the sync lock (`apps/web/src/lib/sync/`; a tab still on an older release has its own); screens read through `useDeviceData`, write through `writeOnDevice`, and the running tab pushes 2 seconds after the last write; subjects, marks and preferences sync; a page opens only the signed-in student's data, and the engine talks to the server only with that student's session. A banner under the header says when changes need the student (SYNC-202, SYNC-204). What the queries of shared data hold is kept in the same device database until sign-out (ADR-0008): the student's term and their college's rules (`useStudent`, in `features/academics`) |
-| Service worker, manifest | Built. The worker (`apps/web/src/sw/`), made by `next build`, keeps the build's files and the pages of the app that hold nothing of the student's but their ID, so Home, Classes and every subject open without a connection (ADR-0036) |
+| Service worker, manifest | Built. The worker (`apps/web/src/sw/`), made by `next build`, keeps the build's files and the pages of the app that hold nothing of the student's but their ID, so Home, Classes and every subject open without a connection. The browser can install Attendo like an app, and a tab from before a release says that a new version is ready (ADR-0036) |
 | pg_cron, pg_net, Web Push | Stage 5 (reminders) |
 | Storage | Stage 8 (avatars) |
 | Calendar feed | Stage 3 |
@@ -140,5 +140,7 @@ Feature modules so far: `auth`, `onboarding`, `settings`, `academics`, `attendan
   pages are network first for 3 seconds, then a kept copy, for the pages whose HTML holds only the
   student's ID; public pages come from their copy at once and are refreshed behind it; `/api/*`,
   `/auth/*`, `/console/*` and Supabase requests never reach it. The copies go at sign-out and under
-  another student's session. Each build is a release with copies of its own.
+  another student's session. Each build is a release with copies of its own; a new one takes over
+  when no page of an older one can be open, or at the student's "Reload". Where the browser has
+  Background Sync, the worker has an open page sync once there is a connection.
 - **Time:** code reads the time only through the `Clock` in `packages/core` (14.3).
