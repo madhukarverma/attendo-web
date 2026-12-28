@@ -146,12 +146,14 @@ describe('4.8 the fresh answer for a public page', () => {
     expect(copies()).toEqual(['/help', '/terms']);
   });
 
-  it('4.8 of a newer release: it is not kept, and nobody reads the old one again', async () => {
+  it('4.8 of a newer release, or gone: it is not kept, and nobody reads the old one again', async () => {
     expect(await toKeep('/terms', page('newer.js'), RELEASE)).toBeNull();
     expect(copies()).toEqual(['/help']);
+    expect(await toKeep('/help', page('main.js', 404), RELEASE)).toBeNull();
+    expect(copies()).toEqual([]);
   });
 
-  it('4.8 no answer that is an error takes the copy away', async () => {
+  it('4.8 a server that fails takes no copy away', async () => {
     expect(await toKeep('/terms', page('main.js', 500), RELEASE)).toBeNull();
     expect(copies()).toEqual(['/help', '/terms']);
   });

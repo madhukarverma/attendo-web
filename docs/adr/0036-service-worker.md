@@ -51,8 +51,8 @@ as soon as it runs, and the other tabs, Settings and Settings › Appearance fro
 Their HTML holds the student's ID and nothing else of theirs. The worker fetches each copy itself,
 at the page's plain address: what the student opened could have more in it. It keeps no redirect, no
 error, and no page that names a file it doesn't have, which is what the server sends while an update
-waits. The copy of a public page goes then, so the next visit fetches it: the terms can't stay last
-month's because Attendo is always open somewhere.
+waits. The older copy of a public page goes then, so the next visit fetches it: the terms can't stay
+last month's because Attendo is always open somewhere.
 
 **One copy answers every address of a page**, `/app/classes?date=…` and any subject included. So
 what a kept page draws first never depends on the `?…` or on the subject: it reads those with
@@ -73,8 +73,9 @@ don't load it.
   marks are saved on the device until there is one. `apps/web/e2e/offline.spec.ts` shows it in four
   browsers. An iPhone gives an app on the Home Screen a storage of its own, so the student signs in
   once more there.
-- With each release a device fetches the files that changed and three pages. At the first visit it
-  is about 2.5 MB unpacked, less what the page has loaded itself, after the page is idle.
+- With each release a device fetches the files that changed and the pages it had kept, three at
+  least. At the first visit it is about 2.5 MB unpacked, less what the page has loaded itself, after
+  the page is idle.
 - A page that takes over 3 seconds shows the last copy instead. A public page can be one visit old.
 - A kept page comes with the CSP nonce that it was sent with (SEC-S-028), so the nonce is the same
   each time that copy opens. The policy is otherwise the one of its release.

@@ -1,5 +1,6 @@
 import { expect, type Cookie, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { FIRST_PAGES, KEPT_PAGES } from '../src/lib/pwa/kept-pages';
 import { NEXT_RELEASE, test } from './connection';
 import {
   atHome,
@@ -19,21 +20,6 @@ test.use({ serviceWorkers: 'allow' });
 // In turn: the students are shared.
 test.describe.configure({ mode: 'default' });
 
-const FIRST_PAGES = ['/app', '/app/classes', '/app/classes/any'];
-/** D3: every page of the app that a browser may keep. */
-const KEPT_PAGES = [
-  ...FIRST_PAGES,
-  '/app/calendar',
-  '/app/focus',
-  '/app/friends',
-  '/app/groups',
-  '/app/notifications',
-  '/app/settings',
-  '/app/settings/appearance',
-  '/app/stats',
-  '/app/tasks',
-  '/app/timetable',
-].sort();
 /** An empty cache named for the student: whose the copies are. */
 const MARK = 'attendo-app-student-';
 
@@ -345,7 +331,7 @@ test.describe('4.4.9 the copies of pages that a browser keeps', { tag: '@smoke' 
       },
       [...KEPT_PAGES, '/app/settings/account', '/app/settings/academics', '/console', '/help'],
     );
-    await expect.poll(() => keptAddresses(page)).toEqual(KEPT_PAGES);
+    await expect.poll(() => keptAddresses(page)).toEqual([...KEPT_PAGES].sort());
 
     const { student } = await sharedData(page);
     if (student === undefined) throw new Error('The device has no copy of the student.');

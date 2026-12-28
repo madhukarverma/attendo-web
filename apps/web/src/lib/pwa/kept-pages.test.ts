@@ -3,6 +3,7 @@ import {
   FIRST_PAGES,
   goesWithStudent,
   isMark,
+  KEPT_PAGES,
   keptAddress,
   markOf,
   pagesCache,
@@ -20,10 +21,23 @@ describe('4.8 the pages that are kept', () => {
     expect(keptAddress(SUBJECT)).toBe('/app/classes/any');
   });
 
-  it("4.8 the app's other screens are kept too, under their own address", () => {
-    for (const path of ['tasks', 'timetable', 'notifications', 'settings', 'settings/appearance']) {
-      expect(keptAddress(`/app/${path}`)).toBe(`/app/${path}`);
-    }
+  it("4.8 the app's other tabs, Settings and Appearance are kept too, and nothing else", () => {
+    const others = [
+      '/app/calendar',
+      '/app/focus',
+      '/app/friends',
+      '/app/groups',
+      '/app/notifications',
+      '/app/settings',
+      '/app/settings/appearance',
+      '/app/stats',
+      '/app/tasks',
+      '/app/timetable',
+    ];
+    expect([...KEPT_PAGES]).toHaveLength(FIRST_PAGES.length + others.length);
+    expect([...KEPT_PAGES]).toEqual(expect.arrayContaining([...FIRST_PAGES, ...others]));
+    // Each under its own address.
+    expect(others.map(keptAddress)).toEqual(others);
   });
 
   it('4.4.9 a page that holds more of the student than their ID is never kept', () => {

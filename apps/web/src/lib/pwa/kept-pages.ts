@@ -13,7 +13,7 @@ export const FIRST_PAGES: readonly string[] = ['/app', '/app/classes', ANY_SUBJE
  * Every page that may be kept: the others from their first visit on. Settings › Account and
  * Academics hold the email address and the term, so they aren't here and need a connection.
  */
-const KEPT = new Set([
+export const KEPT_PAGES: ReadonlySet<string> = new Set([
   ...FIRST_PAGES,
   '/app/tasks',
   '/app/focus',
@@ -30,7 +30,7 @@ const KEPT = new Set([
 /** The address that the copy of a page is fetched from and kept under, or null if none is kept. */
 export function keptAddress(pathname: string): string | null {
   if (/^\/app\/classes\/[^/]+$/u.test(pathname)) return ANY_SUBJECT;
-  return KEPT.has(pathname) ? pathname : null;
+  return KEPT_PAGES.has(pathname) ? pathname : null;
 }
 
 // What the browser keeps with the student begins alike, so that it can go with them (4.4.9).

@@ -80,7 +80,7 @@ describe('4.8 a deployment serves its service worker', () => {
     assert.deepEqual(problems, ['/_next/static/chunks/gone.js answered 404']);
   });
 
-  test('SEC-S-019 a file on another site fails, and is not asked for', async () => {
+  test('SEC-S-019 a file on another site is named among the problems', async () => {
     const list = [...FILES, 'https://other.test/_next/static/a.js'];
     const { files, problems } = await checkServiceWorker((path) => {
       if (URL.canParse(path)) return Promise.reject(new Error('not on https://a.test'));

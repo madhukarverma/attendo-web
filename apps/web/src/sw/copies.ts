@@ -73,9 +73,10 @@ export function publicPagesCache(release: string): string {
 }
 
 /**
- * What to keep of the server's fresh answer for a public page, whose copy has just been shown. One
- * of a newer release can't be kept, and then the copy goes: the page is fetched from now on, or a
- * student who always has Attendo open would read last month's terms.
+ * What to keep of the server's fresh answer for a public page, whose copy has just been shown. A
+ * page of a newer release can't be kept, nor one that has gone or moved, and then the copy goes:
+ * the page is fetched from now on, or a student who always has Attendo open would read last month's
+ * terms. Only a server that fails says nothing about the page.
  */
 export async function toKeep(
   address: string,
@@ -83,7 +84,7 @@ export async function toKeep(
   release: Release,
 ): Promise<Response | null> {
   if (await isKeepable(response, release)) return response;
-  if (response.status === 200) {
+  if (response.status < 500) {
     await (await caches.open(publicPagesCache(release.name))).delete(address);
   }
   return null;
