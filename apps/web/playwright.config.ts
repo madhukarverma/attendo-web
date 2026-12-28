@@ -51,7 +51,9 @@ export default defineConfig({
   retries: 0,
   workers: 2,
   reporter: playwrightReporter,
-  use: { baseURL, trace: 'retain-on-failure' },
+  // The service worker (4.8) has tests of its own, offline.spec.ts, which allow it: what a worker
+  // answers, `page.route` never sees.
+  use: { baseURL, trace: 'retain-on-failure', serviceWorkers: 'block' },
   projects: [
     // Signs a seeded student in once (e2e/signed-in.setup.ts), before the projects that use it.
     {

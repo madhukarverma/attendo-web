@@ -19,7 +19,7 @@ export interface Release {
 }
 
 /** Every file of the build that a page names, in its tags and in its data. */
-const BUILD_FILE = /\/_next\/static\/[^"'\\?#\s]+/gu;
+const BUILD_FILE = /\/_next\/static\/[^"'\\\s]+/gu;
 
 /** Whether the server's answer is a page of this release. */
 export async function isKeepable(response: Response, { files }: Release): Promise<boolean> {

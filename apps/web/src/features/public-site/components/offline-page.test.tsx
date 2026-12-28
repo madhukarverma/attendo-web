@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OfflinePage } from './offline-page';
@@ -15,8 +15,10 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
-  vi.clearAllMocks();
+  reload.mockClear();
 });
 
 describe('4.8 the offline page', () => {
@@ -35,15 +37,32 @@ describe('4.8 the offline page', () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
-  it('4.8 loads it by itself once there is a connection, and only while it is shown', async () => {
+  it('4.8 loads it by itself a second after the connection is back, or the student is', async () => {
+    vi.useFakeTimers();
+    const seen = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
     const { unmount } = render(await OfflinePage());
+    const online = () => window.dispatchEvent(new Event('online'));
+    const looks = () => document.dispatchEvent(new Event('visibilitychange'));
+
+    online();
+    vi.advanceTimersByTime(999);
     expect(reload).not.toHaveBeenCalled();
-    act(() => {
-      window.dispatchEvent(new Event('online'));
-    });
+    vi.advanceTimersByTime(1);
     expect(reload).toHaveBeenCalledTimes(1);
+
+    looks();
+    online();
+    vi.advanceTimersByTime(1000);
+    expect(reload).toHaveBeenCalledTimes(2);
+    seen.mockReturnValue('hidden');
+    looks();
+    vi.advanceTimersByTime(1000);
+    expect(reload).toHaveBeenCalledTimes(2);
+
+    online();
     unmount();
-    window.dispatchEvent(new Event('online'));
-    expect(reload).toHaveBeenCalledTimes(1);
+    online();
+    vi.advanceTimersByTime(1000);
+    expect(reload).toHaveBeenCalledTimes(2);
   });
 });

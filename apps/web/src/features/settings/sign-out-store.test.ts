@@ -2,8 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { later } from '../../test/later';
 
 // Sign-out's device steps (spec 4.4.9) go through the sync package: the final push with its check,
-// then deleting the database once sync has stopped in every tab. Never more than the student has
-// agreed to lose goes with it, and nothing on this page makes the database again.
+// then deleting the database once sync has stopped in every tab, and the pages kept for offline use.
+// Never more than the student has agreed to lose goes with it, and nothing on this page makes the
+// database again.
 
 const sync = vi.hoisted(() => {
   const engine = { stop: vi.fn(), idle: vi.fn(() => Promise.resolve()) };
@@ -34,6 +35,9 @@ vi.mock('../../lib/sync/own-session', () => ({
     page.closed = true;
   },
 }));
+
+const forgetPages = vi.hoisted(() => vi.fn(() => Promise.resolve()));
+vi.mock('../../lib/pwa/forget-pages', () => ({ forgetPages }));
 
 const { leaveDevice } = await import('./sign-out-store');
 const { writeOnDevice } = await import('../../lib/sync/device-write');
@@ -76,9 +80,19 @@ describe('4.4.9 sign-out on this device', () => {
     expect(sync.openSyncDatabase).toHaveBeenCalledWith('user-1');
     expect(sync.prepareSignOut).toHaveBeenCalledExactlyOnceWith(sync.engine);
     expect(sync.clearLocalData).not.toHaveBeenCalled();
+    const kept = later();
+    forgetPages.mockReturnValueOnce(kept.promise);
+    const over = vi.fn();
+    void done.then(over);
     stopped.settle(undefined);
-    expect(await done).toBe(0);
+    await vi.waitFor(() => {
+      expect(forgetPages).toHaveBeenCalledTimes(1);
+    });
     expect(sync.clearLocalData).toHaveBeenCalledExactlyOnceWith(sync.engine, sync.db, 0);
+    // The session ends only after this, once the device has forgotten the student.
+    expect(over).not.toHaveBeenCalled();
+    kept.settle(undefined);
+    expect(await done).toBe(0);
     // From now on a late save can't make the database again.
     await expect(save()).rejects.toThrow();
     expect(device.rejoin).not.toHaveBeenCalled();
@@ -88,6 +102,7 @@ describe('4.4.9 sign-out on this device', () => {
     sync.prepareSignOut.mockResolvedValue({ unsynced: 2, warning: 'SYNC-205' });
     expect(await leaveDevice(device, 0)).toBe(2);
     expect(device.leave).not.toHaveBeenCalled();
+    expect(forgetPages).not.toHaveBeenCalled();
     expect(sync.engine.stop).toHaveBeenCalled();
     expect(sync.db.close).toHaveBeenCalled();
     await save();

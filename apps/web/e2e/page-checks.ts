@@ -13,6 +13,9 @@ import { expect, type Locator, type Page, type Route } from '@playwright/test';
 const WEBKIT_ISOLATION_NOTICE =
   "This document is not cross-origin isolated because the Cross-Origin-Embedder-Policy header is missing (it must be 'require-corp'). window.crossOriginIsolated is false and SharedArrayBuffer is unavailable.";
 
+/** What Playwright says where a page of the app starts its service worker (playwright.config.ts). */
+const BLOCKED_WORKER = 'Service Worker registration blocked by Playwright';
+
 /**
  * Collects console errors and warnings, and uncaught exceptions, while a test runs: PUB-N-012
  * allows none on a public page or a main app screen, and most CSP violations are console errors
@@ -23,9 +26,8 @@ export function watchConsole(page: Page): string[] {
   page.on('console', (message) => {
     const type = message.type();
     const text = message.text();
-    if (type === 'error' || (type === 'warning' && text !== WEBKIT_ISOLATION_NOTICE)) {
-      problems.push(`${type}: ${text}`);
-    }
+    const expected = [WEBKIT_ISOLATION_NOTICE, BLOCKED_WORKER].includes(text);
+    if (type === 'error' || (type === 'warning' && !expected)) problems.push(`${type}: ${text}`);
   });
   page.on('pageerror', (error) => problems.push(`uncaught: ${error.message}`));
   return problems;

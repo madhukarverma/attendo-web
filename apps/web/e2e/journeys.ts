@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import path from 'node:path';
 import { standInTurnstile } from './turnstile';
 
@@ -31,6 +31,7 @@ function testUserPassword(): string {
 const STUDENTS = {
   academics: { chromium: 1, webkit: 3, 'pixel-7': 4, 'iphone-14': 5 },
   attendance: { chromium: 7, webkit: 8, 'pixel-7': 9, 'iphone-14': 10 },
+  offline: { chromium: 15, webkit: 16, 'pixel-7': 17, 'iphone-14': 18 },
 } satisfies Record<string, Record<string, number>>;
 
 export function studentFor(journey: keyof typeof STUDENTS, project: string): string {
@@ -107,6 +108,22 @@ export async function chooseSemesterOne(page: Page): Promise<void> {
 export async function atHome(page: Page): Promise<void> {
   const greeting = /^(?:Good (?:morning|afternoon|evening)|Hi), \S/u;
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(greeting);
+}
+
+/** On Classes, the card of the subject with this short name (8.4). */
+export function card(page: Page, shortName: string): Locator {
+  return page
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('heading', { level: 2, name: shortName, exact: true }) });
+}
+
+/** The button on a subject's card that marks the day. */
+export function mark(
+  page: Page,
+  shortName: string,
+  status: 'Present' | 'Absent' | 'No class',
+): Locator {
+  return card(page, shortName).getByRole('button', { name: status });
 }
 
 /** Onboarding's last two steps from the subjects step: the subjects offered, no class group. */
