@@ -1,13 +1,12 @@
 'use client';
 import { useSearchParams } from 'next/navigation';
-import { startTransition, useEffect, useState, useSyncExternalStore } from 'react';
+import { startTransition, useEffect, useState } from 'react';
+import { onLinkPress } from './on-link-press';
+import { useInBrowser } from './use-in-browser';
 
 // Safari throws once an address has changed 100 times in 10 seconds, and Next.js changes it twice
 // for each one: an arrow key held on the strip of days gets there in 2 seconds.
 const WRITE_AFTER_MS = 300;
-
-/** Next.js draws again by itself when the address changes. */
-const nothingToFollow = () => () => undefined;
 
 /**
  * What the address says for `name` after its `?`; null without it. A page's HTML and its first
@@ -15,12 +14,9 @@ const nothingToFollow = () => () => undefined;
  * addresses (ADR-0036), and React has to find in it what it draws itself.
  */
 export function useInAddress(name: string): string | null {
+  // Next.js draws again by itself when the address changes.
   const value = useSearchParams().get(name);
-  return useSyncExternalStore(
-    nothingToFollow,
-    () => value,
-    () => null,
-  );
+  return useInBrowser(() => value, null);
 }
 
 /**
@@ -54,13 +50,10 @@ export function useAddressParam(name: string): [string | null, (value: string | 
     const writing = setTimeout(write, WRITE_AFTER_MS);
     // Next.js drops a page that is on its way when the address changes meanwhile, so a pressed link
     // comes after it.
-    const atLink = ({ target }: MouseEvent) => {
-      if (target instanceof Element && target.closest('a')) write();
-    };
-    window.addEventListener('click', atLink, true);
+    const unfollow = onLinkPress(write);
     const stop = () => {
       clearTimeout(writing);
-      window.removeEventListener('click', atLink, true);
+      unfollow();
     };
     return stop;
   }, [chosen, name]);

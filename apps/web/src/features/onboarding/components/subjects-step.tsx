@@ -12,9 +12,10 @@ import {
 import { Button } from '@attendo/ui/components/button';
 import { SegmentedControl } from '@attendo/ui/components/segmented-control';
 import { TextField } from '@attendo/ui/components/text-field';
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type SubmitEvent } from 'react';
+import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react';
 import { fill } from '../../../lib/copy';
 import { Form } from '../../../lib/forms/form';
+import { useInBrowser } from '../../../lib/use-in-browser';
 import type { SubjectsData } from '../queries';
 import { ChoiceList } from './choice-list';
 import type { OnboardingCopy } from './copy';
@@ -130,19 +131,13 @@ function remember(termId: string, selection: Selection | null): void {
   }
 }
 
-const noSubscribe = () => () => undefined;
-
 /**
  * The server renders the fresh ticks; once hydrated, the form starts again from the ticks
  * saved before a reload, if any (a new key mounts it anew).
  */
 export function SubjectsStep(props: SubjectsStepProps) {
   const { termId, semester, courses, electiveSlots } = props.data;
-  const hydrated = useSyncExternalStore(
-    noSubscribe,
-    () => true,
-    () => false,
-  );
+  const hydrated = useInBrowser(() => true, false);
   const choices = subjectChoices({ courses, electiveSlots, semester });
   const fresh: Selection = {
     courseIds: choices.courses.filter((course) => course.checked).map((course) => course.courseId),

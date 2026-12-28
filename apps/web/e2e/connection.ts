@@ -3,12 +3,14 @@ import { createServer, request } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
 // For the service worker's tests (4.8): `page.route` doesn't see what a worker fetches, so this
-// stands between the browser and the app, and passes everything on. The cookies of localhost are
-// the same on every port.
+// stands between the browser and the app, and passes everything on but for what a test asks. The
+// cookies of localhost are the same on every port.
 
 export interface Connection {
   /** Keeps what the server answers at this path waiting until the test calls what this returns. */
   hold: (pathname: string) => () => void;
+  /** From now on the page at this path is what `change` makes of it. */
+  edit: (pathname: string, change: (html: string) => string) => void;
   /** From now on the site has the service worker of a new release. */
   release: () => Promise<void>;
 }
@@ -20,6 +22,7 @@ export const test = base.extend<{ connection: Connection & { address: string } }
   connection: async ({ browserName: _any }, provide, { project }) => {
     const app = new URL(project.use.baseURL ?? 'http://localhost:3100');
     const held = new Map<string, Promise<void>>();
+    const edits = new Map<string, (html: string) => string>();
     let nextWorker: string | null = null;
 
     const server = createServer((incoming, outgoing) => {
@@ -29,7 +32,13 @@ export const test = base.extend<{ connection: Connection & { address: string } }
         outgoing.writeHead(200, { 'Content-Type': 'text/javascript' }).end(nextWorker);
         return;
       }
-      void (held.get(pathname) ?? Promise.resolve()).then(() => {
+      void (held.get(pathname) ?? Promise.resolve()).then(async () => {
+        const change = edits.get(pathname);
+        if (change !== undefined) {
+          const html = change(await (await fetch(new URL(path, app))).text());
+          outgoing.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(html);
+          return;
+        }
         const asked = request(new URL(path, app), { method, headers }, (answer) => {
           outgoing.writeHead(answer.statusCode ?? 502, answer.headers);
           answer.pipe(outgoing);
@@ -49,6 +58,9 @@ export const test = base.extend<{ connection: Connection & { address: string } }
           held.delete(pathname);
           letGo();
         };
+      },
+      edit(pathname, change) {
+        edits.set(pathname, change);
       },
       async release() {
         const worker = await (await fetch(new URL('/sw.js', app))).text();

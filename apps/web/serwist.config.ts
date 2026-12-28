@@ -19,8 +19,9 @@ export async function buildServiceWorker(): Promise<void> {
       // `.next/static/<build>/`: no page of the App Router asks for these.
       globIgnores: ['.next/static/*/_*Manifest.js'],
       modifyURLPrefix: { '.next/': '/_next/', 'public/': '/' },
-      // Another content has another name.
-      dontCacheBustURLsMatching: /^\.next\/static\//u,
+      // Another content has another name: they need no revision, and what the page has loaded isn't
+      // fetched again.
+      dontCacheBustURLsMatching: /^\/_next\/static\//u,
       // Its text can change without any file above changing, so each build gives it another
       // revision, which is also the name of the worker's release (sw.ts).
       additionalPrecacheEntries: [{ url: '/offline', revision: randomUUID() }],

@@ -1,7 +1,14 @@
 // Proves the security header check (SEC-S-028, Stage 0 decision D6, SEC-S-017).
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { checkCors, checkHeaders, CORS_PROBES, parseCsp, PAGES } from '../check-headers.mjs';
+import {
+  checkCors,
+  checkHeaders,
+  CORS_PROBES,
+  fetcherFor,
+  parseCsp,
+  PAGES,
+} from '../check-headers.mjs';
 
 const staticCsp = [
   "default-src 'self'",
@@ -115,6 +122,26 @@ describe('SEC-S-028 security header check', () => {
       "CSP script-src lacks 'strict-dynamic'",
       "CSP script-src allows 'unsafe-inline' on a nonce page",
     ]);
+  });
+
+  test("SEC-S-019 the bypass goes to the deployment's own address alone", async (t) => {
+    const sent = t.mock.method(globalThis, 'fetch', () => Promise.resolve(new Response('')));
+    process.env.VERCEL_AUTOMATION_BYPASS_SECRET = 'made-up';
+    t.after(() => {
+      delete process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
+    });
+    const fetchPath = fetcherFor('https://preview.test');
+    await fetchPath('/sw.js');
+    const [url, init] = sent.mock.calls[0]?.arguments ?? [];
+    assert.equal(String(url), 'https://preview.test/sw.js');
+    assert.deepEqual(init?.headers, { 'x-vercel-protection-bypass': 'made-up' });
+    for (const elsewhere of [
+      'https://other.test/a.js',
+      '//other.test/a.js',
+      'http://preview.test/',
+    ])
+      await assert.rejects(fetchPath(elsewhere), /^Error: not on https:\/\/preview\.test$/);
+    assert.equal(sent.mock.callCount(), 1);
   });
 
   test('SEC-S-028 the policy parser reads directives and sources', () => {

@@ -206,10 +206,11 @@ flowchart LR
   Backups therefore run only from the private `attendo-backups` repository.
 - No rate limits yet: the only open endpoints are `/api/health` and placeholder pages.
 - Sentry and Upstash may store technical data outside India (PRV-P-006); never personal data.
-- The preview check's bypass header goes with every request the previewed page makes, to any host
-  (Chrome's extra headers can't be limited to one). Today the public pages request only their own
-  origin and Lighthouse blocks Sentry's hosts; when `/sign-in` loads Turnstile (Stage 1), switch to
-  Vercel's bypass cookie or block that host (STATUS open issues).
+- In the preview check's Lighthouse run the bypass header goes with every request the previewed page
+  makes, to any host (Chrome's extra headers can't be limited to one; the check's own scripts send
+  it to the preview alone). Today the public pages request only their own origin and Lighthouse
+  blocks Sentry's hosts; when `/sign-in` loads Turnstile (Stage 1), switch to Vercel's bypass cookie
+  or block that host (STATUS open issues).
 - A manual preview run uses its own branch's steps and scripts with the bypass secret, so that a
   change to the checks can prove itself on its own preview (17 Dec 2026). Only write access can
   start one, and write access could already read the secret from a workflow of its own; the job

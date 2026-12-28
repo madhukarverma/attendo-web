@@ -15,6 +15,7 @@ export function fakeCaches() {
         store.set(address, response);
         return Promise.resolve();
       },
+      delete: (address: string) => Promise.resolve(store.delete(address)),
       keys: () =>
         Promise.resolve([...store.keys()].map((address) => ({ url: `https://a.test${address}` }))),
     });

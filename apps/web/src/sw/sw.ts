@@ -9,10 +9,10 @@ import {
 import { keptAddress, pagesCache, type KeepMessage } from '../lib/pwa/kept-pages';
 import {
   dropOlderCopies,
-  isKeepable,
   keepFirstPages,
   keepPages,
   publicPagesCache,
+  toKeep,
   type Release,
 } from './copies';
 import { wayOf, type Way } from './requests';
@@ -67,8 +67,8 @@ const serwist = new Serwist({
         plugins: [
           {
             cacheKeyWillBeUsed: ({ request }) => Promise.resolve(new URL(request.url).pathname),
-            cacheWillUpdate: async ({ response }) =>
-              (await isKeepable(response, release)) ? response : null,
+            cacheWillUpdate: ({ request, response }) =>
+              toKeep(new URL(request.url).pathname, response, release),
           },
         ],
       }),

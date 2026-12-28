@@ -10,10 +10,12 @@ import { goesWithStudent, isMark } from './kept-pages';
 export async function forgetPages(): Promise<void> {
   // Only a secure page has caches.
   if (!('caches' in window)) return;
+  // One that can't be deleted keeps none of the others.
+  const drop = (name: string) => caches.delete(name).catch(reportLazily);
   try {
     const names = (await caches.keys()).filter(goesWithStudent);
-    await Promise.all(names.filter(isMark).map((name) => caches.delete(name)));
-    await Promise.all(names.map((name) => caches.delete(name)));
+    await Promise.all(names.filter(isMark).map(drop));
+    await Promise.all(names.map(drop));
   } catch (error) {
     reportLazily(error);
   }

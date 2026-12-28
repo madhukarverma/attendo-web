@@ -14,9 +14,17 @@ const KINDS = {
   'the offline page': /^\/offline$/,
 };
 
-/** @param {string} worker the text of /sw.js @returns {string[]} the addresses on its list */
+/**
+ * @param {string} worker the text of /sw.js
+ * @returns {{ url: string, revision: string | null }[]} its list: each file's address, and what
+ *   tells one version of it from the next where the address doesn't
+ */
 export function listOf(worker) {
-  return [...worker.matchAll(/\burl:"([^"]+)"/g)].map((entry) => String(entry[1]));
+  return [...worker.matchAll(/\{[^{}]*\burl:"[^{}]*\}/g)].flatMap(([entry]) => {
+    const url = /\burl:"([^"]+)"/.exec(entry)?.[1];
+    const revision = /\brevision:(?:null|"([^"]+)")/.exec(entry);
+    return url && revision ? [{ url, revision: revision[1] ?? null }] : [];
+  });
 }
 
 /**
@@ -31,18 +39,31 @@ export async function checkServiceWorker(fetchPath) {
   }
   const list = listOf(await script.text());
   const problems = Object.entries(KINDS)
-    .filter(([, kind]) => !list.some((url) => kind.test(url)))
+    .filter(([, kind]) => !list.some(({ url }) => kind.test(url)))
     .map(([name]) => `the list has not even ${name}`);
   const answers = await Promise.all(
-    list.map(async (url) => ({ url, status: (await fetchPath(url)).status })),
+    list.map(async ({ url }) => {
+      try {
+        const { status } = await fetchPath(url);
+        return status === 200 ? [] : [`${url} answered ${String(status)}`];
+      } catch (error) {
+        return [`${url}: ${error instanceof Error ? error.message : String(error)}`];
+      }
+    }),
   );
-  for (const { url, status } of answers) {
-    if (status !== 200) problems.push(`${url} answered ${String(status)}`);
+  problems.push(...answers.flat());
+  for (const { url, revision } of list) {
+    // The browser has it already, from the page: with a revision the worker fetches it once more.
+    if (revision !== null && url.startsWith('/_next/static/'))
+      problems.push(`${url} has a revision, though another content gets another address`);
+    if (revision === null && !url.startsWith('/_next/static/'))
+      problems.push(`${url} has no revision, so a change to it reaches nobody`);
   }
   // A page is kept only if every file that it names is on the list (apps/web/src/sw/copies.ts).
   const page = await (await fetchPath('/offline')).text();
   for (const file of new Set(page.match(/\/_next\/static\/[^"'\\\s]+/g) ?? [])) {
-    if (!list.includes(file)) problems.push(`/offline names ${file}, which is not on the list`);
+    if (!list.some(({ url }) => url === file))
+      problems.push(`/offline names ${file}, which is not on the list`);
   }
   return { files: list.length, problems };
 }

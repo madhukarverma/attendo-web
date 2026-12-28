@@ -1,6 +1,7 @@
 'use client';
 import { Button } from '@attendo/ui/components/button';
 import { useEffect } from 'react';
+import { onLinkPress } from '../../../lib/on-link-press';
 
 function loadAgain() {
   window.location.reload();
@@ -8,7 +9,7 @@ function loadAgain() {
 
 /**
  * How long a connection that has just come back gets before it is used: the first request often
- * comes too early, and a page that the student pressed a link to in that moment comes first.
+ * comes too early.
  */
 const SETTLES_MS = 1000;
 
@@ -19,8 +20,11 @@ const SETTLES_MS = 1000;
 export function TryAgain({ label }: { label: string }) {
   useEffect(() => {
     let timer = 0;
-    const soon = () => {
+    const not = () => {
       window.clearTimeout(timer);
+    };
+    const soon = () => {
+      not();
       timer = window.setTimeout(loadAgain, SETTLES_MS);
     };
     const whenSeen = () => {
@@ -28,8 +32,11 @@ export function TryAgain({ label }: { label: string }) {
     };
     window.addEventListener('online', soon);
     document.addEventListener('visibilitychange', whenSeen);
+    // The page that they have chosen instead may take longer than that to come.
+    const unfollow = onLinkPress(not);
     return () => {
-      window.clearTimeout(timer);
+      not();
+      unfollow();
       window.removeEventListener('online', soon);
       document.removeEventListener('visibilitychange', whenSeen);
     };

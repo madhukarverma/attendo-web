@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OfflinePage } from './offline-page';
@@ -67,5 +67,24 @@ describe('4.8 the offline page', () => {
     online();
     vi.advanceTimersByTime(1000);
     expect(reload).toHaveBeenCalledTimes(3);
+  });
+
+  it('4.8 a link pressed in that second comes first, however long its page takes', async () => {
+    vi.useFakeTimers();
+    render(await OfflinePage());
+    window.dispatchEvent(new Event('online'));
+    fireEvent.click(screen.getByRole('heading', { level: 1 }));
+    vi.advanceTimersByTime(1000);
+    expect(reload).toHaveBeenCalledTimes(1);
+
+    window.dispatchEvent(new Event('online'));
+    const link = screen.getByText('Open Classes');
+    // jsdom opens no other page.
+    link.addEventListener('click', (event) => {
+      event.preventDefault();
+    });
+    fireEvent.click(link);
+    vi.advanceTimersByTime(60_000);
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 });

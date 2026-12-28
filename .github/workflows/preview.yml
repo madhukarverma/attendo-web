@@ -11,8 +11,8 @@
 # the event. A manual run (write access only) checks one preview address again, with the steps and
 # scripts of the branch it starts from: from a branch that changes these checks, the change proves
 # itself on its own preview (docs/security/threat-model.md). It refuses Dependabot branches, whose
-# code comes from outside. The secret reaches only the three steps that send it, only to this
-# team's preview host.
+# code comes from outside. The secret reaches only the three steps that send it: the two scripts to
+# this preview's own address alone, Lighthouse with whatever the page asks for (accepted there).
 #
 # Vercel's event runs on the default branch, so the run's own check doesn't show on the pull
 # request. It reports to the previewed commit instead (a manual run, to the commit it's given), as

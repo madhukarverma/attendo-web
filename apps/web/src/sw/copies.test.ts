@@ -7,6 +7,7 @@ import {
   keepFirstPages,
   keepPages,
   publicPagesCache,
+  toKeep,
   type Release,
 } from './copies';
 
@@ -96,8 +97,8 @@ describe('4.8 keeping pages', () => {
 
   describe('4.4.9 a page that arrives after the student has signed out', () => {
     const signOut = async () => {
-      await store.caches.delete(MARK);
-      await store.caches.delete(pagesCache('r2'));
+      for (const name of [MARK, pagesCache('r1'), pagesCache('r2')])
+        await store.caches.delete(name);
     };
 
     it('4.4.9 is not kept', async () => {
@@ -119,6 +120,40 @@ describe('4.8 keeping pages', () => {
       expect(server).toHaveBeenCalledTimes(1);
       expect(store.kept()).toEqual({ [pagesCache('r2')]: [] });
     });
+
+    it('4.4.9 is not even asked for by a release that starts at that moment', async () => {
+      await store.fill(pagesCache('r1'), ['/app', '/app/tasks']);
+      vi.spyOn(store.caches, 'keys').mockImplementationOnce(async () => {
+        await signOut();
+        return [MARK, pagesCache('r1')];
+      });
+      await keepFirstPages(RELEASE);
+      expect(server).not.toHaveBeenCalled();
+      expect(store.kept()).toEqual({ [pagesCache('r1')]: [] });
+    });
+  });
+});
+
+describe('4.8 the fresh answer for a public page', () => {
+  const copies = () => store.kept()[publicPagesCache('r2')];
+  beforeEach(async () => {
+    await store.fill(publicPagesCache('r2'), ['/help', '/terms']);
+  });
+
+  it('4.8 is kept for the next time', async () => {
+    const answer = page();
+    expect(await toKeep('/terms', answer, RELEASE)).toBe(answer);
+    expect(copies()).toEqual(['/help', '/terms']);
+  });
+
+  it('4.8 of a newer release: it is not kept, and nobody reads the old one again', async () => {
+    expect(await toKeep('/terms', page('newer.js'), RELEASE)).toBeNull();
+    expect(copies()).toEqual(['/help']);
+  });
+
+  it('4.8 no answer that is an error takes the copy away', async () => {
+    expect(await toKeep('/terms', page('main.js', 500), RELEASE)).toBeNull();
+    expect(copies()).toEqual(['/help', '/terms']);
   });
 });
 

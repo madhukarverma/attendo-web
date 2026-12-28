@@ -20,6 +20,20 @@ test.use({ serviceWorkers: 'allow' });
 test.describe.configure({ mode: 'default' });
 
 const FIRST_PAGES = ['/app', '/app/classes', '/app/classes/any'];
+/** D3: every page of the app that a browser may keep. */
+const KEPT_PAGES = [
+  ...FIRST_PAGES,
+  '/app/calendar',
+  '/app/focus',
+  '/app/friends',
+  '/app/groups',
+  '/app/notifications',
+  '/app/settings',
+  '/app/settings/appearance',
+  '/app/stats',
+  '/app/tasks',
+  '/app/timetable',
+].sort();
 /** An empty cache named for the student: whose the copies are. */
 const MARK = 'attendo-app-student-';
 
@@ -30,11 +44,11 @@ function cacheNames(page: Page): Promise<string[]> {
   return page.evaluate(() => caches.keys());
 }
 
-/** The copies of the app's pages that this browser keeps, by address. */
-async function keptPages(page: Page): Promise<Map<string, string>> {
-  const pages = await page.evaluate(async () => {
+/** The copies of pages that this browser keeps, by address: the app's, or the public ones. */
+async function keptPages(page: Page, whose = 'attendo-app-'): Promise<Map<string, string>> {
+  const pages = await page.evaluate(async (start) => {
     const found: [string, string][] = [];
-    for (const name of (await caches.keys()).filter((one) => one.startsWith('attendo-app-'))) {
+    for (const name of (await caches.keys()).filter((one) => one.startsWith(start))) {
       const cache = await caches.open(name);
       for (const request of await cache.keys()) {
         const html = await (await cache.match(request))?.text();
@@ -42,7 +56,7 @@ async function keptPages(page: Page): Promise<Map<string, string>> {
       }
     }
     return found;
-  });
+  }, whose);
   return new Map(pages);
 }
 
@@ -193,6 +207,45 @@ test.describe('4.8 the app without a connection', { tag: '@smoke' }, () => {
     }).toPass();
   });
 
+  test('4.8 a public page opens from its copy at once, and is up to date by the next visit', async ({
+    page,
+    context,
+    connection,
+  }) => {
+    await page.goto('/app');
+    await opensOffline(page);
+    await page.goto('/help');
+    const copy = async () => (await keptPages(page, 'attendo-public-pages-')).get('/help');
+    await expect.poll(copy).toContain('<h1');
+    const edition = page.locator('meta[name="edition"]');
+    const change = (content: string) => {
+      connection.edit('/help', (html) =>
+        html.replace('</head>', `<meta name="edition" content="${content}"/></head>`),
+      );
+    };
+
+    change('second');
+    const letGo = connection.hold('/help');
+    await page.goto('/help');
+    await expect(edition).toHaveCount(0);
+    letGo();
+    await expect.poll(copy).toContain('content="second"');
+    await page.goto('/help');
+    await expect(edition).toHaveAttribute('content', 'second');
+
+    // One of the next release can't be kept: it names files that this browser doesn't have.
+    const file = '/_next/static/chunks/of-the-next-release.js';
+    change(file);
+    await page.goto('/help');
+    await expect(edition).toHaveAttribute('content', 'second');
+    await expect.poll(copy).toBeUndefined();
+    await page.goto('/help');
+    await expect(edition).toHaveAttribute('content', file);
+    await context.setOffline(true);
+    await page.goto('/help');
+    await expect(title(page)).toHaveText("You're offline");
+  });
+
   test('4.8 opens while a new version waits, and once that has taken over', async ({
     page,
     context,
@@ -285,6 +338,14 @@ test.describe('4.4.9 the copies of pages that a browser keeps', { tag: '@smoke' 
     await page.goto('/api/health');
     await page.goto('/app/settings');
     await expect.poll(() => keptAddresses(page)).toEqual([...FIRST_PAGES, '/app/settings']);
+    // As each of them has it do on the first visit.
+    await page.evaluate(
+      (addresses) => {
+        navigator.serviceWorker.controller?.postMessage({ type: 'keep', addresses });
+      },
+      [...KEPT_PAGES, '/app/settings/account', '/app/settings/academics', '/console', '/help'],
+    );
+    await expect.poll(() => keptAddresses(page)).toEqual(KEPT_PAGES);
 
     const { student } = await sharedData(page);
     if (student === undefined) throw new Error('The device has no copy of the student.');

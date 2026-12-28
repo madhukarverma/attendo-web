@@ -58,7 +58,9 @@ export async function keepPages(addresses: Iterable<string>, release: Release): 
 /** For a release that starts: the app's first pages, and those that an older one has kept. */
 export async function keepFirstPages(release: Release): Promise<void> {
   const addresses = [...FIRST_PAGES];
-  for (const name of (await caches.keys()).filter(goesWithStudent)) {
+  // Not the student's mark: to open a cache makes one, and they may have signed out just now.
+  const ofPages = (name: string) => goesWithStudent(name) && !isMark(name);
+  for (const name of (await caches.keys()).filter(ofPages)) {
     const kept = await (await caches.open(name)).keys();
     addresses.push(...kept.map(({ url }) => new URL(url).pathname));
   }
@@ -68,6 +70,23 @@ export async function keepFirstPages(release: Release): Promise<void> {
 /** A release's public pages. Nothing in them is anybody's, so they outlast a sign-out. */
 export function publicPagesCache(release: string): string {
   return `attendo-public-pages-${release}`;
+}
+
+/**
+ * What to keep of the server's fresh answer for a public page, whose copy has just been shown. One
+ * of a newer release can't be kept, and then the copy goes: the page is fetched from now on, or a
+ * student who always has Attendo open would read last month's terms.
+ */
+export async function toKeep(
+  address: string,
+  response: Response,
+  release: Release,
+): Promise<Response | null> {
+  if (await isKeepable(response, release)) return response;
+  if (response.status === 200) {
+    await (await caches.open(publicPagesCache(release.name))).delete(address);
+  }
+  return null;
 }
 
 /** Once a release has taken over: the copies of the older ones have lost their scripts. */

@@ -24,8 +24,9 @@ paths:
 - Copy (0.4 rule 7, 20.2): no em dashes, no emoji used as an icon, no stack traces.
 - States (9.12): every list or screen has loading (skeleton), empty, error and content.
 - Without a connection a page of the app opens from one kept copy, whatever its address (4.8,
-  ADR-0036). So it reads its `?…` only through `src/lib/use-address-param.ts`, and the server puts
-  nothing of the student's but their ID into a page on the list in `src/lib/pwa/kept-pages.ts`.
+  ADR-0036). So what it draws first reads its `?…` only through `src/lib/use-address-param.ts`, and
+  the server puts nothing of the student's but their ID into a page on the list in
+  `src/lib/pwa/kept-pages.ts`.
 - Errors show `{message} ({CODE})` with a section 17 code and `errors.<CODE>` in en.json. A new
   code also needs its help page (`/help/errors/<CODE>`). Only a form's own check, where nothing was
   sent or saved yet, has no code: its words say what to put right (ADR-0018).

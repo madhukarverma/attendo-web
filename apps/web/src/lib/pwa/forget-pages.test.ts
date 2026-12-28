@@ -31,9 +31,17 @@ describe('4.4.9 forgetting the kept pages', () => {
     expect(reportLazily).not.toHaveBeenCalled();
   });
 
-  it('4.4.9 one that cannot be deleted is reported, and keeps nobody signed in', async () => {
+  it('4.4.9 one that cannot be deleted is reported, and keeps none of the others', async () => {
+    const refused = new DOMException('The disk is full.', 'UnknownError');
+    vi.spyOn(store.caches, 'delete').mockRejectedValueOnce(refused);
+    await forgetPages();
+    expect(Object.keys(store.kept())).toEqual(OTHERS);
+    expect(reportLazily).toHaveBeenCalledExactlyOnceWith(refused);
+  });
+
+  it('4.4.9 a browser that lets nobody at its caches keeps nobody signed in', async () => {
     const refused = new DOMException('The operation is insecure.', 'SecurityError');
-    vi.spyOn(store.caches, 'delete').mockRejectedValue(refused);
+    vi.spyOn(store.caches, 'keys').mockRejectedValue(refused);
     await expect(forgetPages()).resolves.toBeUndefined();
     expect(reportLazily).toHaveBeenCalledExactlyOnceWith(refused);
   });

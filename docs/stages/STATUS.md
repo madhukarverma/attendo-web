@@ -123,14 +123,14 @@ only pages whose HTML holds the student's ID and nothing else of theirs: a new p
 (`src/lib/pwa/kept-pages.ts`) must hold to that, and `e2e/offline.spec.ts` looks into every copy.
 
 One copy answers all addresses of a page, so what a page of the app draws first may not depend on
-its `?…`, or React refuses the copy: read those through `lib/use-address-param.ts`, never through
-`useSearchParams`. The copies carry their student's mark, an empty cache; `forgetPages()` deletes it
-and them at sign-out and before another student's page loads, and the worker keeps none without it.
-A copy runs only with its own build's scripts: each build is a release of its own, and a page that
-names a file the worker lacks is shown and not kept. A preview and a release are asked for every file
-on the list (`scripts/check-service-worker.mjs`), since one that is missing would keep the worker
-from installing. In Playwright the worker is blocked but in `offline.spec.ts`: `page.route` sees
-nothing that it fetches.
+its `?…`, or React refuses the copy: there, read those through `lib/use-address-param.ts`, not with
+`useSearchParams` itself. The copies carry their student's mark, an empty cache; `forgetPages()`
+deletes it and them at sign-out and before another student's page loads, and the worker keeps none
+without it. A copy runs only with its own build's scripts: each build is a release of its own, and a
+page that names a file the worker lacks is shown and not kept. A preview and a release are asked for
+every file on the list (`scripts/check-service-worker.mjs`), since one that is missing would keep
+the worker from installing. In Playwright the worker is blocked but in `offline.spec.ts`:
+`page.route` sees nothing that it fetches.
 
 Since Stage 2 TG10 the header has the avatar (8.3): a button with the first letter of the student's
 name, once the device knows it, whose menu has the pages that the bottom bar has no room for, then

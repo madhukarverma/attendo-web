@@ -12,9 +12,23 @@ const FILES = [
   '/offline',
 ];
 
-/** The worker as esbuild writes it. @param {string[]} list */
-const workerWith = (list) =>
-  `var m=[${list.map((url) => `{revision:null,url:"${url}"}`).join(',')}];addEventListener("fetch",e=>e)`;
+/** Another content of a file under `/_next/static/` has another address. @param {string} url */
+const revisionOf = (url) => (url.startsWith('/_next/static/') ? null : 'r1');
+
+/**
+ * The worker as esbuild writes it: its list, in which either key may come first, and the page that
+ * it falls back to.
+ * @param {string[]} list
+ * @param {(url: string) => string | null} revision
+ */
+function workerWith(list, revision = revisionOf) {
+  const entries = list.map((url) =>
+    url === '/offline'
+      ? `{revision:${JSON.stringify(revision(url))},url:"${url}"}`
+      : `{url:"${url}",revision:${JSON.stringify(revision(url))}}`,
+  );
+  return `var m=[${entries.join(',')}];fallbacks={entries:[{url:"/offline",matcher:()=>!0}]}`;
+}
 
 /**
  * A deployment: what it answers at each address, and 404 elsewhere.
@@ -38,7 +52,10 @@ function deployment(list = FILES, changes = {}) {
 
 describe('4.8 a deployment serves its service worker', () => {
   test('PERF-N-008 the list is read from the worker as it is served', () => {
-    assert.deepEqual(listOf(workerWith(FILES)), FILES);
+    assert.deepEqual(
+      listOf(workerWith(FILES)),
+      FILES.map((url) => ({ url, revision: revisionOf(url) })),
+    );
   });
 
   test('PERF-N-008 a worker whose files are all there passes', async () => {
@@ -63,13 +80,38 @@ describe('4.8 a deployment serves its service worker', () => {
     assert.deepEqual(problems, ['/_next/static/chunks/gone.js answered 404']);
   });
 
+  test('SEC-S-019 a file on another site fails, and is not asked for', async () => {
+    const list = [...FILES, 'https://other.test/_next/static/a.js'];
+    const { files, problems } = await checkServiceWorker((path) => {
+      if (URL.canParse(path)) return Promise.reject(new Error('not on https://a.test'));
+      return deployment(list)(path);
+    });
+    assert.equal(files, 6);
+    assert.deepEqual(problems, ['https://other.test/_next/static/a.js: not on https://a.test']);
+  });
+
+  test('PERF-N-008 a revision where the address says it, or none where it does not, fails', async () => {
+    const worker = workerWith(FILES, (url) => (/main\.js$/.test(url) ? 'r1' : null));
+    const { problems } = await checkServiceWorker(
+      deployment(FILES, {
+        '/sw.js': new Response(worker, { headers: { 'content-type': 'text/javascript' } }),
+      }),
+    );
+    assert.deepEqual(problems, [
+      '/_next/static/chunks/main.js has a revision, though another content gets another address',
+      '/icons/icon-192.png has no revision, so a change to it reaches nobody',
+      '/offline has no revision, so a change to it reaches nobody',
+    ]);
+  });
+
   test("PERF-N-008 a list that misses a kind of file, or one of the offline page's own, fails", async () => {
     const { problems } = await checkServiceWorker(
-      deployment(FILES.filter((url) => !/\.(js|woff2)$/.test(url))),
+      deployment(FILES.filter((url) => !/\.(js|woff2)$|^\/offline$/.test(url))),
     );
     assert.deepEqual(problems, [
       'the list has not even a script',
       'the list has not even a font',
+      'the list has not even the offline page',
       '/offline names /_next/static/chunks/main.js, which is not on the list',
     ]);
   });

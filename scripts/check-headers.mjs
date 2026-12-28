@@ -116,14 +116,20 @@ export function checkHeaders(headers, { nonce }) {
 
 /**
  * @param {string} base the deployment's address
- * @returns {(path: string) => Promise<Response>} what fetches a page or a file from it
+ * @returns {(path: string) => Promise<Response>} what fetches a page or a file from it, and from
+ *   nowhere else: the bypass goes with each request, and an address may come from the deployment
  */
 export function fetcherFor(base) {
   // Vercel's "Protection Bypass for Automation" (SEC-S-019 stays on for people).
   const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET?.trim();
   /** @type {Record<string, string>} */
   const headers = bypass ? { 'x-vercel-protection-bypass': bypass } : {};
-  return (path) => fetch(new URL(path, base), { headers, redirect: 'manual' });
+  const { origin } = new URL(base);
+  return async (path) => {
+    const url = new URL(path, base);
+    if (url.origin !== origin) throw new Error(`not on ${origin}`);
+    return fetch(url, { headers, redirect: 'manual' });
+  };
 }
 
 if (import.meta.main) {
