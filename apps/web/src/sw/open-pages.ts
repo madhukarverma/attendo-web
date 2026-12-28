@@ -9,7 +9,8 @@ type Pages = Pick<Clients, 'matchAll'>;
 
 /**
  * How long a page that has just been left may still count as open. The older worker is busy with the
- * page that follows it until then, and Chrome can put off for minutes what is asked meanwhile.
+ * page that follows it until then. Asked to hand over meanwhile, Chromium didn't always do so:
+ * 8 seconds later the older worker was still there.
  */
 const GONE_MS = 1000;
 

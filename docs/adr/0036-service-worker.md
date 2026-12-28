@@ -46,7 +46,8 @@ Nothing reloads by itself. The browser looks for a new release whenever a page i
 stays open looks when the student comes back to it, at most once an hour. The worker answers a page
 at once and takes over a second later: until then a page that has just been left still counts as
 open, and the older worker is busy with the one that follows it. Asked for in that second, the
-takeover didn't come in one of the ways Chromium was tried.
+takeover hadn't come after 8 seconds in one of the ways Chromium was tried (a private window with
+Playwright's settings); asked for a second later, it always came.
 
 **Syncing in the background** (4.4.7, D4). While changes wait for a connection, the page has the
 browser note the tag `attendo-sync`. Chrome and Edge wake the worker once there is a connection, and
