@@ -26,7 +26,7 @@
     "@attendo/config": "workspace:*",
     "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.66.1",
-    "@storybook/nextjs": "11.0.7",
+    "@storybook/nextjs": "11.1.0",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.15",
@@ -39,11 +39,11 @@
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "storybook": "11.0.7",
+    "storybook": "11.1.0",
     "typescript": "6.0.3",
-    "vite": "8.4.4",
+    "vite": "8.4.6",
     "vitest": "5.1.2",
-    "webpack": "5.114.1"
+    "webpack": "5.114.4"
   },
   "dependencies": {
     "@phosphor-icons/react": "2.1.10",
