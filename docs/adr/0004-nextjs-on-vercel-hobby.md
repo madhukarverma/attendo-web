@@ -1,6 +1,7 @@
 # ADR-0004: Next.js (App Router) with TypeScript, hosted on Vercel Hobby
 
-- Status: Accepted
+- Status: Accepted; the fallback to `next build --webpack` for the service worker is superseded by
+  [ADR-0036](0036-service-worker.md)
 - Date: 2026-12-10
 
 ## Context

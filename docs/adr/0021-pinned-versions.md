@@ -238,6 +238,18 @@ Versions checked with `pnpm view` on 24 Dec 2026.
 `jsdom`, `@testing-library/react`, `@testing-library/user-event` and `@testing-library/dom` (above)
 are now also dev dependencies of `packages/ui`, for those two (ADR-0030).
 
+### Installed in Stage 2 TG11
+
+Versions checked with `pnpm view` on 28 Dec 2026. The last two build the service worker and never
+reach a browser; the Owner approved them with the Stage 2 plan (D1, ADR-0036). `@serwist/next`, which
+3.3 lists, isn't needed.
+
+| Package | 3.3 major | Pin | Note |
+| --- | --- | --- | --- |
+| `serwist` | any | 9.6.0 | `apps/web`: the code of the service worker (4.8) |
+| `@serwist/cli` | | 9.6.0 | `apps/web` dev dependency: `serwist.config.ts` calls it from `next build`. Must match `serwist` |
+| `esbuild` | | 0.28.2 | `apps/web` dev dependency: what `@serwist/cli` bundles the worker with, and its peer |
+
 ### Overrides
 
 `overrides` in `pnpm-workspace.yaml` lift a package that no direct dependency can update.

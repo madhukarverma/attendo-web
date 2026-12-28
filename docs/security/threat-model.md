@@ -197,7 +197,7 @@ flowchart LR
 | Avatars (8) | Malicious files, path traversal in Storage | Images only by magic bytes, re-encoded, 1 MB, `avatars/{uid}/*` policies (SEC-S-012) |
 | Feedback (8) | Spam, personal data in free text | Rate limits, contact field hidden from developers |
 | Settings (2, 9) | Changing another user's settings, unsafe values in synced settings | Owner-only RLS on settings rows; Zod on every value before it is stored or applied |
-| Service worker and offline data (1, 2) | Personal data left in IndexedDB or the cache on a shared device; a stale or hijacked service worker | Sign-out clears Dexie and the query cache (4.4.9); `/api/*`, `/auth/*`, `/console/*` and Supabase requests are never cached, and cached `/app` pages carry no personal data, which lives in IndexedDB (4.8); a new service worker waits for the user's reload |
+| Service worker and offline data (1, 2) | Personal data left in IndexedDB or the cache on a shared device; a stale or hijacked service worker | Sign-out clears Dexie, the query cache and the kept pages (4.4.9); `/api/*`, `/auth/*`, `/console/*` and Supabase requests are never cached (4.8); the worker keeps only `/app` pages that hold nothing of the student's but their ID, marked as theirs, and they go before another student's session opens a page (ADR-0036, `apps/web/e2e/offline.spec.ts`); a new service worker waits for the user's reload |
 
 ## Accepted risks (Stage 0)
 
