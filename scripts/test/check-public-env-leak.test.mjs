@@ -56,25 +56,28 @@ describe('SEC-S-001 public-env leak check', () => {
 
   describe('SEC-S-001 searching the build', () => {
     /** @type {string} */
-    let next;
+    let web;
     before(() => {
-      next = path.join(mkdtempSync(path.join(os.tmpdir(), 'attendo-leak-')), '.next');
+      web = mkdtempSync(path.join(os.tmpdir(), 'attendo-leak-'));
       for (const dir of ['static/chunks', 'server/app/about', 'server/chunks'])
-        mkdirSync(path.join(next, dir), { recursive: true });
-      writeFileSync(path.join(next, 'static/chunks/main.js'), 'console.log("leakAx1")');
-      writeFileSync(path.join(next, 'server/app/about.html'), '<p>leakAx2</p>');
-      writeFileSync(path.join(next, 'server/app/about/page.rsc'), 'nothing here');
+        mkdirSync(path.join(web, '.next', dir), { recursive: true });
+      mkdirSync(path.join(web, 'public'));
+      writeFileSync(path.join(web, 'public/sw.js'), 'fetch("leakAx4")');
+      writeFileSync(path.join(web, '.next/static/chunks/main.js'), 'console.log("leakAx1")');
+      writeFileSync(path.join(web, '.next/server/app/about.html'), '<p>leakAx2</p>');
+      writeFileSync(path.join(web, '.next/server/app/about/page.rsc'), 'nothing here');
       // Server code reads secrets at run time; it never reaches the browser, so it isn't searched.
-      writeFileSync(path.join(next, 'server/chunks/route.js'), 'leakAx3');
+      writeFileSync(path.join(web, '.next/server/chunks/route.js'), 'leakAx3');
     });
-    after(() => rmSync(path.dirname(next), { recursive: true, force: true }));
+    after(() => rmSync(web, { recursive: true, force: true }));
 
-    test('SEC-S-001 static chunks and pre-rendered pages are searched, server code is not', () => {
-      const files = browserFiles(next).map((f) => path.relative(next, f));
+    test('SEC-S-001 the worker, chunks and pre-rendered pages are searched, server code is not', () => {
+      const files = browserFiles(web).map((f) => path.relative(web, f));
       assert.deepEqual(files.sort(), [
-        'server/app/about.html',
-        'server/app/about/page.rsc',
-        'static/chunks/main.js',
+        '.next/server/app/about.html',
+        '.next/server/app/about/page.rsc',
+        '.next/static/chunks/main.js',
+        'public/sw.js',
       ]);
     });
 
@@ -83,12 +86,14 @@ describe('SEC-S-001 public-env leak check', () => {
         CRON_SECRET: 'leakAx1',
         TURNSTILE_SECRET_KEY: 'leakAx2',
         SMTP_PASS: 'leakAx3',
+        VAPID_PRIVATE_KEY: 'leakAx4',
       };
-      assert.deepEqual(findLeaks(browserFiles(next), markers, next).sort(), [
-        'CRON_SECRET in static/chunks/main.js',
-        'TURNSTILE_SECRET_KEY in server/app/about.html',
+      assert.deepEqual(findLeaks(browserFiles(web), markers, web).sort(), [
+        'CRON_SECRET in .next/static/chunks/main.js',
+        'TURNSTILE_SECRET_KEY in .next/server/app/about.html',
+        'VAPID_PRIVATE_KEY in public/sw.js',
       ]);
-      assert.deepEqual(findLeaks(browserFiles(next), { SMTP_PASS: 'leakAx3' }, next), []);
+      assert.deepEqual(findLeaks(browserFiles(web), { SMTP_PASS: 'leakAx3' }, web), []);
     });
   });
 });

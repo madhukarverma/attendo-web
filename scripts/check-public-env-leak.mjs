@@ -1,6 +1,7 @@
 // SEC-S-001: no server-only value reaches the browser. Builds apps/web with a unique dummy value
 // for every server-only name in apps/web/.env.example, then searches everything the browser can
-// download for each one: .next/static, and the pre-rendered pages and bodies in .next/server.
+// download for each one: public (with the service worker, which the build writes there),
+// .next/static, and the pre-rendered pages and bodies in .next/server.
 // Usage: node scripts/check-public-env-leak.mjs [--no-build]. CI's web job builds this way, so the
 // smoke tests run on the same build. The public Supabase values must be set (SEC-S-002).
 import { spawnSync } from 'node:child_process';
@@ -63,13 +64,14 @@ function filesIn(dir) {
 const PRERENDERED = /\.(html|rsc|body|meta)$/;
 
 /**
- * @param {string} nextDir the build folder (.next)
+ * @param {string} web the app's folder, built
  * @returns {string[]} every file a browser can receive without server code running
  */
-export function browserFiles(nextDir) {
-  const server = path.join(nextDir, 'server');
+export function browserFiles(web) {
+  const server = path.join(web, '.next/server');
   return [
-    ...filesIn(path.join(nextDir, 'static')),
+    ...filesIn(path.join(web, 'public')),
+    ...filesIn(path.join(web, '.next/static')),
     ...(existsSync(server) ? filesIn(server).filter((f) => PRERENDERED.test(f)) : []),
   ];
 }
@@ -104,7 +106,7 @@ if (import.meta.main) {
     });
     if (build.status !== 0) process.exit(build.status ?? 1);
   }
-  const files = browserFiles(path.join(web, '.next'));
+  const files = browserFiles(web);
   const leaks = findLeaks(files, markers, web);
   if (leaks.length > 0) {
     process.stderr.write(

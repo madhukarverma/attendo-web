@@ -1,0 +1,76 @@
+// Proves the check that a deployment serves its service worker with every file on its list (4.8,
+// PERF-N-008).
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import { checkServiceWorker, listOf } from '../check-service-worker.mjs';
+
+const FILES = [
+  '/_next/static/chunks/main.js',
+  '/_next/static/chunks/main.css',
+  '/_next/static/media/bricolage.woff2',
+  '/icons/icon-192.png',
+  '/offline',
+];
+
+/** The worker as esbuild writes it. @param {string[]} list */
+const workerWith = (list) =>
+  `var m=[${list.map((url) => `{revision:null,url:"${url}"}`).join(',')}];addEventListener("fetch",e=>e)`;
+
+/**
+ * A deployment: what it answers at each address, and 404 elsewhere.
+ * @param {string[]} [list] the worker's
+ * @param {Record<string, Response>} [changes]
+ * @returns {(path: string) => Promise<Response>}
+ */
+function deployment(list = FILES, changes = {}) {
+  /** @type {Record<string, Response>} */
+  const answers = {
+    ...Object.fromEntries(FILES.map((url) => [url, new Response('a file')])),
+    '/sw.js': new Response(workerWith(list), {
+      headers: { 'content-type': 'application/javascript; charset=UTF-8' },
+    }),
+    '/offline': new Response('<script src="/_next/static/chunks/main.js"></script>'),
+    ...changes,
+  };
+  return (path) =>
+    Promise.resolve((answers[path] ?? new Response('Not found', { status: 404 })).clone());
+}
+
+describe('4.8 a deployment serves its service worker', () => {
+  test('PERF-N-008 the list is read from the worker as it is served', () => {
+    assert.deepEqual(listOf(workerWith(FILES)), FILES);
+  });
+
+  test('PERF-N-008 a worker whose files are all there passes', async () => {
+    assert.deepEqual(await checkServiceWorker(deployment()), { files: 5, problems: [] });
+  });
+
+  test('PERF-N-008 no worker, or a page in its place, fails', async () => {
+    const page = new Response('<!doctype html>', { headers: { 'content-type': 'text/html' } });
+    for (const [answer, problem] of /** @type {const} */ ([
+      [new Response('Not found', { status: 404 }), '/sw.js answered 404, text/plain;charset=UTF-8'],
+      [page, '/sw.js answered 200, text/html'],
+    ])) {
+      const { problems } = await checkServiceWorker(deployment(FILES, { '/sw.js': answer }));
+      assert.deepEqual(problems, [problem]);
+    }
+  });
+
+  test('PERF-N-008 a file on the list that is not there fails', async () => {
+    const { problems } = await checkServiceWorker(
+      deployment([...FILES, '/_next/static/chunks/gone.js']),
+    );
+    assert.deepEqual(problems, ['/_next/static/chunks/gone.js answered 404']);
+  });
+
+  test("PERF-N-008 a list that misses a kind of file, or one of the offline page's own, fails", async () => {
+    const { problems } = await checkServiceWorker(
+      deployment(FILES.filter((url) => !/\.(js|woff2)$/.test(url))),
+    );
+    assert.deepEqual(problems, [
+      'the list has not even a script',
+      'the list has not even a font',
+      '/offline names /_next/static/chunks/main.js, which is not on the list',
+    ]);
+  });
+});

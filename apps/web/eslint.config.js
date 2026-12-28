@@ -12,5 +12,7 @@ export default defineConfig(
   {
     files: ['**/*.{ts,tsx}'],
     extends: [nextPlugin.configs['core-web-vitals'], reactHooks.configs.flat['recommended-latest']],
+    // Where the routes are, also for the commit hook, which lints from the repo's root.
+    settings: { next: { rootDir: import.meta.dirname } },
   },
 );

@@ -1,7 +1,8 @@
 # Checks on each Vercel preview (spec 14.1, 15.5 item 7; Stage 0 decision D6): the security
-# headers would grade A (SEC-S-028) and Lighthouse mobile scores 95 or more on public pages
-# (PERF-N-002). Previews stay behind Vercel's protection (SEC-S-019); these requests pass it with
-# the "Protection Bypass for Automation" secret, sent as a header and never printed.
+# headers would grade A (SEC-S-028), the service worker can be installed (4.8) and Lighthouse
+# mobile scores 95 or more on public pages (PERF-N-002). Previews stay behind Vercel's protection
+# (SEC-S-019); these requests pass it with the "Protection Bypass for Automation" secret, sent as
+# a header and never printed.
 #
 # Vercel reports a finished deployment with a repository_dispatch event (vercel.deployment.success).
 # This project sends no deployment_status events, so TG14's first trigger never fired. GitHub runs a
@@ -10,8 +11,8 @@
 # the event. A manual run (write access only) checks one preview address again, with the steps and
 # scripts of the branch it starts from: from a branch that changes these checks, the change proves
 # itself on its own preview (docs/security/threat-model.md). It refuses Dependabot branches, whose
-# code comes from outside. The secret reaches only the two steps that send it, only to this team's
-# preview host.
+# code comes from outside. The secret reaches only the three steps that send it, only to this
+# team's preview host.
 #
 # Vercel's event runs on the default branch, so the run's own check doesn't show on the pull
 # request. It reports to the previewed commit instead (a manual run, to the commit it's given), as
@@ -114,6 +115,11 @@ jobs:
         env:
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: node scripts/check-headers.mjs "$LHCI_BASE_URL"
+
+      - name: The service worker and every file on its list (4.8)
+        env:
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: node scripts/check-service-worker.mjs "$LHCI_BASE_URL"
 
       # Reports stay on the runner: they record the request headers, the bypass secret included.
       - name: Lighthouse CI, mobile (PERF-N-002)
