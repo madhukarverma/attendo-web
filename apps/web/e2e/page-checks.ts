@@ -81,8 +81,8 @@ export function nextKey(page: Page): string {
 
 /**
  * Presses Tab `count` times and names each element that takes focus, with what is wrong with it: a
- * navigation item or button without the 9.2 ring, or part of the page that the navigation or a
- * message covers (WCAG 2.4.11).
+ * navigation item or button without the 9.2 ring, or part of the page that the navigation, a
+ * message or the end of the screen covers (WCAG 2.4.11).
  */
 export async function tabOrder(page: Page, count: number): Promise<string[]> {
   const names: string[] = [];
@@ -100,11 +100,12 @@ export async function tabOrder(page: Page, count: number): Promise<string[]> {
         const ring = getComputedStyle(focused).outlineStyle !== 'none';
         if (focused.matches('.ui-nav__item, .ui-button') && !ring) return `${name} (no ring)`;
         const box = focused.getBoundingClientRect();
-        const covered = [...document.querySelectorAll('.ui-nav, .ui-toast')].some((over) => {
-          const { left, right, top, bottom } = over.getBoundingClientRect();
+        const over = [...document.querySelectorAll('.ui-nav, .ui-toast')].some((one) => {
+          const { left, right, top, bottom } = one.getBoundingClientRect();
           return box.left < right && box.right > left && box.top < bottom && box.bottom > top;
         });
-        return covered && focused.closest('main') ? `${name} (covered)` : name;
+        const covered = focused.closest('main') && (over || box.bottom > innerHeight);
+        return covered ? `${name} (covered)` : name;
       }),
     );
   }

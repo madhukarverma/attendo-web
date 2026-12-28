@@ -4,8 +4,8 @@ import { Button } from './button';
 import { hideToast, showToast, Toaster } from './toast';
 
 // Toast (9.6): bottom centre above the navigation, --ink with --paper text, 5 seconds, an
-// optional action. One with a closing button stays until one of its buttons is pressed, and shows
-// beside those that come and go. The "Shown" stories open theirs on load for the story checks. In
+// optional action. One with a closing button stays until one of its buttons is pressed; a later one
+// that comes and goes has it wait. The "Shown" stories open theirs on load for the story checks. In
 // "One slot" each press shows the next toast in the place of the one before.
 
 interface DemoProps {
@@ -13,17 +13,17 @@ interface DemoProps {
   action?: string;
   close?: string;
   open: boolean;
-  /** Shows this one first, which stays. */
+  /** Shows this one after it, which stays. */
   stays?: string;
 }
 
 function Demo({ message, action, close, open, stays }: DemoProps) {
   const show = () => {
-    if (stays !== undefined) showToast(stays, { close: 'Close' });
     showToast(message, {
       action: action === undefined ? undefined : { label: action, onClick: () => undefined },
       close,
     });
+    if (stays !== undefined) showToast(stays, { close: 'Close', slot: 'stays' });
   };
   useEffect(() => {
     // Opens once when the story loads.

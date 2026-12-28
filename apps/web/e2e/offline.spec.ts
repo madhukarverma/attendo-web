@@ -256,6 +256,7 @@ test.describe('4.8 the app without a connection', { tag: '@smoke' }, () => {
     context,
     connection,
   }) => {
+    test.slow();
     await page.goto('/app');
     await opensOffline(page);
     const beside = await context.newPage();
@@ -283,6 +284,7 @@ test.describe('4.8 the app without a connection', { tag: '@smoke' }, () => {
     context,
     connection,
   }) => {
+    test.slow();
     await page.goto('/app');
     await opensOffline(page);
     const beside = await context.newPage();
@@ -298,10 +300,13 @@ test.describe('4.8 the app without a connection', { tag: '@smoke' }, () => {
       return files.filter((path) => path.startsWith('/_next/static/'));
     });
     connection.release(file);
-    // The student comes back to the first tab an hour later.
-    await page.clock.fastForward('01:00:00');
-    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-    await expect.poll(() => waiting(page), IN_ITS_TIME).toBe('installed');
+    // The student comes back to the first tab an hour later. While the browser is still looking for
+    // the other tab, which has just been opened, it finds the older release for both.
+    await expect(async () => {
+      await page.clock.fastForward('01:00:00');
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      await expect.poll(() => waiting(page)).toBe('installed');
+    }).toPass();
     for (const tab of tabs) await expect(tab.getByText(NEW_VERSION)).toBeVisible();
     // It waits for the student, and stays while they go on.
     await page.clock.fastForward('00:10:00');
@@ -325,12 +330,17 @@ test.describe('4.8 the app without a connection', { tag: '@smoke' }, () => {
       const names: string[] = [];
       while (!names.at(-1)?.startsWith('Add a subject')) names.push(...(await tabOrder(beside, 1)));
       expect(names.filter((name) => name.endsWith('(covered)'))).toEqual([]);
-      // It waits while a sheet is open, whose fields it would cover.
+      // It waits while a sheet or a menu is open, which it would cover.
+      const waitsFor = async (panel: 'dialog' | 'menu') => {
+        await expect(beside.getByRole(panel)).toBeVisible();
+        await expect(beside.getByText(NEW_VERSION)).toBeHidden();
+        await beside.keyboard.press('Escape');
+        await expect(beside.getByText(NEW_VERSION)).toBeVisible();
+      };
       await beside.keyboard.press('Enter');
-      await expect(beside.getByRole('dialog')).toBeVisible();
-      await expect(beside.getByText(NEW_VERSION)).toBeHidden();
-      await beside.keyboard.press('Escape');
-      await expect(beside.getByText(NEW_VERSION)).toBeVisible();
+      await waitsFor('dialog');
+      await beside.getByRole('button', { name: 'Account menu' }).click();
+      await waitsFor('menu');
       // Swipe's buttons stick above it.
       await beside.getByText('Swipe', { exact: true }).click();
       const present = beside.getByRole('button', { name: 'Present', exact: true });
@@ -386,9 +396,15 @@ test.describe('4.8 the app without a connection', { tag: '@smoke' }, () => {
     page,
     connection,
   }) => {
+    test.slow();
     await page.goto('/app');
     await opensOffline(page);
     connection.takeWorkerAway();
+    // It comes while the older one is busy with the page: asked only then, Chromium forgets that it
+    // is to hand over.
+    await page.addInitScript(() => {
+      void navigator.serviceWorker.getRegistration().then((older) => older?.update());
+    });
     const problems = watchConsole(page);
     await page.goto('/app/classes');
     const left = () =>

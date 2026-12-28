@@ -1,7 +1,8 @@
 // 4.8, PERF-N-008: a deployment serves its service worker, and every file on the worker's list. With
 // one of them missing no browser installs it, so nothing opens offline, and nothing says so. Only a
 // deployment shows it: Vercel takes the build apart in a way of its own (ADR-0036). The worker that
-// takes the others away in an emergency (apps/web/src/sw/remove.ts) has no list, and passes too.
+// takes the others away in an emergency (apps/web/src/sw/remove.ts) has no list and passes too, with
+// a warning on the run in case it was forgotten there.
 // Usage: node scripts/check-service-worker.mjs <base URL>, for example the Vercel preview (with
 // VERCEL_AUTOMATION_BYPASS_SECRET, as in check-headers.mjs) or http://127.0.0.1:3100.
 import { fetcherFor } from './check-headers.mjs';
@@ -86,7 +87,7 @@ if (import.meta.main) {
   }
   process.stdout.write(
     removes
-      ? 'Service worker: takes itself away from every browser (docs/runbooks/incident.md).\n'
+      ? '::warning::The service worker takes itself away from every browser (docs/runbooks/incident.md).\n'
       : `Service worker: served, with all ${String(files)} files on its list.\n`,
   );
 }

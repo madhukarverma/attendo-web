@@ -204,7 +204,7 @@
           "questions": {
             "offline": {
               "question": "Does Attendo work without internet?",
-              "answer": "Yes, once you've opened it on that device with internet. From then on Home, Classes and your subjects open without it too, and marks are saved on your device first. They sync to your account when you're back online and reach your other devices within a minute. In Safari, open Attendo with internet at least every 7 days: after a week without a visit, Safari clears what a site keeps on the device, marks that haven't synced included. The app on your Home Screen isn't cleared like that, but it starts with only what has synced."
+              "answer": "Yes, once you've opened it on that device with internet. From then on Home, Classes and your subjects open without it too, and marks are saved on your device first. They sync to your account when you're back online and reach your other devices within a minute. On an iPhone or iPad, and in Safari on a Mac, open Attendo with internet at least every 7 days: after a week without a visit, the browser clears what a site keeps on the device, marks that haven't synced included. The app on your Home Screen isn't cleared like that, but it starts without the marks that haven't synced, so connect before you add it."
             },
             "install": {
               "question": "Can I install Attendo like an app?",

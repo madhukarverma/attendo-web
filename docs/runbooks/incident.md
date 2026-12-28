@@ -63,7 +63,8 @@ Stop the harm first; the real fix comes in step 5. Pick the first option that wo
 2. **Take the service worker away** when it does the harm itself (ADR-0036): pages don't open, or
    stay old, in browsers that have been on the site before, while a private window is fine.
    - If the version before had a worker that was fine, roll back first: no more browsers get the
-     broken one. Those that have it let go of it once all their tabs of the site are closed.
+     broken one. Those that have it fetch the fine one when they next open the site, and change to
+     it once all their tabs of the site are closed.
    - Then, in `apps/web/serwist.config.ts`, set `SERVED` to `'remove'` and release that as in step
      5, with a changeset. A moment after a browser opens any page of the site, this worker takes the
      other's place, deletes its copies of pages and files, and removes itself. The app needs a
@@ -72,8 +73,7 @@ Stop the harm first; the real fix comes in step 5. Pick the first option that wo
    - What a student has marked stays on the device. So never ask students to clear the site's data:
      that would delete what hasn't synced.
    - Set `SERVED` back only with the repaired worker, and as late as you can: a browser that wasn't
-     on the site meanwhile still has the broken one, and gets the repaired one once all its tabs of
-     the site are closed.
+     on the site meanwhile still has the broken one, and changes to the repaired one as above.
 3. **Turn a feature off.** Each risky feature sits behind a row in `public.feature_flags`
    (`enabled = false`). The console's flag switch arrives with the console; until then, ask Claude
    for the one-line update and run it in Supabase › SQL Editor of that project.
@@ -104,9 +104,10 @@ Stop the harm first; the real fix comes in step 5. Pick the first option that wo
   Production Branch is `production`.
   - Merge a version PR for the patch (`chore(release): X.Y.Z`, ADR-0031), then run the Release
     workflow (15.7). It first spends about 8 minutes on the nightly checks. Then it backs up
-    production (16.4), applies its migrations and moves `production`. If you rolled back, promote
-    the new production deployment with Manage. Never promote a `main` build to production: it
-    would skip the migrations and the backup.
+    production (16.4), applies its migrations and moves `production`. If you rolled back, Vercel
+    keeps the older version until you promote the new production deployment with Manage: do it
+    while the workflow waits for the new version, which it does for 15 minutes. Never promote a
+    `main` build to production: it would skip the migrations and the backup.
   - Once production has a user (sign-up is open since release 0.1.0), the workflow stops when it
     can't back production up: `attendo-backups` and its token (`restore.md`, One-time setup) have
     to be in place before the first patch after that.

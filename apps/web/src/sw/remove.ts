@@ -5,8 +5,15 @@
 declare const self: ServiceWorkerGlobalScope;
 export {};
 
+/**
+ * Asked to hand over only while the other worker was busy with a page that was still loading,
+ * Chromium forgot it: a minute later that one was still there.
+ */
+const AGAIN_MS = 1000;
+
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());
+  setTimeout(() => void self.skipWaiting(), AGAIN_MS);
 });
 
 self.addEventListener('activate', (event) => {

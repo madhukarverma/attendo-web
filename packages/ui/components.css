@@ -1487,14 +1487,16 @@
   width: 44px;
 }
 
-/* A toast with a closing button stays: the page makes room for it, for two lines and a gap, and an
-   open sheet, whose fields it would cover, has it wait. */
+/* A toast with a closing button stays, so the page makes room for it, for two lines and a gap. It
+   waits while a later toast shows in its place, or while a sheet or a menu is open, which it would
+   cover. */
 :root:has(.ui-toast__close) {
   --ui-toast-room: calc(
     2 * var(--type-small-size) * var(--type-small-leading) + 2 * var(--space-3) + var(--space-2)
   );
 }
 
-:root:has(.ui-sheet) [data-sonner-toast].ui-toast:has(.ui-toast__close) {
+[data-sonner-toast].ui-toast[data-front='false']:has(.ui-toast__close),
+:root:has(.ui-sheet, .ui-menu) [data-sonner-toast].ui-toast:has(.ui-toast__close) {
   visibility: hidden;
 }
