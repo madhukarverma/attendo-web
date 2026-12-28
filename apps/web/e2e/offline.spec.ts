@@ -1,6 +1,8 @@
 import { expect, type Cookie, type Page } from '@playwright/test';
+import { build } from 'esbuild';
 import { readFileSync } from 'node:fs';
 import { FIRST_PAGES, KEPT_PAGES } from '../src/lib/pwa/kept-pages';
+import { SYNC_TAG } from '../src/lib/pwa/messages';
 import { NEXT_RELEASE, test } from './connection';
 import {
   atHome,
@@ -26,8 +28,24 @@ const MARK = 'attendo-app-student-';
 const title = (page: Page) => page.getByRole('heading', { level: 1 });
 const syncStatus = (page: Page) => page.getByRole('status', { name: 'Sync status' });
 
+const NEW_VERSION = 'A new version is ready';
+
 function cacheNames(page: Page): Promise<string[]> {
   return page.evaluate(() => caches.keys());
+}
+
+/** The releases whose copies of the app's pages this browser has. */
+async function releases(page: Page): Promise<string[]> {
+  const pages = /^attendo-app-pages-(.+)$/u;
+  return (await cacheNames(page)).flatMap((name) => pages.exec(name)?.[1] ?? []);
+}
+
+/** The state of the worker that waits to take over, if there is one. */
+function waiting(page: Page): Promise<ServiceWorkerState | undefined> {
+  return page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.getRegistration();
+    return registration?.waiting?.state;
+  });
 }
 
 /** The copies of pages that this browser keeps, by address: the app's, or the public ones. */
@@ -232,37 +250,133 @@ test.describe('4.8 the app without a connection', { tag: '@smoke' }, () => {
     await expect(title(page)).toHaveText("You're offline");
   });
 
-  test('4.8 opens while a new version waits, and once that has taken over', async ({
+  test('4.8 opens while a new version waits, and takes it over once no other page is open', async ({
     page,
     context,
     connection,
   }) => {
     await page.goto('/app');
     await opensOffline(page);
+    const beside = await context.newPage();
+    await beside.goto('/help');
     await connection.release();
     await page.reload();
-    const waits = () =>
-      page.evaluate(async () => {
-        const registration = await navigator.serviceWorker.getRegistration();
-        return registration?.waiting?.state;
-      });
-    await expect.poll(waits).toBe('installed');
+    await expect.poll(() => waiting(page)).toBe('installed');
     await context.setOffline(true);
     await page.goto('/app/classes?date=2026-09-14');
     await expect(card(page, 'DSA')).toBeVisible();
+    expect(await releases(page)).toContain(NEXT_RELEASE);
+    expect(await releases(page)).toHaveLength(2);
 
-    // A version takes over once no page of the older one has been open for a moment.
-    await page.close();
-    await expect(async () => {
-      const next = await context.newPage();
-      await next.goto('/app/classes?date=2026-09-14');
-      await expect(card(next, 'DSA')).toBeVisible();
-      const caches = await cacheNames(next);
-      await next.close();
-      expect(caches.filter((name) => name.includes('-pages-'))).toEqual([
-        `attendo-app-pages-${NEXT_RELEASE}`,
-      ]);
-    }).toPass();
+    // Nobody is told of it: every page that is opened has come with that version.
+    await beside.close();
+    await page.reload();
+    await expect.poll(() => releases(page)).toEqual([NEXT_RELEASE]);
+    await page.reload();
+    await expect(card(page, 'DSA')).toBeVisible();
+    await expect(page.getByText(NEW_VERSION)).toHaveCount(0);
+  });
+
+  test('4.8 a new version says so in a tab that stays open, and “Reload” loads that tab alone', async ({
+    page,
+    context,
+    connection,
+  }) => {
+    await page.goto('/app');
+    await opensOffline(page);
+    const beside = await context.newPage();
+    await beside.clock.install({ time: TEST_MORNING });
+    await beside.goto('/app/tasks');
+    await appSettled(beside);
+    const tabs = [page, beside];
+    for (const tab of tabs) await tab.evaluate(() => Object.assign(window, { stays: true }));
+    const stays = (tab: Page) => tab.evaluate(() => 'stays' in window);
+
+    const [file] = await page.evaluate(() => {
+      const files = Array.from(document.scripts, ({ src }) => src && new URL(src).pathname);
+      return files.filter((path) => path.startsWith('/_next/static/'));
+    });
+    await connection.release(file);
+    // The student comes back to the first tab an hour later.
+    await page.clock.fastForward('01:00:00');
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expect.poll(() => waiting(page)).toBe('installed');
+    for (const tab of tabs) await expect(tab.getByText(NEW_VERSION)).toBeVisible();
+    // It waits for the student, and stays while they go on.
+    await page.clock.fastForward('00:10:00');
+    await page.getByRole('navigation', { name: 'Main' }).getByText('Tasks').click();
+    await expect(title(page)).toHaveText('Tasks');
+    await expect(page.getByText(NEW_VERSION)).toBeVisible();
+    expect([await stays(page), await stays(beside)]).toEqual([true, true]);
+    expect(await releases(page)).toHaveLength(2);
+
+    await page.getByRole('button', { name: 'Reload' }).click();
+    await page.waitForFunction(() => !('stays' in window));
+    await expect(title(page)).toHaveText('Tasks');
+    await expect.poll(() => releases(page)).toEqual([NEXT_RELEASE]);
+    await expect(page.getByText(NEW_VERSION)).toHaveCount(0);
+    expect(await stays(beside)).toBe(true);
+    await beside.getByRole('button', { name: 'Close' }).click();
+    await expect(beside.getByText(NEW_VERSION)).toHaveCount(0);
+    expect(await stays(beside)).toBe(true);
+  });
+
+  test('4.4.7 D4 Chrome and Edge have the page sync once a waiting mark can go up', async ({
+    page,
+    context,
+    browserName,
+  }) => {
+    interface WithBackgroundSync {
+      sync?: { getTags: () => Promise<string[]> };
+    }
+    const tags = () =>
+      page.evaluate(async () => {
+        const registration = await navigator.serviceWorker.ready;
+        return (registration as WithBackgroundSync).sync?.getTags();
+      });
+    await page.addInitScript(() => {
+      navigator.serviceWorker.addEventListener('message', ({ data }: MessageEvent<unknown>) => {
+        Object.assign(window, { told: data });
+      });
+    });
+    const told = () => page.evaluate(() => (window as { told?: unknown }).told);
+    await page.goto('/app');
+    await opensOffline(page);
+    // Other tests share the student: the mark may not reach the server.
+    await page.route('**/rest/v1/rpc/*', (route) => route.abort());
+    await context.setOffline(true);
+    await markOffline(page);
+    // Safari has nothing of the kind: only the page itself sees that the connection is back.
+    await expect.poll(tags).toEqual(browserName === 'chromium' ? [SYNC_TAG] : undefined);
+    if (browserName !== 'chromium') return;
+    expect(await told()).toBeUndefined();
+    await context.setOffline(false);
+    await expect.poll(told).toEqual({ type: 'sync' });
+  });
+
+  test('4.8 in an emergency another worker takes this one away, with all that it keeps', async ({
+    page,
+    connection,
+  }) => {
+    await page.goto('/app');
+    await opensOffline(page);
+    const { outputFiles } = await build({
+      entryPoints: ['src/sw/remove.ts'],
+      bundle: true,
+      write: false,
+    });
+    connection.serveWorker(outputFiles.map(({ text }) => text).join(''));
+    const problems = watchConsole(page);
+    await page.goto('/app/classes');
+    const left = () =>
+      page.evaluate(async () => {
+        const workers = await navigator.serviceWorker.getRegistrations();
+        return [...workers.map(({ scope }) => scope), ...(await caches.keys())];
+      });
+    await expect.poll(left).toEqual([]);
+    await page.goto('/help');
+    expect(await page.evaluate(() => navigator.serviceWorker.controller)).toBeNull();
+    expect(problems).toEqual([]);
   });
 });
 

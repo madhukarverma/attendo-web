@@ -94,22 +94,21 @@ The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24
 - [x] TG8 `feat/stage2-swipe`: swipe mode
 - [x] TG9 `feat/stage2-subject-page`: a page per subject, and adding subjects
 - [x] TG10 `feat/stage2-home`: Home and the avatar menu
-- [ ] TG11 `feat/stage2-pwa`: the service worker, offline pages and install
+- [x] TG11 `feat/stage2-pwa`: the service worker, offline pages and install
 - [ ] TG12 `test/stage2-offline`: journey 4 on every engine, and the speed checks
 - [ ] TG13 `feat/stage2-landing`: real screenshots on the landing page
 - [ ] TG14 `docs/stage2-close`: evidence, version 0.2.0 and the Owner's test
 
 ## Next action
 
-Stage 2 TG11 ([stage-02-plan.md](stage-02-plan.md)), its second part: the "A new version is ready ·
-Reload" toast, "Install app" in the avatar's menu with a help answer for iPhones, storage that the
-browser doesn't clear, Background Sync, and the runbook for a broken worker. Its first part, the
-service worker and what opens without internet, is merged with this note. The Owner can try on
-staging: Attendo without internet (open Home once, then switch it off), Home, the menu under the
-round button with their initial (with "Sign out"), Classes (List, Swipe, a subject's page by
-pressing its name, "Add a subject" below the cards) and signing up with an email that has an
-account. Release 0.1.1 is live and has its first users, so the next release waits on the backups
-(under "Owner steps").
+Stage 2 TG12 ([stage-02-plan.md](stage-02-plan.md)): the offline journey in every browser, and the
+speed checks. TG11, opening without internet and installing like an app, is merged with this note.
+The Owner can try on staging: "Install app" in the menu under the round button with their initial
+(Chrome or Edge; on an iPhone Safari's Share, then "Add to Home Screen"), Attendo without internet
+(open Home once, then switch it off), Home, Classes (List, Swipe, a subject's page by pressing its
+name, "Add a subject" below the cards) and signing up with an email that has an account. Release
+0.1.1 is live and has its first users, so the next release waits on the backups (under "Owner
+steps").
 
 ## How things work now
 
@@ -130,7 +129,16 @@ without it. A copy runs only with its own build's scripts: each build is a relea
 page that names a file the worker lacks is shown and not kept. A preview and a release are asked for
 every file on the list (`scripts/check-service-worker.mjs`), since one that is missing would keep
 the worker from installing. In Playwright the worker is blocked but in `offline.spec.ts`:
-`page.route` sees nothing that it fetches.
+`page.route` sees nothing that it fetches, and in WebKit nothing of a page that has one.
+
+A new release's worker waits, so that no open page loses its files. Each page asks it whether it is
+of that release (`lib/pwa/new-release.ts`): one that isn't says "A new version is ready", in a toast
+that belongs to no screen (`showToast` in `lib/toasts.tsx`), and when the only page open is, the
+worker takes over by itself. What pages and worker say to each other is in `lib/pwa/messages.ts`.
+"Install app" is in the avatar's menu while the browser offers it (`lib/pwa/install.ts`), which
+Playwright's browsers never do, so a test makes the offer up. While changes wait for a connection,
+`lib/pwa/background-sync.ts` has Chrome and Edge wake the worker, which asks an open page to sync.
+How to take a broken worker away is in `docs/runbooks/incident.md`.
 
 Since Stage 2 TG10 the header has the avatar (8.3): a button with the first letter of the student's
 name, once the device knows it, whose menu has the pages that the bottom bar has no room for, then
@@ -548,6 +556,9 @@ Dec 2026).
 - Stage 2 TG7: a script can't open the date picker on an iPhone, so a see-through date field lies
   over the calendar button and takes the tap (since TG9; until then it lay beside the button, over
   the day's pill). Playwright has no real iPhone: try it in Stage 2's UAT.
+- Stage 2 TG11: Playwright can't install a site. In a plain Chromium the browser finds nothing in the
+  way and "Install app" is in the menu; try it on a real Android phone in Stage 2's UAT, and on an
+  iPhone "Add to Home Screen", then opening that app without a connection.
 - Stage 2 TG10: Home shows all its cards until the device has said which of them the student hides.
   Nobody can hide one yet. With Stage 3's control a hidden card would show for a moment on each
   visit: keep the last layout where the first paint has it, or wait for it.

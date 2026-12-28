@@ -122,12 +122,14 @@ test.describe('9.6 the app shell', { tag: '@smoke' }, () => {
     await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
   });
 
-  test('HOME-F-001 A11Y-N-001 the avatar opens a menu with the other pages and "Sign out"', async ({
+  test('HOME-F-001 4.8 A11Y-N-001 the avatar opens a menu with the other pages, "Install app" and "Sign out"', async ({
     page,
   }) => {
     await page.setViewportSize(PHONE);
     await open(page, 'settings');
     await appSettled(page);
+    // As Chrome and Edge do once Attendo can be installed.
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeinstallprompt')));
     const avatar = page.getByRole('button', { name: 'Account menu' });
     // The seeded student's name is "Student 2".
     await expect(avatar).toHaveText('S');
@@ -140,6 +142,7 @@ test.describe('9.6 the app shell', { tag: '@smoke' }, () => {
       'Timetable',
       'Friends',
       'Settings',
+      'Install app',
       'Sign out',
     ]);
     await expect(menu.locator('[aria-current="page"]')).toHaveText('Settings');

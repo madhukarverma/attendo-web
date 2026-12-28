@@ -1,0 +1,251 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ToWorker } from './messages';
+import { watchReleases, type TellOfRelease } from './new-release';
+
+// 4.8, clarification o: which pages are told that a new version is ready, and what "Reload" does.
+// That the browser hands over from one release to the next is proved in e2e/offline.spec.ts.
+
+const OWN = ['/_next/static/chunks/main.js', '/_next/static/chunks/main.css'];
+const HOUR_MS = 60 * 60 * 1000;
+
+/** A release's service worker, with the files on its list. */
+class Worker extends EventTarget {
+  state: ServiceWorkerState = 'installing';
+  readonly heard: string[] = [];
+  constructor(readonly files: readonly string[] = ['/_next/static/chunks/newer.js']) {
+    super();
+  }
+  postMessage(message: ToWorker, [port]: MessagePort[] = []) {
+    this.heard.push(message.type);
+    if (message.type === 'runs') {
+      port?.postMessage(message.files.every((file) => this.files.includes(file)));
+    }
+  }
+  become(state: ServiceWorkerState) {
+    this.state = state;
+    this.dispatchEvent(new Event('statechange'));
+  }
+}
+
+/** The site's worker as this browser has it, and the newer one that the server has, if any. */
+class Registration extends EventTarget {
+  active: Worker | null = new Worker(OWN);
+  waiting: Worker | null = null;
+  installing: Worker | null = null;
+  /** What the server has: found at the next look. */
+  next: Worker | null = null;
+  readonly update = vi.fn(() => {
+    if (this.next !== null) this.find(this.next);
+    this.next = null;
+    return Promise.resolve();
+  });
+  find(worker: Worker) {
+    this.installing = worker;
+    this.dispatchEvent(new Event('updatefound'));
+  }
+  installed() {
+    const worker = this.installing;
+    this.installing = null;
+    this.waiting = worker;
+    worker?.become('installed');
+  }
+}
+
+const reload = vi.fn();
+const tell = vi.fn<TellOfRelease>();
+const watch = (registration: Registration) => {
+  watchReleases(registration as unknown as ServiceWorkerRegistration, tell);
+};
+/** Lets the questions and their answers arrive. */
+const settle = () => new Promise((settled) => setTimeout(settled, 20));
+
+function comeBack(after: number, visibility: DocumentVisibilityState = 'visible') {
+  vi.setSystemTime(Date.now() + after);
+  vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(visibility);
+  document.dispatchEvent(new Event('visibilitychange'));
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-09-15T09:00:00+05:30') });
+  document.head.innerHTML = `<script src="${OWN[0] ?? ''}"></script><script>inline()</script>`;
+  vi.spyOn(document, 'styleSheets', 'get').mockReturnValue([
+    { href: new URL(OWN[1] ?? '', document.baseURI).href },
+    { href: null },
+  ] as unknown as StyleSheetList);
+  vi.stubGlobal('location', { reload });
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  vi.clearAllMocks();
+});
+
+describe('4.8 a new version says so', () => {
+  it('4.8 once it has installed, to a page of an older one', async () => {
+    const registration = new Registration();
+    watch(registration);
+    await settle();
+    expect(tell).not.toHaveBeenCalled();
+    registration.find(new Worker());
+    await settle();
+    expect(tell).not.toHaveBeenCalled();
+    registration.installed();
+    await vi.waitFor(() => {
+      expect(tell).toHaveBeenCalledTimes(1);
+    });
+    // Nothing happens by itself.
+    expect(registration.waiting?.heard).toEqual(['runs']);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it.each(OWN)(
+    '4.8 a page that runs %s, which the new one lacks, is of an older one',
+    async (file) => {
+      const registration = new Registration();
+      watch(registration);
+      registration.find(new Worker(OWN.filter((own) => own !== file)));
+      registration.installed();
+      await vi.waitFor(() => {
+        expect(tell).toHaveBeenCalledTimes(1);
+      });
+    },
+  );
+
+  it('4.8 also one that has waited since before this page was opened from its copy', async () => {
+    const registration = new Registration();
+    registration.waiting = new Worker();
+    registration.waiting.state = 'installed';
+    registration.update.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    watch(registration);
+    await vi.waitFor(() => {
+      expect(tell).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('4.8 not to a page that is of the new version already, nor of a yet newer one', async () => {
+    const registration = new Registration();
+    // Two releases since the tab was opened: this page came from the server, of the second one.
+    registration.waiting = new Worker();
+    registration.waiting.state = 'installed';
+    registration.next = new Worker(OWN);
+    watch(registration);
+    await settle();
+    registration.installed();
+    await settle();
+    expect(registration.waiting.heard).toEqual(['runs']);
+    expect(tell).not.toHaveBeenCalled();
+  });
+
+  it('4.8 one that never installs is no new version', async () => {
+    const registration = new Registration();
+    watch(registration);
+    const broken = new Worker();
+    registration.find(broken);
+    broken.become('redundant');
+    await settle();
+    expect(broken.heard).toEqual([]);
+    expect(tell).not.toHaveBeenCalled();
+  });
+
+  it('4.8 each version once, however often the pages ask for it', async () => {
+    const registration = new Registration();
+    watch(registration);
+    watch(registration);
+    registration.find(new Worker());
+    registration.installed();
+    await settle();
+    comeBack(HOUR_MS);
+    await settle();
+    expect(tell).toHaveBeenCalledTimes(1);
+    registration.find(new Worker());
+    registration.installed();
+    await vi.waitFor(() => {
+      expect(tell).toHaveBeenCalledTimes(2);
+    });
+  });
+});
+
+describe('4.8 looking for a new version', () => {
+  it('4.8 OPS-N-006 as the page opens, and when the student comes back to it, once an hour', async () => {
+    const registration = new Registration();
+    watch(registration);
+    expect(registration.update).toHaveBeenCalledTimes(1);
+    comeBack(HOUR_MS - 1);
+    expect(registration.update).toHaveBeenCalledTimes(1);
+    comeBack(1, 'hidden');
+    expect(registration.update).toHaveBeenCalledTimes(1);
+    registration.next = new Worker();
+    comeBack(0);
+    expect(registration.update).toHaveBeenCalledTimes(2);
+    registration.installed();
+    await vi.waitFor(() => {
+      expect(tell).toHaveBeenCalledTimes(1);
+    });
+    comeBack(HOUR_MS / 2);
+    expect(registration.update).toHaveBeenCalledTimes(2);
+  });
+
+  it('4.8 not as the first page opens: the worker is of its own release', () => {
+    const registration = new Registration();
+    registration.active = null;
+    watch(registration);
+    expect(registration.update).not.toHaveBeenCalled();
+    comeBack(HOUR_MS);
+    expect(registration.update).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('4.8 "Reload"', () => {
+  /** The worker that waits, and what the student presses. */
+  async function ready() {
+    const registration = new Registration();
+    watch(registration);
+    const worker = new Worker();
+    registration.find(worker);
+    registration.installed();
+    await vi.waitFor(() => {
+      expect(tell).toHaveBeenCalledTimes(1);
+    });
+    const [press] = tell.mock.calls[0] ?? [];
+    if (press === undefined) throw new Error('Nobody was told.');
+    return { worker, press };
+  }
+
+  it('4.8 has the new version take over first, then loads the page again', async () => {
+    const { worker, press } = await ready();
+    press();
+    await settle();
+    expect(worker.heard).toEqual(['runs', 'SKIP_WAITING']);
+    expect(reload).not.toHaveBeenCalled();
+    worker.become('activating');
+    worker.become('activated');
+    await settle();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it.each<ServiceWorkerState>(['activated', 'redundant'])(
+    '4.8 loads the page at once when the version is %s by then',
+    async (state) => {
+      const { worker, press } = await ready();
+      worker.become(state);
+      press();
+      expect(reload).toHaveBeenCalledTimes(1);
+      expect(worker.heard).toEqual(['runs']);
+    },
+  );
+
+  it('PERF-N-004 waits no longer than 2 seconds for the older version to finish', async () => {
+    const { worker, press } = await ready();
+    vi.useFakeTimers();
+    press();
+    await vi.advanceTimersByTimeAsync(1_999);
+    expect(reload).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(reload).toHaveBeenCalledTimes(1);
+    worker.become('activating');
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+});

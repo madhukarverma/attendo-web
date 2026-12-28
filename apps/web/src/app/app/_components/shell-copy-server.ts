@@ -20,6 +20,7 @@ export async function shellCopy(): Promise<ShellCopy> {
     nav,
     account: {
       label: t('account.label'),
+      install: t('account.install'),
       signOut: settings('account.signOut.action'),
       signingOut: t('account.signingOut'),
     },
@@ -30,6 +31,11 @@ export async function shellCopy(): Promise<ShellCopy> {
       retry: common('retry'),
       reportProblem,
       codes: { 'SYS-500': errors('SYS-500'), 'SYS-900': errors('SYS-900') },
+    },
+    release: {
+      ready: t('release.ready'),
+      reload: t('release.reload'),
+      close: common('close'),
     },
     sync: {
       label: t('sync.label'),

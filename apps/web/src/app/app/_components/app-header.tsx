@@ -7,7 +7,7 @@ import { ErrorNote } from '@attendo/ui/components/error-note';
 import { IconButton } from '@attendo/ui/components/icon-button';
 import { isCurrentPath, type NavLinkProps } from '@attendo/ui/components/navigation';
 import { Spinner } from '@attendo/ui/components/spinner';
-import { SignOutIcon, UserIcon } from '@phosphor-icons/react/ssr';
+import { DownloadSimpleIcon, SignOutIcon, UserIcon } from '@phosphor-icons/react/ssr';
 import type { Route } from 'next';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -24,16 +24,17 @@ import { useStudent } from '../../../features/academics';
 import { SignOutNote, useSignOut } from '../../../features/settings';
 import { helpHref } from '../../../lib/copy';
 import { LinkIcon } from '../../../lib/link-status';
+import { useInstall } from '../../../lib/pwa/install';
 import { usePart } from '../../../lib/use-part';
 import { destination } from './nav-items';
 import { ACCOUNT, type ShellCopy } from './shell-copy';
 import { SyncStatusChip } from './sync-status-chip';
 
 // The app's header (spec 8.3, 9.9), on every page: the sync chip, on phones a link to
-// Notifications, and the avatar, whose menu has what the bottom bar has no room for, and "Sign
-// out". On wide screens the sidebar has the pages too. The avatar shows the first letter of the
-// student's name, which comes from the shared data on this device: the page the server sends has
-// none of it (Stage 2 D3).
+// Notifications, and the avatar, whose menu has what the bottom bar has no room for, "Install app"
+// where the browser offers it (4.8), and "Sign out". On wide screens the sidebar has the pages too.
+// The avatar shows the first letter of the student's name, which comes from the shared data on this
+// device: the page the server sends has none of it (Stage 2 D3).
 //
 // The menu is a chunk of its own, for Radix (PERF-N-003), and comes with the first press, or a
 // moment earlier with the pointer or the focus. A page takes a while on a slow connection, and the
@@ -75,6 +76,7 @@ export function AppHeader({ copy, pathname }: AppHeaderProps) {
   const signOut = useSignOut();
   const { state } = signOut;
   const academic = useStudent();
+  const install = useInstall();
   const router = useRouter();
   const [going, startGoing] = useTransition();
   const avatar = useRef<HTMLButtonElement>(null);
@@ -160,6 +162,15 @@ export function AppHeader({ copy, pathname }: AppHeaderProps) {
                     return { ...item, current: isCurrentPath(item.href, pathname) };
                   }),
                   [
+                    ...(install === null
+                      ? []
+                      : [
+                          {
+                            label: copy.account.install,
+                            icon: DownloadSimpleIcon,
+                            onSelect: install,
+                          },
+                        ]),
                     {
                       label: copy.account.signOut,
                       icon: SignOutIcon,

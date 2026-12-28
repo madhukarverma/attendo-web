@@ -256,6 +256,38 @@ describe('8.3 the avatar and its menu', () => {
     expect(items.slice(0, 5).every(({ dataset }) => dataset.prefetch === 'false')).toBe(true);
   });
 
+  it('4.8 has "Install app" while the browser offers it, which then asks the student', async () => {
+    render(<App at="/app" />);
+    const prompt = vi.fn(() => Promise.resolve());
+    const offerToInstall = () => {
+      const offer = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+        prompt,
+      });
+      act(() => {
+        window.dispatchEvent(offer);
+      });
+      // Nothing pops up by itself (Stage 2 D7).
+      expect(offer.defaultPrevented).toBe(true);
+    };
+    const labels = () => screen.getAllByRole('menuitem').map(({ textContent }) => textContent);
+    offerToInstall();
+    await openMenu();
+    expect(labels().slice(-3)).toEqual(['Settings', 'Install app', 'Sign out']);
+    expect(prompt).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Install app' }));
+    expect(prompt).toHaveBeenCalledTimes(1);
+    // Each offer is good for one question; after a "no" the browser makes another.
+    await openMenu();
+    expect(labels()).not.toContain('Install app');
+    offerToInstall();
+    expect(labels()).toContain('Install app');
+    act(() => {
+      window.dispatchEvent(new Event('appinstalled'));
+    });
+    expect(labels()).not.toContain('Install app');
+    expect(prompt).toHaveBeenCalledTimes(1);
+  });
+
   it('A11Y-N-001 opened by a key, it has the focus on its first item', async () => {
     render(<App at="/app" />);
     act(() => {

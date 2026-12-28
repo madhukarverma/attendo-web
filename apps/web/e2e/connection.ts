@@ -11,8 +11,13 @@ export interface Connection {
   hold: (pathname: string) => () => void;
   /** From now on the page at this path is what `change` makes of it. */
   edit: (pathname: string, change: (html: string) => string) => void;
-  /** From now on the site has the service worker of a new release. */
-  release: () => Promise<void>;
+  /**
+   * From now on the site has the service worker of a new release: one that has this file of the
+   * build no more, if a file is given.
+   */
+  release: (without?: string) => Promise<void>;
+  /** From now on this is the site's service worker. */
+  serveWorker: (script: string) => void;
 }
 
 /** What tells a release from the others is its /offline (serwist.config.ts). */
@@ -62,9 +67,14 @@ export const test = base.extend<{ connection: Connection & { address: string } }
       edit(pathname, change) {
         edits.set(pathname, change);
       },
-      async release() {
+      async release(without) {
         const worker = await (await fetch(new URL('/sw.js', app))).text();
-        nextWorker = worker.replace(/"[^"]+"(,url:"\/offline")/u, `"${NEXT_RELEASE}"$1`);
+        nextWorker = worker
+          .replace(/"[^"]+"(,url:"\/offline")/u, `"${NEXT_RELEASE}"$1`)
+          .replace(`{url:"${String(without)}",revision:null},`, '');
+      },
+      serveWorker(script) {
+        nextWorker = script;
       },
     });
     server.closeAllConnections();

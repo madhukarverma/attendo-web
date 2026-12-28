@@ -29,8 +29,38 @@ list (`scripts/check-service-worker.mjs`), since one missing file would keep it 
 
 **Each build is a release of its own.** `/offline` gets a random name for its version in each build,
 and the worker's copies are kept under that name. A new worker brings its own as it installs, waits
-until no page of the older one is open (or the student says "Reload"), and then deletes the older
-ones.
+until it takes over, and then deletes the older ones.
+
+**When a new release takes over** (`apps/web/src/lib/pwa/new-release.ts`,
+`apps/web/src/sw/open-pages.ts`). Pages come from the network first, so one that is opened while the
+new worker waits is of the new release already. Each page asks the waiting worker whether it has all
+the scripts and styles that the page runs:
+
+- If it has them, the page has nothing to be told. If no other page of the site is open either, the
+  worker takes over, unseen.
+- If it hasn't, as with a tab that has been open since before the release, "A new version is ready"
+  shows, with "Reload" and a button that closes it, until one of them is pressed (the plan's
+  clarification o). "Reload" has the new worker take over and loads that tab only.
+
+Nothing reloads by itself. The browser looks for a new release whenever a page is opened; a tab that
+stays open looks when the student comes back to it, at most once an hour. The worker answers a page
+at once and takes over a second later: until then a page that has just been left still counts as
+open, and the older worker is busy with the one that follows it. Asked for in that second, the
+takeover didn't come in one of the ways Chromium was tried.
+
+**Syncing in the background** (4.4.7, D4). While changes wait for a connection, the page has the
+browser note the tag `attendo-sync`. Chrome and Edge wake the worker once there is a connection, and
+it asks one open page of the app to sync, because the session stays with the pages. With none open
+the changes go up when the app is opened next. Safari has nothing of the kind; there, as everywhere,
+the pages sync by themselves.
+
+**Installing** (D7). "Install app" is in the avatar's menu while the browser offers it: Chrome and
+Edge, on Android and computers. Nothing pops up by itself. `/help` has the steps for iPhones. The
+installed app asks the browser not to clear its data when the device runs out of space.
+
+**Taking it away.** `apps/web/src/sw/remove.ts` is a worker that deletes every copy and removes
+itself. In an emergency one constant in `apps/web/serwist.config.ts` puts it in the other's place,
+at the same address (`docs/runbooks/incident.md`).
 
 **What it does with a request** (`apps/web/src/sw/requests.ts`):
 
@@ -71,8 +101,8 @@ don't load it.
 
 - After one visit, Home, Classes and every subject open without a connection, also days later, and
   marks are saved on the device until there is one. `apps/web/e2e/offline.spec.ts` shows it in four
-  browsers. An iPhone gives an app on the Home Screen a storage of its own, so the student signs in
-  once more there.
+  browsers. An iPhone gives an app on the Home Screen a storage of its own, so there it has to be
+  opened with a connection once more, and may ask the student to sign in again.
 - With each release a device fetches the files that changed and the pages it had kept, three at
   least. At the first visit it is about 2.5 MB unpacked, less what the page has loaded itself, after
   the page is idle.
@@ -81,8 +111,11 @@ don't load it.
   each time that copy opens. The policy is otherwise the one of its release.
 - The lockfile has 78 more packages, nearly all for building only. The daily advisory checks read
   them (SEC-S-029).
-- A worker stays in the browser until another takes its place. The incident runbook will say how to
-  take a broken one away, before the first release that has one (0.2.0).
+- A worker stays in the browser until another takes its place. A rollback to 0.1.1, which has none,
+  leaves it there: students see 0.1.1 with a connection, and the copies without one.
+- When one tab has loaded the new release by "Reload", another that is still on the older one can
+  miss a part that it loads late, as before there was a worker: Vercel serves the newest build only.
+  That tab says that a new version is ready too.
 - Next.js calls `runAfterProductionCompile` a stable option, and an upgrade that drops it fails the
   check above, not silently.
 
@@ -95,5 +128,9 @@ don't load it.
   right, in the one part that a reload doesn't replace.
 - Keeping each page as the student opens it (4.8's words): a subject not opened online yet would
   show "You're offline", and the copy would hold whatever that visit had in it.
+- Telling every page that a new version waits (4.8's words): after each release the first visit
+  would show it to a student who has the new version on the screen.
+- Taking over as soon as it has installed (`skipWaiting()`): a tab of the older release would lose
+  its files while the student uses it.
 - Remembering whose the copies are in the database or in `localStorage`: the worker can't read the
   second, and opening the first in the worker would hold up its deletion at sign-out.
