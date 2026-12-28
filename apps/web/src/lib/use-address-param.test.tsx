@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { act, cleanup, renderHook } from '@testing-library/react';
+import { act, cleanup, render, renderHook } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAddressParam } from './use-address-param';
 
@@ -49,6 +50,19 @@ describe('8.4 a choice in the address', () => {
   it('8.4 is there from the start', () => {
     expect(open('/app/classes?date=2026-09-14').shown()).toBe('2026-09-14');
     expect(open('/app/classes').shown()).toBeNull();
+  });
+
+  it('4.8 is drawn from a copy of the page that was made without it, then shows', () => {
+    const Shown = () => <p>{useAddressParam('date')[0] ?? 'today'}</p>;
+    const mismatch = vi.fn();
+    window.history.replaceState(null, '', '/app/classes?date=2026-09-14');
+    const container = document.body.appendChild(document.createElement('div'));
+    // What the server sends for any address of the page, and so what the service worker keeps.
+    container.innerHTML = renderToString(<Shown />);
+    expect(container.textContent).toBe('today');
+    render(<Shown />, { container, hydrate: true, onRecoverableError: mismatch });
+    expect(container.textContent).toBe('2026-09-14');
+    expect(mismatch).not.toHaveBeenCalled();
   });
 
   it('8.4 changes and goes without touching the rest of the address, or the history', () => {

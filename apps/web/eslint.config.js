@@ -7,7 +7,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import { defineConfig } from 'eslint/config';
 
 export default defineConfig(
-  // The bundled service worker (serwist.config.js).
+  // The bundled service worker (serwist.config.ts).
   defineAttendoConfig({ tsconfigRootDir: import.meta.dirname, ignores: ['public/sw.js'] }),
   {
     files: ['**/*.{ts,tsx}'],

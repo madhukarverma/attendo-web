@@ -1,6 +1,7 @@
 import type { NextConfig } from 'next';
 import { PHASE_PRODUCTION_BUILD } from 'next/constants';
 import createNextIntlPlugin from 'next-intl/plugin';
+import { buildServiceWorker } from './serwist.config';
 import { parsePublicEnv, parseServerEnv } from './src/lib/env-schema';
 import { corsRule, securityHeaders } from './src/lib/security/headers';
 import { siteUrlFrom } from './src/lib/site-origin';
@@ -11,6 +12,8 @@ const withNextIntl = createNextIntlPlugin('./src/lib/i18n/request.ts');
 const nextConfig: NextConfig = {
   // PERF-N-010: the React Compiler memoises components, so no manual useMemo or memo.
   reactCompiler: true,
+  // 4.8: `next build` writes the service worker too.
+  compiler: { runAfterProductionCompile: buildServiceWorker },
   poweredByHeader: false,
   // `next dev` would otherwise write an AGENTS.md here; the CLAUDE.md maps and .claude/rules are
   // the agent guidance for this repo.

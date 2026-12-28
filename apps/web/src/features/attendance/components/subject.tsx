@@ -4,11 +4,11 @@ import { EmptyState } from '@attendo/ui/components/empty-state';
 import { MovingMascot } from '@attendo/ui/components/moving-mascot';
 import { Skeleton } from '@attendo/ui/components/skeleton';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { BackLink } from '../../../lib/back-link';
 import { LinkLabel } from '../../../lib/link-status';
 import { Loading } from '../../../lib/loading';
+import { useInAddress } from '../../../lib/use-address-param';
 import { SubjectActions, type SubjectsCopy } from '../../academics';
 import { withDay } from '../day-address';
 import { useMarkedToast } from '../hooks/use-marked-toast';
@@ -38,7 +38,7 @@ export function Subject({ copy, actions }: SubjectProps) {
   const view = useSubject();
   const title = useRef<HTMLHeadingElement>(null);
   // The day that Classes showed (day-address.ts).
-  const classes = withDay('/app/classes', useSearchParams().get('date'));
+  const classes = withDay('/app/classes', useInAddress('date'));
   const loading = view.state === 'loading';
   const subject = view.state === 'ready' ? view.value : null;
   return (

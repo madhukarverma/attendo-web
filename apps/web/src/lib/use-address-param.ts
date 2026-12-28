@@ -1,10 +1,27 @@
 'use client';
 import { useSearchParams } from 'next/navigation';
-import { startTransition, useEffect, useState } from 'react';
+import { startTransition, useEffect, useState, useSyncExternalStore } from 'react';
 
 // Safari throws once an address has changed 100 times in 10 seconds, and Next.js changes it twice
 // for each one: an arrow key held on the strip of days gets there in 2 seconds.
 const WRITE_AFTER_MS = 300;
+
+/** Next.js draws again by itself when the address changes. */
+const nothingToFollow = () => () => undefined;
+
+/**
+ * What the address says for `name` after its `?`; null without it. A page's HTML and its first
+ * drawing in the browser always go without: offline, one copy of the page answers all of its
+ * addresses (ADR-0036), and React has to find in it what it draws itself.
+ */
+export function useInAddress(name: string): string | null {
+  const value = useSearchParams().get(name);
+  return useSyncExternalStore(
+    nothingToFollow,
+    () => value,
+    () => null,
+  );
+}
 
 /**
  * A choice on a screen that is kept in the address, such as `?date=`: it is there after a reload,
@@ -12,7 +29,7 @@ const WRITE_AFTER_MS = 300;
  * at once (PERF-N-004); the address has it when the student has stopped choosing.
  */
 export function useAddressParam(name: string): [string | null, (value: string | null) => void] {
-  const inAddress = useSearchParams().get(name);
+  const inAddress = useInAddress(name);
   const [known, setKnown] = useState(inAddress);
   const [chosen, setChosen] = useState<{ value: string | null } | null>(null);
   if (known !== inAddress) {

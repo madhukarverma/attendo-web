@@ -19,7 +19,7 @@ coverage/
 storybook-static/
 playwright-report/
 test-results/
-# The service worker, bundled by the second step of the app's build (ADR-0036)
+# The service worker, which `next build` writes (ADR-0036)
 apps/web/public/sw.js
 # A seeded test student's session, saved by apps/web/e2e/signed-in.setup.ts
 apps/web/e2e/.auth/

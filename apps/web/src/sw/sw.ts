@@ -17,17 +17,17 @@ import {
 } from './copies';
 import { wayOf, type Way } from './requests';
 
-// The service worker (spec 4.8, ADR-0036), built after the app by `serwist build`
-// (serwist.config.js), which puts its list of files in place of `self.__SW_MANIFEST`: the build's
-// scripts, styles, fonts and icons, and /offline. All of them are fetched when it installs, with
-// the app's first pages. A new version waits until no Attendo page is open, or until a student
+// The service worker (spec 4.8, ADR-0036), which `next build` makes with the app
+// (serwist.config.ts): it puts a list of files in place of `self.__SW_MANIFEST`, the build's
+// scripts, styles, fonts and icons, and /offline. All of them are fetched when the worker installs,
+// with the app's first pages. A new version waits until no Attendo page is open, or until a student
 // says "Reload"; it never reloads a page by itself.
 
 declare const self: ServiceWorkerGlobalScope & { __SW_MANIFEST: PrecacheEntry[] };
 
 const manifest = self.__SW_MANIFEST;
 const release: Release = {
-  // The offline page names the build it comes from, so its revision is another one each time.
+  // Each build gives /offline another revision.
   name: manifest.find(({ url }) => url === '/offline')?.revision ?? '',
   files: new Set(manifest.map(({ url }) => url)),
 };
