@@ -1,17 +1,20 @@
 'use client';
 import { createContext, use, useState, type ReactNode } from 'react';
 import { forgetAppearance } from '../../../lib/appearance/appearance';
+import { ANSWER_MS, inTime } from '../../../lib/in-time';
 import { reportLazily } from '../../../lib/sentry/report-lazily';
+import { siteAnswers } from '../../../lib/site-answers';
 import { useDeviceSync, type DeviceSync } from '../../../lib/sync/sync-provider';
 import { signOutAction, signOutEverywhereAction } from '../../auth';
 
 // Signing out (AUTH-F-006, spec 4.4.9), from Settings › Account and from the avatar's menu: one for
 // the whole page, so a second one can't start sync again while the first is ending the session.
-// First a final push; if changes are still waiting, the student is warned (SYNC-205) and decides.
-// Then sync stops in every tab (the others leave for /sign-in), the device database is deleted once
-// no engine has it open, the server ends the session, this tab forgets the appearance copy and its
-// session storage, and the page loads /sign-in afresh, so nothing of the user stays in memory. If
-// the server can't end it, sync starts again and the database fills from the server.
+// First the site must answer. Then a final push; if changes are still waiting, the student is warned
+// (SYNC-205) and decides. Then sync stops in every tab (the others leave for /sign-in), the device
+// database is deleted once no engine has it open, the server ends the session, this tab forgets the
+// appearance copy and its session storage, and the page loads /sign-in afresh, so nothing of the
+// user stays in memory. If the server can't end it, sync starts again and the database fills from
+// the server.
 
 /** On this device, or on every one. */
 export type SignOutKind = 'local' | 'everywhere';
@@ -81,15 +84,17 @@ async function signOut(
   kind: SignOutKind,
   agreed: number,
 ): Promise<Obstacle | null> {
-  // The server must end the session, so there is no signing out offline.
-  if (!navigator.onLine) return { step: 'offline' };
+  // The server must end the session, so there is no signing out without a connection: the device
+  // would forget everything, and the student would still be signed in.
+  if (!(await siteAnswers())) return { step: 'offline' };
   let left = false;
   try {
     const { leaveDevice } = await import('../sign-out-store');
     const unsynced = await leaveDevice(device, agreed);
     if (unsynced > 0) return { step: 'confirm', unsynced };
     left = true;
-    const result = await (kind === 'everywhere' ? signOutEverywhereAction() : signOutAction());
+    const ended = kind === 'everywhere' ? signOutEverywhereAction() : signOutAction();
+    const result = await inTime(ended, ANSWER_MS);
     if (result.ok) return null;
     device.rejoin();
     return { step: 'failed', code: result.code === 'SYS-500' ? 'SYS-500' : 'SYS-900' };

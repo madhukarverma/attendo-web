@@ -1,12 +1,18 @@
 import type { Database } from '@attendo/db';
 import { createBrowserClient } from '@supabase/ssr';
 import { browserEnv } from '../browser-env';
+import { ANSWER_MS } from '../in-time';
 import { authCookieOptions, parseCookies, serializeCookie, withSessionLifetime } from './cookies';
+
+/** One without an answer has failed, and whoever asked tries again later. */
+const fetchInTime: typeof fetch = (input, init) =>
+  fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(ANSWER_MS) });
 
 /** The Supabase client for Client Components, with the anon key (RLS applies). */
 export function createSupabaseBrowserClient() {
   return createBrowserClient<Database>(browserEnv.supabaseUrl, browserEnv.supabaseAnonKey, {
     cookieOptions: authCookieOptions(window.location.protocol === 'https:'),
+    global: { fetch: fetchInTime },
     // Its own cookie methods only to keep the 30-day lifetime (cookies.ts); otherwise the same
     // document.cookie reads and writes @supabase/ssr makes by default.
     cookies: {

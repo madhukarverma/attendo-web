@@ -137,10 +137,11 @@ Feature modules so far: `auth`, `onboarding`, `settings`, `academics`, `attendan
   (`packages/core` row IDs).
 - **Strings (4.7):** all copy in `apps/web/messages/en.json`, ICU messages, `Intl` in `en-IN`.
 - **PWA (4.8, ADR-0036):** the service worker precaches the build's files and `/offline`; `/app`
-  pages are network first for 3 seconds, then a kept copy, for the pages whose HTML holds only the
-  student's ID; public pages come from their copy at once and are refreshed behind it; `/api/*`,
-  `/auth/*`, `/console/*` and Supabase requests never reach it. The copies go at sign-out and under
-  another student's session. Each build is a release with copies of its own; a new one takes over
-  when no page of an older one can be open, or at the student's "Reload". Where the browser has
-  Background Sync, the worker has an open page sync once there is a connection.
+  pages, by their address or a pressed link, are network first for 3 seconds, then a kept copy, for
+  the pages whose HTML holds only the student's ID; public pages come from their copy at once and
+  are refreshed behind it; `/api/*`, `/auth/*`, `/console/*` and Supabase requests never reach it.
+  The copies go at sign-out and under another student's session. Each build is a release with copies
+  of its own; a new one takes over when no page of an older one can be open, or at the student's
+  "Reload". Where the browser has Background Sync, the worker has an open page sync once there is a
+  connection.
 - **Time:** code reads the time only through the `Clock` in `packages/core` (14.3).

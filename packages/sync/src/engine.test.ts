@@ -324,6 +324,21 @@ describe('4.4.8 the sync chip and errors', () => {
     });
   });
 
+  test('4.4.8 the same when the server is out of reach, until something gets through', async () => {
+    const { engine, clock, server } = setup();
+    server.failWith = 'SYNC-201';
+    await engine.save('subjects', subjectInput({}, clock));
+    expect((await engine.snapshot()).chip).toEqual({ state: 'saving' });
+    await engine.sync();
+    expect((await engine.snapshot()).chip).toEqual({ state: 'offline' });
+
+    server.failWith = null;
+    const seen: string[] = [];
+    engine.subscribe(({ chip }) => seen.push(chip.state));
+    await engine.sync();
+    expect(seen).toEqual(['offline', 'saved', 'saved']);
+  });
+
   test('SYNC-202 when the session has expired, cleared by the next good run', async () => {
     const { engine, server } = setup();
     server.failWith = 'SYNC-202';

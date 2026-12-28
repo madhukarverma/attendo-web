@@ -2,7 +2,7 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useEffect } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { later } from '../../../test/later';
 import { accountCopy } from '../copy-server';
 
@@ -28,17 +28,17 @@ const auth = vi.hoisted(() => ({ signOutAction: vi.fn(), signOutEverywhereAction
 vi.mock('../../auth', () => auth);
 const sentry = vi.hoisted(() => ({ reportError: vi.fn() }));
 vi.mock('../../../lib/sentry/report', () => sentry);
+const site = vi.hoisted(() => ({ siteAnswers: vi.fn<() => Promise<boolean>>() }));
+vi.mock('../../../lib/site-answers', () => site);
 
 const { AccountActions } = await import('./account-actions');
 const { SignOutProvider, useSignOut } = await import('./sign-out-provider');
 const copy = await accountCopy();
 const onSignedOut = vi.fn(() => order.push('navigate'));
 
-let online = true;
 beforeEach(() => {
-  online = true;
   order.length = 0;
-  vi.spyOn(navigator, 'onLine', 'get').mockImplementation(() => online);
+  site.siteAnswers.mockResolvedValue(true);
   store.leaveDevice.mockImplementation(() => {
     order.push('device');
     return Promise.resolve(0);
@@ -164,12 +164,37 @@ describe('AUTH-F-006 sign out', () => {
     expect(window.localStorage.getItem('attendo-appearance')).not.toBeNull();
   });
 
-  it('offline: says sign-out needs a connection and does nothing', async () => {
-    online = false;
+  it('4.4.9 a site that can’t be reached: says so and does nothing, after the warning too', async () => {
+    site.siteAnswers.mockResolvedValue(false);
     show();
     await userEvent.click(button('Sign out'));
     expect((await screen.findByRole('alert')).textContent).toBe(copy.offline);
+    expect(store.leaveDevice).not.toHaveBeenCalled();
+
+    site.siteAnswers.mockResolvedValueOnce(true);
+    store.leaveDevice.mockResolvedValueOnce(1);
+    await userEvent.click(button('Sign out'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign out anyway' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(copy.offline);
     expect(order).toEqual([]);
+  });
+
+  it('SYS-900 an action that gets no answer is given up after 30 seconds, and sync starts again', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onTestFinished(() => void vi.useRealTimers());
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+    auth.signOutAction.mockReturnValue(new Promise(() => undefined));
+    show();
+    await user.click(button('Sign out'));
+    await vi.waitFor(() => {
+      expect(auth.signOutAction).toHaveBeenCalledTimes(1);
+    });
+    await act(() => vi.advanceTimersByTimeAsync(29_000));
+    expect(button('Sign out').ariaBusy).toBe('true');
+    await act(() => vi.advanceTimersByTimeAsync(1_000));
+    expect((await screen.findByRole('alert')).textContent).toContain('(SYS-900)');
+    expect(device.rejoin).toHaveBeenCalledTimes(1);
+    expect(onSignedOut).not.toHaveBeenCalled();
   });
 
   it('SYS-500 everywhere failing on the server: sync starts again and the error shows', async () => {

@@ -11,6 +11,8 @@ import type { AddressInfo } from 'node:net';
 export interface Connection {
   /** Keeps what the server answers at this path waiting until the test calls what this returns. */
   hold: (pathname: string) => () => void;
+  /** The same for everything: the device counts as connected, and nothing gets through. */
+  silence: () => () => void;
   /** From now on the page at this path is what `change` makes of it. */
   edit: (pathname: string, change: (html: string) => string) => void;
   /**
@@ -25,23 +27,35 @@ export interface Connection {
 /** What tells a release from the others is its /offline (serwist.config.ts). */
 export const NEXT_RELEASE = 'the-next-release';
 
+/** What waits until its second part is called. */
+function gate(): [Promise<void>, () => void] {
+  let open: () => void = () => undefined;
+  return [
+    new Promise((resolve) => (open = resolve)),
+    () => {
+      open();
+    },
+  ];
+}
+
 const workerOfBuild = (name: 'sw' | 'remove') => readFileSync(`.next/workers/${name}.js`, 'utf8');
 
 export const test = base.extend<{ connection: Connection & { address: string } }>({
   connection: async ({ browserName: _any }, provide, { project }) => {
     const app = new URL(project.use.baseURL ?? 'http://localhost:3100');
     const held = new Map<string, Promise<void>>();
+    let silence = Promise.resolve();
     const edits = new Map<string, (html: string) => string>();
     let worker = workerOfBuild('sw');
 
     const server = createServer((incoming, outgoing) => {
       const { url: path = '/', method, headers } = incoming;
       const { pathname } = new URL(path, app);
-      if (pathname === '/sw.js') {
-        outgoing.writeHead(200, { 'Content-Type': 'text/javascript' }).end(worker);
-        return;
-      }
-      void (held.get(pathname) ?? Promise.resolve()).then(async () => {
+      void Promise.all([silence, held.get(pathname)]).then(async () => {
+        if (pathname === '/sw.js') {
+          outgoing.writeHead(200, { 'Content-Type': 'text/javascript' }).end(worker);
+          return;
+        }
         const change = edits.get(pathname);
         if (change !== undefined) {
           const html = change(await (await fetch(new URL(path, app))).text());
@@ -61,12 +75,17 @@ export const test = base.extend<{ connection: Connection & { address: string } }
     await provide({
       address: `http://localhost:${String((server.address() as AddressInfo).port)}`,
       hold(pathname) {
-        let letGo: () => void = () => undefined;
-        held.set(pathname, new Promise((resolve) => (letGo = resolve)));
+        const [wait, letGo] = gate();
+        held.set(pathname, wait);
         return () => {
           held.delete(pathname);
           letGo();
         };
+      },
+      silence() {
+        const [wait, letGo] = gate();
+        silence = wait;
+        return letGo;
       },
       edit(pathname, change) {
         edits.set(pathname, change);

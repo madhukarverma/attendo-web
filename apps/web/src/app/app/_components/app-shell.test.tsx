@@ -27,6 +27,7 @@ vi.mock('next-intl/server', () => import('../../../test/intl'));
 vi.mock('../../../features/academics', () => import('../../../test/classes'));
 const signingOut = vi.hoisted(() => ({ leaveDevice: vi.fn<() => Promise<number>>() }));
 vi.mock('../../../features/settings/sign-out-store', () => signingOut);
+vi.mock('../../../lib/site-answers', () => ({ siteAnswers: () => Promise.resolve(true) }));
 const sync = vi.hoisted(() => {
   const holder: { report: (snapshot: SyncSnapshot) => void } = { report: () => undefined };
   return holder;

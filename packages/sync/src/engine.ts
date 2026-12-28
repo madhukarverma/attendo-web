@@ -96,8 +96,11 @@ export function createSyncEngine({
 
   async function snapshot(): Promise<SyncSnapshot> {
     const { pending, dead } = await outboxCounts(db);
+    // On weak Wi-Fi the browser counts as online while nothing gets through: "Saving" would stand
+    // there for good.
+    const online = environment.isOnline() && lastError !== 'SYNC-201';
     return {
-      chip: syncChip({ pending, dead, pushing, online: environment.isOnline() }),
+      chip: syncChip({ pending, dead, pushing, online }),
       pending,
       dead,
       lastError,

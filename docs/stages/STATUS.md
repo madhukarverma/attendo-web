@@ -95,15 +95,14 @@ The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24
 - [x] TG9 `feat/stage2-subject-page`: a page per subject, and adding subjects
 - [x] TG10 `feat/stage2-home`: Home and the avatar menu
 - [x] TG11 `feat/stage2-pwa`: the service worker, offline pages and install
-- [ ] TG12 `test/stage2-offline`: journey 4 on every engine, and the speed checks
+- [x] TG12 `test/stage2-offline`: journey 4 on every engine, and the speed checks
 - [ ] TG13 `feat/stage2-landing`: real screenshots on the landing page
 - [ ] TG14 `docs/stage2-close`: evidence, version 0.2.0 and the Owner's test
 
 ## Next action
 
-Stage 2 TG12 ([stage-02-plan.md](stage-02-plan.md)), its second part: how long the app waits for a
-server that never answers (under "Open issues"). The first part, the offline journey with two
-devices and the speed checks, is merged with this note. Then TG13, the landing page's screenshots.
+Stage 2 TG13 ([stage-02-plan.md](stage-02-plan.md)): real screenshots on the landing page, taken from
+the app on the local stack with made-up marks. Then TG14, the evidence and release 0.2.0's version.
 The Owner can try on staging: "Install app" in the menu under the round button with their initial
 (Chrome or Edge; on an iPhone Safari's Share, then "Add to Home Screen"), Attendo without internet
 (open Home once, then switch it off), Home, Classes (List, Swipe, a subject's page by pressing its
@@ -114,6 +113,17 @@ steps").
 ## How things work now
 
 What earlier task groups left in place, newest first; read it before changing any of it.
+
+Since Stage 2 TG12 nothing in the app waits for minutes on a connection that is up but dead, as on
+weak Wi-Fi, where the browser still counts as online. A pressed link opens from its kept copy after
+3 seconds, and the next ones at once while the network stays silent (`src/sw/network.ts`,
+ADR-0036). A request to Supabase from the browser fails after 30 seconds (`lib/supabase/browser.ts`,
+SYNC-201) and is tried again by the next sync; until something gets through, the chip says
+"Offline, changes saved on this device". Signing out first asks whether the site answers, for 10
+seconds at most (`lib/site-answers.ts`): the device would else forget everything while the student
+stays signed in. The server has 30 seconds to end the session. In tests, `connection.silence()`
+(`e2e/connection.ts`) makes such a connection. The other forms, in Settings and onboarding, still
+wait as long as the browser does.
 
 Since Stage 2 TG12 the nightly Lighthouse job times later visits too, alone on its runner
 (`e2e/speed.spec.ts`, `pnpm test:speed`). A seeded student marks a week, then Home and Classes must
@@ -581,10 +591,6 @@ Dec 2026).
 - Stage 2 TG10: Home shows all its cards until the device has said which of them the student hides.
   Nobody can hide one yet. With Stage 3's control a hidden card would show for a moment on each
   visit: keep the last layout where the first paint has it, or wait for it.
-- Stage 2 TG10: a sync request has no time limit of its own, nor has the server action that ends the
-  session. On a connection that is up but dead, signing out waits for them until the browser gives
-  up, which can take minutes. What the student does meanwhile is saved, until this device has
-  forgotten their data; after that a save is refused. TG12's offline tests settle it.
 - Stage 1 TG11: subjects saved for a semester the student then left by going Back in onboarding
   stay on the device and sync as subjects of that term. If the server refuses them (a term of
   another programme), they stay queued and step 3 keeps showing SYNC-203, then SYNC-204, since it
