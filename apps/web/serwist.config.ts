@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 /** In an emergency src/sw/remove.ts, which takes the worker away (docs/runbooks/incident.md). */
-const WORKER = 'src/sw/remove.ts';
+const WORKER = 'src/sw/sw.ts';
 
 /**
  * Bundles the service worker into public/sw.js, with the list of the files it keeps from the moment
