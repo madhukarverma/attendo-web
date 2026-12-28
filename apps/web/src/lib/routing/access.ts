@@ -14,7 +14,8 @@ const SIGNED_OUT_SCREENS = new Set([
   '/verify-email',
 ]);
 
-function isUnder(pathname: string, root: string): boolean {
+/** `root` itself, or a page below it. */
+export function isUnder(pathname: string, root: string): boolean {
   return pathname === root || pathname.startsWith(`${root}/`);
 }
 

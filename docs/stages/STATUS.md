@@ -101,8 +101,11 @@ The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24
 
 ## Next action
 
-Stage 2 TG11 ([stage-02-plan.md](stage-02-plan.md)): the service worker, so that Attendo opens
-without internet and installs like an app. The Owner can try on staging: Home, the menu under the
+Stage 2 TG11 ([stage-02-plan.md](stage-02-plan.md)), its second part: the "A new version is ready ·
+Reload" toast, "Install app" in the avatar's menu with a help answer for iPhones, storage that the
+browser doesn't clear, Background Sync, and the runbook for a broken worker. Its first part, the
+service worker and what opens without internet, is merged with this note. The Owner can try on
+staging: Attendo without internet (open Home once, then switch it off), Home, the menu under the
 round button with their initial (with "Sign out"), Classes (List, Swipe, a subject's page by
 pressing its name, "Add a subject" below the cards) and signing up with an email that has an
 account. Release 0.1.1 is live and has its first users, so the next release waits on the backups
@@ -111,6 +114,23 @@ account. Release 0.1.1 is live and has its first users, so the next release wait
 ## How things work now
 
 What earlier task groups left in place, newest first; read it before changing any of it.
+
+Since Stage 2 TG11 the app opens without a connection (4.8, ADR-0036). `next build` makes a service
+worker with the list of its own files (`serwist.config.ts`, in Next.js's hook after the compile: a
+step after `next build` finds nothing on Vercel). A page of the app starts it once it is idle, in a
+production build only. It answers nothing but the opening of pages (`src/sw/requests.ts`), and keeps
+only pages whose HTML holds the student's ID and nothing else of theirs: a new page for that list
+(`src/lib/pwa/kept-pages.ts`) must hold to that, and `e2e/offline.spec.ts` looks into every copy.
+
+One copy answers all addresses of a page, so what a page of the app draws first may not depend on
+its `?…`, or React refuses the copy: there, read those through `lib/use-address-param.ts`, not with
+`useSearchParams` itself. The copies carry their student's mark, an empty cache; `forgetPages()`
+deletes it and them at sign-out and before another student's page loads, and the worker keeps none
+without it. A copy runs only with its own build's scripts: each build is a release of its own, and a
+page that names a file the worker lacks is shown and not kept. A preview and a release are asked for
+every file on the list (`scripts/check-service-worker.mjs`), since one that is missing would keep
+the worker from installing. In Playwright the worker is blocked but in `offline.spec.ts`:
+`page.route` sees nothing that it fetches.
 
 Since Stage 2 TG10 the header has the avatar (8.3): a button with the first letter of the student's
 name, once the device knows it, whose menu has the pages that the bottom bar has no room for, then
@@ -186,8 +206,8 @@ its code, archived ones too, so none is added twice. Ticked ones become subjects
 Classes still leads to Settings, which can restore archived ones as well.
 
 What the list needs is on the device: the college's shared data holds the programme's whole courses
-for it (59, 3 KB gzipped, at most once a day). The sheet's own files come with its first opening, so
-until TG11's worker keeps them a first press without a connection says SYS-900. Every sheet with a
+for it (59, 3 KB gzipped, at most once a day). The sheet's own files come with its first opening, or
+from the service worker without a connection. Every sheet with a
 subject's form opens through `useFormSheet`: only once the term's subjects are read, so that no code
 is taken twice, with a form of its own at each opening, and a save that ends late doesn't close the
 next one. What was added is also written below the button, since its card may be out of sight.

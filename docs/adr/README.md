@@ -11,7 +11,7 @@ them. To change one, write a new ADR that supersedes it.
 | 0001 | [Web app first, mobile-first and installable as a PWA](0001-web-app-first-pwa.md) | Accepted | 2026-12-10 |
 | 0002 | [All services on free tiers only](0002-free-tiers-only.md) | Accepted | 2026-12-10 |
 | 0003 | [Monorepo with pnpm workspaces and Turborepo](0003-monorepo-pnpm-turborepo.md) | Accepted | 2026-12-10 |
-| 0004 | [Next.js (App Router) with TypeScript, hosted on Vercel Hobby](0004-nextjs-on-vercel-hobby.md) | Accepted | 2026-12-10 |
+| 0004 | [Next.js (App Router) with TypeScript, hosted on Vercel Hobby](0004-nextjs-on-vercel-hobby.md) | Accepted (the webpack fallback superseded by ADR-0036) | 2026-12-10 |
 | 0005 | [Supabase as the backend, with Row Level Security on every table](0005-supabase-backend-with-rls.md) | Accepted | 2026-12-10 |
 | 0006 | [Sign-in with Google, or email and password](0006-sign-in-google-and-email.md) | Accepted | 2026-12-10 |
 | 0007 | [Personal data is offline-first, synced through the protocol in 4.4](0007-offline-first-personal-data.md) | Accepted | 2026-12-10 |
@@ -43,6 +43,7 @@ them. To change one, write a new ADR that supersedes it.
 | 0033 | [Staging lives at attendo-staging.vercel.app, with a Turnstile widget of its own](0033-staging-address.md) | Accepted | 2026-12-23 |
 | 0034 | [60 students an hour may sign up from one network](0034-sign-ups-on-a-shared-network.md) | Accepted | 2026-12-23 |
 | 0035 | [Forms work before their scripts load](0035-forms-before-their-scripts.md) | Accepted | 2026-12-24 |
+| 0036 | [The service worker is made by `next build`, and keeps no page with a student's data](0036-service-worker.md) | Accepted | 2026-12-28 |
 | 0037 | [Sign-up says when an email already has an account](0037-sign-up-says-an-account-exists.md) | Accepted | 2026-12-26 |
 
 Living records: ADR-0021 gains a line in every pull request that adds or upgrades a package, and

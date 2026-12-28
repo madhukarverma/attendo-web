@@ -84,7 +84,7 @@ gitleaks on each commit.
 | `db` | A fresh local database with every migration, pgTAP, the RLS coverage check, generated types up to date |
 | `web (build and smoke)` | The local Supabase stack with the 14.3 test users, production build, bundle budgets, the public-env leak check, Playwright smoke set with axe and the journeys |
 | `pr (title, IDs, changeset)` | Conventional title, requirement IDs listed, changeset or a reason |
-| `preview (headers and Lighthouse)` | On the Vercel preview: security headers grade A, Lighthouse mobile 95+ on public pages (a commit status from `preview.yml`; required once the Owner adds it) |
+| `preview (headers and Lighthouse)` | On the Vercel preview: security headers grade A, the service worker with every file on its list, Lighthouse mobile 95+ on public pages (a commit status from `preview.yml`; required once the Owner adds it) |
 
 Never skip, disable or delete a test, and never bypass a gate (rules 0.4.2 and 0.4.3). Fix the
 cause.

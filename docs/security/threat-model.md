@@ -197,7 +197,7 @@ flowchart LR
 | Avatars (8) | Malicious files, path traversal in Storage | Images only by magic bytes, re-encoded, 1 MB, `avatars/{uid}/*` policies (SEC-S-012) |
 | Feedback (8) | Spam, personal data in free text | Rate limits, contact field hidden from developers |
 | Settings (2, 9) | Changing another user's settings, unsafe values in synced settings | Owner-only RLS on settings rows; Zod on every value before it is stored or applied |
-| Service worker and offline data (1, 2) | Personal data left in IndexedDB or the cache on a shared device; a stale or hijacked service worker | Sign-out clears Dexie and the query cache (4.4.9); `/api/*`, `/auth/*`, `/console/*` and Supabase requests are never cached, and cached `/app` pages carry no personal data, which lives in IndexedDB (4.8); a new service worker waits for the user's reload |
+| Service worker and offline data (1, 2) | Personal data left in IndexedDB or the cache on a shared device; a stale or hijacked service worker | Sign-out clears Dexie, the query cache and the kept pages (4.4.9); `/api/*`, `/auth/*`, `/console/*` and Supabase requests are never cached (4.8); the worker keeps only `/app` pages that hold nothing of the student's but their ID, marked as theirs, and they go before another student's session opens a page (ADR-0036, `apps/web/e2e/offline.spec.ts`); a new service worker waits for the user's reload |
 
 ## Accepted risks (Stage 0)
 
@@ -206,10 +206,11 @@ flowchart LR
   Backups therefore run only from the private `attendo-backups` repository.
 - No rate limits yet: the only open endpoints are `/api/health` and placeholder pages.
 - Sentry and Upstash may store technical data outside India (PRV-P-006); never personal data.
-- The preview check's bypass header goes with every request the previewed page makes, to any host
-  (Chrome's extra headers can't be limited to one). Today the public pages request only their own
-  origin and Lighthouse blocks Sentry's hosts; when `/sign-in` loads Turnstile (Stage 1), switch to
-  Vercel's bypass cookie or block that host (STATUS open issues).
+- In the preview check's Lighthouse run the bypass header goes with every request the previewed page
+  makes, to any host (Chrome's extra headers can't be limited to one; the check's own scripts send
+  it to the preview alone). Today the public pages request only their own origin and Lighthouse
+  blocks Sentry's hosts; when `/sign-in` loads Turnstile (Stage 1), switch to Vercel's bypass cookie
+  or block that host (STATUS open issues).
 - A manual preview run uses its own branch's steps and scripts with the bypass secret, so that a
   change to the checks can prove itself on its own preview (17 Dec 2026). Only write access can
   start one, and write access could already read the secret from a workflow of its own; the job

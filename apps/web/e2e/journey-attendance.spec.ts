@@ -1,8 +1,10 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   atHome,
+  card,
   chooseSemesterOne,
   finishOnboarding,
+  mark,
   SIGNED_IN,
   signIn,
   signInOnboarded,
@@ -21,17 +23,6 @@ import { hold } from './slow-network';
 
 // In turn: they share the student.
 test.describe.configure({ mode: 'default' });
-
-/** The card of the subject with this short name (8.4). */
-function card(page: Page, shortName: string) {
-  return page
-    .getByRole('listitem')
-    .filter({ has: page.getByRole('heading', { level: 2, name: shortName, exact: true }) });
-}
-
-function mark(page: Page, shortName: string, status: 'Present' | 'Absent' | 'No class') {
-  return card(page, shortName).getByRole('button', { name: status });
-}
 
 const PRESSED = { pressed: true } as const;
 

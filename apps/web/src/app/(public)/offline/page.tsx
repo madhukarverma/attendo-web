@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
-import { placeholderMetadata, placeholderPage } from '../../_components/placeholder';
+import { OfflinePage } from '../../../features/public-site';
+import { placeholderMetadata } from '../../_components/placeholder';
 
-// The page the app shows with no connection (Stage 2's service worker): never in search results.
+// What the service worker (4.8) shows for a page that it can't get: never in search results.
 export async function generateMetadata(): Promise<Metadata> {
   const metadata = await placeholderMetadata('publicSite.offline.title')();
   return { ...metadata, robots: { index: false } };
 }
 
-export default placeholderPage('publicSite.offline.title');
+export default OfflinePage;

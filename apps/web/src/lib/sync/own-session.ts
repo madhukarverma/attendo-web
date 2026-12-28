@@ -1,3 +1,4 @@
+import { forgetPages } from '../pwa/forget-pages';
 import { signInFor } from '../routing/access';
 import { sessionUserId } from '../supabase/session-user';
 
@@ -7,7 +8,8 @@ import { sessionUserId } from '../supabase/session-user';
 // shell asks again when the tab comes back into view (sync-provider.tsx). The page's student is
 // compared with the one in the session cookie, expired or not, which needs no connection:
 // - the same: go on;
-// - another student's session: the page loads again, as theirs;
+// - another student's session: the copies kept for offline use go, since a slow connection would
+//   bring this page back from them, and the page loads again, as theirs;
 // - no session: a page that never had one opens /sign-in, but one whose session ended while it was
 //   open goes on, so what the student marks is still saved on this device.
 
@@ -49,8 +51,17 @@ function firstReload(): boolean {
 function leave(current: string | null): void {
   leavePage();
   const { location } = window;
-  if (current !== null && firstReload()) location.reload();
-  else location.replace(signInFor(`${location.pathname}${location.search}`));
+  const signIn = () => {
+    location.replace(signInFor(`${location.pathname}${location.search}`));
+  };
+  if (current === null) {
+    signIn();
+    return;
+  }
+  void forgetPages().then(() => {
+    if (firstReload()) location.reload();
+    else signIn();
+  });
 }
 
 /** Whether this page may open the data of its student. If not, the page is leaving. */

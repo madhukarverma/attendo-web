@@ -346,7 +346,10 @@
       "kinds": { "major": "Big changes", "minor": "New", "patch": "Improvements and fixes" }
     },
     "offline": {
-      "title": "You're offline"
+      "title": "You're offline",
+      "text": "This page needs the internet. It opens by itself once you're back online.",
+      "app": "If you're signed in, Home, Classes and your subjects open without it, and what you mark is saved on this device until then.",
+      "classes": "Open Classes"
     },
     "error": {
       "title": "Something went wrong",

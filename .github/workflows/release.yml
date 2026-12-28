@@ -18,8 +18,9 @@
 #      Vercel deploys, then wait until /api/health reports the release with its database up;
 #   6. source maps: none are built or uploaded yet (ADR-0031), so none are served (PUB-N-011,
 #      SEC-S-026); browser errors reach Sentry with minified frames;
-#   7. post-release checks on production: the security headers (check-headers.mjs, as on
-#      previews), then the smoke set's read-only checks of the public pages (@production);
+#   7. post-release checks on production: the security headers and the service worker
+#      (check-headers.mjs and check-service-worker.mjs, as on previews), then the smoke set's
+#      read-only checks of the public pages (@production);
 #   8. the GitHub Release, with the version's part of apps/web/CHANGELOG.md;
 #   9. /changelog: the version PR already updated apps/web/CHANGELOG.md, which the page shows
 #      from Stage 1 TG16 on (PUB-F-002).
@@ -183,6 +184,10 @@ jobs:
       - name: Security headers on production (step 7)
         if: ${{ !inputs.dry-run }}
         run: node scripts/check-headers.mjs "$APP_URL"
+
+      - name: The service worker on production (step 7)
+        if: ${{ !inputs.dry-run }}
+        run: node scripts/check-service-worker.mjs "$APP_URL"
 
       - name: Install Chromium for Playwright
         if: ${{ !inputs.dry-run }}

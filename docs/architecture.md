@@ -1,7 +1,7 @@
 # Architecture
 
 Spec section 4, kept current with what is built (15.8). The spec is the target; this page says
-how far the code has got. Last updated: Stage 2, TG5 (24 Dec 2026). Decisions behind each
+how far the code has got. Last updated: Stage 2, TG11 (28 Dec 2026). Decisions behind each
 choice are ADRs in `docs/adr/`.
 
 ## System overview (4.1)
@@ -35,7 +35,7 @@ flowchart LR
   GCal["Google Calendar<br/>or any calendar app"] -->|"subscribes"| API
 ```
 
-What exists after Stage 2 TG10:
+What exists after Stage 2 TG11:
 
 | Box | State |
 |---|---|
@@ -45,7 +45,7 @@ What exists after Stage 2 TG10:
 | Postgres | Four migrations: the base (enums, `profiles` with its sign-up trigger, `platform_roles`, `audit_log`, `feature_flags`, `job_runs`, `health()`), the college pack (institutions to courses, writable only by `is_pack_editor()`, with `set_academic_context` and `record_consent`), sync (`subjects`, `user_preferences`, `sync_push`, `sync_pull`, `complete_onboarding`), and `attendance_marks` with its part of sync; RLS on every table, 359 pgTAP assertions. The college pack seed is generated from `seed/` |
 | Auth | Email and Google. The flows are server actions in `apps/web/src/features/auth` with Turnstile (sign-up, forgot password), the Upstash limits and the Pwned Passwords check in front |
 | TanStack Query, Dexie, the sync RPCs | `packages/sync` runs in the tab that holds the sync lock (`apps/web/src/lib/sync/`; a tab still on an older release has its own); screens read through `useDeviceData`, write through `writeOnDevice`, and the running tab pushes 2 seconds after the last write; subjects, marks and preferences sync; a page opens only the signed-in student's data, and the engine talks to the server only with that student's session. A banner under the header says when changes need the student (SYNC-202, SYNC-204). What the queries of shared data hold is kept in the same device database until sign-out (ADR-0008): the student's term and their college's rules (`useStudent`, in `features/academics`) |
-| Service worker, manifest | The manifest and icons are built (TG13); the service worker comes in Stage 2 |
+| Service worker, manifest | Built. The worker (`apps/web/src/sw/`), made by `next build`, keeps the build's files and the pages of the app that hold nothing of the student's but their ID, so Home, Classes and every subject open without a connection (ADR-0036) |
 | pg_cron, pg_net, Web Push | Stage 5 (reminders) |
 | Storage | Stage 8 (avatars) |
 | Calendar feed | Stage 3 |
@@ -56,7 +56,7 @@ What exists after Stage 2 TG10:
 flowchart LR
   PR["Pull request<br/>to main"] --> CI["CI: ci, security,<br/>db, web, pr"]
   PR --> VP["Vercel preview<br/>(protected)"]
-  VP -->|"repository_dispatch"| PV["preview.yml: headers<br/>and Lighthouse"]
+  VP -->|"repository_dispatch"| PV["preview.yml: headers,<br/>service worker, Lighthouse"]
   PV -->|"commit status"| PR
   CI --> M["Squash merge<br/>to main"]
   M --> VD["Vercel deploys main<br/>(staging)"]
@@ -71,7 +71,7 @@ flowchart LR
 | Environment | Web | Database | Today |
 |---|---|---|---|
 | Local | `pnpm dev` (http://localhost:3000) | `pnpm exec supabase start` (Docker) | Works |
-| Preview | Vercel preview per PR, behind Vercel's protection | `attendo-staging` | Works; `preview.yml` checks headers and Lighthouse with the bypass secret |
+| Preview | Vercel preview per PR, behind Vercel's protection | `attendo-staging` | Works; `preview.yml` checks the headers, the service worker's files and Lighthouse with the bypass secret |
 | Staging | https://attendo-staging.vercel.app, a Vercel domain bound to `main`'s previews (ADR-0033) | `attendo-staging` | Works; `db-staging.yml` applies a merge's new migrations and seed |
 | Production | Built from the `production` branch, which the Release workflow (Stage 1 TG15) moves | `attendo-prod` | Vercel's Production Branch is `production` since 17 Dec 2026 (ADR-0025), so a merge to `main` reaches only staging; `attendo-prod` has the migrations and the college pack since release 0.1.0 (23 Dec 2026) |
 
@@ -136,6 +136,9 @@ Feature modules so far: `auth`, `onboarding`, `settings`, `academics`, `attendan
   outbox; `sync_push` and `sync_pull` RPCs exchange rows by `sync_seq`; IDs are made on the device
   (`packages/core` row IDs).
 - **Strings (4.7):** all copy in `apps/web/messages/en.json`, ICU messages, `Intl` in `en-IN`.
-- **PWA (4.8, Stage 2):** Serwist precaches the build; `/app` pages are network first with a
-  cached fallback; `/api/*`, `/auth/*`, `/console/*` and Supabase requests are never cached.
+- **PWA (4.8, ADR-0036):** the service worker precaches the build's files and `/offline`; `/app`
+  pages are network first for 3 seconds, then a kept copy, for the pages whose HTML holds only the
+  student's ID; public pages come from their copy at once and are refreshed behind it; `/api/*`,
+  `/auth/*`, `/console/*` and Supabase requests never reach it. The copies go at sign-out and under
+  another student's session. Each build is a release with copies of its own.
 - **Time:** code reads the time only through the `Clock` in `packages/core` (14.3).

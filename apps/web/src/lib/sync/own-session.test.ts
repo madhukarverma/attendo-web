@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { later } from '../../test/later';
 
 // Spec 4.4.9: a page opens the data of its own student only while the browser's session is theirs,
 // or was when it ended.
@@ -8,6 +9,8 @@ const RAVI = '0194f3a2-7c1e-7d3b-9a4f-0000000000b2';
 
 const cookie = vi.hoisted((): { userId: string | null } => ({ userId: null }));
 vi.mock('../supabase/session-user', () => ({ sessionUserId: () => cookie.userId }));
+const forgetPages = vi.hoisted(() => vi.fn(() => Promise.resolve()));
+vi.mock('../pwa/forget-pages', () => ({ forgetPages }));
 
 let tabStorage: Map<string, string>;
 const location = {
@@ -105,15 +108,25 @@ describe("4.4.9 whether a page is the signed-in student's", () => {
     expect(location.replace).toHaveBeenCalledTimes(1);
     expect(location.replace).toHaveBeenCalledWith(SIGN_IN);
     expect(location.reload).not.toHaveBeenCalled();
+    // They may be the ones who come back.
+    expect(forgetPages).not.toHaveBeenCalled();
   });
 
-  it("another student's session: the page loads again, as theirs", async () => {
+  it("another student's session: the kept pages go, then the page loads again, as theirs", async () => {
     cookie.userId = ASHA;
     const before = await loadPage();
     before.holdsSession(ASHA);
     cookie.userId = RAVI;
+    const gone = later();
+    forgetPages.mockReturnValueOnce(gone.promise);
     expect(before.holdsSession(ASHA)).toBe(false);
-    expect(location.reload).toHaveBeenCalledTimes(1);
+    // A kept copy would answer it on a slow connection, for Asha again (4.8).
+    expect(forgetPages).toHaveBeenCalledTimes(1);
+    expect(location.reload).not.toHaveBeenCalled();
+    gone.settle(undefined);
+    await vi.waitFor(() => {
+      expect(location.reload).toHaveBeenCalledTimes(1);
+    });
     expect(location.replace).not.toHaveBeenCalled();
     expect(before.reopenPage()).toBe(false);
 
@@ -122,18 +135,24 @@ describe("4.4.9 whether a page is the signed-in student's", () => {
     expect(theirs.holdsSession(RAVI)).toBe(true);
     cookie.userId = ASHA;
     expect(theirs.holdsSession(RAVI)).toBe(false);
-    expect(location.reload).toHaveBeenCalledTimes(2);
+    await vi.waitFor(() => {
+      expect(location.reload).toHaveBeenCalledTimes(2);
+    });
   });
 
   it('a page that comes back as the wrong student again leaves for /sign-in, never in a loop', async () => {
     cookie.userId = RAVI;
     const first = await loadPage();
     first.holdsSession(ASHA);
-    expect(location.reload).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => {
+      expect(location.reload).toHaveBeenCalledTimes(1);
+    });
     const again = await loadPage();
     expect(again.holdsSession(ASHA)).toBe(false);
+    await vi.waitFor(() => {
+      expect(location.replace).toHaveBeenCalledWith(SIGN_IN);
+    });
     expect(location.reload).toHaveBeenCalledTimes(1);
-    expect(location.replace).toHaveBeenCalledWith(SIGN_IN);
   });
 
   it('with storage off it can note no reload, so it goes to /sign-in at once', async () => {
@@ -148,7 +167,9 @@ describe("4.4.9 whether a page is the signed-in student's", () => {
     const { holdsSession } = await loadPage();
     expect(holdsSession(RAVI)).toBe(true);
     expect(holdsSession(ASHA)).toBe(false);
+    await vi.waitFor(() => {
+      expect(location.replace).toHaveBeenCalledWith(SIGN_IN);
+    });
     expect(location.reload).not.toHaveBeenCalled();
-    expect(location.replace).toHaveBeenCalledWith(SIGN_IN);
   });
 });

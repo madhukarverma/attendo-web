@@ -114,13 +114,22 @@ export function checkHeaders(headers, { nonce }) {
   return problems;
 }
 
-/** @param {string} base @param {string} path @param {string | undefined} bypass */
-async function fetchPage(base, path, bypass) {
-  /** @type {Record<string, string>} */
-  const headers = {};
+/**
+ * @param {string} base the deployment's address
+ * @returns {(path: string) => Promise<Response>} what fetches a page or a file from it, and from
+ *   nowhere else: the bypass goes with each request, and an address may come from the deployment
+ */
+export function fetcherFor(base) {
   // Vercel's "Protection Bypass for Automation" (SEC-S-019 stays on for people).
-  if (bypass) headers['x-vercel-protection-bypass'] = bypass;
-  return fetch(new URL(path, base), { headers, redirect: 'manual' });
+  const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET?.trim();
+  /** @type {Record<string, string>} */
+  const headers = bypass ? { 'x-vercel-protection-bypass': bypass } : {};
+  const { origin } = new URL(base);
+  return async (path) => {
+    const url = new URL(path, base);
+    if (url.origin !== origin) throw new Error(`not on ${origin}`);
+    return fetch(url, { headers, redirect: 'manual' });
+  };
 }
 
 if (import.meta.main) {
@@ -129,7 +138,7 @@ if (import.meta.main) {
     process.stderr.write('Usage: node scripts/check-headers.mjs <base URL>\n');
     process.exit(2);
   }
-  const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET?.trim() || undefined;
+  const fetchPath = fetcherFor(base);
   const requests = [
     ...PAGES.map((page) => ({
       path: page.path,
@@ -141,7 +150,7 @@ if (import.meta.main) {
   ];
   let failed = false;
   for (const { path, status, check, held } of requests) {
-    const response = await fetchPage(base, path, bypass);
+    const response = await fetchPath(path);
     const answered = `answered ${String(response.status)}, not ${String(status)}`;
     const problems =
       response.status === status
