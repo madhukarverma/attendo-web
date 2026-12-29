@@ -82,6 +82,18 @@ test.describe('4.8 the app without a connection', { tag: '@smoke' }, () => {
 
     await markOffline(page);
     await expect(syncStatus(page)).toHaveText('Offline, changes saved on this device');
+    await test.step('which fits beside the bell on the narrowest phone', async () => {
+      const size = page.viewportSize();
+      await page.setViewportSize({ width: 320, height: 568 });
+      await expect(async () => {
+        const chip = await syncStatus(page).getByText('Offline').boundingBox();
+        const bell = await page.getByRole('link', { name: 'Notifications' }).boundingBox();
+        if (chip === null || bell === null) throw new Error('Not on the page.');
+        expect(chip.x).toBeGreaterThan(0);
+        expect(chip.x + chip.width).toBeLessThan(bell.x);
+      }).toPass({ timeout: 5000 });
+      if (size) await page.setViewportSize(size);
+    });
     await page.reload();
     await expect(card(page, 'DSA')).toContainText('100%');
 

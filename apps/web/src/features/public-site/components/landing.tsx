@@ -3,17 +3,19 @@ import { Mascot, type MascotKind, type MascotMood } from '@attendo/ui/components
 import type { Route } from 'next';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
+import { AppPicture } from './app-picture';
 
 // The landing page `/` (PUB-F-001, 10.1): the hero with its one h1, "How it works" in three
 // steps, the feature sections (alternating sides, not an icon grid), the privacy promise and a
-// final call to action. Until real screenshots arrive at the end of Stage 2, the mascots stand in
-// for them (18, Stage 1 task 7): decorative drawings, hidden from screen readers (PUB-N-010).
-// Everything here is static HTML (PUB-N-009) with no JavaScript of its own.
+// final call to action. The hero, the steps and the section about working offline show the app
+// itself; the sections of later stages keep a mascot, a decorative drawing hidden from screen
+// readers (PUB-N-010), until their screens exist. Everything here is static HTML (PUB-N-009) with
+// no JavaScript of its own.
 
 const STEPS = [
-  { key: 'subjects', kind: 'pentose' },
-  { key: 'mark', kind: 'phosphate' },
-  { key: 'see', kind: 'base' },
+  { key: 'subjects', picture: 'subjects' },
+  { key: 'mark', picture: 'swipe' },
+  { key: 'see', picture: 'subject' },
 ] as const;
 
 const FEATURES = [
@@ -28,16 +30,11 @@ const FEATURES = [
   { key: 'timetable', art: [['phosphate', 'neutral']] },
   { key: 'tasks', art: [['base', 'happy']] },
   { key: 'grades', art: [['pentose', 'happy']] },
-  {
-    key: 'offline',
-    art: [
-      ['phosphate', 'happy'],
-      ['pentose', 'neutral'],
-    ],
-  },
+  { key: 'offline', art: null },
 ] as const satisfies readonly {
   key: string;
-  art: readonly (readonly [MascotKind, MascotMood])[];
+  /** Null where the app itself is shown. */
+  art: readonly (readonly [MascotKind, MascotMood])[] | null;
 }[];
 
 function ButtonLink({
@@ -53,21 +50,6 @@ function ButtonLink({
     <Link href={href} className={`ui-button ui-button--${variant}`}>
       <span className="ui-button__label">{children}</span>
     </Link>
-  );
-}
-
-/** The hero's stand-in for a phone screenshot: a phone frame with the three mascots. */
-function HeroArt() {
-  return (
-    <div className="landing-phone mx-auto w-full max-w-[14rem] md:max-w-[18rem]" aria-hidden="true">
-      <div className="flex flex-col items-center gap-4 px-6 py-12">
-        <Mascot kind="pentose" size={132} />
-        <div className="flex gap-4">
-          <Mascot kind="phosphate" size={88} />
-          <Mascot kind="base" size={88} />
-        </div>
-      </div>
-    </div>
   );
 }
 
@@ -91,7 +73,9 @@ export async function Landing() {
               </ButtonLink>
             </div>
           </div>
-          <HeroArt />
+          <div className="landing-phone mx-auto w-full max-w-[18rem]">
+            <AppPicture of="classes" alt={t('hero.picture')} first />
+          </div>
         </div>
       </section>
 
@@ -105,9 +89,11 @@ export async function Landing() {
               <span className="landing-step font-display" aria-hidden="true">
                 {index + 1}
               </span>
-              <Mascot kind={step.kind} size={72} />
               <h3 className="font-display text-h3">{t(`how.steps.${step.key}.title`)}</h3>
               <p className="text-ink-2">{t(`how.steps.${step.key}.text`)}</p>
+              <div className="landing-crop mx-auto mt-auto w-full max-w-[22rem]">
+                <AppPicture of={step.picture} alt={t(`how.steps.${step.key}.picture`)} />
+              </div>
             </li>
           ))}
         </ol>
@@ -130,14 +116,22 @@ export async function Landing() {
                 </h3>
                 <p className="mt-3 max-w-[44ch] text-ink-2">{t(`features.${feature.key}.text`)}</p>
               </div>
-              <div
-                className="landing-art flex min-h-[12rem] flex-wrap items-center justify-center gap-4 p-8"
-                aria-hidden="true"
-              >
-                {feature.art.map(([kind, mood]) => (
-                  <Mascot key={`${kind}-${mood}`} kind={kind} mood={mood} size={80} />
-                ))}
-              </div>
+              {feature.art === null ? (
+                <div className="landing-art overflow-hidden px-8 pt-8">
+                  <div className="landing-phone landing-phone--top mx-auto max-w-[18rem]">
+                    <AppPicture of="offline" alt={t('features.offline.picture')} />
+                  </div>
+                </div>
+              ) : (
+                <div
+                  className="landing-art flex min-h-[12rem] flex-wrap items-center justify-center gap-4 p-8"
+                  aria-hidden="true"
+                >
+                  {feature.art.map(([kind, mood]) => (
+                    <Mascot key={`${kind}-${mood}`} kind={kind} mood={mood} size={80} />
+                  ))}
+                </div>
+              )}
             </section>
           ))}
         </div>

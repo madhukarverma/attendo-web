@@ -81,6 +81,34 @@ test.describe('14.2-15 public pages for search engines', { tag: ['@smoke', '@pro
     expect(html).toContain('<html lang="en-IN"');
   });
 
+  test('PUB-F-001 PUB-N-010 PERF-N-006 the landing page shows the app in the theme of the device', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    // By their alternative text: a picture without one has no role.
+    const pictures = page.getByRole('main').getByRole('img', { name: /\w/u });
+    await expect(pictures).toHaveCount(5);
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme });
+      for (const picture of await pictures.all()) {
+        await picture.scrollIntoViewIfNeeded();
+        await expect(async () => {
+          const { file, size, said } = await picture.evaluate((one: HTMLImageElement) => ({
+            file: one.currentSrc,
+            size: [one.naturalWidth, one.naturalHeight],
+            said: [one.getAttribute('width'), one.getAttribute('height')],
+          }));
+          expect(file).toContain(`-${colorScheme}.`);
+          expect(size).toEqual(said.map(Number));
+        }).toPass();
+      }
+    }
+    // Only the first is fetched before it is near.
+    expect(
+      await pictures.evaluateAll((all: HTMLImageElement[]) => all.map(({ loading }) => loading)),
+    ).toEqual(['eager', 'lazy', 'lazy', 'lazy', 'lazy']);
+  });
+
   test('PUB-F-002 PUB-N-009 the help page source holds the questions, not an empty shell', async ({
     request,
   }) => {

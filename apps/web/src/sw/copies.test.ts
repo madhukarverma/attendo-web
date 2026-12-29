@@ -43,6 +43,11 @@ describe('4.8 which answers can be kept', () => {
     expect(await answer.text()).toContain('main.js');
   });
 
+  it('4.8 one that shows a picture too, which the worker doesn’t have', async () => {
+    const picture = '<img src="/_next/static/media/classes-light.avif">';
+    expect(await isKeepable(new Response((await page().text()) + picture), RELEASE)).toBe(true);
+  });
+
   it('4.8 no page of another release, in its tags or in its data, and no other answer', async () => {
     expect(await isKeepable(page('newer.js'), RELEASE)).toBe(false);
     const inData = '"/_next/static/chunks/main.js",\\"/_next/static/chunks/newer.js\\"';

@@ -21,11 +21,14 @@ export interface Release {
 /** Every file of the build that a page names, in its tags and in its data. */
 const BUILD_FILE = /\/_next\/static\/[^"'\\\s]+/gu;
 
+/** A picture isn't on the list, and the page runs without it (serwist.config.ts). */
+const PICTURE = /\.avif$/u;
+
 /** Whether the server's answer is a page of this release. */
 export async function isKeepable(response: Response, { files }: Release): Promise<boolean> {
   if (response.status !== 200) return false;
   const named = (await response.clone().text()).match(BUILD_FILE);
-  return named !== null && named.every((file) => files.has(file));
+  return named !== null && named.every((file) => files.has(file) || PICTURE.test(file));
 }
 
 async function isMarked(): Promise<boolean> {

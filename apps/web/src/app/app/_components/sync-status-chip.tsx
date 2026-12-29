@@ -14,8 +14,16 @@ function chipText(chip: SyncChip, copy: ShellCopy['sync']): string {
 export function SyncStatusChip({ copy }: { copy: ShellCopy['sync'] }) {
   const chip = useSyncChip();
   return (
-    <div role="status" aria-label={copy.label} className="min-h-8">
-      {chip !== null && <StaticChip data-state={chip.state}>{chipText(chip, copy)}</StaticChip>}
+    <div role="status" aria-label={copy.label} className="min-h-8 min-w-0">
+      {chip !== null && (
+        // On a narrow phone the longest text takes two lines, within the height of the row.
+        <StaticChip
+          data-state={chip.state}
+          className="h-auto min-h-8 text-center text-balance whitespace-normal"
+        >
+          {chipText(chip, copy)}
+        </StaticChip>
+      )}
     </div>
   );
 }
