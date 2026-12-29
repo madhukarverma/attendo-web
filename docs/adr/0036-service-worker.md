@@ -76,13 +76,22 @@ left.
 |---|---|
 | The build's scripts, styles, fonts and icons, and `/offline` | The copy made when it was installed |
 | A page on D3's list | The network, for up to 3 seconds; then the kept copy; then `/offline` |
+| What Next.js fetches for a pressed link to one | The network, for as long; then Next.js opens the page afresh, and so from its copy |
 | Another page under `/app`, a sign-in screen, `/welcome`, `/onboarding` | The network; `/offline` without one |
 | A public page | The kept copy at once, and a fresh one for next time; `/offline` without either |
 | `/api`, `/auth`, `/console`, Supabase, anything but opening a page | As if there were no worker |
 
-Next.js's own requests for the page behind a link are among the last: without a connection they
-fail, and Next.js opens the page afresh, which the worker answers. There is no navigation preload:
-it would use up the one-time links in Attendo's emails.
+Next.js opens a page afresh when it gets an answer that isn't its own, so an empty one is enough,
+also where the network fails: Next.js would then do the same. What it fetches ahead, and for links
+to other pages, is among the last. There is no navigation preload: it would use up the one-time
+links in Attendo's emails.
+
+**A network that is silent** (`apps/web/src/sw/network.ts`, TG12). On weak Wi-Fi a phone counts as
+connected while nothing gets through, and browsers wait minutes for an answer. So once an answer has
+taken more than the 3 seconds, and none has come since it was asked for, a copy stands in at once
+for half a minute, or until one comes in time: each request still goes out, to hear that. Else every
+page would cost the 3 seconds, and a pressed link 6. Where there is no copy, the network has all the
+time it needs.
 
 **Which pages it keeps** (`apps/web/src/lib/pwa/kept-pages.ts`). Home, Classes and the subject page
 as soon as it runs, and the other tabs, Settings and Settings › Appearance from their first visit.
@@ -134,6 +143,8 @@ don't load it.
   change size, with `/sign-up` 0.1 KB under its budget (PERF-N-003).
 - A worker written by hand: the list of files, their versions and the clean-up would be ours to get
   right, in the one part that a reload doesn't replace.
+- Having the page itself give up on a pressed link (TG12): it would open afresh, and wait for the
+  network once more in the worker.
 - Keeping each page as the student opens it (4.8's words): a subject not opened online yet would
   show "You're offline", and the copy would hold whatever that visit had in it.
 - Telling every page that a new version waits (4.8's words): after each release the first visit

@@ -80,6 +80,8 @@ test.describe('8.4 marking classes', { tag: '@smoke' }, () => {
     ]);
 
     await mark(page, 'DSA', 'Present').click();
+    // Coming up under the next press, it would take that.
+    await expect(page.getByText('Marked DSA present')).toBeVisible();
     await expect(card(page, 'DSA')).toContainText('100%');
     await expect(card(page, 'DSA')).toContainText('On track');
     await expect(card(page, 'DSA')).toContainText("Don't miss the next class");

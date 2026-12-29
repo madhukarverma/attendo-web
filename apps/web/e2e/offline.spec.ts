@@ -1,4 +1,4 @@
-import { expect, type Cookie, type Page } from '@playwright/test';
+import { expect, type Cookie, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { FIRST_PAGES, KEPT_PAGES } from '../src/lib/pwa/kept-pages';
 import { SYNC_TAG } from '../src/lib/pwa/messages';
@@ -134,6 +134,41 @@ test.describe('4.8 the app without a connection', { tag: '@smoke' }, () => {
       await context.setOffline(false);
       await expect(title(page)).toHaveText('Account', { timeout: 2000 });
     }).toPass();
+  });
+
+  test('4.8 4.4.9 when nothing gets through, a pressed link opens the copy, and signing out changes nothing', async ({
+    page,
+    connection,
+  }) => {
+    test.slow();
+    await page.goto('/app');
+    await opensOffline(page);
+    await page.goto('/app/classes');
+    await appSettled(page);
+    const problems = watchConsole(page);
+    connection.silence();
+    /** How long the page takes from the press until it has its title. */
+    const open = async (link: Locator, name: string) => {
+      const pressed = Date.now();
+      await link.click();
+      await expect(title(page)).toHaveText(name, IN_ITS_TIME);
+      return Date.now() - pressed;
+    };
+    // The first link gives the network its 3 seconds, and the next ones know.
+    const home = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home' });
+    expect(await open(home, 'Good morning, Student 2')).toBeGreaterThan(3_000);
+    // In Playwright's WebKit a page is loaded only once its manifest has come, which waits too.
+    const soon = { waitUntil: 'commit' } as const;
+    await page.goBack(soon);
+    expect(await open(card(page, 'DSA').getByRole('link'), 'DSA')).toBeLessThan(3_000);
+
+    await page.getByRole('button', { name: 'Account menu' }).click();
+    await page.getByRole('menuitem', { name: 'Sign out' }).click();
+    await expect(page.getByText("Attendo can't be reached.")).toBeVisible(IN_ITS_TIME);
+    await page.reload(soon);
+    await expect(title(page)).toHaveText('DSA');
+    expect(await keptAddresses(page)).toEqual(FIRST_PAGES);
+    expect(problems).toEqual([]);
   });
 
   test('4.8 a public page opens from its copy at once, and is up to date by the next visit', async ({

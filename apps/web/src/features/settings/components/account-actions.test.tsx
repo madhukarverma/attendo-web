@@ -28,17 +28,17 @@ const auth = vi.hoisted(() => ({ signOutAction: vi.fn(), signOutEverywhereAction
 vi.mock('../../auth', () => auth);
 const sentry = vi.hoisted(() => ({ reportError: vi.fn() }));
 vi.mock('../../../lib/sentry/report', () => sentry);
+const site = vi.hoisted(() => ({ siteAnswers: vi.fn<() => Promise<boolean>>() }));
+vi.mock('../../../lib/site-answers', () => site);
 
 const { AccountActions } = await import('./account-actions');
 const { SignOutProvider, useSignOut } = await import('./sign-out-provider');
 const copy = await accountCopy();
 const onSignedOut = vi.fn(() => order.push('navigate'));
 
-let online = true;
 beforeEach(() => {
-  online = true;
   order.length = 0;
-  vi.spyOn(navigator, 'onLine', 'get').mockImplementation(() => online);
+  site.siteAnswers.mockResolvedValue(true);
   store.leaveDevice.mockImplementation(() => {
     order.push('device');
     return Promise.resolve(0);
@@ -164,10 +164,17 @@ describe('AUTH-F-006 sign out', () => {
     expect(window.localStorage.getItem('attendo-appearance')).not.toBeNull();
   });
 
-  it('offline: says sign-out needs a connection and does nothing', async () => {
-    online = false;
+  it('4.4.9 a site that can’t be reached: says so and does nothing, after the warning too', async () => {
+    site.siteAnswers.mockResolvedValue(false);
     show();
     await userEvent.click(button('Sign out'));
+    expect((await screen.findByRole('alert')).textContent).toBe(copy.offline);
+    expect(store.leaveDevice).not.toHaveBeenCalled();
+
+    site.siteAnswers.mockResolvedValueOnce(true);
+    store.leaveDevice.mockResolvedValueOnce(1);
+    await userEvent.click(button('Sign out'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign out anyway' }));
     expect((await screen.findByRole('alert')).textContent).toBe(copy.offline);
     expect(order).toEqual([]);
   });

@@ -96,8 +96,11 @@ export function createSyncEngine({
 
   async function snapshot(): Promise<SyncSnapshot> {
     const { pending, dead } = await outboxCounts(db);
+    // On weak Wi-Fi the browser counts as online while nothing gets through: "Saving" would stand
+    // there for good.
+    const online = environment.isOnline() && lastError !== 'SYNC-201';
     return {
-      chip: syncChip({ pending, dead, pushing, online: environment.isOnline() }),
+      chip: syncChip({ pending, dead, pushing, online }),
       pending,
       dead,
       lastError,
@@ -128,12 +131,15 @@ export function createSyncEngine({
       } finally {
         pushing = false;
       }
-      // The chip leaves "Saving" as soon as the push ends, not after the pull.
-      if (willPush) await notify();
+      // A run with nothing to send has asked the server nothing: an earlier failure stands.
+      if (willPush) {
+        lastError = null;
+        // The chip leaves "Saving" as soon as the push ends, not after the pull.
+        await notify();
+      }
       // After stop() (sign-out) a run still going skips its pull.
       if (withPull && !isStopped()) await pullChanges(db, transport);
-      // A run with nothing to send has asked the server nothing: an earlier failure stands.
-      if (willPush || withPull) lastError = null;
+      if (withPull) lastError = null;
     } catch (error) {
       // Only transport failures are expected here; anything else is a bug and is rethrown.
       if (!(error instanceof TransportError)) throw error;

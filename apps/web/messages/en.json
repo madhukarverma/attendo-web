@@ -827,7 +827,7 @@
         "go": "Sign out anyway",
         "cancel": "Keep me signed in"
       },
-      "offline": "You're offline. Connect to the internet to sign out."
+      "offline": "Attendo can't be reached. Check your internet connection, then sign out again."
     },
     "sections": {
       "profile": "Profile",

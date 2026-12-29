@@ -1,5 +1,4 @@
 import {
-  NetworkFirst,
   NetworkOnly,
   Serwist,
   StaleWhileRevalidate,
@@ -16,6 +15,7 @@ import {
   toKeep,
   type Release,
 } from './copies';
+import { createNetworkOr } from './network';
 import { askToSync, compare } from './open-pages';
 import { wayOf, type Way } from './requests';
 
@@ -34,11 +34,15 @@ const release: Release = {
   files: new Set(manifest.map(({ url }) => url)),
 };
 
-/** 4.8: how long the network may take before a kept copy stands in. */
-const NETWORK_SECONDS = 3;
-
 function goes(way: Way): RouteMatchCallback {
   return ({ request, url }) => wayOf(request, url, self.location.origin) === way;
+}
+
+const networkOr = createNetworkOr();
+
+/** The copy of the app's page at this address, if one is kept. */
+function keptCopy({ pathname }: URL): Promise<Response | undefined> {
+  return caches.match(keptAddress(pathname) ?? pathname, { cacheName: pagesCache(release.name) });
 }
 
 const serwist = new Serwist({
@@ -48,19 +52,16 @@ const serwist = new Serwist({
   runtimeCaching: [
     {
       matcher: goes('kept page'),
-      handler: new NetworkFirst({
-        cacheName: pagesCache(release.name),
-        networkTimeoutSeconds: NETWORK_SECONDS,
-        plugins: [
-          {
-            cacheKeyWillBeUsed: ({ request }) =>
-              Promise.resolve(keptAddress(new URL(request.url).pathname) ?? request),
-            // keepPages alone keeps them: what the student opens may have more in it, for
-            // `?welcome=1`, say.
-            cacheWillUpdate: () => Promise.resolve(null),
-          },
-        ],
-      }),
+      // Only keepPages keeps them: what the student opens may have more in it, for `?welcome=1`, say.
+      handler: ({ request, url }) => networkOr(request, () => keptCopy(url)).catch(offlinePage),
+    },
+    {
+      matcher: goes('link to a kept page'),
+      // Next.js opens a page afresh when it gets an answer that it doesn't know, or none.
+      handler: ({ request, url }) =>
+        networkOr(request, async () => (await keptCopy(url)) && new Response()).catch(
+          () => new Response(),
+        ),
     },
     {
       matcher: goes('public page'),
@@ -79,6 +80,10 @@ const serwist = new Serwist({
   ],
   fallbacks: { entries: [{ url: '/offline', matcher: () => true }] },
 });
+
+async function offlinePage(): Promise<Response> {
+  return (await serwist.matchPrecache('/offline')) ?? Response.error();
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(keepFirstPages(release));

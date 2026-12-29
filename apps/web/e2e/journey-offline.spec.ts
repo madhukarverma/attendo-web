@@ -50,9 +50,11 @@ test.describe('8.4 marking without a connection', { tag: '@smoke' }, () => {
     const problems = watchOffline(page);
     await context.setOffline(true);
     await page.goto('/app/classes');
-    for (const { subject, as } of MARKED) await mark(page, subject, as).click();
-    // It says so once the last of them is on the device.
-    await expect(page.getByText('Marked no class for OS')).toBeVisible();
+    for (const { subject, as } of MARKED) {
+      await mark(page, subject, as).click();
+      // It's on the device then. And a message that came up under the next press would take it.
+      await expect(page.getByText(new RegExp(`^Marked .*${subject}`, 'u'))).toBeVisible();
+    }
     await expect(syncStatus(page)).toHaveText('Offline, changes saved on this device');
     await page.reload();
     await expectMarks(page, MARKED);

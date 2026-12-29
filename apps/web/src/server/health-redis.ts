@@ -1,5 +1,6 @@
 import 'server-only';
 import type { Clock } from '@attendo/core';
+import { inTime } from '../lib/in-time';
 import { logger } from '../lib/logger';
 
 // The Upstash half of /api/health: a PING to the rate limits' database (SEC-S-018). Like the
@@ -30,17 +31,9 @@ export function rateLimitStorePing(store: () => Pingable, clock: Clock): () => P
 }
 
 async function ping(store: () => Pingable): Promise<void> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => {
-      reject(new Error('timeout'));
-    }, PING_TIMEOUT_MS);
-  });
   try {
-    await Promise.race([store().ping(), timeout]);
+    await inTime(store().ping(), PING_TIMEOUT_MS);
   } catch {
     logger.warn({ route: '/api/health', code: 'rate_limit_store_unavailable' });
-  } finally {
-    clearTimeout(timer);
   }
 }

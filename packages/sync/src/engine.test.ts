@@ -324,6 +324,38 @@ describe('4.4.8 the sync chip and errors', () => {
     });
   });
 
+  test('4.4.8 the same when the server is out of reach, until something gets through', async () => {
+    const { engine, clock, server } = setup();
+    server.failWith = 'SYNC-201';
+    await engine.save('subjects', subjectInput({}, clock));
+    expect((await engine.snapshot()).chip).toEqual({ state: 'saving' });
+    await engine.sync();
+    expect((await engine.snapshot()).chip).toEqual({ state: 'offline' });
+
+    server.failWith = null;
+    const seen: string[] = [];
+    engine.subscribe(({ chip }) => seen.push(chip.state));
+    await engine.sync();
+    expect(seen).toEqual(['offline', 'saved', 'saved']);
+  });
+
+  test('4.4.8 a push that worked is an answer: what was written meanwhile is being saved', async () => {
+    const { engine, clock, server } = setup();
+    server.failWith = 'SYNC-201';
+    await engine.save('subjects', subjectInput({}, clock));
+    await engine.sync();
+    server.failWith = null;
+    const push = server.push.bind(server);
+    vi.spyOn(server, 'push').mockImplementationOnce(async (ops) => {
+      await engine.save('user_preferences', preferencesInput({ theme: 'dark' }));
+      return push(ops);
+    });
+    const seen: string[] = [];
+    engine.subscribe(({ chip }) => seen.push(chip.state));
+    await engine.sync();
+    expect(seen).toEqual(['offline', 'offline', 'saving', 'saving']);
+  });
+
   test('SYNC-202 when the session has expired, cleared by the next good run', async () => {
     const { engine, server } = setup();
     server.failWith = 'SYNC-202';

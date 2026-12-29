@@ -6,9 +6,15 @@ import { wayOf, type Way } from './requests';
 
 const ORIGIN = 'https://a.test';
 const OPENING = { method: 'GET', mode: 'navigate' } as const;
+/** What a page asks for once it is open. */
+const FETCH = { method: 'GET', mode: 'cors' } as const;
 
-function wayTo(address: string, request: Parameters<typeof wayOf>[0] = OPENING): Way {
-  return wayOf(request, new URL(address, ORIGIN), ORIGIN);
+function wayTo(
+  address: string,
+  request: Pick<Request, 'method' | 'mode'> = OPENING,
+  headers: HeadersInit = {},
+): Way {
+  return wayOf({ ...request, headers: new Headers(headers) }, new URL(address, ORIGIN), ORIGIN);
 }
 
 describe('4.8 what the service worker does with a request', () => {
@@ -45,10 +51,21 @@ describe('4.8 what the service worker does with a request', () => {
     expect(addresses.map((address) => wayTo(address))).toEqual(addresses.map(() => way));
   });
 
-  it('4.8 anything but opening a page goes on as if there were no worker', () => {
-    // A form, what a screen asks for, and what Next.js fetches for a link.
+  it('4.8 a pressed link to a page that is kept opens it too', () => {
+    const pressed = { RSC: '1', 'Next-Router-State-Tree': '%5B%5D' };
+    expect(wayTo('/app/classes?_rsc=1a2b3', FETCH, pressed)).toBe('link to a kept page');
+    expect(wayTo('/app/classes/any-id?_rsc=1a2b3', FETCH, pressed)).toBe('link to a kept page');
+    expect(wayTo('/app/settings/account?_rsc=1a2b3', FETCH, pressed)).toBe('untouched');
+    expect(wayTo('/help?_rsc=1a2b3', FETCH, pressed)).toBe('untouched');
+    // What Next.js fetches ahead, for the links that are in view.
+    const ahead = { ...pressed, 'Next-Router-Prefetch': '1' };
+    expect(wayTo('/app/classes?_rsc=1a2b3', FETCH, ahead)).toBe('untouched');
+  });
+
+  it('4.8 anything else goes on as if there were no worker', () => {
+    // A form, one that Next.js sends, and what a screen asks for.
     expect(wayTo('/app/classes', { method: 'POST', mode: 'navigate' })).toBe('untouched');
-    expect(wayTo('/app/classes', { method: 'GET', mode: 'cors' })).toBe('untouched');
-    expect(wayTo('/app/classes?_rsc=1a2b3', { method: 'GET', mode: 'cors' })).toBe('untouched');
+    expect(wayTo('/app/classes', { method: 'POST', mode: 'cors' }, { RSC: '1' })).toBe('untouched');
+    expect(wayTo('/app/classes', FETCH)).toBe('untouched');
   });
 });
