@@ -13,9 +13,9 @@
     "lint": "next typegen && eslint . --max-warnings=0",
     "typecheck": "next typegen && tsc --noEmit && tsc --noEmit -p src/sw",
     "test:smoke": "playwright test --project=chromium --grep @smoke",
-    "test:e2e": "playwright test --grep-invert '@speed|@pictures'",
+    "test:e2e": "playwright test --grep-invert @speed",
     "test:speed": "playwright test --project=pixel-7 --no-deps --grep @speed",
-    "landing:pictures": "playwright test --project=pixel-7 --no-deps --grep @pictures",
+    "landing:pictures": "playwright test landing-pictures --project=pixel-7 --no-deps",
     "test": "vitest run --coverage"
   },
   "dependencies": {

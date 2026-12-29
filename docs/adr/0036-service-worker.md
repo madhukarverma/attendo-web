@@ -25,7 +25,9 @@ compiled (`compiler.runAfterProductionCompile`, with `apps/web/serwist.config.ts
 and a laptop make it the same way, with one command. `serwist` 9.6.0 is in the worker;
 `@serwist/cli` 9.6.0 and `esbuild` 0.28.2 are for building only. `@serwist/next` isn't installed:
 nothing here needs it. A preview and a release are asked for the worker and for every file on its
-list (`scripts/check-service-worker.mjs`), since one missing file would keep it from installing.
+list (`scripts/check-service-worker.mjs`), since one missing file would keep it from installing, and
+whether the offline page and the landing page name a file that isn't on it, since the worker doesn't
+keep such a page.
 
 **Each build is a release of its own.** `/offline` gets a random name for its version in each build,
 and the worker's copies are kept under that name. A new worker brings its own as it installs, waits

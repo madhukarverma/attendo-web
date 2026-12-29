@@ -15,9 +15,9 @@ import { appSettled } from './page-checks';
 
 // Takes the landing page's pictures of the app (10.1), in both themes: a seeded student adds their
 // subjects, marks a month of classes and goes offline. It checks nothing, so no other command runs
-// it: `pnpm --filter @attendo/web landing:pictures` does, against a fresh local database, once a
-// screen that they show looks different. The words that say what is on them are in en.json
-// (publicSite.home, each `picture`).
+// it (playwright.config.ts): `pnpm --filter @attendo/web landing:pictures` does, against a fresh
+// local database, once a screen that they show looks different. The words that say what is on them
+// are in en.json (publicSite.home, each `picture`).
 
 const PICTURES = path.join(import.meta.dirname, '../src/features/public-site/pictures');
 
@@ -92,7 +92,7 @@ async function takeStep(page: Page, name: string, { y }: Place): Promise<void> {
 
 test.use({ viewport: { width: WIDTH, height: 780 }, deviceScaleFactor: PIXELS });
 
-test('10.1 the landing page’s pictures', { tag: '@pictures' }, async ({ page, context }) => {
+test('10.1 the landing page’s pictures', async ({ page, context }) => {
   test.slow();
   await page.clock.install({ time: TEST_MORNING });
   await signIn(page, studentFor('speed', 'pixel-7'));

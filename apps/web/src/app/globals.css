@@ -169,7 +169,14 @@
 .landing-crop {
   overflow: hidden;
   border: 2px solid var(--line);
-  border-radius: var(--corner-16);
+  /* DS-U-001: it is in a card, which has 16 px of padding, and 24 px from 640 px. */
+  border-radius: var(--corner-6);
+}
+
+@media (min-width: 640px) {
+  .landing-crop {
+    border-radius: var(--corner-4);
+  }
 }
 
 /* A framed panel for a mascot or a phone. */

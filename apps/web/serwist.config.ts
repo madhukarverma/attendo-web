@@ -27,7 +27,8 @@ async function bundle(worker: Worker): Promise<void> {
       swSrc: `src/sw/${worker}.ts`,
       swDest: `.next/workers/${worker}.js`,
       globDirectory: '.',
-      // The scripts, styles, fonts and icons, by the addresses that pages ask for them.
+      // The scripts, styles, fonts and icons, by the addresses that pages ask for them. No pattern
+      // names a folder of the build: Vercel can put them all into one more, `immutable/`.
       globPatterns: ['.next/static/**/*', 'public/icons/*'],
       globIgnores: [
         // `.next/static/<build>/`: no page of the App Router asks for these.

@@ -93,13 +93,16 @@ test.describe('14.2-15 public pages for search engines', { tag: ['@smoke', '@pro
       for (const picture of await pictures.all()) {
         await picture.scrollIntoViewIfNeeded();
         await expect(async () => {
-          const { file, size, said } = await picture.evaluate((one: HTMLImageElement) => ({
+          const { file, size, said, before } = await picture.evaluate((one: HTMLImageElement) => ({
             file: one.currentSrc,
             size: [one.naturalWidth, one.naturalHeight],
             said: [one.getAttribute('width'), one.getAttribute('height')],
+            before: getComputedStyle(one).backgroundImage,
           }));
           expect(file).toContain(`-${colorScheme}.`);
           expect(size).toEqual(said.map(Number));
+          // The blurred copy, which is there until the picture is.
+          expect(before).toMatch(/^url\("data:image\/webp;base64,/u);
         }).toPass();
       }
     }

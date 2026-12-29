@@ -121,15 +121,23 @@ test.describe('4.8 the app without a connection', { tag: '@smoke' }, () => {
   }) => {
     await page.goto('/app');
     await opensOffline(page);
-    // Any public page that was opened before opens again.
-    await page.goto('/help');
-    const help = (await title(page).textContent()) ?? '';
+    // Any public page that was opened before opens again: the landing page too, although it names
+    // pictures that the worker doesn't have.
+    const opened = new Map<string, string>();
+    for (const address of ['/', '/help']) {
+      await page.goto(address);
+      opened.set(address, (await title(page).textContent()) ?? '');
+    }
+    const publicPages = async () => [...(await keptPages(page, 'attendo-public-pages-')).keys()];
+    await expect.poll(async () => (await publicPages()).sort()).toEqual([...opened.keys()]);
     await page.goto('/app/tasks');
     await expect.poll(() => keptAddresses(page)).toContain('/app/tasks');
     await context.setOffline(true);
 
-    await page.goto('/help');
-    await expect(title(page)).toHaveText(help);
+    for (const [address, words] of opened) {
+      await page.goto(address);
+      await expect(title(page)).toHaveText(words);
+    }
     await page.goto('/app/tasks');
     await expect(title(page)).toHaveText('Tasks');
     for (const never of ['/about', '/app/settings/account']) {
