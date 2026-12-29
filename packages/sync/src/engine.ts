@@ -131,12 +131,15 @@ export function createSyncEngine({
       } finally {
         pushing = false;
       }
-      // The chip leaves "Saving" as soon as the push ends, not after the pull.
-      if (willPush) await notify();
+      // A run with nothing to send has asked the server nothing: an earlier failure stands.
+      if (willPush) {
+        lastError = null;
+        // The chip leaves "Saving" as soon as the push ends, not after the pull.
+        await notify();
+      }
       // After stop() (sign-out) a run still going skips its pull.
       if (withPull && !isStopped()) await pullChanges(db, transport);
-      // A run with nothing to send has asked the server nothing: an earlier failure stands.
-      if (willPush || withPull) lastError = null;
+      if (withPull) lastError = null;
     } catch (error) {
       // Only transport failures are expected here; anything else is a bug and is rethrown.
       if (!(error instanceof TransportError)) throw error;

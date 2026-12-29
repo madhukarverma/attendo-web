@@ -60,6 +60,8 @@ async function signIn(protocol: string) {
     password: 'correct horse battery staple',
   });
   expect(error).toBeNull();
+  const own = new AbortController();
+  await client.from('courses').select('id').abortSignal(own.signal);
   // No timers left running once the fake browser is taken away.
   await client.auth.stopAutoRefresh();
   const { sessionUserId } = await import('./session-user');
@@ -67,6 +69,7 @@ async function signIn(protocol: string) {
     written: written.filter((line) => line.startsWith('sb-abcdefghijklmnop-auth-token')),
     signedIn: sessionUserId(),
     limit: request.mock.calls[0]?.[1]?.signal,
+    keepsOwn: request.mock.calls[1]?.[1]?.signal === own.signal,
   };
 }
 
@@ -79,9 +82,11 @@ afterEach(() => {
 describe('AUTH-F-005 the session cookie the browser writes', () => {
   it('AUTH-F-005 lasts 30 days, SameSite Lax and Secure on https; session-user.ts reads it; the server has 30 seconds to answer', async () => {
     const timeout = vi.spyOn(AbortSignal, 'timeout');
-    const { written, signedIn, limit } = await signIn('https:');
+    const { written, signedIn, limit, keepsOwn } = await signIn('https:');
     expect(timeout).toHaveBeenCalledWith(30_000);
     expect(limit).toBe(timeout.mock.results[0]?.value);
+    // A caller that brings a limit of its own keeps it.
+    expect(keepsOwn).toBe(true);
     expect(signedIn).toBe(USER);
     expect(written.length).toBeGreaterThan(0);
     for (const line of written) {

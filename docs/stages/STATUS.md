@@ -114,16 +114,18 @@ steps").
 
 What earlier task groups left in place, newest first; read it before changing any of it.
 
-Since Stage 2 TG12 nothing in the app waits for minutes on a connection that is up but dead, as on
-weak Wi-Fi, where the browser still counts as online. A pressed link opens from its kept copy after
-3 seconds, and the next ones at once while the network stays silent (`src/sw/network.ts`,
-ADR-0036). A request to Supabase from the browser fails after 30 seconds (`lib/supabase/browser.ts`,
-SYNC-201) and is tried again by the next sync; until something gets through, the chip says
-"Offline, changes saved on this device". Signing out first asks whether the site answers, for 10
-seconds at most (`lib/site-answers.ts`): the device would else forget everything while the student
-stays signed in. The server has 30 seconds to end the session. In tests, `connection.silence()`
-(`e2e/connection.ts`) makes such a connection. The other forms, in Settings and onboarding, still
-wait as long as the browser does.
+Since Stage 2 TG12 these no longer wait for minutes on a connection that is up but dead, as on weak
+Wi-Fi, where the browser still counts as online. A pressed link opens from its kept copy after 3
+seconds, and the next ones at once while the network stays silent (`src/sw/network.ts`, ADR-0036).
+A request to Supabase from the browser has 30 seconds for each try (`lib/supabase/browser.ts`): sync
+then notes SYNC-201 and tries again with its next run, and supabase-js asks up to three more times
+for shared data. After that, and until something gets through, the chip says "Offline, changes saved
+on this device" where changes wait. Signing out first asks whether the site answers, for 10 seconds
+at most (`lib/site-answers.ts`): the device would else forget everything while the student stays
+signed in. In tests, `connection.silence()` (`e2e/connection.ts`) makes such a connection to the
+site. These still wait as long as the browser does: a page without a copy, the forms in Settings and
+onboarding, and the server's part of signing out. That one on purpose: an answer that came after the
+page had given up would end the session with the student's data back on the device.
 
 Since Stage 2 TG12 the nightly Lighthouse job times later visits too, alone on its runner
 (`e2e/speed.spec.ts`, `pnpm test:speed`). A seeded student marks a week, then Home and Classes must

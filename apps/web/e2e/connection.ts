@@ -11,7 +11,7 @@ import type { AddressInfo } from 'node:net';
 export interface Connection {
   /** Keeps what the server answers at this path waiting until the test calls what this returns. */
   hold: (pathname: string) => () => void;
-  /** The same for everything: the device counts as connected, and nothing gets through. */
+  /** The same for the whole site: the device counts as connected. Supabase still answers. */
   silence: () => () => void;
   /** From now on the page at this path is what `change` makes of it. */
   edit: (pathname: string, change: (html: string) => string) => void;

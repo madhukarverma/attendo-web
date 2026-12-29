@@ -61,6 +61,8 @@ test(
       for (const [index, subject] of (await cards.all()).entries()) {
         const status = index === missed ? 'Absent' : 'Present';
         await subject.getByRole('button', { name: status, exact: true }).click();
+        // The day's first message, coming up under the next press, would take that.
+        await expect(page.getByText(/^Marked /u)).toBeVisible();
       }
       await expect(syncStatus(page)).toHaveText('Saved');
     }

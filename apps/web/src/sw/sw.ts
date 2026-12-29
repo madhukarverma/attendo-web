@@ -57,9 +57,11 @@ const serwist = new Serwist({
     },
     {
       matcher: goes('link to a kept page'),
-      // Next.js opens a page afresh when it gets an answer that it doesn't know.
+      // Next.js opens a page afresh when it gets an answer that it doesn't know, or none.
       handler: ({ request, url }) =>
-        networkOr(request, async () => (await keptCopy(url)) && new Response()),
+        networkOr(request, async () => (await keptCopy(url)) && new Response()).catch(
+          () => new Response(),
+        ),
     },
     {
       matcher: goes('public page'),

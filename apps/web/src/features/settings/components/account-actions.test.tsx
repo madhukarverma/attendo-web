@@ -2,7 +2,7 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useEffect } from 'react';
-import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { later } from '../../../test/later';
 import { accountCopy } from '../copy-server';
 
@@ -177,24 +177,6 @@ describe('AUTH-F-006 sign out', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Sign out anyway' }));
     expect((await screen.findByRole('alert')).textContent).toBe(copy.offline);
     expect(order).toEqual([]);
-  });
-
-  it('SYS-900 an action that gets no answer is given up after 30 seconds, and sync starts again', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    onTestFinished(() => void vi.useRealTimers());
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
-    auth.signOutAction.mockReturnValue(new Promise(() => undefined));
-    show();
-    await user.click(button('Sign out'));
-    await vi.waitFor(() => {
-      expect(auth.signOutAction).toHaveBeenCalledTimes(1);
-    });
-    await act(() => vi.advanceTimersByTimeAsync(29_000));
-    expect(button('Sign out').ariaBusy).toBe('true');
-    await act(() => vi.advanceTimersByTimeAsync(1_000));
-    expect((await screen.findByRole('alert')).textContent).toContain('(SYS-900)');
-    expect(device.rejoin).toHaveBeenCalledTimes(1);
-    expect(onSignedOut).not.toHaveBeenCalled();
   });
 
   it('SYS-500 everywhere failing on the server: sync starts again and the error shows', async () => {

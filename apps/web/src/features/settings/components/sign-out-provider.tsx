@@ -1,7 +1,6 @@
 'use client';
 import { createContext, use, useState, type ReactNode } from 'react';
 import { forgetAppearance } from '../../../lib/appearance/appearance';
-import { ANSWER_MS, inTime } from '../../../lib/in-time';
 import { reportLazily } from '../../../lib/sentry/report-lazily';
 import { siteAnswers } from '../../../lib/site-answers';
 import { useDeviceSync, type DeviceSync } from '../../../lib/sync/sync-provider';
@@ -93,8 +92,7 @@ async function signOut(
     const unsynced = await leaveDevice(device, agreed);
     if (unsynced > 0) return { step: 'confirm', unsynced };
     left = true;
-    const ended = kind === 'everywhere' ? signOutEverywhereAction() : signOutAction();
-    const result = await inTime(ended, ANSWER_MS);
+    const result = await (kind === 'everywhere' ? signOutEverywhereAction() : signOutAction());
     if (result.ok) return null;
     device.rejoin();
     return { step: 'failed', code: result.code === 'SYS-500' ? 'SYS-500' : 'SYS-900' };

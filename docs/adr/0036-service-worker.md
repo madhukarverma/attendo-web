@@ -81,15 +81,17 @@ left.
 | A public page | The kept copy at once, and a fresh one for next time; `/offline` without either |
 | `/api`, `/auth`, `/console`, Supabase, anything but opening a page | As if there were no worker |
 
-Next.js opens a page afresh when it gets an answer that isn't its own, so an empty one is enough.
-What it fetches ahead, and for links to other pages, is among the last. There is no navigation
-preload: it would use up the one-time links in Attendo's emails.
+Next.js opens a page afresh when it gets an answer that isn't its own, so an empty one is enough,
+also where the network fails: Next.js would then do the same. What it fetches ahead, and for links
+to other pages, is among the last. There is no navigation preload: it would use up the one-time
+links in Attendo's emails.
 
 **A network that is silent** (`apps/web/src/sw/network.ts`, TG12). On weak Wi-Fi a phone counts as
 connected while nothing gets through, and browsers wait minutes for an answer. So once an answer has
-taken more than the 3 seconds, a copy stands in at once for half a minute, or until one comes in
-time: each request still goes out, to hear that. Else every page would cost the 3 seconds, and a
-pressed link 6. Where there is no copy, the network has all the time it needs.
+taken more than the 3 seconds, and none has come since it was asked for, a copy stands in at once
+for half a minute, or until one comes in time: each request still goes out, to hear that. Else every
+page would cost the 3 seconds, and a pressed link 6. Where there is no copy, the network has all the
+time it needs.
 
 **Which pages it keeps** (`apps/web/src/lib/pwa/kept-pages.ts`). Home, Classes and the subject page
 as soon as it runs, and the other tabs, Settings and Settings › Appearance from their first visit.

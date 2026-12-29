@@ -1,9 +1,6 @@
 // Time limits for what may never end. On weak Wi-Fi a device counts as connected while nothing gets
 // through, and browsers let such a request hang for minutes.
 
-/** How long the server may take to answer. A slow connection needs a good part of it. */
-export const ANSWER_MS = 30_000;
-
 const LATE = 'TimeoutError';
 
 /** Rejects once `work` has taken this long. What it still does then isn't taken back. */

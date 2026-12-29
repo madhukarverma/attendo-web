@@ -79,6 +79,18 @@ describe('4.8 the network, where a kept copy can stand in', () => {
     expect(await after(0)).toBe('nothing yet');
   });
 
+  it('4.8 one slow answer is no silence where a later request was answered', async () => {
+    network.mockImplementationOnce(silence);
+    const slow = networkOr(request, copy);
+    await vi.advanceTimersByTimeAsync(1_000);
+    network.mockResolvedValueOnce(new Response());
+    await after(0);
+    await vi.advanceTimersByTimeAsync(2_001);
+    expect(await slow).toBe(COPY);
+    network.mockImplementationOnce(silence);
+    expect(await after(0)).toBe('nothing yet');
+  });
+
   it('4.8 without a copy it has all the time it needs, and its failure is the answer', async () => {
     const none = () => Promise.resolve(undefined);
     const slow = later<Response>();

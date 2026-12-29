@@ -23,20 +23,24 @@ export type NetworkOr = (
 
 export function createNetworkOr(): NetworkOr {
   let silentUntil = 0;
+  /** When an answer last came in time. */
+  let heardAt = 0;
   return async (request, standIn) => {
-    const isSilent = Date.now() < silentUntil;
+    const askedAt = performance.now();
     // In a silence it is asked all the same, to hear when that is over.
     const answer = fetch(request);
     const soon = inTime(answer, PATIENCE_MS).then(
       (response) => {
+        heardAt = performance.now();
         silentUntil = 0;
         return response;
       },
       (error: unknown) => {
-        if (isLate(error)) silentUntil = Date.now() + SILENCE_MS;
+        // One request may be slow where a later one was answered: that is no silence.
+        if (isLate(error) && heardAt <= askedAt) silentUntil = performance.now() + SILENCE_MS;
         return undefined;
       },
     );
-    return (isSilent ? undefined : await soon) ?? (await standIn()) ?? answer;
+    return (askedAt < silentUntil ? undefined : await soon) ?? (await standIn()) ?? answer;
   };
 }
