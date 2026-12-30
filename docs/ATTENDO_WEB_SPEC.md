@@ -2114,8 +2114,9 @@ Vercel and Supabase settings:
 4. Unit tests with the coverage gates in 14.1.
 5. pgTAP database tests against a fresh local database with all migrations applied.
 6. Build of `apps/web` with the bundle budgets (PERF-N-003).
-7. Playwright smoke set and axe against the local production build (14.1), and Lighthouse CI on
-   the Vercel preview (opened with the protection bypass secret, 20.1).
+7. The integration tests against the local Supabase (14.1); Playwright smoke set and axe against the
+   local production build (14.1), and Lighthouse CI on the Vercel preview (opened with the
+   protection bypass secret, 20.1).
 8. Security: gitleaks, `pnpm audit --audit-level=high`, OSV-Scanner, Semgrep (rules in `tools/semgrep/`), the RLS coverage check (SEC-S-003), and the public-env leak check (SEC-S-001).
 9. `knip` (no unused code or dependencies).
 10. Changeset present (for user-facing changes) and the requirement IDs listed in the PR.

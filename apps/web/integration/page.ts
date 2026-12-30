@@ -28,7 +28,11 @@ export class PageBrowser extends Browser {
     document.cookie = serializeCookie(name, value, value === '' ? { maxAge: 0 } : { maxAge });
   }
 
-  /** Loads a page of this student's: the app's code starts anew, and knows what the browser keeps. */
+  /**
+   * Loads a page of this student's: the app's code starts anew, and knows what the browser keeps.
+   * Only `@supabase/ssr` goes on with the client of the page before; it reads the session from the
+   * cookies each time, as a new one would.
+   */
   async load(userId: string) {
     vi.resetModules();
     const [subjects, marks, account, shared, sync] = await Promise.all([

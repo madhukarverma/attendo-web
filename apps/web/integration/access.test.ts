@@ -1,26 +1,48 @@
 import { userPreferencesDefaults } from '@attendo/db';
-import { SYNC_TABLES } from '@attendo/sync';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { asOwner } from './database';
-import { connect, mark, type Device } from './device';
+import { connect, mark, syncAll, type Device } from './device';
 import { onboardedStudent } from './student';
 
 // Whose rows the REST API gives (SEC-S-003, 6.7), asked as anyone can ask it: with the site's
-// public key alone, and with a real session of another student. It goes through every table and
-// view that the database has, so a new one is checked from its first day.
+// public key alone, and with a real session of another student.
 
-/** The API's client for tables whose names come from the database. */
+/** The tables with rows of a student's, by the column that says whose. Each needs one in `beforeAll`. */
+const PERSONAL: Record<string, string> = {
+  attendance_marks: 'user_id',
+  platform_roles: 'user_id',
+  profiles: 'id',
+  subjects: 'user_id',
+  sync_applied_ops: 'user_id',
+  user_preferences: 'user_id',
+};
+
+/** Those whose rows a student can't see either, or has none in. */
+const UNSEEN = ['platform_roles', 'sync_applied_ops'];
+
+/** The college's data, and what the staff and the jobs keep. */
+const SHARED = [
+  'audit_log',
+  'audit_log_actions',
+  'calendar_events',
+  'course_outcomes',
+  'course_units',
+  'courses',
+  'elective_slots',
+  'feature_flags',
+  'grading_schemes',
+  'institutions',
+  'job_runs',
+  'pack_versions',
+  'programmes',
+  'terms',
+];
+
+/** The API's client, for the names above. */
 type AnyTable = 'profiles';
-
-interface Table {
-  name: string;
-  /** The column that says whose a row is, if it has one. */
-  owner: string | null;
-}
 
 let own: Device;
 let other: Device;
-let tables: Table[];
 
 beforeAll(async () => {
   const [student, neighbour] = await Promise.all([onboardedStudent('DSA'), onboardedStudent('OS')]);
@@ -36,43 +58,44 @@ beforeAll(async () => {
     user_id: userId,
     deleted_at: null,
   });
-  await engine.sync();
-  tables = asOwner<Table>(
-    `select json_build_object('name', t.table_name, 'owner', min(c.column_name))
-     from information_schema.tables t left join information_schema.columns c
-       on c.table_schema = t.table_schema and c.table_name = t.table_name
-       and (c.column_name = 'user_id' or (t.table_name = 'profiles' and c.column_name = 'id'))
-     where t.table_schema = 'public' group by t.table_name`,
-  );
+  await syncAll(own);
 });
 
 /** Every row of the student's that they can read themselves, by table. */
 async function ownRows() {
-  const personal = tables.filter(({ owner }) => owner !== null);
   const found = await Promise.all(
-    personal.map(async ({ name }) => {
-      const { data } = await own.supabase.from(name as AnyTable).select('*');
+    Object.entries(PERSONAL).map(async ([name, owner]) => {
+      const { data } = await own.supabase
+        .from(name as AnyTable)
+        .select('*')
+        .eq(owner as 'id', own.userId);
       return [name, data ?? []] as const;
     }),
   );
   return Object.fromEntries(found);
 }
 
+test('SEC-S-003 every table and view of the database is one that these tests know', async () => {
+  const names = asOwner<string>(
+    "select to_json(table_name) from information_schema.tables where table_schema = 'public'",
+  );
+  expect(names.sort()).toEqual([...Object.keys(PERSONAL), ...SHARED].sort());
+  const unread = Object.entries(await ownRows()).filter(([, rows]) => rows.length === 0);
+  expect(unread.map(([name]) => name).sort()).toEqual(UNSEEN);
+});
+
 describe.each([
   ['a visitor', () => connect()],
   ['another student', () => other.supabase],
 ])('%s', (_, client) => {
   test('SEC-S-003 reads no row of the student’s, in any table', async () => {
-    const mine = await ownRows();
-    for (const table of ['profiles', ...SYNC_TABLES]) {
-      expect(mine[table], `the student’s own ${table}`).not.toEqual([]);
-    }
     const seen = await Promise.all(
-      tables.map(async ({ name }) => {
-        const { data } = await client()
+      [...Object.keys(PERSONAL), ...SHARED].map(async (name) => {
+        const all = client()
           .from(name as AnyTable)
-          .select('*')
-          .limit(1000);
+          .select('*');
+        const owner = PERSONAL[name];
+        const { data } = await (owner === undefined ? all : all.eq(owner as 'id', own.userId));
         return [name, JSON.stringify(data).includes(own.userId)] as const;
       }),
     );
@@ -81,12 +104,14 @@ describe.each([
 
   test('SEC-S-003 SEC-S-004 changes, adds and deletes none', async () => {
     const before = await ownRows();
-    for (const { name, owner } of tables) {
-      if (owner === null) continue;
+    for (const [name, owner] of Object.entries(PERSONAL)) {
       const table = () => client().from(name as AnyTable);
-      const [row = { [owner]: own.userId }] = before[name] ?? [];
       const column = owner as 'id';
-      await table().update({ created_at: '2020-01-01T00:00:00Z' }).eq(column, own.userId);
+      const [row = { [owner]: own.userId }] = before[name] ?? [];
+      // A name is what a student may change in their own profile through the API; the rest of a
+      // student's rows change only through functions.
+      const change = name === 'profiles' ? { display_name: 'Mallory' } : { [owner]: other.userId };
+      await table().update(change).eq(column, own.userId);
       await table().delete().eq(column, own.userId);
       const { error } = await table().insert(row as never);
       expect(error, `a new row in ${name}`).toMatchObject({ code: '42501' });

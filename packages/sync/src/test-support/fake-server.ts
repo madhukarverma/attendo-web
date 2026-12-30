@@ -3,6 +3,8 @@
 // writer wins, soft deletes, partial rows merged into the stored one, D2's checks on a mark, and
 // pages by sync_seq. The real server gets the same changes and must answer the same in
 // apps/web/integration/sync-rules.test.ts, the one importer outside this package (ADR-0038).
+// It has no terms or courses, so it takes a subject's link to any: a test that needs one refused, as
+// sync_push does with another programme's (SEC-S-023), sets `refuse`.
 import { addDays, attendanceMarkId, localDate, type Clock } from '@attendo/core';
 import { isSyncTable, type SyncRows } from '../tables';
 import { timestampMicros } from '../timestamps';
@@ -106,6 +108,9 @@ export class FakeSyncServer implements SyncTransport {
     const now = this.clock.now();
     let at = op.row.client_updated_at;
     if (Date.parse(at) > now.getTime() + FIVE_MINUTES) at = now.toISOString();
+
+    // 4.4.3: one row per student, under the student's own ID.
+    if (op.table === 'user_preferences' && op.row.id !== this.userId) return rejected;
 
     const rows = this.table(op.table);
     const stored = rows.get(op.row.id);

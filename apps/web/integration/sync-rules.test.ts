@@ -97,6 +97,14 @@ describe('4.4.5 4.4.6 the server and its stand-in', () => {
     const marked = (row: object, seconds: number) =>
       change('attendance_marks', { ...row, client_updated_at: at(seconds) });
     const gone = subject(own, 'Never sent');
+    const preferred = (row: object, seconds: number) =>
+      change('user_preferences', {
+        id: own.userId,
+        user_id: own.userId,
+        client_updated_at: at(seconds),
+        deleted_at: null,
+        ...row,
+      });
 
     const changes: Record<string, PushOp> = {
       'a new subject': sent,
@@ -145,6 +153,10 @@ describe('4.4.5 4.4.6 the server and its stand-in', () => {
         'delete',
       ),
       'and set again': marked({ ...monday, status: 'cancelled' }, 17),
+      'the preferences': preferred(userPreferencesDefaults(), 13),
+      'one of them': preferred({ theme: 'dark' }, 14),
+      'an older choice': preferred({ theme: 'light' }, 13),
+      'preferences under another ID': preferred({ ...userPreferencesDefaults(), id: newId() }, 15),
       'the subject taken away': change(
         'subjects',
         { ...maths, client_updated_at: at(18) },

@@ -11,7 +11,7 @@ import { loadOnboarding } from '../src/features/onboarding/queries';
 import { createSupabaseServerClient } from '../src/lib/supabase/server';
 import type { Browser } from './browser';
 import { asOwner } from './database';
-import { mark, openDevice, subject } from './device';
+import { mark, openDevice, subject, syncAll } from './device';
 import {
   chooseSemesterOne,
   MCA,
@@ -68,7 +68,7 @@ describe('onboarding', () => {
       'subjects',
       subject(device, name, { term_id: SEMESTER_1, course_id: id }),
     );
-    await device.engine.sync();
+    await syncAll(device);
     expect(await seen()).toMatchObject({ step: 4, subjects: null });
 
     expect(await browser.send(finishOnboardingAction)).toBe('/app?welcome=1');
@@ -88,19 +88,19 @@ describe('onboarding', () => {
     expect(await finish()).toEqual(RELOAD);
 
     const chosen = await engine.save('subjects', subject(device, 'DSA', { term_id: SEMESTER_2 }));
-    await engine.sync();
+    await syncAll(device);
     expect(await finish()).toEqual(RELOAD);
     await engine.save('subjects', {
       ...chosen,
       term_id: SEMESTER_1,
       archived_at: '2026-12-30T10:00:00Z',
     });
-    await engine.sync();
+    await syncAll(device);
     expect(await finish()).toEqual(RELOAD);
     expect(await browser.open('/app')).toBe('/onboarding');
 
     await engine.save('subjects', { ...chosen, term_id: SEMESTER_1 });
-    await engine.sync();
+    await syncAll(device);
     expect(await finish()).toBe('/app?welcome=1');
   });
 
@@ -108,12 +108,20 @@ describe('onboarding', () => {
     const { browser, ...student } = await newStudent();
     const { userId } = await openDevice(student);
     await chooseSemesterOne(browser);
+    // Far from every session of the college. A run that was stopped may have left it behind.
     const draft = newId();
+    const inSession = { programme: MCA, session: '2099-01' };
+    const clear = () =>
+      asOwner(
+        "delete from public.terms where programme_id = :'programme' and session = :'session'",
+        inSession,
+      );
+    clear();
     try {
       asOwner(
         `insert into public.terms (id, programme_id, name, semester_number, session, starts_on, ends_on)
-         values (:'draft', :'programme', 'Draft', 3, '2027-07', '2027-08-01', '2027-12-01')`,
-        { draft, programme: MCA },
+         values (:'draft', :'programme', 'Draft', 3, :'session', '2099-01-01', '2099-06-01')`,
+        { draft, ...inSession },
       );
       const choice = { ...SEMESTER_1_CHOICE, termId: draft };
       expect(await browser.send(() => chooseSemesterAction(choice))).toEqual(RELOAD);
@@ -121,7 +129,7 @@ describe('onboarding', () => {
       expect(semester).toBe(1);
       expect(semesters[MCA]?.map(({ termId }) => termId)).not.toContain(draft);
     } finally {
-      asOwner("delete from public.terms where id = :'draft'", { draft });
+      clear();
     }
   });
 });
@@ -132,7 +140,7 @@ describe('ONB-F-006 a change of semester', () => {
     const [dsa] = subjects;
     if (dsa === undefined) throw new Error('The student has two subjects.');
     await device.engine.save('attendance_marks', mark(device, dsa.id, '2026-11-02'));
-    await device.engine.sync();
+    await syncAll(device);
     const academics = () => read(browser, device.userId, loadAcademics);
     expect(await academics()).toMatchObject({ term: { semester: 1 }, serverSubjectCount: 2 });
 
@@ -153,7 +161,7 @@ describe('ONB-F-006 a change of semester', () => {
     expect(count).toBe(1);
   });
 
-  test('AUTH-F-006 after the session ended leads to sign-in, and back to the settings', async () => {
+  test('AUTH-F-005 after the session ended leads to sign-in, and back to the settings', async () => {
     const { browser } = await onboardedStudent('DSA');
     browser.forgetCookies();
     expect(await browser.send(() => changeSemesterAction(SEMESTER_2_CHOICE))).toBe(

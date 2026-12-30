@@ -8,7 +8,7 @@ import {
   finishOnboardingAction,
 } from '../src/features/onboarding/server/actions';
 import { Browser } from './browser';
-import { openDevice, subject } from './device';
+import { openDevice, subject, syncAll } from './device';
 
 // Students made as real ones are: they sign up with email, open the link in the mail and onboard.
 // Every test makes its own, so tests share nothing, run side by side, and run again on the same
@@ -86,7 +86,7 @@ export async function onboardedStudent(...names: [string, ...string[]]) {
     const chosen = subject(device, name, { term_id: SEMESTER_1 });
     subjects.push(await device.engine.save('subjects', chosen));
   }
-  await device.engine.sync();
+  await syncAll(device);
   expect(await student.browser.send(finishOnboardingAction)).toBe('/app?welcome=1');
   return { ...student, device, subjects };
 }

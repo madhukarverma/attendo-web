@@ -8,6 +8,7 @@ import {
   type SyncEngine,
 } from '@attendo/sync';
 import { createClient } from '@supabase/supabase-js';
+import { expect } from 'vitest';
 import { publicEnv } from '../src/lib/public-env';
 import type { Student } from './student';
 
@@ -70,6 +71,12 @@ export async function openDevice(
       network = next;
     },
   };
+}
+
+/** Syncs, and makes sure that the server took everything: a sync that fails says so to nobody. */
+export async function syncAll({ engine }: Pick<Device, 'engine'>): Promise<void> {
+  await engine.sync();
+  expect(await engine.snapshot()).toMatchObject({ pending: 0, dead: 0, lastError: null });
 }
 
 /** A new subject of this device's student. */
