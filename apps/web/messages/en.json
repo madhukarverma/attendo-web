@@ -23,6 +23,7 @@
       "hero": {
         "title": "Know exactly how many classes you can miss.",
         "lead": "Attendo tracks your attendance for every subject and tells you, in plain numbers, when you're safe and when to show up.",
+        "picture": "Attendo's Classes screen on a phone. DLCO: 87%, on track, can miss 2, marked present today. DS Lab: 60%, below 75%, attend the next 3.",
         "start": "Get started, it's free",
         "signIn": "Sign in"
       },
@@ -31,15 +32,18 @@
         "steps": {
           "subjects": {
             "title": "Add your subjects",
-            "text": "Pick your college, programme and semester. Your subjects are ready in under a minute."
+            "text": "Pick your college, programme and semester. Your subjects are ready in under a minute.",
+            "picture": "The courses of a semester in Attendo, each with its tick."
           },
           "mark": {
             "title": "Mark each class",
-            "text": "One tap or one swipe after each class: present, absent or cancelled."
+            "text": "One tap or one swipe after each class: present, absent or cancelled.",
+            "picture": "A subject's card swiped to the right in Attendo, with the stamp \"Present\"."
           },
           "see": {
             "title": "See what you can miss",
-            "text": "Every subject shows how many classes you can still skip and stay above your college's minimum."
+            "text": "Every subject shows how many classes you can still skip and stay above your college's minimum.",
+            "picture": "A subject in Attendo: 86.7%, on track. You can miss 8 of the 25 lectures left."
           }
         }
       },
@@ -63,7 +67,8 @@
         },
         "offline": {
           "title": "Works offline, installs like an app",
-          "text": "Mark attendance without a connection. Add Attendo to your home screen and it syncs when you're back online."
+          "text": "Mark attendance without a connection. Add Attendo to your home screen and it syncs when you're back online.",
+          "picture": "The Classes screen without a connection. At the top it says: Offline, changes saved on this device."
         }
       },
       "privacy": {

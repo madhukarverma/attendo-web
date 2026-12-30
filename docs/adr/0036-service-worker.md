@@ -25,7 +25,9 @@ compiled (`compiler.runAfterProductionCompile`, with `apps/web/serwist.config.ts
 and a laptop make it the same way, with one command. `serwist` 9.6.0 is in the worker;
 `@serwist/cli` 9.6.0 and `esbuild` 0.28.2 are for building only. `@serwist/next` isn't installed:
 nothing here needs it. A preview and a release are asked for the worker and for every file on its
-list (`scripts/check-service-worker.mjs`), since one missing file would keep it from installing.
+list (`scripts/check-service-worker.mjs`), since one missing file would keep it from installing, and
+whether the offline page and the landing page name a file that isn't on it, since the worker doesn't
+keep such a page.
 
 **Each build is a release of its own.** `/offline` gets a random name for its version in each build,
 and the worker's copies are kept under that name. A new worker brings its own as it installs, waits
@@ -99,7 +101,9 @@ Their HTML holds the student's ID and nothing else of theirs. The worker fetches
 at the page's plain address: what the student opened could have more in it. It keeps no redirect, no
 error, and no page that names a file it doesn't have, which is what the server sends while an update
 waits. The older copy of a public page goes then, so the next visit fetches it: the terms can't stay
-last month's because Attendo is always open somewhere.
+last month's because Attendo is always open somewhere. The landing page's pictures don't count
+(TG13): the worker doesn't fetch them, since the app shows none of them, and the page is kept all
+the same. Without a connection it shows those that the browser's own cache still has.
 
 **One copy answers every address of a page**, `/app/classes?date=…` and any subject included. So
 what a kept page draws first never depends on the `?…` or on the subject: it reads those with

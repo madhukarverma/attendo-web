@@ -250,6 +250,12 @@ reach a browser; the Owner approved them with the Stage 2 plan (D1, ADR-0036). `
 | `@serwist/cli` | | 9.6.0 | `apps/web` dev dependency: `serwist.config.ts` calls it from `next build`. Must match `serwist` |
 | `esbuild` | | 0.28.2 | `apps/web` dev dependency: what `@serwist/cli` bundles the worker with, and its peer |
 
+### Installed in Stage 2 TG13
+
+| Package | 3.3 major | Pin | Note |
+| --- | --- | --- | --- |
+| `sharp` | | 0.35.6 | `apps/web` dev dependency: compresses the landing page's pictures, as PERF-N-006 asks (`e2e/landing-pictures.spec.ts`). Next.js brings the same version, so nothing new is installed; keep the two equal |
+
 ### Overrides
 
 `overrides` in `pnpm-workspace.yaml` lift a package that no direct dependency can update.

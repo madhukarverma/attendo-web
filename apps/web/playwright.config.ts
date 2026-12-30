@@ -51,6 +51,9 @@ const server: PlaywrightTestConfig['webServer'] = {
 
 export default defineConfig({
   testDir: './e2e',
+  // This one takes the landing page's pictures and is no test: only its own command runs it.
+  testIgnore:
+    process.env.npm_lifecycle_event === 'landing:pictures' ? [] : '**/landing-pictures.spec.ts',
   fullyParallel: true,
   forbidOnly: ci,
   retries: 0,

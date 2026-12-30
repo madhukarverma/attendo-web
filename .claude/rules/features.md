@@ -26,7 +26,8 @@ paths:
 - Without a connection a page of the app opens from one kept copy, whatever its address (4.8,
   ADR-0036). So what it draws first reads its `?…` only through `src/lib/use-address-param.ts`, and
   the server puts nothing of the student's but their ID into a page on the list in
-  `src/lib/pwa/kept-pages.ts`.
+  `src/lib/pwa/kept-pages.ts`. The device doesn't keep an `.avif` picture for it: those are for
+  public pages.
 - Errors show `{message} ({CODE})` with a section 17 code and `errors.<CODE>` in en.json. A new
   code also needs its help page (`/help/errors/<CODE>`). Only a form's own check, where nothing was
   sent or saved yet, has no code: its words say what to put right (ADR-0018).

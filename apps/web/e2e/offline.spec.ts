@@ -82,6 +82,18 @@ test.describe('4.8 the app without a connection', { tag: '@smoke' }, () => {
 
     await markOffline(page);
     await expect(syncStatus(page)).toHaveText('Offline, changes saved on this device');
+    await test.step('which fits beside the bell on the narrowest phone', async () => {
+      const size = page.viewportSize();
+      await page.setViewportSize({ width: 320, height: 568 });
+      await expect(async () => {
+        const chip = await syncStatus(page).getByText('Offline').boundingBox();
+        const bell = await page.getByRole('link', { name: 'Notifications' }).boundingBox();
+        if (chip === null || bell === null) throw new Error('Not on the page.');
+        expect(chip.x).toBeGreaterThan(0);
+        expect(chip.x + chip.width).toBeLessThan(bell.x);
+      }).toPass({ timeout: 5000 });
+      if (size) await page.setViewportSize(size);
+    });
     await page.reload();
     await expect(card(page, 'DSA')).toContainText('100%');
 
@@ -109,15 +121,23 @@ test.describe('4.8 the app without a connection', { tag: '@smoke' }, () => {
   }) => {
     await page.goto('/app');
     await opensOffline(page);
-    // Any public page that was opened before opens again.
-    await page.goto('/help');
-    const help = (await title(page).textContent()) ?? '';
+    // Any public page that was opened before opens again: the landing page too, although it names
+    // pictures that the worker doesn't have.
+    const opened = new Map<string, string>();
+    for (const address of ['/', '/help']) {
+      await page.goto(address);
+      opened.set(address, (await title(page).textContent()) ?? '');
+    }
+    const publicPages = async () => [...(await keptPages(page, 'attendo-public-pages-')).keys()];
+    await expect.poll(async () => (await publicPages()).sort()).toEqual([...opened.keys()]);
     await page.goto('/app/tasks');
     await expect.poll(() => keptAddresses(page)).toContain('/app/tasks');
     await context.setOffline(true);
 
-    await page.goto('/help');
-    await expect(title(page)).toHaveText(help);
+    for (const [address, words] of opened) {
+      await page.goto(address);
+      await expect(title(page)).toHaveText(words);
+    }
     await page.goto('/app/tasks');
     await expect(title(page)).toHaveText('Tasks');
     for (const never of ['/about', '/app/settings/account']) {

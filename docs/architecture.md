@@ -104,7 +104,7 @@ attendo-web/
 ```
 
 Feature modules so far: `auth`, `onboarding`, `settings`, `academics`, `attendance` and
-`public-site`; the rest arrive with their stages. Still to come: `apps/web/src/sw/` (Stage 2).
+`public-site`; the rest arrive with their stages.
 
 ## Request path
 

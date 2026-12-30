@@ -65,11 +65,14 @@ export async function checkServiceWorker(fetchPath) {
     if (revision === null && !url.startsWith('/_next/static/'))
       problems.push(`${url} has no revision, so a change to it reaches nobody`);
   }
-  // A page is kept only if every file that it names is on the list (apps/web/src/sw/copies.ts).
-  const page = await (await fetchPath('/offline')).text();
-  for (const file of new Set(page.match(/\/_next\/static\/[^"'\\\s]+/g) ?? [])) {
-    if (!list.some(({ url }) => url === file))
-      problems.push(`/offline names ${file}, which is not on the list`);
+  // A page is kept only if every file that it names is on the list, but for its pictures
+  // (apps/web/src/sw/copies.ts): the landing page has some.
+  for (const path of ['/offline', '/']) {
+    const page = await (await fetchPath(path)).text();
+    for (const file of new Set(page.match(/\/_next\/static\/[^"'\\\s]+/g) ?? [])) {
+      if (!file.endsWith('.avif') && !list.some(({ url }) => url === file))
+        problems.push(`${path} names ${file}, which is not on the list`);
+    }
   }
   return { files: list.length, problems };
 }

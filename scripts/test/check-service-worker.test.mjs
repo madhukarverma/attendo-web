@@ -44,6 +44,9 @@ function deployment(list = FILES, changes = {}) {
       headers: { 'content-type': 'application/javascript; charset=UTF-8' },
     }),
     '/offline': new Response('<script src="/_next/static/chunks/main.js"></script>'),
+    '/': new Response(
+      '<script src="/_next/static/chunks/main.js"></script><img src="/_next/static/media/app.avif"/>',
+    ),
     ...changes,
   };
   return (path) =>
@@ -127,6 +130,15 @@ describe('4.8 a deployment serves its service worker', () => {
       'the list has not even a font',
       'the list has not even the offline page',
       '/offline names /_next/static/chunks/main.js, which is not on the list',
+      '/ names /_next/static/chunks/main.js, which is not on the list',
+    ]);
+  });
+
+  test('4.8 a picture that the landing page names by another kind of address fails', async () => {
+    const page = new Response('<img src="/_next/static/media/app.avif?dpl=1"/>');
+    const { problems } = await checkServiceWorker(deployment(FILES, { '/': page }));
+    assert.deepEqual(problems, [
+      '/ names /_next/static/media/app.avif?dpl=1, which is not on the list',
     ]);
   });
 });

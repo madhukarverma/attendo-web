@@ -4,7 +4,7 @@ The handoff note between sessions. Each session starts from its summary (CLAUDE.
 session"); update it at the end of every task group: tick the box, then rewrite "Next action" and
 "Open issues". Never put secret values here.
 
-Last updated: 28 Dec 2026
+Last updated: 29 Dec 2026
 
 ## Stages
 
@@ -96,14 +96,14 @@ The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24
 - [x] TG10 `feat/stage2-home`: Home and the avatar menu
 - [x] TG11 `feat/stage2-pwa`: the service worker, offline pages and install
 - [x] TG12 `test/stage2-offline`: journey 4 on every engine, and the speed checks
-- [ ] TG13 `feat/stage2-landing`: real screenshots on the landing page
+- [x] TG13 `feat/stage2-landing`: real screenshots on the landing page
 - [ ] TG14 `docs/stage2-close`: evidence, version 0.2.0 and the Owner's test
 
 ## Next action
 
-Stage 2 TG13 ([stage-02-plan.md](stage-02-plan.md)): real screenshots on the landing page, taken from
-the app on the local stack with made-up marks. Then TG14, the evidence and release 0.2.0's version.
-The Owner can try on staging: "Install app" in the menu under the round button with their initial
+Stage 2 TG14 ([stage-02-plan.md](stage-02-plan.md)): the evidence, release 0.2.0's version and the
+Owner's test. The Owner can look at the front page on staging, which shows the app itself since
+TG13, and try "Install app" in the menu under the round button with their initial
 (Chrome or Edge; on an iPhone Safari's Share, then "Add to Home Screen"), Attendo without internet
 (open Home once, then switch it off), Home, Classes (List, Swipe, a subject's page by pressing its
 name, "Add a subject" below the cards) and signing up with an email that has an account. Release
@@ -113,6 +113,17 @@ steps").
 ## How things work now
 
 What earlier task groups left in place, newest first; read it before changing any of it.
+
+Since Stage 2 TG13 the landing page shows the app itself: Classes in the hero, a piece of a screen
+for each of the three steps, and Classes without a connection. `pnpm --filter @attendo/web
+landing:pictures` takes the pictures in both themes from the app on the local stack, with a seeded
+student's made-up marks, compresses them with `sharp` and writes them to
+`apps/web/src/features/public-site/pictures/` (`e2e/landing-pictures.spec.ts`: a Playwright file,
+since it takes the journeys' steps). Nobody runs it for you: run it when a screen on them looks
+different, and read their descriptions in en.json. A picture follows the device's theme, as the
+public pages do, and shows a blurred copy of itself until it has loaded. The four sections about
+later stages keep their mascots; each of those stages ends with its own picture. The service worker
+leaves the pictures out of its files (ADR-0036).
 
 Since Stage 2 TG12 these no longer wait for minutes on a connection that is up but dead, as on weak
 Wi-Fi, where the browser still counts as online. A pressed link opens from its kept copy after 3
@@ -605,8 +616,9 @@ Dec 2026).
   them. The policy names Vercel Web Analytics as the only analytics allowed,
   though none is added yet (PERF-N-015).
 - Stage 1 TG13: the footer's Status link waits for the UptimeRobot status page (an Owner step,
-  `docs/ACCOUNTS_SETUP.md` 9). The landing page shows the mascots where 10.1 wants real
-  screenshots; they are taken at the end of Stage 2 and swapped in (18). On previews Lighthouse
+  `docs/ACCOUNTS_SETUP.md` 9). On the landing page the sections about groups, the timetable, tasks
+  and grades show mascots where 10.1 wants real screenshots: each waits for its stage's screens
+  (Stages 3, 4, 6 and 7). On previews Lighthouse
   skips "is crawlable" (Vercel marks previews noindex); on production's `/` PageSpeed Insights
   passes it (100 in all four categories, 23 Dec 2026). The preview check has Vercel keep the
   bypass in a cookie, which Lighthouse's own robots.txt fetch needs, and Vercel's toolbar is Off

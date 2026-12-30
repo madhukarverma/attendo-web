@@ -27,10 +27,15 @@ async function bundle(worker: Worker): Promise<void> {
       swSrc: `src/sw/${worker}.ts`,
       swDest: `.next/workers/${worker}.js`,
       globDirectory: '.',
-      // The scripts, styles, fonts and icons, by the addresses that pages ask for them.
+      // The scripts, styles, fonts and icons, by the addresses that pages ask for them. No pattern
+      // names a folder of the build: Vercel can put them all into one more, `immutable/`.
       globPatterns: ['.next/static/**/*', 'public/icons/*'],
-      // `.next/static/<build>/`: no page of the App Router asks for these.
-      globIgnores: ['.next/static/*/_*Manifest.js'],
+      globIgnores: [
+        // `.next/static/<build>/`: no page of the App Router asks for these.
+        '.next/static/*/_*Manifest.js',
+        // The landing page's pictures: 180 KB that the app itself never shows.
+        '.next/static/**/*.avif',
+      ],
       modifyURLPrefix: { '.next/': '/_next/', 'public/': '/' },
       // Another content has another name: they need no revision, and what the page has loaded isn't
       // fetched again.
