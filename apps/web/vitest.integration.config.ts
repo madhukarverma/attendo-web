@@ -9,6 +9,7 @@ export default defineConfig({
   test: {
     ...unit.test,
     include: ['integration/**/*.test.ts'],
+    globalSetup: './integration/stack.ts',
     setupFiles: ['fake-indexeddb/auto', './integration/setup.ts'],
     // Each test signs new students up (Supabase hashes their passwords) and waits for real answers.
     testTimeout: 30_000,

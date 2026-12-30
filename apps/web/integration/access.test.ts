@@ -37,8 +37,8 @@ beforeAll(async () => {
     deleted_at: null,
   });
   await engine.sync();
-  tables = await asOwner<Table>(
-    `select t.table_name as name, min(c.column_name) as owner
+  tables = asOwner<Table>(
+    `select json_build_object('name', t.table_name, 'owner', min(c.column_name))
      from information_schema.tables t left join information_schema.columns c
        on c.table_schema = t.table_schema and c.table_name = t.table_name
        and (c.column_name = 'user_id' or (t.table_name = 'profiles' and c.column_name = 'id'))

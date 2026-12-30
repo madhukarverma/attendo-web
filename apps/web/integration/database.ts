@@ -1,26 +1,27 @@
-import { execFile } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
+import { spawnSync } from 'node:child_process';
 
-// The local database as its owner, for what no student can do or see: a suspension, a staff role,
-// a term that isn't published yet, and what row level security hides.
+// The local database as its owner, for what no student can do or see: a suspension, a term that
+// isn't published yet, the list of tables.
 
-const run = promisify(execFile);
+/** The local stack's database (`project_id` in supabase/config.jsonc), so never another project. */
+const CONTAINER = 'supabase_db_attendo-web';
 
-interface Answer<Row> {
-  rows?: Row[];
-  error?: { message: string };
-}
+const PSQL = ['psql', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-qAt'];
 
 /**
- * Runs one statement on the local stack, never on another project, and gives its rows: a change
- * needs `returning`.
+ * Runs SQL with psql in the database's own container, and gives each row's one column, a JSON
+ * value. The values go in as psql's variables, quoted there: `:'email'` is `values.email`.
  */
-export async function asOwner<Row>(statement: string): Promise<Row[]> {
-  const { stdout } = await run('pnpm', ['exec', 'supabase', 'db', 'query', statement], {
-    cwd: fileURLToPath(new URL('../../..', import.meta.url)),
-  }).catch((error: unknown) => error as { stdout: string });
-  const { rows, error } = JSON.parse(stdout) as Answer<Row>;
-  if (rows === undefined) throw new Error(error?.message ?? stdout);
-  return rows;
+export function asOwner<Row>(sql: string, values: Record<string, string> = {}): Row[] {
+  const variables = Object.entries(values).flatMap(([name, value]) => ['-v', `${name}=${value}`]);
+  const { status, stdout, stderr, error } = spawnSync(
+    'docker',
+    ['exec', '-i', CONTAINER, ...PSQL, ...variables],
+    { input: sql, encoding: 'utf8' },
+  );
+  if (status !== 0) throw error ?? new Error(stderr);
+  return stdout
+    .split('\n')
+    .filter((line) => line !== '')
+    .map((line) => JSON.parse(line) as Row);
 }

@@ -62,7 +62,7 @@ export async function signedIn(student: Student): Promise<Browser> {
 export async function newStudent() {
   const student = newAccount();
   const browser = new Browser();
-  await signUp(browser, student);
+  expect(await signUp(browser, student)).toBe('/verify-email');
   const link = await mailedLink(student.email, CONFIRM_MAIL);
   expect(await browser.follow(link)).toBe('/onboarding');
   return { ...student, browser };

@@ -110,9 +110,10 @@ describe('onboarding', () => {
     await chooseSemesterOne(browser);
     const draft = newId();
     try {
-      await asOwner(
+      asOwner(
         `insert into public.terms (id, programme_id, name, semester_number, session, starts_on, ends_on)
-         values ('${draft}', '${MCA}', 'Draft', 3, '2027-07', '2027-08-01', '2027-12-01') returning id`,
+         values (:'draft', :'programme', 'Draft', 3, '2027-07', '2027-08-01', '2027-12-01')`,
+        { draft, programme: MCA },
       );
       const choice = { ...SEMESTER_1_CHOICE, termId: draft };
       expect(await browser.send(() => chooseSemesterAction(choice))).toEqual(RELOAD);
@@ -120,7 +121,7 @@ describe('onboarding', () => {
       expect(semester).toBe(1);
       expect(semesters[MCA]?.map(({ termId }) => termId)).not.toContain(draft);
     } finally {
-      await asOwner(`delete from public.terms where id = '${draft}' returning id`);
+      asOwner("delete from public.terms where id = :'draft'", { draft });
     }
   });
 });

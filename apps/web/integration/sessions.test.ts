@@ -12,6 +12,7 @@ import {
 import { TERMS_VERSION } from '../src/lib/legal';
 import { Browser } from './browser';
 import { asOwner } from './database';
+import { openDevice } from './device';
 import { newAccount, newStudent, onboardedStudent, signedIn, signIn, signUp } from './student';
 
 // Accounts and sessions (8.1) with the real Supabase Auth: what its own answers, codes and mails
@@ -128,15 +129,13 @@ describe('AUTH-F-003 an email to confirm', () => {
 });
 
 describe('an account that the app holds back', () => {
-  const change = (email: string, set: string) =>
-    asOwner(
-      `update public.profiles set ${set} from auth.users
-       where users.id = profiles.id and users.email = '${email}' returning profiles.id`,
-    );
-
   test('AUTH-109 AUTH-F-008 a suspended one is told until when, and gets no session', async () => {
     const { browser: _, ...student } = await onboardedStudent('DSA');
-    await change(student.email, "suspended_until = '2099-08-01T00:00:00Z'");
+    asOwner(
+      `update public.profiles set suspended_until = '2099-08-01T00:00:00Z'
+       from auth.users where users.id = profiles.id and users.email = :'email'`,
+      { email: student.email },
+    );
     const browser = new Browser();
     expect(await signIn(browser, student)).toEqual({
       ok: false,
@@ -148,8 +147,11 @@ describe('an account that the app holds back', () => {
 
   test('AUTH-F-002 PRV-P-002 one without consent, as Google makes them, gives it once', async () => {
     const { browser, ...student } = await newStudent();
-    const unasked = 'age_confirmed_at = null, terms_version = null';
-    await change(student.email, unasked);
+    asOwner(
+      `update public.profiles set age_confirmed_at = null, terms_version = null
+       from auth.users where users.id = profiles.id and users.email = :'email'`,
+      { email: student.email },
+    );
     expect(await browser.open('/app')).toBe('/welcome');
     expect(await browser.open('/onboarding')).toBe('/welcome');
 
@@ -161,11 +163,9 @@ describe('an account that the app holds back', () => {
     expect(await consent('Asha Rao')).toBe('/onboarding');
     expect(await consent('Someone Else')).toBe('/onboarding');
     expect(await browser.open('/welcome')).toBe('/onboarding');
-    const [profile] = await asOwner<{ display_name: string; terms_version: string }>(
-      `select display_name, terms_version from public.profiles join auth.users using (id)
-       where email = '${student.email}'`,
-    );
-    expect(profile).toEqual({ display_name: 'Asha Rao', terms_version: TERMS_VERSION });
+    const { supabase } = await openDevice(student);
+    const kept = await supabase.from('profiles').select('display_name, terms_version').single();
+    expect(kept.data).toEqual({ display_name: 'Asha Rao', terms_version: TERMS_VERSION });
 
     await browser.send(signOutAction);
     expect(await consent('Asha Rao')).toBe('/sign-in');
