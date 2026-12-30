@@ -413,6 +413,25 @@ describe('checkSubject', () => {
     });
   });
 
+  test('ONB-F-006 what a paste brings unseen, such as a NUL from a PDF, is no part of either', () => {
+    const pasted = typed({ name: 'Maths\u0000 II\ud83e', code: '\u0007CA711\u009f' });
+    expect(checkSubject(pasted, [])).toMatchObject({
+      ok: true,
+      fields: { name: 'Maths II', code: 'CA711' },
+    });
+    expect(checkSubject({ ...pasted, name: '\u0000 ' }, ['CA711'])).toEqual({
+      ok: false,
+      errors: [
+        { path: 'name', problem: 'required' },
+        { path: 'code', problem: 'duplicate_code' },
+      ],
+    });
+    // What can be seen stays: an emoji, and a tab as the space it looks like.
+    expect(checkSubject(typed({ name: 'Yoga\t🧘' }), [])).toMatchObject({
+      fields: { name: 'Yoga\t🧘' },
+    });
+  });
+
   test("ONB-F-006 a code may not repeat another subject's of the term, in any case", () => {
     expect(checkSubject(typed({ code: 'ca711' }), [null, ' CA711 '])).toEqual({
       ok: false,

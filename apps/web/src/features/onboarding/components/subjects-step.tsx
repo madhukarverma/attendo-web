@@ -1,6 +1,7 @@
 'use client';
 import {
   buildSubjectDrafts,
+  cleanText,
   SUBJECT_CODE_MAX_LENGTH,
   SUBJECT_NAME_MAX_LENGTH,
   subjectChoices,
@@ -211,7 +212,7 @@ function SubjectsForm({
   }
 
   function addCustom() {
-    if (draft.name.trim() === '') {
+    if (cleanText(draft.name).trim() === '') {
       setErrors([{ path: 'draft.name', problem: 'required' }]);
       focusNext.current = 'name';
       return;

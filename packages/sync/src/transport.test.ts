@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { subjectInput, USER } from './test-support/rows';
-import { createRpcTransport, TransportError, type RpcClient } from './transport';
+import { createRpcTransport, TransportError, type PushOp, type RpcClient } from './transport';
 
 function client(answer: Awaited<ReturnType<RpcClient['rpc']>> | Error) {
   const calls: { fn: string; args: Record<string, unknown> }[] = [];
@@ -73,6 +73,52 @@ describe('4.4.5 and 4.4.6 the RPC transport', () => {
       code: expected,
     });
   });
+
+  test('4.4.5 text goes up without what the server cannot keep (0.1.1 let it in)', async () => {
+    const { rpc, calls } = client({ data: [], error: null });
+    const row = { ...op.row, name: 'Maths\u0000 II \ud83e', code: null };
+    await createRpcTransport(rpc, SESSION).push([{ ...op, row }]);
+    expect(calls[0]?.args.ops).toEqual([{ ...op, row: { ...row, name: 'Maths II ' } }]);
+  });
+
+  test.each(['22P05', '22003', 'PGRST102'])(
+    '4.4.5 a call that is unreadable (%s) goes again in halves: one change alone is refused',
+    async (code) => {
+      const calls: string[] = [];
+      const rpc: RpcClient = {
+        rpc(_fn, args) {
+          const ids = (args.ops as PushOp[]).map(({ opId }) => opId);
+          calls.push(ids.join(''));
+          return Promise.resolve(
+            ids.includes('c')
+              ? { data: null, error: { code, message: 'unreadable' } }
+              : { data: ids.map((opId) => ({ opId, status: 'applied' })), error: null },
+          );
+        },
+      };
+      const ops = ['a', 'b', 'c', 'd', 'e'].map((opId) => ({ ...op, opId }));
+      const results = await createRpcTransport(rpc, SESSION).push(ops);
+      expect(calls).toEqual(['abcde', 'abc', 'ab', 'c', 'de']);
+      expect(results.map(({ opId, status }) => `${opId} ${status}`)).toEqual([
+        'a applied',
+        'b applied',
+        'c rejected',
+        'd applied',
+        'e applied',
+      ]);
+    },
+  );
+
+  test.each(['P0001', '42703', undefined])(
+    '4.4.5 a fault of the server itself (%s) refuses no change: they wait (SYNC-201)',
+    async (code) => {
+      const { rpc, calls } = client({ data: null, error: { code, message: 'broken' } });
+      await expect(createRpcTransport(rpc, SESSION).push([op, op])).rejects.toMatchObject({
+        code: 'SYNC-201',
+      });
+      expect(calls).toHaveLength(1);
+    },
+  );
 
   test('a network failure is SYNC-201', async () => {
     const { rpc } = client(new TypeError('Failed to fetch'));

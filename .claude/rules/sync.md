@@ -12,7 +12,9 @@ paths:
   seconds later (debounced).
 - Push (4.4.5): at most 100 entries, oldest first. Remove applied and stale entries. On rejected
   ones, keep the entry, count the attempt and record the code; after 5 attempts move it to
-  `outbox_dead` and show `SYNC-204`.
+  `outbox_dead` and show `SYNC-204`. One change the server can't read (a NUL in its text) has it
+  refuse the whole call: the transport finds that one and lets the others through. It takes an
+  answer of Postgres's class 22 for that, so `sync_push` itself never raises one for another reason.
 - Pull (4.4.6): `sync_pull(since_seq, 500)`, keep `max_seq` as the cursor, repeat while the page
   is full. A pending local change with a newer `client_updated_at` wins until it's pushed.
 - A new synced table or column: a new Dexie version that only adds, and one more on

@@ -3,7 +3,7 @@
 // (spec 6.4); the app adds ids and sync columns to these drafts.
 import { shortName } from '../academics/short-name';
 import type { CourseRecord, CourseType, ElectiveSlotRecord, SubjectType } from '../academics/types';
-import { codePointLength } from '../text';
+import { cleanText, codePointLength } from '../text';
 
 export const SUBJECT_NAME_MAX_LENGTH = 80;
 export const SUBJECT_CODE_MAX_LENGTH = 12;
@@ -207,8 +207,8 @@ function checkFields(
   claimCode: (code: string) => boolean,
 ): Checked<SubjectFields> {
   const errors: SubjectError[] = [];
-  const name = entry.name.trim();
-  const code = entry.code.trim();
+  const name = cleanText(entry.name).trim();
+  const code = cleanText(entry.code).trim();
   if (name.length === 0) errors.push({ path: `${prefix}name`, problem: 'required' });
   else if (codePointLength(name) > SUBJECT_NAME_MAX_LENGTH) {
     errors.push({ path: `${prefix}name`, problem: 'too_long' });

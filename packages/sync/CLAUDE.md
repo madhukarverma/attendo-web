@@ -48,6 +48,10 @@ before changing anything here. Apps import it by name; `exports` points at `src/
 - A replayed op is answered "applied" whatever its first answer was, so push.ts marks entries
   `unanswered` before the call and refetches after an "applied" on a marked one (`sent` is 0.1.1's
   name for it: read it, never set it).
+- One change that the server can't read (a NUL in its text) has it refuse the whole call. So a push
+  goes up without such characters, and one that is refused whole goes again in halves, until that
+  change alone is refused (`transport.ts`). Only answers about what was sent count for that: a fault
+  of the server's own refuses no change.
 - Error codes, not words: the chip and banners take their text from `apps/web/messages/en.json`.
 - Tests that use timers fake only `setTimeout` and `setInterval`: IndexedDB runs on
   `setImmediate`, which must stay real.
