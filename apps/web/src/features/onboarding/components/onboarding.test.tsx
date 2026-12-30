@@ -300,6 +300,11 @@ describe('ONB-F-003 step 3, your subjects', () => {
     // The problem is read with the field, and focus goes back to it.
     expect(name.getAttribute('aria-describedby')).toBe(problem.closest('ul')?.id);
     expect(document.activeElement).toBe(name);
+    // A paste can bring a character that no one sees, and that is no name.
+    await user.paste('\u0000 ');
+    expect(name.value).toBe('\u0000 ');
+    await user.click(screen.getByRole('button', { name: 'Add subject' }));
+    expect(screen.getByText('Give the subject a name.')).toBeTruthy();
     for (const box of screen.getAllByRole<HTMLInputElement>('checkbox')) {
       if (box.checked) await user.click(box);
     }
