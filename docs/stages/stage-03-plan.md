@@ -1,12 +1,13 @@
 # Stage 3 plan: Timetable and calendar (release 0.3.0)
 
-- Status: Waiting for the Owner's approval. Written by the Agent on 30 Dec 2026, after the Owner
-  asked for work to go on side by side. No feature is built before the approval.
+- Status: Approved by the Owner on 31 Dec 2026 ("Approve and build"), with the recommended option of
+  each decision. Written by the Agent on 30 Dec, after the Owner asked for work to go on side by
+  side.
 - It replaces the draft of 10 Dec 2026 in pull request 13, written before Stages 0 to 2 existed.
   That draft's tested rules are reused, not written again.
 - Stage 2 is merged and on staging. It waits for the Owner's test, the backups and release 0.2.0.
   The spec says to start a stage only once the one before is accepted (0.2 item 8). The Owner's wish
-  of 30 Dec to work side by side goes before that (0.1): with this plan approved, groups are built
+  of 30 Dec to work side by side goes before that (0.1): from the approval on, groups are built
   and reviewed on their branches at once. Nothing of Stage 3 merges before 0.2.0 is out, so that
   release holds only what was tested.
 - Each pull request merges once its checks are green (the Owner's approval of 11 Dec 2026).
@@ -58,7 +59,7 @@ the code of `main` on 30 Dec 2026; the draft in pull request 13.
 
 ---
 
-## Decisions (numbered options, the recommended one first)
+## Decisions (numbered options, the recommended one first; the Owner's approval took them)
 
 **D1. When students get the move to Semester II** (18 puts it in Stage 3; the semester starts on
 4 Jan, before Stage 3 can be ready)
@@ -452,7 +453,7 @@ shows on https://attendo-staging.vercel.app; production changes only with a rele
 
 | When | Step |
 |---|---|
-| Now | Approve this plan, or say what to change |
+| Done, 31 Dec 2026 | Approved this plan |
 | Now, for Stage 2 | Its test, then the backups and release 0.2.0: every merge of Stage 3 waits for them |
 | Before TG11 | Paste `ICAL_TOKEN_PEPPER` in Vercel, one value for Preview and another for Production, each from `openssl rand -base64 48` on your computer (`docs/runbooks/rotate-secrets.md`). Claude opens the page and says when |
 | After TG2 | Move a test account to Semester II on staging, about five minutes, then a word on releasing it as 0.2.1 (D1) |
