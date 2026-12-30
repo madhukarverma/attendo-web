@@ -165,6 +165,11 @@ never counts a weekend day as a day with classes)
   `student35@example.com`: one per browser for each of the semester move, the timetable, the
   calendar and the feed, whose files run side by side. TG2 adds them all, so that no two groups
   change that file. The integration tests make their own students.
+- u. 5.5, the strip's end: "the last exam's end, or else classes_end" is the later of the two, so a
+  calendar that has its assessments but not yet its final exams doesn't cut off the last weeks of
+  classes. The same day for both of today's calendars (added with TG3).
+- v. 5.5, the deadline's line: "{t lowercased first letter}" is for a word such as "Last". One such
+  as "DBMS" keeps its capitals: "Reminder: DBMS assignment", not "dBMS assignment" (added with TG3).
 
 ---
 

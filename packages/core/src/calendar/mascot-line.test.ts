@@ -65,7 +65,6 @@ describe('HOME-F-003 which line wins', () => {
   test('HOME-F-003 no weekend line on a weekend day with classes, but the event ahead', () => {
     const slots = [slot('lab', 6, '09:00', '12:00')];
     expect(mascotLine('2026-09-19', { ...days, slots })).toBeNull();
-    // 24 Oct 2026 has no event within 3 days; 31 Oct has the 2nd Assessment.
     expect(mascotLine('2026-10-31', { ...days, slots })).toEqual({
       line: 'upcoming',
       title: '2nd Assessment',

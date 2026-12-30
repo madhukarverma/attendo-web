@@ -1,7 +1,7 @@
 // The student's own weekly timetable (spec 5.4, TT-F-001). The rules take rows with the fields
 // they need, and give the same rows back. A class group's slots come with Stage 4.
 import type { Checked, FieldError } from '../checked';
-import { isLocalTime, isoWeekday, type IsoDate, type LocalTime } from '../dates/local';
+import { isLocalTime, type LocalTime } from '../dates/local';
 import { cleanText, codePointLength } from '../text';
 
 /** When a class takes place each week. */
@@ -70,9 +70,8 @@ function byTime(a: SlotTimes, b: SlotTimes): number {
   return a.startsAt.localeCompare(b.startsAt, 'en') || a.endsAt.localeCompare(b.endsAt, 'en');
 }
 
-/** 5.4's on(date): the slots of the date's weekday, by their start, then by their end. */
-export function slotsOn<S extends SlotTimes>(slots: readonly S[], date: IsoDate): S[] {
-  const weekday = isoWeekday(date);
+/** 5.4's order of a weekday's slots, for the week's page. `dayPlan` has the classes of a date. */
+export function slotsOn<S extends SlotTimes>(slots: readonly S[], weekday: number): S[] {
   return slots.filter((slot) => slot.weekday === weekday).sort(byTime);
 }
 
@@ -82,15 +81,17 @@ function overlaps(a: SlotTimes, b: SlotTimes): boolean {
 }
 
 /**
- * The saved classes that a new or changed one overlaps, for the warning "Overlaps with DSA
- * 10:00 AM to 11:00 AM". `ownId` is the changed one's, which doesn't overlap itself.
+ * The timetable's classes that a new or changed one overlaps, for the warning "Overlaps with DSA
+ * 10:00 AM to 11:00 AM"; none before the form has both of its times. `ownId` is the changed one's,
+ * which doesn't overlap itself.
  */
 export function overlapping<S extends SlotTimes & { id: string }>(
   slot: SlotTimes,
-  saved: readonly S[],
+  timetable: readonly S[],
   ownId: string | null,
 ): S[] {
-  return saved.filter((other) => other.id !== ownId && overlaps(slot, other)).sort(byTime);
+  if (!isLocalTime(slot.startsAt) || !isLocalTime(slot.endsAt)) return [];
+  return timetable.filter((other) => other.id !== ownId && overlaps(slot, other)).sort(byTime);
 }
 
 /** TT-F-001: the days the week shows, from Monday: a weekend day only when it has a class. */

@@ -227,6 +227,7 @@ test('4.2 the public entry exports the Clock, the ID helpers and the rules of St
     'sessionDates',
     'shortName',
     'slotsOfSubjects',
+    'slotsOn',
     'soleOptionId',
     'statusLine',
     'subjectChoices',

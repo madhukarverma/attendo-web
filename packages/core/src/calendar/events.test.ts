@@ -5,8 +5,14 @@ import { checkEvent, collegeEvents, eventsOn, type EventInput } from './events';
 const titles = (events: readonly { title: string }[]) => events.map(({ title }) => title);
 
 describe("CAL-F-001 which of the college's events a student sees", () => {
-  const audience = { programmeId: 'prog-mca', session: '2027-01', semester: 2 };
+  const audience = {
+    institutionId: 'nitt',
+    programmeId: 'prog-mca',
+    session: '2027-01',
+    semester: 2,
+  };
   const record = {
+    institutionId: 'nitt',
     programmeId: null,
     session: null,
     semesters: null,
@@ -28,10 +34,10 @@ describe("CAL-F-001 which of the college's events a student sees", () => {
   });
 
   test.each([
+    ['of another college', { institutionId: 'other' }],
     ['of another programme', { programmeId: 'prog-msc' }],
     ['of another session', { session: '2026-07' }],
     ['of other semesters', { semesters: [4, 6] }],
-    // A maintainer's own session can read drafts.
     ['that is still a draft', { status: 'draft' as const }],
   ])('CAL-F-001 not one %s', (_whose, fields) => {
     expect(collegeEvents([{ ...record, ...fields }], audience)).toEqual([]);

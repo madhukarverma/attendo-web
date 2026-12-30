@@ -31,6 +31,7 @@ export interface CalendarEvent {
 
 /** A row of the college's calendar, `calendar_events` (6.2). */
 export interface CollegeEventRecord extends Omit<CalendarEvent, 'source'> {
+  institutionId: string;
   /** Null for every programme. */
   programmeId: string | null;
   /** Null for every session. */
@@ -41,21 +42,26 @@ export interface CollegeEventRecord extends Omit<CalendarEvent, 'source'> {
 }
 
 export interface EventAudience {
+  institutionId: string;
   programmeId: string;
   /** The current term's, like its semester. */
   session: string;
   semester: number;
 }
 
-/** 5.5: the college's published events that are for this student. */
+/**
+ * 5.5: the published events of the student's college that are for them. The database hides drafts
+ * and other colleges' events from students, but not from a maintainer, who may be one too.
+ */
 export function collegeEvents<E extends CollegeEventRecord>(
   records: readonly E[],
-  { programmeId, session, semester }: EventAudience,
+  { institutionId, programmeId, session, semester }: EventAudience,
 ): (E & { source: 'official' })[] {
   return records
     .filter(
       (event) =>
         event.status === 'published' &&
+        event.institutionId === institutionId &&
         (event.programmeId ?? programmeId) === programmeId &&
         (event.session ?? session) === session &&
         (event.semesters?.includes(semester) ?? true),

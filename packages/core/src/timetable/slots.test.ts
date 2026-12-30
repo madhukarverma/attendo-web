@@ -51,13 +51,13 @@ describe('5.4 the slots of the timetable', () => {
     expect(slotsOfSubjects([old, dsa], [])).toEqual([]);
   });
 
-  test('5.4 a date has the slots of its weekday, by their start, then by their end', () => {
+  test('5.4 a weekday has its own slots, by their start, then by their end', () => {
     const lab = slot('lab', 2, '14:00', '17:00');
     const long = slot('os', 2, '10:00', '12:00');
     const short = slot('dsa', 2, '10:00', '11:00');
     const slots = [lab, long, slot('dsa', 3, '09:00', '10:00'), short];
-    expect(slotsOn(slots, '2026-09-15')).toEqual([short, long, lab]);
-    expect(slotsOn(slots, '2026-09-20')).toEqual([]);
+    expect(slotsOn(slots, 2)).toEqual([short, long, lab]);
+    expect(slotsOn(slots, 7)).toEqual([]);
   });
 });
 
@@ -77,6 +77,11 @@ describe('TT-F-001 overlaps', () => {
     ['one minute into the last', '11:59', '13:00', [maths]],
   ])('TT-F-001 a class %s', (_where, startsAt, endsAt, found) => {
     expect(overlapping({ weekday: 1, startsAt, endsAt }, saved, null)).toEqual(found);
+  });
+
+  test('TT-F-001 no warning before the form has both times', () => {
+    expect(overlapping({ weekday: 1, startsAt: '', endsAt: '13:00' }, saved, null)).toEqual([]);
+    expect(overlapping({ weekday: 1, startsAt: '08:00', endsAt: '' }, saved, null)).toEqual([]);
   });
 
   test('TT-F-001 a changed class does not overlap itself, only the others', () => {

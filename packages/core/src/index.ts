@@ -128,6 +128,7 @@ export {
   checkSlot,
   overlapping,
   slotsOfSubjects,
+  slotsOn,
   weekdaysShown,
 } from './timetable/slots';
 export type { SlotDetails, SlotInput, SlotProblem, SlotTimes } from './timetable/slots';

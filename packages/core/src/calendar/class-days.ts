@@ -19,22 +19,21 @@ export interface SessionDates {
   classesStart: IsoDate | null;
   /** The last one. */
   classesEnd: IsoDate | null;
-  /** The last day of the last exam, or else of classes. */
+  /** The last day of its exams or its classes, whichever is later (clarification u). */
   semesterEnd: IsoDate | null;
 }
 
 /** 5.5's dates. The student's own events never move them (Stage 3 clarification h). */
 export function sessionDates(events: readonly CalendarEvent[]): SessionDates {
-  const days = (kind: CalendarKind, end: 'startsOn' | 'endsOn') =>
+  const days = (end: 'startsOn' | 'endsOn', ...kinds: CalendarKind[]) =>
     events
-      .filter((event) => event.source === 'official' && event.kind === kind)
+      .filter(({ source, kind }) => source === 'official' && kinds.includes(kind))
       .map((event) => event[end])
       .sort();
-  const classesEnd = days('classes_end', 'endsOn').at(-1) ?? null;
   return {
-    classesStart: days('classes_start', 'startsOn').at(0) ?? null,
-    classesEnd,
-    semesterEnd: days('exam', 'endsOn').at(-1) ?? classesEnd,
+    classesStart: days('startsOn', 'classes_start').at(0) ?? null,
+    classesEnd: days('endsOn', 'classes_end').at(-1) ?? null,
+    semesterEnd: days('endsOn', 'exam', 'classes_end').at(-1) ?? null,
   };
 }
 

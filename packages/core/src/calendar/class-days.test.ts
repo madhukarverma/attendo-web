@@ -38,6 +38,12 @@ describe('5.5 when classes and the semester start and end', () => {
     expect(sessionDates([...events, ...exams])).toEqual({ ...dates, semesterEnd: '2026-12-17' });
   });
 
+  test('5.5 a calendar without its final exams yet does not end before its classes', () => {
+    const events = semesterOne.filter(({ title }) => !title.startsWith('Final assessment'));
+    expect(events).toHaveLength(semesterOne.length - 2);
+    expect(sessionDates(events).semesterEnd).toBe('2026-11-25');
+  });
+
   test("5.5 the student's own events never move them", () => {
     const added = [
       own('exam', 'Resit', '2027-01-20'),

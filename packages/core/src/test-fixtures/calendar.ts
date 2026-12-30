@@ -22,6 +22,7 @@ function records(csv: string, session: string): CollegeEventRecord[] {
       ([, quoted, plain]) => quoted ?? plain,
     );
     return {
+      institutionId: 'nitt',
       programmeId: null,
       session,
       semesters: semesters === '' ? null : semesters.split(',').map(Number),
@@ -36,7 +37,7 @@ function records(csv: string, session: string): CollegeEventRecord[] {
 
 export const seedRecords = [...records(july, '2026-07'), ...records(january, '2027-01')];
 
-const audience = { programmeId: 'prog-mca' };
+const audience = { institutionId: 'nitt', programmeId: 'prog-mca' };
 /** What a Semester I student sees of them from 13 Aug 2026, and in Semester II from 4 Jan 2027. */
 export const semesterOne = collegeEvents(seedRecords, {
   ...audience,

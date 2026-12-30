@@ -1,6 +1,6 @@
 // The student's day (spec 5.4 and 5.5): which classes it has, or why it has none. Home, Classes,
 // the calendar and the calendar link all ask here, so they always agree.
-import { isWeekend, type IsoDate } from '../dates/local';
+import { isoWeekday, isWeekend, type IsoDate } from '../dates/local';
 import { slotsOn, type SlotTimes } from '../timetable/slots';
 import { outsideClasses, type CollegeDays } from './class-days';
 import { eventsOn } from './events';
@@ -37,7 +37,7 @@ export function dayPlan<S extends SlotTimes>(
   const holiday = eventsOn(events, date).find(({ kind }) => kind === 'holiday');
   if (holiday !== undefined) return none({ why: 'holiday', title: holiday.title });
   const outside = outsideClasses(date, events);
-  const classes = outside === null ? slotsOn(slots, date) : [];
+  const classes = outside === null ? slotsOn(slots, isoWeekday(date)) : [];
   if (classes.length > 0) return { classes, noClasses: null };
   return none({ why: isWeekend(date, weekendDays) ? 'weekend' : (outside ?? 'free') });
 }

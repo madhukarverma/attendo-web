@@ -23,7 +23,7 @@ const UPCOMING_DAYS = 3;
 
 /**
  * The title inside a sentence: "Last date for I CCM" becomes "last date for I CCM". A word such as
- * "DBMS" keeps its capitals.
+ * "DBMS" keeps its capitals (Stage 3 clarification v).
  */
 function insideSentence(title: string): string {
   return title.replace(/^\p{Lu}(?=\p{Ll})/u, (letter) => letter.toLowerCase());
