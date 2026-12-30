@@ -139,7 +139,7 @@ jobs:
       - name: Install Chromium for Playwright
         run: pnpm --filter @attendo/web exec playwright install --with-deps --no-shell chromium
 
-      # Alone on this runner, on the phone that Lighthouse plays. e2e/speed.spec.ts signs a seeded
+      # Alone on this runner, with its processor slowed four times. e2e/speed.spec.ts signs a seeded
       # student in, marks a week for them and keeps the session.
       - name: Home and Classes show their numbers within a second on a later visit (PERF-N-005)
         run: pnpm --filter @attendo/web test:speed

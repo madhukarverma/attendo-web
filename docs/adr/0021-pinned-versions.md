@@ -258,16 +258,18 @@ reach a browser; the Owner approved them with the Stage 2 plan (D1, ADR-0036). `
 
 ### Overrides
 
-`overrides` in `pnpm-workspace.yaml` lift a package that no direct dependency can update.
-Checked with `pnpm view` on 23 Dec 2026: every version they bring in was released at least 19 days
-earlier, past the 3-day cooldown. They move only by hand (Dependabot doesn't edit overrides), and
-they bring in new majors of the selector stack's helpers: `css-what` 8.1.0, `nth-check` 3.0.1,
-`boolbase` 2.0.0, `domhandler` 6.0.1, `domelementtype` 3.0.0 and `dom-serializer` 3.2.0.
+`overrides` in `pnpm-workspace.yaml` lift a package that no direct dependency can update, or leave
+it out. Checked with `pnpm view` on 23 Dec 2026: every version they bring in was released at least
+19 days earlier, past the 3-day cooldown. They move only by hand (Dependabot doesn't edit
+overrides), and they bring in new majors of the selector stack's helpers: `css-what` 8.1.0,
+`nth-check` 3.0.1, `boolbase` 2.0.0, `domhandler` 6.0.1, `domelementtype` 3.0.0 and `dom-serializer`
+3.2.0.
 
 | Package | Override | Why | Remove when |
 | --- | --- | --- | --- |
 | `domutils` | Below 4.1.0 becomes 4.1.2 | 2.8.0 has two high advisories (GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr, published 22 Dec 2026) that fail the audit gate (SEC-S-029). Storybook's webpack builder pulls it through `html-webpack-plugin`, `pretty-error` and `renderkid` 3.0.0, the last release, into `css-select` 4 and `htmlparser2` 6. 4.x is ES modules only, which Node 26 can `require` | Nothing resolves `domutils` below 4.1.0 without it (`pnpm why domutils`): `renderkid`'s `htmlparser2` 6 asks for 2.x too |
 | `css-select`, under `renderkid` only | 7.0.0 | `css-select` 4 reads `isTag` from `domutils`, which 4.x no longer exports, so `pretty-error` threw when it rendered an error. 7.0.0 is built on `domutils` 4 and keeps the `compile` and `is` that `renderkid` calls: `pretty-error` renders again, and Storybook builds. The `domutils` row applies to every package, so a future dependency on `css-select` 5 or 6 would fail the same way (`adapter.isTag is not a function`) and needs a row like this one | With the row above |
+| `html-minifier-terser`, under `html-webpack-plugin` only | Left out (`-`) | Every release, 8.0.0 the last, has two high advisories without a fix (GHSA-8hjf-fpv2-qp3w and GHSA-fqqw-8w82-9whr, in GitHub's database since 30 Dec 2026) that fail the audit gate (SEC-S-029). Storybook's webpack builder has `html-webpack-plugin` minify its one page with it: `packages/ui/.storybook/main.js` switches that off, and nothing else asks for the package | `html-webpack-plugin` brings a fixed release, or none |
 
 ### CI tools
 

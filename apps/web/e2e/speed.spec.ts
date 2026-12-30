@@ -2,8 +2,8 @@ import { expect, test, type BrowserContext } from '@playwright/test';
 import { opensOffline, syncStatus } from './device';
 import { MARKED_WEEK, signInOnboarded, studentFor } from './journeys';
 
-// How soon a later visit shows what the device has (PERF-N-005), on the phone that Lighthouse
-// plays: this computer, slowed down. Beside other tests the times would say more about the computer,
+// How soon a later visit shows what the device has (PERF-N-005), on a phone in the middle of the
+// range: this computer, slowed down. Beside other tests the times would say more about the computer,
 // so `test:e2e` leaves this file out and the nightly Lighthouse job runs it alone (`test:speed`).
 // The student marks a week first. Lighthouse then opens /app and /app/classes with their session,
 // on a device that is new (scripts/lighthouse-signed-in.mjs).
@@ -11,7 +11,7 @@ import { MARKED_WEEK, signInOnboarded, studentFor } from './journeys';
 // A trace would be recorded while the time runs.
 test.use({ serviceWorkers: 'allow', trace: 'off' });
 
-/** Lighthouse's own, for a phone in the middle of the range. */
+/** What Lighthouse takes too, unless it's told otherwise. */
 const CPU_SLOWDOWN = 4;
 const VISITS = 5;
 const LIMIT_MS = 1000;

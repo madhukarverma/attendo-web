@@ -4,10 +4,12 @@
 // Classes as a seeded student (Stage 1 TG15): scripts/lighthouse-signed-in.mjs starts Chrome with
 // the student's session on the debugging port it puts in LHCI_SIGNED_IN_PORT, and has Lighthouse
 // open the page there, on localhost, the host of the session's cookies
-// (apps/web/playwright.config.ts), once in each new Chrome.
+// (apps/web/playwright.config.ts), once in each new Chrome, on a phone that is LHCI_CPU_SLOWDOWN
+// times slower than the machine.
 const preview = process.env.LHCI_BASE_URL;
 const base = preview ?? 'http://127.0.0.1:3100';
 const signedInPort = process.env.LHCI_SIGNED_IN_PORT;
+const slowdown = process.env.LHCI_CPU_SLOWDOWN;
 const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET?.trim();
 // x-vercel-set-bypass-cookie has Vercel also keep the bypass in a cookie for the preview's host:
 // Lighthouse fetches robots.txt itself, without these headers but with the page's cookies. On a
@@ -37,6 +39,7 @@ module.exports = {
         ...(preview ? { skipAudits: ['is-crawlable'] } : {}),
         // Chrome is already running with the session: Lighthouse connects instead of starting one.
         ...(signedInPort ? { port: Number(signedInPort) } : {}),
+        ...(slowdown ? { throttling: { cpuSlowdownMultiplier: Number(slowdown) } } : {}),
       },
     },
     // Each score is the median of the page's runs, so one stalled run can't fail it. LHCI's other
