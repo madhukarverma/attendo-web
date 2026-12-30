@@ -1,4 +1,5 @@
 import 'server-only';
+import { StaticChip } from '@attendo/ui/components/chip';
 import { Mascot, type MascotKind, type MascotMood } from '@attendo/ui/components/mascot';
 import type { Route } from 'next';
 import Link from 'next/link';
@@ -8,9 +9,9 @@ import { AppPicture } from './app-picture';
 // The landing page `/` (PUB-F-001, 10.1): the hero with its one h1, "How it works" in three
 // steps, the feature sections (alternating sides, not an icon grid), the privacy promise and a
 // final call to action. The hero, the steps and the section about working offline show the app
-// itself; the sections of later stages keep a mascot, a decorative drawing hidden from screen
-// readers (PUB-N-010), until their screens exist. Everything here is static HTML (PUB-N-009) with
-// no JavaScript of its own.
+// itself; the sections of later stages say that they come later, and keep a mascot, a decorative
+// drawing hidden from screen readers (PUB-N-010), until their screens exist. Everything here is
+// static HTML (PUB-N-009) with no JavaScript of its own.
 
 const STEPS = [
   { key: 'subjects', picture: 'subjects' },
@@ -33,7 +34,7 @@ const FEATURES = [
   { key: 'offline', art: null },
 ] as const satisfies readonly {
   key: string;
-  /** Null where the app itself is shown. */
+  /** Null once the feature is there, and the app itself is shown. */
   art: readonly (readonly [MascotKind, MascotMood])[] | null;
 }[];
 
@@ -115,6 +116,11 @@ export async function Landing() {
                   {t(`features.${feature.key}.title`)}
                 </h3>
                 <p className="mt-3 max-w-[44ch] text-ink-2">{t(`features.${feature.key}.text`)}</p>
+                {feature.art === null ? null : (
+                  <p className="mt-3">
+                    <StaticChip>{t('features.later')}</StaticChip>
+                  </p>
+                )}
               </div>
               {feature.art === null ? (
                 <div className="landing-art overflow-hidden px-8 pt-8">

@@ -45,6 +45,17 @@ describe('PUB-F-001 the landing page', () => {
       'Grades with SGPA and CGPA',
       'Works offline, installs like an app',
     ]);
+    // What isn't there yet says so.
+    for (const [name, later] of [
+      ['Class groups', 1],
+      ['Timetable and calendar', 1],
+      ['Tasks and focus', 1],
+      ['Grades with SGPA and CGPA', 1],
+      ['Works offline, installs like an app', 0],
+    ] as const) {
+      const feature = screen.getByRole('region', { name });
+      expect(within(feature).queryAllByText('Arrives in a later update')).toHaveLength(later);
+    }
     const privacy = screen.getByRole('region', { name: 'Your data stays yours' });
     expect(
       within(privacy).getByRole('link', { name: 'Read the privacy policy' }).getAttribute('href'),

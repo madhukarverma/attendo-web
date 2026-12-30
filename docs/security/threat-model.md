@@ -1,11 +1,11 @@
-# Threat model (v2, Stage 1)
+# Threat model (v3, Stage 2)
 
 SEC-S-030: STRIDE for each module, written in Stage 0 and updated at the end of every stage. This
 version covers in detail what exists after Stage 0 (the proxy, the headers, the health and internal
-routes, the base schema, secrets, and CI/CD) and after Stage 1 (auth, onboarding and the college
-pack, sync, the public site). Each planned module has one row, which its stage expands into a full
-section. Mitigations name their requirement IDs; where a test proves one,
-`docs/traceability.md` lists it.
+routes, the base schema, secrets, and CI/CD), Stage 1 (auth, onboarding and the college pack, sync,
+the public site) and Stage 2 (attendance, and what a device keeps to work without a connection).
+Each planned module has one row, which its stage expands into a full section. Mitigations name their
+requirement IDs; where a test proves one, `docs/traceability.md` lists it.
 
 STRIDE: **S**poofing, **T**ampering, **R**epudiation, **I**nformation disclosure, **D**enial of
 service, **E**levation of privilege.
@@ -181,11 +181,34 @@ flowchart LR
 | T | Unsafe links or markup in `docs/legal/` or the changelog | Both are read when the page is built, by a parser that accepts a small Markdown subset: links only to a page of this site, `https:` or `mailto:`; anything else, an em dash included, stops the build and names the line | `legal-document.test.ts`, `changelog.test.ts` |
 | I | What a visitor types into help search | The search runs in the browser over the page's own text: nothing typed leaves the device | `help-search.test.ts`, `help-center.test.tsx` |
 
+## Stage 2 surface in detail
+
+### Attendance (`features/attendance/`, `packages/core/src/attendance/`, `attendance_marks`)
+
+| | Threat | Mitigation | Proof |
+|---|---|---|---|
+| T | A mark that the student didn't make (rule 0.4.8) | Only their own tap, swipe or key makes, changes or clears one, in one place in the app; a sync brings what the same student did on another device. No job or trigger writes marks, and no role may write the table | `use-marking.test.tsx`, `mark-store.test.ts`, `090_attendance_marks.test.sql` |
+| T, E | A mark on another student's subject, under a made-up ID, or under the ID of someone else's mark before they make it (whoever knows a student's and a subject's ID can work it out) | `sync_push` works out the ID itself, from the caller, the subject and the day, and the subject must be the caller's (SEC-S-023, the plan's D2) | `090_attendance_marks.test.sql` |
+| T | A day that hasn't come, three classes in one mark, a double "No class" | The app offers no such mark; then the strict schema (SEC-S-007), `sync_push` (ATT-301: nothing later than tomorrow at the student's own college) and the table's own checks refuse it | `marking.test.ts`, `schemas.test.ts`, `090_attendance_marks.test.sql` |
+| I | Reading another student's marks | Row-level security shows a mark to its student alone, not to staff either. Attendo's addresses name a day and a subject's ID, never a name or a mark | `090_attendance_marks.test.sql`, `050_role_matrix.test.sql` |
+
+### What a device keeps (`src/sw/`, `src/lib/pwa/`, `src/lib/sync/shared-data.ts`, ADR-0036)
+
+The rows on the device itself are under "Sync and personal data" above.
+
+| | Threat | Mitigation | Proof |
+|---|---|---|---|
+| S, T | A service worker that isn't ours, or an old one that goes on answering | `next build` makes it from the repository. Browsers run a service worker only from a file of the site itself, never from a `blob:` address, which the CSP allows other workers, and they fetch it from the site, never from their HTTP cache. It takes over at the student's "Reload", or once no page of the older one can be open; each release has copies of its own and drops the older ones | `new-release.test.ts`, `copies.test.ts`, `offline.spec.ts` |
+| I | Personal data in the copies of pages | The worker keeps a page of the app only if it is on a list: those hold nothing of the student's but their ID. It fetches each itself, at the page's plain address. `/api`, `/auth`, `/console` and Supabase never pass through it (4.8) | `kept-pages.test.ts`, `requests.test.ts`, `offline.spec.ts` (reads every copy) |
+| I | The next student on the browser sees the last one's pages, name or marks | The copies are marked as one student's. They go at sign-out, before the session ends. After a session that ended by itself they go once another student has a page open, and a copy that comes up in that student's session deletes them all and loads again, as theirs. Without a student's mark the worker keeps no page of the app. The student's name, term and college rules are kept in their own device database and go with it (4.4.9) | `forget-pages.test.ts`, `open-offline.test.ts`, `own-session.test.ts`, `shared-data.test.ts`, `offline.spec.ts` |
+| S, E | The worker acting for a student while no page is open | It has no session and never calls Supabase: Background Sync only has an open page sync, as it would anyway | `open-pages.test.ts`, `background-sync.test.tsx`, `offline.spec.ts` |
+| I, D | A one-time link from an email used up or kept by the worker | It leaves `/auth` alone, and requests nothing ahead of the browser (no navigation preload) | `requests.test.ts` |
+| D | A worker that breaks the site where it is installed, which no reload cures | The app's pages ask the network first; a preview and a release are asked for every file the worker needs; a worker that deletes every copy and removes itself is part of each build (`docs/runbooks/incident.md`), tried on Vercel on 28 Dec 2026 | `check-service-worker.test.mjs`, `offline.spec.ts` |
+
 ## Planned modules (one row each until their stage)
 
 | Module (stage) | Main threats | Planned mitigations |
 |---|---|---|
-| Attendance (2) | Auto-marking, tampered history | Marks only from the student's own action (rule 0.4.8); undo within limits |
 | Timetable, calendar feed (3) | Guessable or leaked feed tokens | HMAC-hashed tokens with a pepper, revocable, rate-limited, `GET` without credentials (SEC-S-017) |
 | Class groups (4) | Join-code brute force, rep abuse, harassment in announcements | Rate limits, rep limits, moderation and reports, links rendered as text (SEC-S-009) |
 | Console and staff (4, 9) | Staff account takeover, privilege escalation | TOTP MFA and `aal2`, 12-hour idle expiry (SEC-S-006), grants audited, no default credentials (SEC-S-020) |
@@ -196,8 +219,7 @@ flowchart LR
 | Data export, import, deletion (8) | Formula injection, malicious import files, incomplete deletion | CSV escaping (SEC-S-016), Zod on import, deletion job with purge checks |
 | Avatars (8) | Malicious files, path traversal in Storage | Images only by magic bytes, re-encoded, 1 MB, `avatars/{uid}/*` policies (SEC-S-012) |
 | Feedback (8) | Spam, personal data in free text | Rate limits, contact field hidden from developers |
-| Settings (2, 9) | Changing another user's settings, unsafe values in synced settings | Owner-only RLS on settings rows; Zod on every value before it is stored or applied |
-| Service worker and offline data (1, 2) | Personal data left in IndexedDB or the cache on a shared device; a stale or hijacked service worker | Sign-out clears Dexie, the query cache and the kept pages (4.4.9); `/api/*`, `/auth/*`, `/console/*` and Supabase requests are never cached (4.8); the worker keeps only `/app` pages that hold nothing of the student's but their ID, marked as theirs, and they go before another student's session opens a page (ADR-0036, `apps/web/e2e/offline.spec.ts`); a new service worker takes over at the student's "Reload", or when no page of the older one can be open; browsers fetch it from the site itself, never from their HTTP cache; one that deletes every copy and removes itself stands ready (`docs/runbooks/incident.md`) |
+| Settings (3, 5, 6, 8, 9) | Changing another user's settings, unsafe values in synced settings | Owner-only RLS on settings rows; Zod on every value before it is stored or applied |
 
 ## Accepted risks (Stage 0)
 
@@ -256,6 +278,20 @@ flowchart LR
   session already open don't. Nothing can suspend an account before the console's reports and
   users pages (CON-F-002, CON-F-004), and that stage closes the gap in the callback and the proxy.
 
+## Accepted risks (Stage 2)
+
+- Only signing out deletes what a device holds (4.4.9). Whoever has a student's unlocked phone sees
+  their marks there, without a connection too, and in a browser whose session ended by itself
+  someone with its developer tools still can: the device's database isn't encrypted, as in most
+  installed apps. "Sign out everywhere" ends the sessions, but can't reach what a lost phone holds.
+- A kept page opens each time with the CSP nonce that it was sent with (SEC-S-028). Only a script
+  that already runs on the site could read it from there.
+- A fix reaches a page that is open only at its "Reload" or the next opening, and a public page can
+  show its older copy once more. The app's own pages ask the network first, for 3 seconds.
+- `sync_push` takes a mark for tomorrow, for midnight and clocks that are a little off, and one on
+  an archived subject, which another device may have archived meanwhile (D2). Only the student's own
+  numbers can change by it.
+
 ## Review log
 
 | Date | Stage | Change |
@@ -287,3 +323,4 @@ flowchart LR
 | 24 Dec 2026 | 2 | TG5: shared data (the student's name, term and college rules, from TG7 on) is kept in the student's own device database, opened only for the signed-in student and deleted at sign-out with the rest, as the privacy policy says. The SYNC-202 banner's "Sign in" goes to `/sign-in` with the page's own path, through `safeNextPath`. No new secret, host or table |
 | 26 Dec 2026 | 2 | `/sign-up` says when an email has an account (AUTH-110), as the Owner asked (ADR-0037; the rows and accepted risks above). An older password no longer outlives a confirm link that may be a later sign-up's: a random mark goes with each sign-up, into the account's own metadata and, beside the time of the last mail asked for, into one new cookie, `attendo-sign-up` (`HttpOnly`, `Lax`, `Secure` off localhost, gone a day after the last try or mail), which says nothing about the student. `/auth/callback` answers `HEAD` itself, because Next.js would run `GET` for it and use the link up. No new secret, host or table |
 | 28 Dec 2026 | 2 | TG11: the service worker (row above, ADR-0036). It is built from the repository into `public/sw.js`, answers only page openings of this origin, and the CSP already allowed workers from `'self'`. Pages and worker talk by same-origin messages: addresses, of which it fetches only those on its own list, the names of the build's files, and "sync now", which says nothing about the student. Background Sync wakes the worker, which has no session and never calls Supabase; a page that is open does. New for building only: `@serwist/cli` and `esbuild`. No new secret, host or table |
+| 30 Dec 2026 | 2 | TG14: v3. Attendance and what a device keeps get their STRIDE tables with proof (their planned rows are gone), and Stage 2's accepted risks. Since the last line: requests to Supabase end after 30 seconds, and signing out first asks the site for a small file and stops where nothing answers, so a dead connection can't leave the device empty and the session open (TG12). The landing page's pictures are files of the repository, made from a seeded student's made-up marks, and `sharp`, which compresses them, was in the lockfile already, with Next.js (TG13). `html-minifier-terser`, which only Storybook's builder brought, has two high advisories without a fix since today and is left out by a pnpm override (ADR-0021). No new secret, host or table |
