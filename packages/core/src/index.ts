@@ -76,9 +76,17 @@ export type { DisplayNameProblem } from './auth/display-name';
 // and what it can keep of it.
 export { cleanText, codePointLength } from './text';
 
-// Dates in the college's time zone (0.6), and the days the Classes screen offers (5.5).
-export { addDays, isIsoDate, isWeekend, localDate } from './dates/local';
-export type { IsoDate } from './dates/local';
+// Dates and times in the college's time zone (0.6), and the days the Classes screen offers (5.5).
+export {
+  addDays,
+  isIsoDate,
+  isLocalTime,
+  isoWeekday,
+  isWeekend,
+  localDate,
+  localTime,
+} from './dates/local';
+export type { IsoDate, LocalTime } from './dates/local';
 export { dayStripRange, daysOf } from './dates/day-strip';
 export type { DayRange } from './dates/day-strip';
 
@@ -112,6 +120,49 @@ export { SWIPE_MARKS, swipeCommit, swipedBy, swipeKeyAction, swipeLean } from '.
 export type { SwipeDirection } from './attendance/swipe';
 export { dropUndo, recordUndo, returnUndo } from './attendance/undo';
 export type { UndoEntry, UndoHistory } from './attendance/undo';
+
+// Stage 3: the timetable (spec 5.4, 8.5) and a day's classes (8.3, 8.4).
+export type { Checked, FieldError } from './checked';
+export {
+  SLOT_ROOM_MAX_LENGTH,
+  checkSlot,
+  overlapping,
+  slotsOfSubjects,
+  weekdaysShown,
+} from './timetable/slots';
+export type { SlotDetails, SlotInput, SlotProblem, SlotTimes } from './timetable/slots';
+export { countMarked, daySubjects, nextClass } from './timetable/day-classes';
+export type { DaySubjects, NextClass } from './timetable/day-classes';
+
+// The academic calendar (spec 5.5, 8.5). `dayPlan` is the one answer to "which classes today?".
+export {
+  EVENT_NOTE_MAX_LENGTH,
+  EVENT_TITLE_MAX_LENGTH,
+  PERSONAL_EVENT_KINDS,
+  checkEvent,
+  collegeEvents,
+  eventsOn,
+} from './calendar/events';
+export type {
+  CalendarEvent,
+  CalendarKind,
+  CollegeEventRecord,
+  EventAudience,
+  EventDetails,
+  EventInput,
+  EventProblem,
+  PersonalEventKind,
+} from './calendar/events';
+export { dayOff, sessionDates } from './calendar/class-days';
+export type { CollegeDays, DayOff, SessionDates } from './calendar/class-days';
+export { dayPlan } from './calendar/day-plan';
+export type { DayPlan, NoClasses, StudentDays } from './calendar/day-plan';
+export { mascotLine } from './calendar/mascot-line';
+export type { DayOf, MascotLine } from './calendar/mascot-line';
+export { dayTint, kindsOn, monthWeeks } from './calendar/month';
+export type { MonthDay } from './calendar/month';
+export { upcomingExams } from './calendar/upcoming';
+export type { UpcomingEvent } from './calendar/upcoming';
 
 // Home (spec 8.3): the greeting and the nickname in it, and the avatar's letter.
 export { greeting } from './home/greeting';

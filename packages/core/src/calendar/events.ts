@@ -1,0 +1,132 @@
+// The events of the academic calendar: the college's, and the student's own (spec 5.5, CAL-F-001,
+// CAL-F-002). A class group's come with Stage 4.
+import type { PackStatus } from '../academics/types';
+import type { Checked, FieldError } from '../checked';
+import { isIsoDate, type IsoDate } from '../dates/local';
+import { cleanText, codePointLength } from '../text';
+
+/** `calendar_kind`. */
+export type CalendarKind =
+  'classes_start' | 'classes_end' | 'holiday' | 'exam' | 'deadline' | 'event';
+
+/** Which kind says most about a day (5.5): the lowest. */
+const PRIORITY: Record<CalendarKind, number> = {
+  holiday: 0,
+  exam: 1,
+  classes_start: 2,
+  classes_end: 2,
+  event: 3,
+  deadline: 4,
+};
+
+/** A day or several, both ends included. */
+export interface CalendarEvent {
+  kind: CalendarKind;
+  title: string;
+  startsOn: IsoDate;
+  endsOn: IsoDate;
+  /** `official`: the college's. */
+  source: 'official' | 'personal';
+}
+
+/** A row of the college's calendar, `calendar_events` (6.2). */
+export interface CollegeEventRecord extends Omit<CalendarEvent, 'source'> {
+  /** Null for every programme. */
+  programmeId: string | null;
+  /** Null for every session. */
+  session: string | null;
+  /** Null for every semester of the session. */
+  semesters: readonly number[] | null;
+  status: PackStatus;
+}
+
+export interface EventAudience {
+  programmeId: string;
+  /** The current term's, like its semester. */
+  session: string;
+  semester: number;
+}
+
+/** 5.5: the college's published events that are for this student. */
+export function collegeEvents<E extends CollegeEventRecord>(
+  records: readonly E[],
+  { programmeId, session, semester }: EventAudience,
+): (E & { source: 'official' })[] {
+  return records
+    .filter(
+      (event) =>
+        event.status === 'published' &&
+        (event.programmeId ?? programmeId) === programmeId &&
+        (event.session ?? session) === session &&
+        (event.semesters?.includes(semester) ?? true),
+    )
+    .map((event) => ({ ...event, source: 'official' }));
+}
+
+/** By 5.5's priority, then the earlier start, the shorter event and the title (clarification h). */
+function compareEvents(a: CalendarEvent, b: CalendarEvent): number {
+  return (
+    PRIORITY[a.kind] - PRIORITY[b.kind] ||
+    a.startsOn.localeCompare(b.startsOn, 'en') ||
+    a.endsOn.localeCompare(b.endsOn, 'en') ||
+    a.title.localeCompare(b.title, 'en')
+  );
+}
+
+/** The next one first; those that start on one day by their importance. */
+export function byStart(a: CalendarEvent, b: CalendarEvent): number {
+  return a.startsOn.localeCompare(b.startsOn, 'en') || compareEvents(a, b);
+}
+
+/** A date's events, as its agenda lists them (CAL-F-001): the first one decides line and tint. */
+export function eventsOn<E extends CalendarEvent>(events: readonly E[], date: IsoDate): E[] {
+  return events
+    .filter(({ startsOn, endsOn }) => startsOn <= date && date <= endsOn)
+    .sort(compareEvents);
+}
+
+/** What a student's own event can be, in the form's order (CAL-F-002). */
+export const PERSONAL_EVENT_KINDS = ['exam', 'deadline', 'event', 'holiday'] as const;
+export type PersonalEventKind = (typeof PERSONAL_EVENT_KINDS)[number];
+
+/** `personal_events.title` and `personal_events.note` (6.4). */
+export const EVENT_TITLE_MAX_LENGTH = 120;
+export const EVENT_NOTE_MAX_LENGTH = 500;
+
+/** A student's own event as it is saved. */
+export interface EventDetails {
+  title: string;
+  kind: PersonalEventKind;
+  startsOn: IsoDate;
+  endsOn: IsoDate;
+  note: string | null;
+}
+
+/** The same as its form has it: '' for what is empty. */
+export interface EventInput extends EventDetails {
+  note: string;
+}
+
+export type EventProblem = 'required' | 'too_long' | 'CAL-411';
+
+/** CAL-F-002: an event needs a title and two dates, the end not before the start (CAL-411). */
+export function checkEvent(entry: EventInput): Checked<EventDetails, EventProblem> {
+  const { kind, startsOn, endsOn } = entry;
+  const title = cleanText(entry.title).trim();
+  const note = cleanText(entry.note).trim();
+  const errors: FieldError<EventDetails, EventProblem>[] = [];
+  if (title === '') errors.push({ path: 'title', problem: 'required' });
+  else if (codePointLength(title) > EVENT_TITLE_MAX_LENGTH) {
+    errors.push({ path: 'title', problem: 'too_long' });
+  }
+  if (!isIsoDate(startsOn)) errors.push({ path: 'startsOn', problem: 'required' });
+  if (!isIsoDate(endsOn)) errors.push({ path: 'endsOn', problem: 'required' });
+  else if (isIsoDate(startsOn) && endsOn < startsOn) {
+    errors.push({ path: 'endsOn', problem: 'CAL-411' });
+  }
+  if (codePointLength(note) > EVENT_NOTE_MAX_LENGTH) {
+    errors.push({ path: 'note', problem: 'too_long' });
+  }
+  if (errors.length > 0) return { ok: false, errors };
+  return { ok: true, fields: { title, kind, startsOn, endsOn, note: note === '' ? null : note } };
+}
