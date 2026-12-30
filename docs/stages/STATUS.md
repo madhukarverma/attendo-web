@@ -145,10 +145,10 @@ four times, as Lighthouse slows it (PERF-N-005). After that Lighthouse opens bot
 on a device that is new. Home must score 90. Classes has no such score: its largest text is a
 subject's name, which waits for the server on a new device, so it is held to what doesn't wait, how
 long its scripts block it and that nothing moves (`lighthouserc.cjs`). GitHub's machines differ by a
-factor of two, and the phone Lighthouse plays with them, so since 30 Dec 2026 that phone is as fast on
-each of them (`scripts/lighthouse-signed-in.mjs`). Journey 4 marks on one device without a connection
-and finds the marks on another (`e2e/journey-offline.spec.ts`); what it shares with `offline.spec.ts`
-is in `e2e/device.ts`.
+factor of two, and the phone Lighthouse plays with them, so since 30 Dec 2026 it is slowed less on a
+slower machine (`scripts/lighthouse-signed-in.mjs`), and the limits mean the same on each. Journey 4
+marks on one device without a connection and finds the marks on another
+(`e2e/journey-offline.spec.ts`); what it shares with `offline.spec.ts` is in `e2e/device.ts`.
 
 Since Stage 2 TG11 the app opens without a connection (4.8, ADR-0036). `next build` makes a service
 worker with the list of its own files (`serwist.config.ts`, in Next.js's hook after the compile: a

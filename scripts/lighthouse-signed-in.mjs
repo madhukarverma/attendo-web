@@ -10,10 +10,11 @@
 // again, and Lighthouse's debugger walks everything left on its heap just as the next load starts:
 // a tenth of a second of work that isn't the page's, and 10 points off its score.
 //
-// The phone that Lighthouse plays is a number of times slower than the machine it runs on, 4 unless
-// it's told otherwise, and GitHub's machines differ by a factor of two: the same page held "the
-// phone" up for 105 ms one night and for 325 ms on another. So the number comes from the machine:
-// the reports of the public pages, which the nightly measures first, say how fast it is.
+// The phone that Lighthouse plays is four times slower than the machine it runs on, unless it's told
+// otherwise, and GitHub's machines differ by a factor of two: the same Classes held "the phone" up
+// for some 100 ms on most of them, and for 325 ms on a slow one. So on a slower machine the phone is
+// fewer times slower. How fast the machine is, the reports of the public pages say, which the
+// nightly measures first.
 //
 // Every run must end on the page it asked for, with a Performance score: a lost session would land
 // on /sign-in, and Lighthouse would measure that page instead.
@@ -27,11 +28,10 @@ import { join } from 'node:path';
 const REPORTS = '.lighthouseci';
 const PAGES = ['http://localhost:3100/app', 'http://localhost:3100/app/classes'];
 const RUNS = 5;
-/**
- * The phone's speed, as Lighthouse's benchmark index: a quarter of the 3,400 of the machine that
- * the limits were set on. In Lighthouse's own table that is a phone like the Samsung S10.
- */
-const PHONE = 850;
+/** The benchmark index of the machines that the limits were set on. */
+const MACHINE = 3400;
+/** What Lighthouse takes itself, and the most here: on faster machines Classes opened no sooner. */
+const SLOWDOWN = 4;
 
 /**
  * @typedef {{ name: string, value: string, domain: string, path: string, expires: number,
@@ -68,8 +68,8 @@ export function badRuns(reports) {
 }
 
 /**
- * How many times slower than this machine the phone is, going by the middle one of the runs there
- * are; Lighthouse's own number when there are none.
+ * How many times slower than this machine the phone is, so that it is the same phone on a slower one.
+ * The middle one of the runs there are says how fast the machine is.
  * @param {Report[]} reports
  * @returns {number}
  */
@@ -77,8 +77,8 @@ export function slowdown(reports) {
   const speeds = reports
     .flatMap(({ environment }) => environment?.benchmarkIndex ?? [])
     .sort((a, b) => a - b);
-  const middle = speeds[Math.floor(speeds.length / 2)];
-  return middle === undefined ? 4 : Math.round((10 * middle) / PHONE) / 10;
+  const middle = speeds[Math.floor(speeds.length / 2)] ?? MACHINE;
+  return Math.min(SLOWDOWN, Math.round((10 * SLOWDOWN * middle) / MACHINE) / 10);
 }
 
 /** @returns {Set<string>} */

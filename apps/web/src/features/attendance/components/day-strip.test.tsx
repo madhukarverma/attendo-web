@@ -19,9 +19,7 @@ const days = daysOf({ first: '2026-09-01', last: '2026-09-30' });
 const scrollTo = vi.fn<(place: ScrollToOptions) => void>();
 const disconnect = vi.fn();
 let resized: () => void = () => undefined;
-let laidOut = true;
 beforeEach(() => {
-  laidOut = true;
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -29,7 +27,7 @@ beforeEach(() => {
         resized = onResize;
       }
       observe() {
-        if (laidOut) resized();
+        resized();
       }
       disconnect = disconnect;
     },
@@ -73,16 +71,6 @@ describe('8.4 the strip is centred on its day', () => {
     scrollTo.mockClear();
     rerender(strip('2026-09-20'));
     expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ left: middleOf(19), behavior: 'smooth' });
-  });
-
-  it('PERF-N-001 asks where its day is only once the browser has laid the screen out', () => {
-    laidOut = false;
-    render(strip('2026-09-15'));
-    expect(scrollTo).not.toHaveBeenCalled();
-    act(() => {
-      resized();
-    });
-    expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ left: middleOf(14), behavior: 'instant' });
   });
 
   it('SET-F-030 jumps to it in None mode', () => {

@@ -85,18 +85,19 @@ describe('slowdown', () => {
   /** @param {number[]} speeds */
   const runs = (...speeds) => speeds.map((benchmarkIndex) => ({ environment: { benchmarkIndex } }));
 
-  test('PERF-N-001 is the same phone on a slow machine and on a fast one', () => {
+  test('PERF-N-001 is the same phone on a slower machine', () => {
     assert.equal(slowdown(runs(3400)), 4);
     assert.equal(slowdown(runs(2550)), 3);
-    assert.equal(slowdown(runs(4250)), 5);
+    assert.equal(slowdown(runs(1700)), 2);
+  });
+
+  test('PERF-N-001 is never more than what Lighthouse takes itself', () => {
+    assert.equal(slowdown(runs(4300)), 4);
+    assert.equal(slowdown([]), 4);
   });
 
   test('PERF-N-001 goes by the middle run, so one that stalled says nothing', () => {
-    assert.equal(slowdown(runs(2538, 3400, 3420, 3390, 9000)), 4);
-    assert.equal(slowdown([...runs(3400), {}, { environment: {} }]), 4);
-  });
-
-  test('PERF-N-001 without a run it is what Lighthouse takes', () => {
-    assert.equal(slowdown([]), 4);
+    assert.equal(slowdown(runs(1200, 2550, 2560, 2540, 9000)), 3);
+    assert.equal(slowdown([...runs(2550), {}, { environment: {} }]), 3);
   });
 });
