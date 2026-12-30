@@ -426,9 +426,13 @@ describe('checkSubject', () => {
         { path: 'code', problem: 'duplicate_code' },
       ],
     });
-    // What can be seen stays: an emoji, and a tab as the space it looks like.
-    expect(checkSubject(typed({ name: 'Yoga\t🧘' }), [])).toMatchObject({
-      fields: { name: 'Yoga\t🧘' },
+    // What can be seen stays: an emoji, a tab and the ends of a line.
+    expect(checkSubject(typed({ name: 'Yoga\t🧘\r\nII' }), [])).toMatchObject({
+      fields: { name: 'Yoga\t🧘\r\nII' },
+    });
+    // Words stay apart: a line break in a slide's title is a vertical tab.
+    expect(checkSubject(typed({ name: 'Discrete\vMaths\fand\u0085Logic\v' }), [])).toMatchObject({
+      fields: { name: 'Discrete Maths and Logic' },
     });
   });
 
