@@ -11,9 +11,9 @@
 // a tenth of a second of work that isn't the page's, and 10 points off its score.
 //
 // The phone that Lighthouse plays is four times slower than the machine it runs on, unless it's told
-// otherwise, and GitHub's machines differ by a factor of two: the same Classes held "the phone" up
-// for some 100 ms on most of them, and for 325 ms on a slow one. So on a slower machine the phone is
-// fewer times slower. How fast the machine is, the reports of the public pages say, which the
+// otherwise, and GitHub's machines differ by up to a factor of two: the same Classes held "the phone"
+// up for some 100 ms on most of them, and for 325 ms on a slow one. So on a slower machine the phone
+// is fewer times slower. How fast the machine is, the reports of the public pages say, which the
 // nightly measures first.
 //
 // Every run must end on the page it asked for, with a Performance score: a lost session would land
@@ -32,6 +32,8 @@ const RUNS = 5;
 const MACHINE = 3400;
 /** What Lighthouse takes itself, and the most here: on faster machines Classes opened no sooner. */
 const SLOWDOWN = 4;
+/** On ten machines a page's work took longer on the slow ones than the index alone would say. */
+const STEEPER = 1.5;
 
 /**
  * @typedef {{ name: string, value: string, domain: string, path: string, expires: number,
@@ -54,17 +56,25 @@ export function sessionCookies(state) {
 
 /**
  * One line per run that says nothing about its page: it ended on another one, or it has no
- * Performance score, which LHCI's median would leave out.
+ * Performance score, which LHCI's median would leave out. And one line when none of them does: the
+ * machine is much faster in them than when its speed was taken, so the phone was a faster one.
  * @param {Report[]} reports
+ * @param {number} slower how many times slower than the machine the phone was
  * @returns {string[]}
  */
-export function badRuns(reports) {
-  return reports.flatMap(({ requestedUrl = '?', finalDisplayedUrl = '?', categories }) => {
-    if (finalDisplayedUrl !== requestedUrl)
-      return [`${requestedUrl} ended on ${finalDisplayedUrl}`];
-    const score = categories?.performance?.score;
-    return typeof score === 'number' ? [] : [`${requestedUrl} has no Performance score`];
-  });
+export function badRuns(reports, slower) {
+  const problems = reports.flatMap(
+    ({ requestedUrl = '?', finalDisplayedUrl = '?', categories }) => {
+      if (finalDisplayedUrl !== requestedUrl)
+        return [`${requestedUrl} ended on ${finalDisplayedUrl}`];
+      const score = categories?.performance?.score;
+      return typeof score === 'number' ? [] : [`${requestedUrl} has no Performance score`];
+    },
+  );
+  // On nine of GitHub's machines the two differed by a sixth at most.
+  if (slowdown(reports) > 1.5 * slower)
+    problems.push('The machine was busy while its speed was taken: run this again.');
+  return problems;
 }
 
 /**
@@ -78,7 +88,7 @@ export function slowdown(reports) {
     .flatMap(({ environment }) => environment?.benchmarkIndex ?? [])
     .sort((a, b) => a - b);
   const middle = speeds[Math.floor(speeds.length / 2)] ?? MACHINE;
-  return Math.min(SLOWDOWN, Math.round((10 * SLOWDOWN * middle) / MACHINE) / 10);
+  return Math.min(SLOWDOWN, Math.round(10 * SLOWDOWN * (middle / MACHINE) ** STEEPER) / 10);
 }
 
 /** @returns {Set<string>} */
@@ -126,8 +136,8 @@ async function measure(cookies, command) {
   const { ci } = require('../lighthouserc.cjs');
   const [program = '', ...args] = command;
   const before = reportFiles();
-  const slower = String(slowdown(readReports(before)));
-  process.stdout.write(`The phone is ${slower} times slower than this machine.\n`);
+  const slower = slowdown(readReports(before));
+  process.stdout.write(`The phone is ${String(slower)} times slower than this machine.\n`);
   const opened = PAGES.flatMap((page) => Array.from({ length: RUNS }, () => page));
   for (const url of opened) {
     const chrome = await launch({
@@ -144,7 +154,7 @@ async function measure(cookies, command) {
         env: {
           ...process.env,
           LHCI_SIGNED_IN_PORT: String(chrome.port),
-          LHCI_CPU_SLOWDOWN: slower,
+          LHCI_CPU_SLOWDOWN: String(slower),
         },
       });
       if (status !== 0) return status ?? 1;
@@ -154,7 +164,7 @@ async function measure(cookies, command) {
   }
   const reports = readReports([...reportFiles()].filter((name) => !before.has(name)));
   const problems =
-    reports.length === opened.length ? badRuns(reports) : ['A Lighthouse run is missing.'];
+    reports.length === opened.length ? badRuns(reports, slower) : ['A Lighthouse run is missing.'];
   for (const line of problems) process.stdout.write(`${line}\n`);
   return problems.length === 0 ? 0 : 1;
 }

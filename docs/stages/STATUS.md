@@ -141,12 +141,12 @@ page had given up would end the session with the student's data back on the devi
 Since Stage 2 TG12 the nightly Lighthouse job times later visits too, alone on its runner
 (`e2e/speed.spec.ts`, `pnpm test:speed`). A seeded student marks a week, then Home and Classes must
 show their numbers within a second of being opened, as the median of five visits with the CPU slowed
-four times, as Lighthouse slows it (PERF-N-005). After that Lighthouse opens both as that student,
-on a device that is new. Home must score 90. Classes has no such score: its largest text is a
-subject's name, which waits for the server on a new device, so it is held to what doesn't wait, how
-long its scripts block it and that nothing moves (`lighthouserc.cjs`). GitHub's machines differ by a
-factor of two, and the phone Lighthouse plays with them, so since 30 Dec 2026 it is slowed less on a
-slower machine (`scripts/lighthouse-signed-in.mjs`), and the limits mean the same on each. Journey 4
+four times (PERF-N-005). After that Lighthouse opens both as that student, on a device that is new.
+Home must score 90. Classes has no such score: its largest text is a subject's name, which waits for
+the server on a new device, so it is held to what doesn't wait, how long its scripts block it and
+that nothing moves (`lighthouserc.cjs`). GitHub's machines differ by up to a factor of two, and the
+phone Lighthouse plays with them. Since 30 Dec 2026 it is slowed less on a slower machine
+(`scripts/lighthouse-signed-in.mjs`), which takes most of the machine out of the result. Journey 4
 marks on one device without a connection and finds the marks on another
 (`e2e/journey-offline.spec.ts`); what it shares with `offline.spec.ts` is in `e2e/device.ts`.
 
@@ -468,8 +468,8 @@ of its own, "Attendo staging" (its sitekey on `main`'s builds, its secret as Pre
 `TURNSTILE_SECRET_KEY`), so it takes sign-ups. That secret also keys the rate-limit hashes, so a
 preview or production build with Cloudflare's published test secret fails (`env-schema.ts`,
 ADR-0033). Staging's Supabase Site URL is that address, and its redirect list allows it and every
-preview. pnpm `overrides` (ADR-0021) keep Storybook's builder off two high `domutils` advisories
-(#73). Since
+preview. pnpm `overrides` (ADR-0021) keep Storybook's builder off two high advisories of `domutils`
+(#73) and two of `html-minifier-terser` (#116). Since
 the SEC-S-017 fix, every route but the calendar feed names the site's own origin in
 `Access-Control-Allow-Origin` (`next.config.ts`), over the `*` Vercel's CDN would add, and the
 preview check fails on `*`. Since TG15 the Release workflow (`release.yml`,
