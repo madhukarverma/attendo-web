@@ -101,10 +101,10 @@ Write down the start time; the target is under 4 hours from "decide to restore" 
 6. Check, and record each result in `docs/stages/stage-00-evidence.md`:
    - row counts per table match the staging dashboard;
    - `drill@example.com` is in `auth.users` and has its `public.profiles` row;
-   - row-level security holds on the restored rows: run the block below in `psql`. `profiles`
-     answers 1 and the other counts cover only the drill user, although there are more users
-     (without `set local role` you see everyone). Not `supabase test db`: it needs an empty
-     database, so its counting checks fail on restored rows, and CI runs it on every pull request.
+   - row-level security holds on the restored rows: run the block below in `psql`. `seen` for
+     `profiles` is 1 and `others` is 0 on every line. It proves something only if the row counts
+     above include other users' rows. Not `supabase test db`: it needs an empty database, so its
+     counting checks fail on restored rows, and CI runs it on every pull request.
    - the timings of each step.
 
    ```sql
@@ -113,9 +113,12 @@ Write down the start time; the target is under 4 hours from "decide to restore" 
      json_build_object('sub', id, 'role', 'authenticated')::text, true)
      from auth.users where email = 'drill@example.com';
    set local role authenticated;
-   select 'profiles', count(*) from public.profiles
-   union all select 'subjects', count(*) from public.subjects
-   union all select 'marks', count(*) from public.attendance_marks;
+   select 'profiles' as what, count(*) as seen,
+     count(*) filter (where id <> auth.uid()) as others from public.profiles
+   union all select 'subjects', count(*), count(*) filter (where user_id <> auth.uid())
+     from public.subjects
+   union all select 'marks', count(*), count(*) filter (where user_id <> auth.uid())
+     from public.attendance_marks;
    rollback;
    ```
 
@@ -124,7 +127,7 @@ Write down the start time; the target is under 4 hours from "decide to restore" 
 
 ## Restoring production for real
 
-Same steps 2 to 6 against a new or reset Supabase project instead of the local stack: apply the
+Same steps 2 to 6 (your own account's email in step 6's query) against a new or reset Supabase project instead of the local stack: apply the
 migrations first (`supabase db push`), then load the data file with step 5's command and the new
 project's session pooler address. The schema file is for checking that the migrations match what
 production ran; if they differ, load the schema file into an empty project instead of the

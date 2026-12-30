@@ -471,8 +471,9 @@ scripts are Node (`.mjs`), so they run on Windows and in CI.
     variable `BACKUP_AGE_PUBLIC_KEY`.
   - You add one test user `drill@example.com` in staging Auth.
   - You dispatch the backup for staging, download it and decrypt it locally.
-  - I restore it into the local `supabase start` database and check row counts, the profile, RLS
-    and pgTAP. Then the decrypted file is deleted.
+  - I restore it into the local `supabase start` database and check row counts, the profile and
+    RLS on the restored rows (pgTAP needs an empty database, so CI runs it). Then the decrypted
+    file is deleted.
   - Timings are recorded against RTO 4 h.
 - Proof: green keep-alive run, the drill evidence, and the artifact visible only to you (option 2).
 
