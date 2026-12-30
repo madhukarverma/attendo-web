@@ -16,7 +16,9 @@ peerDependencyRules:
 
 # domutils before 4.1.0 fails the high audit gate (SEC-S-029). Storybook's webpack builder pulls
 # 2.8.0 through renderkid, which has no newer release; css-select 4 there can't use domutils 4, so
-# renderkid gets css-select 7. Recorded in ADR-0021.
+# renderkid gets css-select 7. html-minifier-terser fails the gate too, in every release there is: it
+# is left out, and packages/ui/.storybook/main.js does without it. Recorded in ADR-0021.
 overrides:
   'domutils@<4.1.0': 4.1.2
   'renderkid>css-select': 7.0.0
+  'html-webpack-plugin>html-minifier-terser': '-'
