@@ -43,11 +43,13 @@ test.describe('ONB-F-006 Settings › Academics for a seeded student', { tag: '@
     await page.getByRole('textbox', { name: 'Code (optional)' }).fill('RM01');
     await page.keyboard.press('Enter');
     await page.getByRole('button', { name: 'Edit Research Methods' }).click();
-    await page.getByRole('textbox', { name: 'Subject name' }).fill('Research Methodology');
-    await page.getByRole('textbox', { name: 'Target (%)' }).fill('85');
-    await page.getByRole('textbox', { name: 'Lecture hours (optional)' }).fill('45');
-    await page.getByRole('textbox', { name: 'Credits (optional)' }).fill('2.5');
-    await page.getByRole('radio', { name: 'Violet' }).check();
+    // The sheet with the same fields can still be on its way out.
+    const edit = page.getByRole('form', { name: 'Edit subject' });
+    await edit.getByRole('textbox', { name: 'Subject name' }).fill('Research Methodology');
+    await edit.getByRole('textbox', { name: 'Target (%)' }).fill('85');
+    await edit.getByRole('textbox', { name: 'Lecture hours (optional)' }).fill('45');
+    await edit.getByRole('textbox', { name: 'Credits (optional)' }).fill('2.5');
+    await edit.getByRole('radio', { name: 'Violet' }).check();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('button', { name: 'Edit Research Methodology' })).toBeFocused();
     await page.getByRole('button', { name: 'Archive Computer Networks Lab' }).click();

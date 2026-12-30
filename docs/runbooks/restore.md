@@ -76,7 +76,9 @@ jobs:
    workflow for a production backup and waits for it, with a token that can do only that.
    GitHub › Settings › Developer settings › Fine-grained tokens › Generate new token: resource
    owner you, expiry one year, "Only select repositories" with `attendo-backups` alone, repository
-   permission Actions: Read and write. Save it in `attendo-web` › Settings › Environments ›
+   permission Actions: Read and write
+   ([a form with all but the repository filled in](https://github.com/settings/personal-access-tokens/new?name=attendo-backups-dispatch&target_name=madhukarverma&expires_in=365&actions=write)).
+   Save it in `attendo-web` › Settings › Environments ›
    `production` as the secret `BACKUPS_DISPATCH_TOKEN` (`rotate-secrets.md`). A dry run of the
    Release workflow checks it works.
 
@@ -99,14 +101,33 @@ Write down the start time; the target is under 4 hours from "decide to restore" 
 6. Check, and record each result in `docs/stages/stage-00-evidence.md`:
    - row counts per table match the staging dashboard;
    - `drill@example.com` is in `auth.users` and has its `public.profiles` row;
-   - RLS still holds: `pnpm exec supabase test db` passes;
+   - row-level security holds on the restored rows: run the block below in `psql`. `seen` for
+     `profiles` is 1 and `others` is 0 on every line. It proves something only if the row counts
+     above include other users' rows. Not `supabase test db`: it needs an empty database, so its
+     counting checks fail on restored rows, and CI runs it on every pull request.
    - the timings of each step.
+
+   ```sql
+   begin;
+   select set_config('request.jwt.claims',
+     json_build_object('sub', id, 'role', 'authenticated')::text, true)
+     from auth.users where email = 'drill@example.com';
+   set local role authenticated;
+   select 'profiles' as what, count(*) as seen,
+     count(*) filter (where id <> auth.uid()) as others from public.profiles
+   union all select 'subjects', count(*), count(*) filter (where user_id <> auth.uid())
+     from public.subjects
+   union all select 'marks', count(*), count(*) filter (where user_id <> auth.uid())
+     from public.attendance_marks;
+   rollback;
+   ```
+
 7. Delete `data.sql` and the downloaded files (`shred -u` where available). Stop the stack with
    `pnpm exec supabase stop --no-backup`.
 
 ## Restoring production for real
 
-Same steps 2 to 6 against a new or reset Supabase project instead of the local stack: apply the
+Same steps 2 to 6 (your own account's email in step 6's query) against a new or reset Supabase project instead of the local stack: apply the
 migrations first (`supabase db push`), then load the data file with step 5's command and the new
 project's session pooler address. The schema file is for checking that the migrations match what
 production ran; if they differ, load the schema file into an empty project instead of the
