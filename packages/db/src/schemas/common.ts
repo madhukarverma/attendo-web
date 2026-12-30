@@ -1,5 +1,6 @@
 // Field schemas shared by the synced-row schemas. They mirror the column checks in
-// supabase/migrations, so a row the device accepts is one the database accepts (SEC-S-007).
+// supabase/migrations, so a row the device accepts is one the database accepts (SEC-S-007), but for
+// the few characters that Postgres can't keep: packages/sync takes them out on the way there.
 import { codePointLength } from '@attendo/core';
 import { z } from 'zod';
 

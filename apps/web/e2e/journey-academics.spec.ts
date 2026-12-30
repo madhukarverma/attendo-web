@@ -39,7 +39,8 @@ test.describe('ONB-F-006 Settings › Academics for a seeded student', { tag: '@
     await expect(page.getByRole('heading', { name: 'Subjects', exact: true })).toBeFocused();
 
     await page.getByRole('button', { name: 'Add a subject' }).click();
-    await page.getByRole('textbox', { name: 'Subject name' }).fill('Research Methods');
+    // As pasted from a PDF: a NUL that no one sees, and that the server can't keep.
+    await page.getByRole('textbox', { name: 'Subject name' }).fill('Research\u0000 Methods');
     await page.getByRole('textbox', { name: 'Code (optional)' }).fill('RM01');
     await page.keyboard.press('Enter');
     await page.getByRole('button', { name: 'Edit Research Methods' }).click();

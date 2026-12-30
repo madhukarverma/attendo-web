@@ -444,7 +444,11 @@ can't always (Open issues). Tried on 24 Dec 2026 with the real 0.1.1 build besid
 one browser, Chromium and WebKit: both sync, this version gets every mark once it leads, and after
 a rollback 0.1.1 sends the marks made offline. The engine talks to the server only with the session
 of the database's own student (`lib/supabase/session-user.ts` reads it from the cookie; SYNC-202
-otherwise), and a change the server settles drops the older refused ones of the same row.
+otherwise), and a change the server settles drops the older refused ones of the same row. One change
+that the server can't read no longer stops the others (30 Dec 2026): a NUL in a subject's name, as a
+paste from a PDF can bring, had it refuse every push, so nothing synced and the chip said "Offline".
+Typed text loses such characters where it is checked (`cleanText` in core) and again on its way up,
+and a push that is refused whole goes again in halves (`transport.ts`).
 `hasPulled` says whether a first pull has finished, so a screen can tell "none" from "not fetched
 yet".
 

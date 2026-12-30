@@ -171,6 +171,7 @@ test('4.2 the public entry exports the Clock, the ID helpers and the rules of St
     'checkDisplayName',
     'checkPassword',
     'checkSubject',
+    'cleanText',
     'codePointLength',
     'courseDrafts',
     'courseOutlook',

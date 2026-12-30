@@ -8,6 +8,7 @@ import {
   type SyncSnapshot,
 } from './engine';
 import { saveRow } from './local-write';
+import { MAX_ATTEMPTS } from './push';
 import { FakeSyncServer } from './test-support/fake-server';
 import {
   freshDatabase,
@@ -16,7 +17,7 @@ import {
   subjectInput,
   USER,
 } from './test-support/rows';
-import { createRpcTransport, type PushOp, type SyncTransport } from './transport';
+import { createRpcTransport, type PushOp, type RpcClient, type SyncTransport } from './transport';
 
 const OTHER_USER = '0190d6a2-0000-7000-8000-0000000000b2';
 
@@ -43,6 +44,22 @@ function fakeEnvironment() {
     listenerCount: () => [...listeners.values()].reduce((sum, set) => sum + set.size, 0),
   };
   return environment;
+}
+
+/** The RPCs over the fake server. One change it can't read has it refuse the whole call. */
+function rpcOf(server: FakeSyncServer, isUnreadable = (_op: PushOp) => false): RpcClient {
+  return {
+    async rpc(fn, args) {
+      if (fn === 'sync_pull') {
+        const { rows, maxSeq } = await server.pull(Number(args.p_since_seq), 500);
+        return { data: { rows, max_seq: maxSeq }, error: null };
+      }
+      const ops = args.ops as PushOp[];
+      const error = { code: '22P05', message: 'unsupported Unicode escape sequence' };
+      if (ops.some(isUnreadable)) return { data: null, error };
+      return { data: await server.push(ops), error: null };
+    },
+  };
 }
 
 function setup(transport?: SyncTransport) {
@@ -374,18 +391,10 @@ describe('4.4.8 the sync chip and errors', () => {
     const clock = movableClock();
     const server = new FakeSyncServer(USER, clock);
     let signedIn = OTHER_USER;
-    const transport = createRpcTransport(
-      {
-        // The RPCs, over the fake server.
-        async rpc(fn, args) {
-          if (fn === 'sync_push')
-            return { data: await server.push(args.ops as PushOp[]), error: null };
-          const { rows, maxSeq } = await server.pull(Number(args.p_since_seq), 500);
-          return { data: { rows, max_seq: maxSeq }, error: null };
-        },
-      },
-      { userId: USER, sessionUserId: () => signedIn },
-    );
+    const transport = createRpcTransport(rpcOf(server), {
+      userId: USER,
+      sessionUserId: () => signedIn,
+    });
     const { db, engine } = setup(transport);
     server.writeAsServer('subjects', subjectInput({}, clock), OTHER_USER);
     const saved = await engine.save('subjects', subjectInput({}, clock));
@@ -399,6 +408,22 @@ describe('4.4.8 the sync chip and errors', () => {
     expect(server.row('subjects', saved.id)).toBeDefined();
     expect(await db.subjects.toArray()).toEqual([expect.objectContaining({ id: saved.id })]);
     expect(await engine.snapshot()).toMatchObject({ pending: 0, lastError: null });
+  });
+
+  test('4.4.5 a change the server cannot read stops no other one, and ends as SYNC-204', async () => {
+    const clock = movableClock();
+    const server = new FakeSyncServer(USER, clock);
+    const isUnreadable = ({ row }: PushOp) => 'name' in row && row.name === 'Unreadable';
+    const session = { userId: USER, sessionUserId: () => USER };
+    const { engine } = setup(createRpcTransport(rpcOf(server, isUnreadable), session));
+    await engine.save('subjects', subjectInput({ name: 'Unreadable' }, clock));
+    const later = await engine.save('subjects', subjectInput({}, clock));
+
+    await engine.sync();
+    expect(server.row('subjects', later.id)).toBeDefined();
+    expect(await engine.snapshot()).toMatchObject({ pending: 1, dead: 0, lastError: null });
+    for (let attempt = 2; attempt <= MAX_ATTEMPTS; attempt += 1) await engine.sync();
+    expect(await engine.snapshot()).toMatchObject({ pending: 0, dead: 1, lastError: null });
   });
 
   test('a bug in the transport is not swallowed', async () => {
