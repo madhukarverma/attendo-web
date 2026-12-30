@@ -7,7 +7,7 @@ import {
   sendSignUp,
   signUp,
 } from './journeys';
-import { mailedLink } from './mailpit';
+import { CONFIRM_MAIL, mailedLink, RESET_MAIL } from './mailpit';
 import { errorAlert, seriousAxeIssues } from './page-checks';
 
 // Journey 1 (14.2, @smoke) against the local Supabase (14.1): sign up with email, open the
@@ -16,10 +16,6 @@ import { errorAlert, seriousAxeIssues } from './page-checks';
 // a new student sees /onboarding. Each run signs up a new address and password, so a run
 // against a stack that already has users still starts from nothing. Then what sign-up does with
 // an address it already knows (ADR-0037): one with an account, and one still to be confirmed.
-
-/** The subjects of the auth emails (supabase/config.jsonc). */
-const CONFIRM = 'Confirm your email for Attendo';
-const RESET = 'Reset your Attendo password';
 
 function newAddress(): string {
   return `journey1-${crypto.randomUUID().slice(0, 8)}@example.com`;
@@ -39,7 +35,7 @@ test.describe('14.2-1 sign up with email, verify, onboard, reach Home', { tag: '
     const email = newAddress();
     await signUp(page, email);
 
-    await page.goto(await mailedLink(email, CONFIRM));
+    await page.goto(await mailedLink(email, CONFIRM_MAIL));
     await expect(page).toHaveURL('/onboarding');
     await expect(page.getByRole('heading', { name: 'Your college' })).toBeVisible();
     for (const colorScheme of ['dark', 'light'] as const) {
@@ -64,7 +60,7 @@ test.describe('14.2-1 sign up with email, verify, onboard, reach Home', { tag: '
     const email = newAddress();
     await signUp(page, email);
 
-    const confirm = await mailedLink(email, CONFIRM);
+    const confirm = await mailedLink(email, CONFIRM_MAIL);
     // A mail scanner's look at the link leaves it for the student.
     expect((await page.request.head(confirm)).status()).toBe(200);
     const other = await browser.newPage();
@@ -78,7 +74,7 @@ test.describe('14.2-1 sign up with email, verify, onboard, reach Home', { tag: '
     await expect(page.getByRole('status')).toContainText(
       "If an account exists, we've sent a link.",
     );
-    const reset = await mailedLink(email, RESET);
+    const reset = await mailedLink(email, RESET_MAIL);
     const third = await browser.newPage();
     await third.goto(reset);
     await expect(third).toHaveURL('/reset-password');
@@ -129,7 +125,7 @@ test.describe('14.2-1 sign up with email, verify, onboard, reach Home', { tag: '
     await expect(page).toHaveURL('/verify-email?again=1');
     await expect(page.getByText('This address signed up before')).toBeVisible();
 
-    await page.goto(await mailedLink(email, CONFIRM));
+    await page.goto(await mailedLink(email, CONFIRM_MAIL));
     await expect(page).toHaveURL('/reset-password?confirmed=1');
     await expect(page.getByRole('heading', { name: 'Choose your password' })).toBeVisible();
     expect(await seriousAxeIssues(page)).toEqual([]);
@@ -178,7 +174,7 @@ test.describe('14.2-1 sign up with email, verify, onboard, reach Home', { tag: '
       expect(Number(later[1])).toBeGreaterThan(Number(earlier[1]));
     }
 
-    await page.goto(await mailedLink(email, CONFIRM));
+    await page.goto(await mailedLink(email, CONFIRM_MAIL));
     await expect(page).toHaveURL('/onboarding');
     expect(await rememberedSignUp(page)).toEqual([]);
   });

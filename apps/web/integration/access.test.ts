@@ -1,0 +1,121 @@
+import { userPreferencesDefaults } from '@attendo/db';
+import { beforeAll, describe, expect, test } from 'vitest';
+import { asOwner } from './database';
+import { connect, mark, syncAll, type Device } from './device';
+import { onboardedStudent } from './student';
+
+// Whose rows the REST API gives (SEC-S-003, 6.7), asked as anyone can ask it: with the site's
+// public key alone, and with a real session of another student.
+
+/** The tables with rows of a student's, by the column that says whose. Each needs one in `beforeAll`. */
+const PERSONAL: Record<string, string> = {
+  attendance_marks: 'user_id',
+  platform_roles: 'user_id',
+  profiles: 'id',
+  subjects: 'user_id',
+  sync_applied_ops: 'user_id',
+  user_preferences: 'user_id',
+};
+
+/** Those whose rows a student can't see either, or has none in. */
+const UNSEEN = ['platform_roles', 'sync_applied_ops'];
+
+/** The college's data, and what the staff and the jobs keep. */
+const SHARED = [
+  'audit_log',
+  'audit_log_actions',
+  'calendar_events',
+  'course_outcomes',
+  'course_units',
+  'courses',
+  'elective_slots',
+  'feature_flags',
+  'grading_schemes',
+  'institutions',
+  'job_runs',
+  'pack_versions',
+  'programmes',
+  'terms',
+];
+
+/** The API's client, for the names above. */
+type AnyTable = 'profiles';
+
+let own: Device;
+let other: Device;
+
+beforeAll(async () => {
+  const [student, neighbour] = await Promise.all([onboardedStudent('DSA'), onboardedStudent('OS')]);
+  own = student.device;
+  other = neighbour.device;
+  const { userId, engine } = own;
+  for (const { id } of student.subjects) {
+    await engine.save('attendance_marks', mark(own, id, '2026-11-02'));
+  }
+  await engine.save('user_preferences', {
+    ...userPreferencesDefaults(),
+    id: userId,
+    user_id: userId,
+    deleted_at: null,
+  });
+  await syncAll(own);
+});
+
+/** Every row of the student's that they can read themselves, by table. */
+async function ownRows() {
+  const found = await Promise.all(
+    Object.entries(PERSONAL).map(async ([name, owner]) => {
+      const { data } = await own.supabase
+        .from(name as AnyTable)
+        .select('*')
+        .eq(owner as 'id', own.userId);
+      return [name, data ?? []] as const;
+    }),
+  );
+  return Object.fromEntries(found);
+}
+
+test('SEC-S-003 every table and view of the database is one that these tests know', async () => {
+  const names = asOwner<string>(
+    "select to_json(table_name) from information_schema.tables where table_schema = 'public'",
+  );
+  expect(names.sort()).toEqual([...Object.keys(PERSONAL), ...SHARED].sort());
+  const unread = Object.entries(await ownRows()).filter(([, rows]) => rows.length === 0);
+  expect(unread.map(([name]) => name).sort()).toEqual(UNSEEN);
+});
+
+describe.each([
+  ['a visitor', () => connect()],
+  ['another student', () => other.supabase],
+])('%s', (_, client) => {
+  test('SEC-S-003 reads no row of the student’s, in any table', async () => {
+    const seen = await Promise.all(
+      [...Object.keys(PERSONAL), ...SHARED].map(async (name) => {
+        const all = client()
+          .from(name as AnyTable)
+          .select('*');
+        const owner = PERSONAL[name];
+        const { data } = await (owner === undefined ? all : all.eq(owner as 'id', own.userId));
+        return [name, JSON.stringify(data).includes(own.userId)] as const;
+      }),
+    );
+    expect(seen.filter(([, found]) => found)).toEqual([]);
+  });
+
+  test('SEC-S-003 SEC-S-004 changes, adds and deletes none', async () => {
+    const before = await ownRows();
+    for (const [name, owner] of Object.entries(PERSONAL)) {
+      const table = () => client().from(name as AnyTable);
+      const column = owner as 'id';
+      const [row = { [owner]: own.userId }] = before[name] ?? [];
+      // A name is what a student may change in their own profile through the API; the rest of a
+      // student's rows change only through functions.
+      const change = name === 'profiles' ? { display_name: 'Mallory' } : { [owner]: other.userId };
+      await table().update(change).eq(column, own.userId);
+      await table().delete().eq(column, own.userId);
+      const { error } = await table().insert(row as never);
+      expect(error, `a new row in ${name}`).toMatchObject({ code: '42501' });
+    }
+    expect(await ownRows()).toEqual(before);
+  });
+});

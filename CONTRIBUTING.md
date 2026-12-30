@@ -70,6 +70,7 @@ pnpm audit --audit-level=high
 node scripts/check-public-env-leak.mjs   # builds apps/web; no server-only value reaches the browser
 node scripts/check-bundle-budgets.mjs    # after that build (PERF-N-003)
 pnpm exec supabase start && pnpm exec supabase db reset && pnpm exec supabase test db
+pnpm --filter @attendo/web test:integration   # on that stack: apps/web/integration/CLAUDE.md
 pnpm --filter @attendo/web test:smoke    # on that stack with the test users: apps/web/CLAUDE.md
 pnpm db:types && git diff --exit-code -- packages/db/src/types.gen.ts
 ```
@@ -82,7 +83,7 @@ gitleaks on each commit.
 | `ci` | Frozen install, format, lint, types, unit tests with coverage, tooling tests, map and traceability checks, Storybook build, knip, `pnpm audit --audit-level=high` |
 | `security` | gitleaks over the whole history, Semgrep (`tools/semgrep/`), OSV-Scanner |
 | `db` | A fresh local database with every migration, pgTAP, the RLS coverage check, generated types up to date |
-| `web (build and smoke)` | The local Supabase stack with the 14.3 test users, production build, bundle budgets, the public-env leak check, Playwright smoke set with axe and the journeys |
+| `web (build and smoke)` | The local Supabase stack with the 14.3 test users, the integration tests (ADR-0038), production build, bundle budgets, the public-env leak check, Playwright smoke set with axe and the journeys |
 | `pr (title, IDs, changeset)` | Conventional title, requirement IDs listed, changeset or a reason |
 | `preview (headers and Lighthouse)` | On the Vercel preview: security headers grade A, the service worker with every file on its list, Lighthouse mobile 95+ on public pages (a commit status from `preview.yml`; required once the Owner adds it) |
 
