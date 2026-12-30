@@ -38,11 +38,11 @@ settled the majors that differ from the table. Versions were checked with `pnpm 
 | ---------------------------------------------------- | --------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `typescript`                                         | 5         | 6.0.3   | D4: 5.x has had no release since 5.9.3 (Sep 2025). 7.x is blocked until `typescript-eslint` supports it (it accepts `<6.1.0`)                                                                        |
 | `eslint`                                             | 9         | 10.17.0 | 9.x maintenance ended about Aug 2026, so the newest major is used                                                                                                                                    |
-| `typescript-eslint`                                  |           | 8.76.0  |                                                                                                                                                                                                      |
+| `typescript-eslint`                                  |           | 8.77.0  |                                                                                                                                                                                                      |
 | `eslint-plugin-boundaries`                           |           | 7.4.5   |                                                                                                                                                                                                      |
 | `eslint-plugin-jsx-a11y`                             |           | 6.10.2  | Declares ESLint up to 9. It runs on 10: `packages/config/test` proves its rules fire, and `peerDependencyRules` in `pnpm-workspace.yaml` records the exception. Remove it when a release declares 10 |
 | `prettier`                                           | 3         | 3.10.3  |                                                                                                                                                                                                      |
-| `knip`                                               |           | 6.57.0  |                                                                                                                                                                                                      |
+| `knip`                                               |           | 6.58.0  |                                                                                                                                                                                                      |
 | `husky`                                              |           | 9.1.7   |                                                                                                                                                                                                      |
 | `lint-staged`                                        |           | 17.7.1  |                                                                                                                                                                                                      |
 | `@commitlint/cli`, `@commitlint/config-conventional` |           | 21.3.0  |                                                                                                                                                                                                      |
@@ -51,7 +51,7 @@ settled the majors that differ from the table. Versions were checked with `pnpm 
 
 Supporting packages (approved with the Stage 0 plan): `@types/node` 26.6.12,
 `eslint-import-resolver-typescript` 4.4.6 (lets the boundaries rule resolve TypeScript imports),
-`globals` 17.15.0.
+`globals` 17.15.1.
 
 ESLint's recommended rules are read from ESLint's own rule metadata
 (`eslint/use-at-your-own-risk`), so `@eslint/js` isn't added (rule 0.4.5).
@@ -66,7 +66,7 @@ Versions checked with `pnpm view` on 10 Dec 2026.
 | `vitest` |           | 5.1.2  | Newest stable                                                                                           |
 
 Supporting packages (approved with the Stage 0 plan): `@vitest/coverage-v8` 5.1.2 (must match
-`vitest`), `vite` 8.4.4 (the required peer of `vitest`, newest 8.x, pinned so the lockfile doesn't
+`vitest`), `vite` 8.4.6 (the required peer of `vitest`, newest 8.x, pinned so the lockfile doesn't
 pick it on its own).
 
 ### Installed in Stage 0 TG7
@@ -79,7 +79,7 @@ Versions checked with `pnpm view` on 10 Dec 2026.
 | `vitest`      |           | 5.1.2 | Newest stable. Same pin as `packages/core` (TG6)                                            |
 
 Supporting packages (approved with the Stage 0 plan): `@vitest/coverage-v8` 5.1.2 (must match
-`vitest`), `vite` 8.4.4 (the required peer of `vitest`, newest 8.x). Same pins as TG6.
+`vitest`), `vite` 8.4.6 (the required peer of `vitest`, newest 8.x). Same pins as TG6.
 
 ### Installed in Stage 0 TG8
 
@@ -87,12 +87,12 @@ Versions checked with `pnpm view` on 11 Dec 2026.
 
 | Package              | 3.3 major | Pin    | Note                                                                                                                                                                                                                                       |
 | -------------------- | --------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `storybook`          |           | 11.0.7 | Newest stable (no 3.3 major). The plan named 10.x (10.6.9 on 27 Nov); 11.0.0 shipped on 1 Dec. 10.x's webpack builder needs `webpack-dev-middleware` ^6, which fails the high audit gate (GHSA-g84c-rxfj-3j2c); 11.x needs ^8.3 and passes |
-| `@storybook/nextjs`  |           | 11.0.7 | Must match `storybook`. The framework the plan names                                                                                                                                                                                       |
+| `storybook`          |           | 11.1.0 | Newest stable (no 3.3 major). The plan named 10.x (10.6.9 on 27 Nov); 11.0.0 shipped on 1 Dec. 10.x's webpack builder needs `webpack-dev-middleware` ^6, which fails the high audit gate (GHSA-g84c-rxfj-3j2c); 11.x needs ^8.3 and passes |
+| `@storybook/nextjs`  |           | 11.1.0 | Must match `storybook`. The framework the plan names                                                                                                                                                                                       |
 | `next`               | 16        | 16.5.3 | A dev dependency of `packages/ui` for `@storybook/nextjs`; the same pin as `apps/web`                                                                                                                                                      |
 | `react`, `react-dom` | 19        | 19.3.1 | The same pins as `apps/web`                                                                                                                                                                                                                |
 
-Supporting packages (approved with the Stage 0 plan): `webpack` 5.114.1 (needed by
+Supporting packages (approved with the Stage 0 plan): `webpack` 5.114.4 (needed by
 `@storybook/nextjs`), `@types/react` 19.3.4, `@types/react-dom` 19.3.0.
 
 ### Installed in Stage 0 TG9
@@ -101,7 +101,7 @@ Versions checked with `pnpm view` on 11 Dec 2026.
 
 | Package                   | 3.3 major | Pin   | Note                                                                                                                                                                                                                             |
 | ------------------------- | --------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Supabase CLI (`supabase`) | 2         | 3.7.0 | D1: newest 3.x. A root dev dependency; its postinstall downloads the binary (`onlyBuiltDependencies`). v3 writes `supabase/config.jsonc` (not `config.toml`) and targets the local stack unless `--remote` and `--yes` are given |
+| Supabase CLI (`supabase`) | 2         | 3.8.0 | D1: newest 3.x. A root dev dependency; its postinstall downloads the binary (`onlyBuiltDependencies`). v3 writes `supabase/config.jsonc` (not `config.toml`) and targets the local stack unless `--remote` and `--yes` are given |
 
 ### Installed in Stage 0 TG10 (apps/web)
 
@@ -111,7 +111,7 @@ Versions checked with `pnpm view` on 10 Dec 2026.
 | --------------------------- | --------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `next`                      | 16        | 16.5.3 | `next build` uses Turbopack (3.1)                                                                                                                         |
 | `react`, `react-dom`        | 19        | 19.3.1 |                                                                                                                                                           |
-| `next-intl`                 | 4         | 4.17.4 | One locale, `en`, without i18n routing (4.7). Its message extractor brings `@swc/core` and `@parcel/watcher`, whose install scripts stay blocked (unused) |
+| `next-intl`                 | 4         | 4.17.5 | One locale, `en`, without i18n routing (4.7). Its message extractor brings `@swc/core` and `@parcel/watcher`, whose install scripts stay blocked (unused) |
 | `tailwindcss`               | 4         | 4.3.5  | Same pin as TG7, now also a dev dependency of `apps/web`                                                                                                  |
 | `@playwright/test`          |           | 1.66.1 | CI installs the whole Chromium, not its headless shell (`playwright install --with-deps --no-shell chromium`); the nightly run (TG15) adds WebKit         |
 | `@axe-core/playwright`      |           | 4.14.1 |                                                                                                                                                           |
@@ -132,7 +132,7 @@ Versions checked with `pnpm view` on 11 Dec 2026.
 
 | Package                 | 3.3 major | Pin     | Note                                                                                           |
 | ----------------------- | --------- | ------- | ---------------------------------------------------------------------------------------------- |
-| `@supabase/supabase-js` | 2         | 2.120.1 |                                                                                                |
+| `@supabase/supabase-js` | 2         | 2.121.0 |                                                                                                |
 | `@supabase/ssr`         |           | 0.12.7  | Cookie sessions for the proxy, server and browser clients; peer `@supabase/supabase-js` ^2.114 |
 | `zod`                   | 4         | 4.6.7   | Environment schemas (SEC-S-002)                                                                |
 | `server-only`           |           | 0.0.1   | Named in SEC-S-002: importing `src/lib/env.ts` from client code fails the build                |
@@ -145,7 +145,7 @@ Versions checked with `pnpm view` on 11 Dec 2026.
 
 | Package          | 3.3 major | Pin     | Note                                                                                             |
 | ---------------- | --------- | ------- | ------------------------------------------------------------------------------------------------ |
-| `@sentry/nextjs` |           | 11.28.0 | apps/web; peer `next` ^16. Browser client loaded lazily (ADR-0027)                               |
+| `@sentry/nextjs` |           | 11.29.0 | apps/web; peer `next` ^16. Browser client loaded lazily (ADR-0027)                               |
 | `@lhci/cli`      |           | 0.18.0  | Root dev dependency; Lighthouse CI on previews and nightly on a local build (`lighthouserc.cjs`) |
 
 ### Installed in Stage 1 TG6
@@ -209,7 +209,7 @@ Versions checked with `pnpm view` on 12 Dec 2026.
 
 | Package                 | 3.3 major | Pin     | Note                                                        |
 | ----------------------- | --------- | ------- | ----------------------------------------------------------- |
-| `@tanstack/react-query` | 5         | 5.108.9 | `apps/web`: the query client under `/app` (4.6, PERF-N-008) |
+| `@tanstack/react-query` | 5         | 5.108.11 | `apps/web`: the query client under `/app` (4.6, PERF-N-008) |
 
 `@attendo/sync` (the workspace package) is now a dependency of `apps/web`; its engine loads in a
 chunk of its own after the shell.
@@ -220,7 +220,7 @@ Versions checked with `pnpm view` on 24 Dec 2026.
 
 | Package                                | 3.3 major | Pin     | Note                                                                                                  |
 | -------------------------------------- | --------- | ------- | ----------------------------------------------------------------------------------------------------- |
-| `@tanstack/react-query-persist-client` | 5         | 5.108.9 | `apps/web`: shared data kept on the device (ADR-0008); always the version of `@tanstack/react-query` |
+| `@tanstack/react-query-persist-client` | 5         | 5.108.11 | `apps/web`: shared data kept on the device (ADR-0008); always the version of `@tanstack/react-query` |
 
 `fake-indexeddb` 6.2.9 (above) is now also a dev dependency of `apps/web`, for the tests of what the
 app keeps on the device.
@@ -232,8 +232,8 @@ Versions checked with `pnpm view` on 24 Dec 2026.
 | Package | 3.3 major | Pin | Note |
 | --- | --- | --- | --- |
 | `motion` | 12 | 15.0.3 | `packages/ui`: a finger's pull on the sheet (9.6) and on the swipe cards (8.4), MOT-U-009. No 12.x release since 13.0; this table planned 14.x, and 15 is its successor. `LazyMotion`, `domAnimation` and `m.*` are still there (ADR-0013) |
-| `@radix-ui/react-dialog` | any | 1.3.6 | `packages/ui`: the sheet's focus, keys and scroll lock |
-| `@radix-ui/react-dropdown-menu` | any | 2.3.1 | `packages/ui`: the menu's keys, focus and place |
+| `@radix-ui/react-dialog` | any | 1.3.8 | `packages/ui`: the sheet's focus, keys and scroll lock |
+| `@radix-ui/react-dropdown-menu` | any | 2.3.3 | `packages/ui`: the menu's keys, focus and place |
 
 `jsdom`, `@testing-library/react`, `@testing-library/user-event` and `@testing-library/dom` (above)
 are now also dev dependencies of `packages/ui`, for those two (ADR-0030).
@@ -305,7 +305,7 @@ overrides), and they bring in new majors of the selector stack's helpers: `css-w
   refuses: lowercase the title before merging, and Dependabot then follows the style of its last
   merged commit.
 - A "Versions checked" date above is the first install's; Dependabot has moved pins since, the last
-  time on 23 Dec 2026 (#70).
+  time on 30 Dec 2026 (#114).
 - `@playwright/test` comes in a Dependabot pull request of its own, which stays red: the story
   checks need the matching image (`packages/ui/e2e/in-container.mjs`). The next build pull request
   moves both, and Dependabot then closes its own. In one group with the rest it held up Next.js's
