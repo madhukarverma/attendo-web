@@ -82,8 +82,8 @@ describe('badRuns', () => {
 
   test('PERF-N-001 a machine that was busy only while its speed was taken is reported', () => {
     const run = { ...good, environment: { benchmarkIndex: 3400 } };
-    assert.deepEqual(badRuns([run], 2.7), []);
-    assert.deepEqual(badRuns([run], 2.6), [
+    assert.deepEqual(badRuns([run], 3.1), []);
+    assert.deepEqual(badRuns([run], 3), [
       'The machine was busy while its speed was taken: run this again.',
     ]);
   });
@@ -102,6 +102,11 @@ describe('slowdown', () => {
   test('PERF-N-001 is never more than what Lighthouse takes itself', () => {
     assert.equal(slowdown(runs(4300)), 4);
     assert.equal(slowdown([]), 4);
+  });
+
+  test('PERF-N-001 is never less than half of that, on a machine slower than any seen', () => {
+    assert.equal(slowdown(runs(2150)), 2);
+    assert.equal(slowdown(runs(900)), 2);
   });
 
   test('PERF-N-001 goes by the middle run, so one that stalled says nothing', () => {

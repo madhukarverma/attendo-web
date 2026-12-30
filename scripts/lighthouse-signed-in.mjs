@@ -32,8 +32,12 @@ const RUNS = 5;
 const MACHINE = 3400;
 /** What Lighthouse takes itself, and the most here: on faster machines Classes opened no sooner. */
 const SLOWDOWN = 4;
-/** On ten machines a page's work took longer on the slow ones than the index alone would say. */
+/** The least, for a machine slower than any seen so far: better too strict there than too easy. */
+const LEAST = 2;
+/** On GitHub's slow machines a page's work takes longer than the index alone would say (#116). */
 const STEEPER = 1.5;
+/** How much faster the machine may turn out in the runs. On 17 of GitHub's it was 1.14 at most. */
+const BUSY = 1.3;
 
 /**
  * @typedef {{ name: string, value: string, domain: string, path: string, expires: number,
@@ -71,8 +75,7 @@ export function badRuns(reports, slower) {
       return typeof score === 'number' ? [] : [`${requestedUrl} has no Performance score`];
     },
   );
-  // On nine of GitHub's machines the two differed by a sixth at most.
-  if (slowdown(reports) > 1.5 * slower)
+  if (slowdown(reports) > BUSY * slower)
     problems.push('The machine was busy while its speed was taken: run this again.');
   return problems;
 }
@@ -88,7 +91,8 @@ export function slowdown(reports) {
     .flatMap(({ environment }) => environment?.benchmarkIndex ?? [])
     .sort((a, b) => a - b);
   const middle = speeds[Math.floor(speeds.length / 2)] ?? MACHINE;
-  return Math.min(SLOWDOWN, Math.round(10 * SLOWDOWN * (middle / MACHINE) ** STEEPER) / 10);
+  const slower = Math.round(10 * SLOWDOWN * (middle / MACHINE) ** STEEPER) / 10;
+  return Math.min(SLOWDOWN, Math.max(LEAST, slower));
 }
 
 /** @returns {Set<string>} */
