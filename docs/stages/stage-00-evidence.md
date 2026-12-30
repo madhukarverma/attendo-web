@@ -331,7 +331,8 @@ Run on 11 Dec 2026 (Linux cloud session, Node 26.15.0, Next.js 16.5.1, `@sentry/
 - `docs/runbooks/restore.md`: the Owner's setup (age key on USB, `attendo-backups`, session pooler
   addresses because GitHub's runners have no IPv6), the drill (staging backup, local decrypt,
   `supabase db reset --no-seed`, data load in one transaction with triggers off, row counts,
-  profile, `supabase test db`, timings against RTO 4 h) and a real restore.
+  profile, `supabase test db`, timings against RTO 4 h) and a real restore. (30 Dec 2026: a
+  rehearsal showed `supabase test db` fails on restored rows; the drill now runs an RLS query.)
 - Not yet proven: a green scheduled keep-alive run on `main`, the backup run, its artifact being
   visible only to the Owner, and the drill. The backup needs the Owner's age key and
   `attendo-backups`; the drill needs staging's migrations.
