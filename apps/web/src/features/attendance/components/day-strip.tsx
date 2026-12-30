@@ -1,7 +1,7 @@
 'use client';
 import type { IsoDate } from '@attendo/core';
 import { useMotionRootMode } from '@attendo/ui/components/motion-root';
-import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef } from 'react';
+import { useEffectEvent, useId, useLayoutEffect, useRef } from 'react';
 import { fill } from '../../../lib/copy';
 import { formatDay, formatDayOfMonth, formatWeekdayInitial } from '../../../lib/dates';
 import type { ClassesCopy } from './copy';
@@ -24,7 +24,6 @@ export interface DayStripProps {
 export function DayStrip({ copy, days, chosen, today, marked, onChoose }: DayStripProps) {
   const group = useId();
   const strip = useRef<HTMLDivElement>(null);
-  const opened = useRef(false);
   const motion = useMotionRootMode();
   const place = days.indexOf(chosen);
 
@@ -37,13 +36,10 @@ export function DayStrip({ copy, days, chosen, today, marked, onChoose }: DayStr
       behavior: moving && motion === 'apple' ? 'smooth' : 'instant',
     });
   });
+  // The screen opens on its day, and a phone turned on its side has its middle elsewhere. The first
+  // call comes before anything shows, once the browser has laid the screen out: asked where the day
+  // is any earlier, it would do all of that on the spot, while the screen's own work still runs.
   useLayoutEffect(() => {
-    // The screen opens on its day; only a choice made on it moves the strip.
-    center(opened.current);
-    opened.current = true;
-  }, [place]);
-  useEffect(() => {
-    // A phone turned on its side has its middle elsewhere.
     const watcher = new ResizeObserver(() => {
       center(false);
     });
@@ -52,6 +48,12 @@ export function DayStrip({ copy, days, chosen, today, marked, onChoose }: DayStr
       watcher.disconnect();
     };
   }, []);
+  // Only a choice made on the screen moves the strip.
+  const opened = useRef(false);
+  useLayoutEffect(() => {
+    if (opened.current) center(true);
+    opened.current = true;
+  }, [place]);
 
   return (
     <div

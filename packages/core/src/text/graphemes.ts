@@ -1,8 +1,13 @@
 // User-perceived characters (grapheme clusters), so names in any script are counted and cut the
 // way a reader sees them: "प्र" is one character, not three code points.
-const segmenter = new Intl.Segmenter('en-IN', { granularity: 'grapheme' });
+
+// Set up for the first name that needs it: that alone holds a slow phone up for some 50 ms.
+let segmenter: Intl.Segmenter | undefined;
 
 export function graphemes(text: string): string[] {
+  // The plain letters, digits and signs of most names are a character each.
+  if (/^[ -~]*$/u.test(text)) return Array.from(text);
+  segmenter ??= new Intl.Segmenter('en-IN', { granularity: 'grapheme' });
   return Array.from(segmenter.segment(text), (part) => part.segment);
 }
 

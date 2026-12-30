@@ -1,12 +1,12 @@
 // Proves the parts of the signed-in Lighthouse run (PERF-N-002, spec 14.1) that need no browser:
-// the session's cookies, a storage state that can't be read and the check that each run measured
-// its page.
+// the session's cookies, a storage state that can't be read, the check that each run measured its
+// page, and how much slower than the machine the phone is.
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
-import { badRuns, readJson, sessionCookies } from '../lighthouse-signed-in.mjs';
+import { badRuns, readJson, sessionCookies, slowdown } from '../lighthouse-signed-in.mjs';
 
 const COOKIE = {
   name: 'sb-127-auth-token',
@@ -78,5 +78,25 @@ describe('badRuns', () => {
   test('PERF-N-002 a run without a Performance score is reported', () => {
     const unscored = { ...good, categories: { performance: { score: null } } };
     assert.deepEqual(badRuns([good, unscored]), [`${app} has no Performance score`]);
+  });
+});
+
+describe('slowdown', () => {
+  /** @param {number[]} speeds */
+  const runs = (...speeds) => speeds.map((benchmarkIndex) => ({ environment: { benchmarkIndex } }));
+
+  test('PERF-N-001 is the same phone on a slow machine and on a fast one', () => {
+    assert.equal(slowdown(runs(3400)), 4);
+    assert.equal(slowdown(runs(2550)), 3);
+    assert.equal(slowdown(runs(4250)), 5);
+  });
+
+  test('PERF-N-001 goes by the middle run, so one that stalled says nothing', () => {
+    assert.equal(slowdown(runs(2538, 3400, 3420, 3390, 9000)), 4);
+    assert.equal(slowdown([...runs(3400), {}, { environment: {} }]), 4);
+  });
+
+  test('PERF-N-001 without a run it is what Lighthouse takes', () => {
+    assert.equal(slowdown([]), 4);
   });
 });

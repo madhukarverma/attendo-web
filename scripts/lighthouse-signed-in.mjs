@@ -10,6 +10,11 @@
 // again, and Lighthouse's debugger walks everything left on its heap just as the next load starts:
 // a tenth of a second of work that isn't the page's, and 10 points off its score.
 //
+// The phone that Lighthouse plays is a number of times slower than the machine it runs on, 4 unless
+// it's told otherwise, and GitHub's machines differ by a factor of two: the same page held "the
+// phone" up for 105 ms one night and for 325 ms on another. So the number comes from the machine:
+// the reports of the public pages, which the nightly measures first, say how fast it is.
+//
 // Every run must end on the page it asked for, with a Performance score: a lost session would land
 // on /sign-in, and Lighthouse would measure that page instead.
 // Usage (nightly.yml): node scripts/lighthouse-signed-in.mjs <storage state> <command...>
@@ -22,12 +27,18 @@ import { join } from 'node:path';
 const REPORTS = '.lighthouseci';
 const PAGES = ['http://localhost:3100/app', 'http://localhost:3100/app/classes'];
 const RUNS = 5;
+/**
+ * The phone's speed, as Lighthouse's benchmark index: a quarter of the 3,400 of the machine that
+ * the limits were set on. In Lighthouse's own table that is a phone like the Samsung S10.
+ */
+const PHONE = 850;
 
 /**
  * @typedef {{ name: string, value: string, domain: string, path: string, expires: number,
  *   httpOnly: boolean, secure: boolean, sameSite: 'Strict' | 'Lax' | 'None' }} Cookie
  * @typedef {{ requestedUrl?: string, finalDisplayedUrl?: string,
- *   categories?: { performance?: { score: number | null } } }} Report
+ *   categories?: { performance?: { score: number | null } },
+ *   environment?: { benchmarkIndex?: number } }} Report
  */
 
 /**
@@ -56,6 +67,20 @@ export function badRuns(reports) {
   });
 }
 
+/**
+ * How many times slower than this machine the phone is, going by the middle one of the runs there
+ * are; Lighthouse's own number when there are none.
+ * @param {Report[]} reports
+ * @returns {number}
+ */
+export function slowdown(reports) {
+  const speeds = reports
+    .flatMap(({ environment }) => environment?.benchmarkIndex ?? [])
+    .sort((a, b) => a - b);
+  const middle = speeds[Math.floor(speeds.length / 2)];
+  return middle === undefined ? 4 : Math.round((10 * middle) / PHONE) / 10;
+}
+
 /** @returns {Set<string>} */
 function reportFiles() {
   if (!existsSync(REPORTS)) return new Set();
@@ -77,6 +102,14 @@ export function readJson(path) {
 }
 
 /**
+ * @param {Iterable<string>} names
+ * @returns {Report[]}
+ */
+function readReports(names) {
+  return Array.from(names, (name) => /** @type {Report} */ (readJson(join(REPORTS, name))));
+}
+
+/**
  * Runs the command RUNS times for each page, each against a new Chrome that holds the session, and
  * returns its exit code, or 1 when a run is missing or bad.
  * @param {Cookie[]} cookies
@@ -93,6 +126,8 @@ async function measure(cookies, command) {
   const { ci } = require('../lighthouserc.cjs');
   const [program = '', ...args] = command;
   const before = reportFiles();
+  const slower = String(slowdown(readReports(before)));
+  process.stdout.write(`The phone is ${slower} times slower than this machine.\n`);
   const opened = PAGES.flatMap((page) => Array.from({ length: RUNS }, () => page));
   for (const url of opened) {
     const chrome = await launch({
@@ -106,16 +141,18 @@ async function measure(cookies, command) {
       await browser.close();
       const { status } = spawnSync(program, [...args, `--url=${url}`], {
         stdio: 'inherit',
-        env: { ...process.env, LHCI_SIGNED_IN_PORT: String(chrome.port) },
+        env: {
+          ...process.env,
+          LHCI_SIGNED_IN_PORT: String(chrome.port),
+          LHCI_CPU_SLOWDOWN: slower,
+        },
       });
       if (status !== 0) return status ?? 1;
     } finally {
       chrome.kill();
     }
   }
-  const added = [...reportFiles()].filter((name) => !before.has(name));
-  /** @type {Report[]} */
-  const reports = added.map((name) => /** @type {Report} */ (readJson(join(REPORTS, name))));
+  const reports = readReports([...reportFiles()].filter((name) => !before.has(name)));
   const problems =
     reports.length === opened.length ? badRuns(reports) : ['A Lighthouse run is missing.'];
   for (const line of problems) process.stdout.write(`${line}\n`);
