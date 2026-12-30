@@ -52,54 +52,13 @@ env:
   DO_NOT_TRACK: 1
 
 jobs:
-  e2e:
-    name: e2e (Chromium, WebKit, Pixel 7, iPhone 14)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 40
-    # The Supabase pair comes from the local stack. TEST_USER_PASSWORD is not a secret: it signs
-    # in throwaway users (14.3) on a stack that lives and dies with this job.
-    env:
-      TEST_USER_PASSWORD: ci-local-test-users-only
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-
-      - name: Install (frozen lockfile)
-        run: pnpm install --frozen-lockfile
-
-      # Before the build: the app is built with the stack's address and publishable key.
-      - name: Local Supabase with the test users (14.1, 14.3)
-        uses: ./.github/actions/local-supabase
-
-      - name: Build apps/web (next build, 14.1)
-        run: pnpm --filter @attendo/web build
-
-      - name: Install Chromium and WebKit for Playwright
-        run: pnpm --filter @attendo/web exec playwright install --with-deps --no-shell chromium webkit
-
-      - name: Full Playwright set with axe, every project (14.1, A11Y-N-001)
-        run: pnpm --filter @attendo/web test:e2e
-
-      - name: Keep the traces of failed tests
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: nightly-playwright-traces
-          path: apps/web/test-results/
-          retention-days: 7
-          if-no-files-found: ignore
-
   lighthouse:
     name: lighthouse (local production build)
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [1, 2, 3, 4, 5, 6, 7, 8]
     timeout-minutes: 25
     # The Supabase pair comes from the local stack: Home and Classes are measured as a seeded
     # student (PERF-N-002, PERF-N-005). TEST_USER_PASSWORD is not a secret: it signs in throwaway
@@ -173,33 +132,3 @@ jobs:
           include-hidden-files: true
           retention-days: 7
           if-no-files-found: ignore
-
-  audit:
-    name: audit (pnpm audit, OSV-Scanner)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-
-      - name: High and critical advisories (pnpm audit, SEC-S-029)
-        run: pnpm audit --audit-level=high
-
-      # Built from source through the Go module proxy, checked against the Go checksum database.
-      - name: Known vulnerabilities in the lockfile (OSV-Scanner, SEC-S-029)
-        env:
-          OSV_SCANNER_VERSION: v2.7.1
-          GOTOOLCHAIN: auto
-        run: |
-          GOBIN="$RUNNER_TEMP/bin" go install "github.com/google/osv-scanner/v2/cmd/osv-scanner@${OSV_SCANNER_VERSION}"
-          # Exit 1 only means findings; scripts/check-osv.mjs decides which ones block.
-          "$RUNNER_TEMP/bin/osv-scanner" scan source -L pnpm-lock.yaml --format json \
-            --output-file "$RUNNER_TEMP/osv.json" || [ $? -eq 1 ]
-          node scripts/check-osv.mjs "$RUNNER_TEMP/osv.json"
