@@ -48,6 +48,7 @@ const { Nucleotide } = await import('./nucleotide');
 const { ProgressBar } = await import('./progress-bar');
 const { ProgressDots } = await import('./progress-dots');
 const { SegmentedControl } = await import('./segmented-control');
+const { SelectField } = await import('./select-field');
 const { Sheet } = await import('./sheet');
 const { Skeleton } = await import('./skeleton');
 const { TextField } = await import('./text-field');
@@ -186,6 +187,21 @@ describe('TextField (9.6, 9.12)', () => {
     expect(helped).toContain('aria-describedby="pw-note meter"');
     const bare = html(<TextField label="Password" id="pw" aria-describedby="meter" />);
     expect(bare).toContain('aria-describedby="meter"');
+  });
+});
+
+describe('SelectField (TT-F-001)', () => {
+  it("A11Y-N-001 is the browser's own list of choices, tied to its label and error as TextField", () => {
+    const out = html(
+      <SelectField label="Subject" name="subject" error={{ message: 'Choose a subject.' }}>
+        <option value="dsa">DSA</option>
+      </SelectField>,
+    );
+    expect(out).toContain('<label class="ui-field__label" for=":r0:">Subject</label>');
+    expect(out).toContain(
+      '<select name="subject" id=":r0:" class="ui-field__input" aria-invalid="true" aria-describedby=":r0:-note"><option value="dsa">DSA</option></select>',
+    );
+    expect(out).toContain('Choose a subject.</p>');
   });
 });
 
