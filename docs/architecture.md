@@ -1,7 +1,7 @@
 # Architecture
 
 Spec section 4, kept current with what is built (15.8). The spec is the target; this page says
-how far the code has got. Last updated: Stage 2, TG11 (28 Dec 2026). Decisions behind each
+how far the code has got. Last updated: the end of Stage 2 (30 Dec 2026). Decisions behind each
 choice are ADRs in `docs/adr/`.
 
 ## System overview (4.1)
@@ -35,14 +35,14 @@ flowchart LR
   GCal["Google Calendar<br/>or any calendar app"] -->|"subscribes"| API
 ```
 
-What exists after Stage 2 TG11:
+What exists after Stage 2:
 
 | Box | State |
 |---|---|
-| Next.js app | The public site (landing, help with its search, about, the privacy policy and terms from `docs/legal/`, a page per error code, 404 and 500, the SEO set: metadata, JSON-LD, sitemap, robots, manifest, `/llms.txt`, `/llms-full.txt`), the auth screens, welcome and onboarding, the app shell with Home (the greeting and the attendance card), Classes (marking today's classes or another day's, with undo) and Settings (appearance, account, academics); the other routes in 4.3 are placeholders. Fonts, strings, tokens, Sentry (loaded when the page is idle) |
+| Next.js app | The public site (landing, help with its search, about, the privacy policy and terms from `docs/legal/`, a page per error code, 404 and 500, the SEO set: metadata, JSON-LD, sitemap, robots, manifest, `/llms.txt`, `/llms-full.txt`), the auth screens, welcome and onboarding, the app shell with the avatar's menu, Home (the greeting and the attendance card), Classes (marking today's classes or another day's in a list or by swiping, with undo; a page per subject; adding subjects) and Settings (appearance, account, academics); the other routes in 4.3 are placeholders. Fonts, strings, tokens, Sentry (loaded when the page is idle) |
 | Proxy (`apps/web/src/proxy.ts`) | Built: refreshes the Supabase session, sets the CSP nonce on dynamic pages, sends signed-out visitors to sign-in, guards `/welcome` and `/onboarding`, blocks `/console` without a platform role and an `aal2` session (MFA enrolment comes in Stage 4, so no one can open it yet) |
 | Route handlers | `/api/health` (queries the database), `/auth/callback` (Google sign-in), `/api/internal/{tick,daily,weekly}` (cron secret, placeholder jobs), `/api/ical/[file]` (404 until Stage 3) |
-| Postgres | Four migrations: the base (enums, `profiles` with its sign-up trigger, `platform_roles`, `audit_log`, `feature_flags`, `job_runs`, `health()`), the college pack (institutions to courses, writable only by `is_pack_editor()`, with `set_academic_context` and `record_consent`), sync (`subjects`, `user_preferences`, `sync_push`, `sync_pull`, `complete_onboarding`), and `attendance_marks` with its part of sync; RLS on every table, 359 pgTAP assertions. The college pack seed is generated from `seed/` |
+| Postgres | Four migrations: the base (enums, `profiles` with its sign-up trigger, `platform_roles`, `audit_log`, `feature_flags`, `job_runs`, `health()`), the college pack (institutions to courses, writable only by `is_pack_editor()`, with `set_academic_context` and `record_consent`), sync (`subjects`, `user_preferences`, `sync_push`, `sync_pull`, `complete_onboarding`), and `attendance_marks` with its part of sync; RLS on every table, 360 pgTAP assertions. The college pack seed is generated from `seed/` |
 | Auth | Email and Google. The flows are server actions in `apps/web/src/features/auth` with Turnstile (sign-up, forgot password), the Upstash limits and the Pwned Passwords check in front |
 | TanStack Query, Dexie, the sync RPCs | `packages/sync` runs in the tab that holds the sync lock (`apps/web/src/lib/sync/`; a tab still on an older release has its own); screens read through `useDeviceData`, write through `writeOnDevice`, and the running tab pushes 2 seconds after the last write; subjects, marks and preferences sync; a page opens only the signed-in student's data, and the engine talks to the server only with that student's session. A banner under the header says when changes need the student (SYNC-202, SYNC-204). What the queries of shared data hold is kept in the same device database until sign-out (ADR-0008): the student's term and their college's rules (`useStudent`, in `features/academics`) |
 | Service worker, manifest | Built. The worker (`apps/web/src/sw/`), made by `next build`, keeps the build's files and the pages of the app that hold nothing of the student's but their ID, so Home, Classes and every subject open without a connection. The browser can install Attendo like an app, and a tab from before a release says that a new version is ready (ADR-0036) |
@@ -88,8 +88,8 @@ attendo-web/
                       Sentry, Supabase clients, sync wiring), server (health, internal jobs),
                       src/features/ (one folder per 4.5 module), e2e/ (Playwright)
   packages/core/      Pure domain logic: the Clock (14.3), dates in the college's zone, row IDs
-                      (4.4.3), the 5.1 attendance rules, onboarding, password and display-name
-                      rules, short names
+                      (4.4.3), the 5.1 attendance rules with marking, undo and swiping, Home's
+                      greeting, the mascots' moods, onboarding, password and name rules
   packages/db/        Database types generated from the migrations; Zod schemas of synced rows
   packages/sync/      The offline engine: Dexie, outbox, push and pull, sync chip, sign-out
   packages/ui/        Tokens, contrast maths, radius rule, motion registry, 9.6 components, Storybook

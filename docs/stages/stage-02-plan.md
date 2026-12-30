@@ -454,6 +454,9 @@ production changes only with the release.
   Before 4 Jan 2027 that week is any week of Semester I (choose it in Settings › Academics); from
   4 Jan it can be the first real week of Semester II.
 - On "accepted": release 0.2.0 (15.7), and STATUS.md.
+- As built: the front page and four of the help's answers say "arrives in a later update" where a
+  feature waits for its stage. The test's steps, with an ordinary teaching week of Semester I, are in
+  [stage-02-evidence.md](stage-02-evidence.md), "UAT and release".
 
 ---
 

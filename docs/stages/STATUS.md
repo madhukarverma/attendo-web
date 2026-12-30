@@ -4,7 +4,7 @@ The handoff note between sessions. Each session starts from its summary (CLAUDE.
 session"); update it at the end of every task group: tick the box, then rewrite "Next action" and
 "Open issues". Never put secret values here.
 
-Last updated: 29 Dec 2026
+Last updated: 30 Dec 2026
 
 ## Stages
 
@@ -12,7 +12,7 @@ Last updated: 29 Dec 2026
 |---|---|---|
 | 0 | Foundations | Awaiting the Owner's UAT: TG1 to TG19 merged; the drill, the LSP step and UAT are yours |
 | 1 | Identity, onboarding, college pack, public landing | Accepted 23 Dec 2026: TG1 to TG16 merged, live since the same day (0.1.0, then 0.1.1 on 24 Dec) |
-| 2 | Attendance core | In progress: plan approved 24 Dec 2026 |
+| 2 | Attendance core | In progress: TG1 to TG14 merged, all on staging; waits for your test there, then release 0.2.0 |
 | 3 | Timetable and calendar | Not started |
 | 4 | Class groups, roles, moderation | Not started |
 | 5 | Notifications | Not started |
@@ -97,22 +97,28 @@ The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24
 - [x] TG11 `feat/stage2-pwa`: the service worker, offline pages and install
 - [x] TG12 `test/stage2-offline`: journey 4 on every engine, and the speed checks
 - [x] TG13 `feat/stage2-landing`: real screenshots on the landing page
-- [ ] TG14 `docs/stage2-close`: evidence, version 0.2.0 and the Owner's test
+- [x] TG14 `docs/stage2-close`: evidence, version 0.2.0 and the Owner's test (the steps of the test:
+  [stage-02-evidence.md](stage-02-evidence.md))
 
 ## Next action
 
-Stage 2 TG14 ([stage-02-plan.md](stage-02-plan.md)): the evidence, release 0.2.0's version and the
-Owner's test. The Owner can look at the front page on staging, which shows the app itself since
-TG13, and try "Install app" in the menu under the round button with their initial
-(Chrome or Edge; on an iPhone Safari's Share, then "Add to Home Screen"), Attendo without internet
-(open Home once, then switch it off), Home, Classes (List, Swipe, a subject's page by pressing its
-name, "Add a subject" below the cards) and signing up with an email that has an account. Release
-0.1.1 is live and has its first users, so the next release waits on the backups (under "Owner
-steps").
+The Owner's test of Stage 2 on staging, about 20 minutes on a phone and a laptop
+([stage-02-evidence.md](stage-02-evidence.md), "UAT and release"). Then the backups (under "Owner
+steps"), since production has students' data, and release 0.2.0 on the Owner's word (15.7): its
+version comes in a pull request of its own, after the week's library updates. Then the plan of
+Stage 3.
 
 ## How things work now
 
 What earlier task groups left in place, newest first; read it before changing any of it.
+
+Since Stage 2 TG14 the front page and the help say what isn't there yet: a chip, "Arrives in a later
+update", on the sections about groups, the timetable, tasks and grades
+(`publicSite.home.features.later`), and the same words in four answers of the help (marking by
+itself, what a class group is, what teachers see, notifications). The stage that brings one of them
+changes its answer, and gives its section the picture that takes the chip away (`landing.tsx`). What
+each stage was tested with is in its evidence file; Stage 2's is
+[stage-02-evidence.md](stage-02-evidence.md).
 
 Since Stage 2 TG13 the landing page shows the app itself: Classes in the hero, a piece of a screen
 for each of the three steps, and Classes without a connection. `pnpm --filter @attendo/web
@@ -620,19 +626,18 @@ Dec 2026).
 - Stage 1 TG13: the footer's Status link waits for the UptimeRobot status page (an Owner step,
   `docs/ACCOUNTS_SETUP.md` 9). On the landing page the sections about groups, the timetable, tasks
   and grades show mascots where 10.1 wants real screenshots: each waits for its stage's screens
-  (Stages 3, 4, 6 and 7). On previews Lighthouse
-  skips "is crawlable" (Vercel marks previews noindex); on production's `/` PageSpeed Insights
-  passes it (100 in all four categories, 23 Dec 2026). The preview check has Vercel keep the
-  bypass in a cookie, which Lighthouse's own robots.txt fetch needs, and Vercel's toolbar is Off
-  for pre-production deployments (17 Dec 2026): it ignores `x-vercel-skip-toolbar` on pre-rendered
-  pages, and the CSP blocks its script there. When the preview check fails, its log names the
-  audits (`scripts/lighthouse-failures.mjs`). `/about`'s story section says the story is coming
-  until the Owner supplies it (19.3). `/help`'s answers describe the whole app (8.x), so some name
-  features of later stages: check them against what is live before each release. A root
-  `global-error.tsx` waits for Stage 10's polish (it renders outside every layout, so its words
-  would mean shipping en.json to the browser); until then an error in the root layout, in the app's
-  shell itself, in the console or on an auth page (`/sign-up` has no room for an error screen) shows
-  Next's own page.
+  (Stages 3, 4, 6 and 7). On previews Lighthouse skips "is crawlable" (Vercel marks previews
+  noindex); on production's `/` PageSpeed Insights passes it (100 in all four categories, 23 Dec
+  2026). The preview check has Vercel keep the bypass in a cookie, which Lighthouse's own robots.txt
+  fetch needs, and Vercel's toolbar is Off for pre-production deployments (17 Dec 2026): it ignores
+  `x-vercel-skip-toolbar` on pre-rendered pages, and the CSP blocks its script there. When the
+  preview check fails, its log names the audits (`scripts/lighthouse-failures.mjs`). `/about`'s
+  story section says the story is coming until the Owner supplies it (19.3). `/help`'s answers and
+  the landing page say of what later stages bring that it "arrives in a later update" (since Stage 2
+  TG14): each stage takes its own away. A root `global-error.tsx` waits for Stage 10's polish (it
+  renders outside every layout, so its words would mean shipping en.json to the browser); until then
+  an error in the root layout, in the app's shell itself, in the console or on an auth page
+  (`/sign-up` has no room for an error screen) shows Next's own page.
 - Stage 1 TG12: changing the semester in Settings › Academics keeps each semester's subjects
   (nothing is archived); archiving the old term's subjects is ACAD-F-002's move (Stage 3).
   "Academics changes reach the server" is proved by TG15's `journey-academics.spec.ts` (a seeded

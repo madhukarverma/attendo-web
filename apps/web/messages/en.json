@@ -2,7 +2,7 @@
   "common": {
     "appName": "Attendo",
     "titleTemplate": "%s · Attendo",
-    "description": "Attendance, timetable and grades for NIT Trichy MCA students.",
+    "description": "Attendance tracker for NIT Trichy MCA students: every subject's percentage, and how many classes you can miss.",
     "skipToContent": "Skip to content",
     "comingSoon": "This page is coming soon.",
     "loading": "Loading",
@@ -49,6 +49,7 @@
       },
       "features": {
         "title": "Everything your semester needs",
+        "later": "Arrives in a later update",
         "groups": {
           "title": "Class groups",
           "text": "Join your class group to share the timetable, cancelled classes and announcements with everyone in it."
@@ -175,7 +176,7 @@
             },
             "auto": {
               "question": "Does Attendo mark my attendance for me?",
-              "answer": "Never. Every mark is your own tap or swipe. When a class rep posts that a class is cancelled, Attendo asks whether to mark it as No class, and nothing changes until you say yes."
+              "answer": "Never. Every mark is your own tap or swipe. That stays so once class groups arrive, in a later update: when a class rep posts that a class is cancelled, Attendo will ask whether to mark it as No class, and nothing changes until you say yes."
             },
             "fix": {
               "question": "Can I fix a mark I got wrong?",
@@ -196,11 +197,11 @@
           "questions": {
             "what": {
               "question": "What is a class group?",
-              "answer": "A shared space for your class. Class reps keep the timetable, post changes such as a cancelled class, and make announcements. Join with the 8-character code from your class rep, or create a group for your class."
+              "answer": "A shared space for your class, which arrives in a later update. Class reps will keep the timetable, post changes such as a cancelled class, and make announcements. You'll join with the 8-character code from your class rep, or create a group for your class."
             },
             "teachers": {
               "question": "Can teachers see my attendance?",
-              "answer": "Only if you turn on sharing, and even then they see totals for the class, never yours alone. Totals show only once at least 5 students share."
+              "answer": "No. A later update brings class groups, where you can choose to share it. Even then teachers see totals for the class, never yours alone, and only once at least 5 students share."
             }
           }
         },
@@ -217,7 +218,7 @@
             },
             "notifications": {
               "question": "Will Attendo send me notifications?",
-              "answer": "Only the kinds you turn on, such as class reminders or class group changes, in Settings › Notifications. On iPhone, add Attendo to your Home Screen first."
+              "answer": "Not yet. Class reminders and class group changes arrive in a later update, and then only the kinds you turn on in Settings › Notifications. On iPhone, Attendo has to be on your Home Screen for them."
             }
           }
         },
@@ -397,7 +398,7 @@
     },
     "signUp": {
       "title": "Create your account",
-      "lead": "Attendance, timetable and grades in one place. Free for NIT Trichy MCA students.",
+      "lead": "Your attendance in every subject, and how many classes you can miss. Free for NIT Trichy MCA students.",
       "submit": "Create account",
       "haveAccount": "Already have an account? <link>Sign in</link>",
       "exists": {
