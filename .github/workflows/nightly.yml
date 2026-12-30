@@ -121,6 +121,25 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/lighthouse-failures.mjs .lighthouseci
 
+      - name: The same on this machine with the strip of days as it was
+        if: ${{ !cancelled() }}
+        run: |
+          rm -rf /tmp/new && mkdir /tmp/new
+          for f in .lighthouseci/lhr-*.json; do
+            grep -q 'localhost:3100/app' "$f" && mv "$f" /tmp/new/ || true
+          done
+          pkill -f next-server || true
+          git fetch --quiet --depth=1 origin main
+          git checkout FETCH_HEAD -- apps/web/src/features/attendance/components/day-strip.tsx
+          pnpm --filter @attendo/web build > /tmp/build.log 2>&1 || { tail -30 /tmp/build.log; exit 1; }
+          pnpm --filter @attendo/web start --port 3100 > /tmp/start.log 2>&1 &
+          curl --silent --show-error --output /dev/null --retry 30 --retry-delay 1 \
+            --retry-connrefused http://localhost:3100/sign-in
+          node scripts/lighthouse-signed-in.mjs apps/web/e2e/.auth/marked-week.json \
+            pnpm exec lhci collect --additive > /tmp/old.log 2>&1 || tail -30 /tmp/old.log
+          echo "== the strip as it was"
+          node scripts/lighthouse-failures.mjs .lighthouseci | grep '^/app' || true
+
       # Safe to keep here, unlike the preview reports: no bypass secret is sent on this run. The
       # action skips a folder whose name starts with a dot unless it is told not to.
       - name: Keep the Lighthouse reports of a failed run
