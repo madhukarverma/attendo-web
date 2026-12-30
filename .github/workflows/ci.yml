@@ -251,6 +251,11 @@ jobs:
       - name: Local Supabase with the test users (14.1, 14.3)
         uses: ./.github/actions/local-supabase
 
+      # The app's own code against the stack, without a browser: seconds, before the minutes of the
+      # build and the smoke set (ADR-0038).
+      - name: Integration tests (ADR-0038)
+        run: pnpm --filter @attendo/web test:integration
+
       # Builds apps/web (next build, 14.1) with a unique dummy value for every server-only
       # variable, then fails if any of them reached a file the browser can download (SEC-S-001).
       - name: Build apps/web and check no server-only value reaches the browser

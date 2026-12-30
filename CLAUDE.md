@@ -20,7 +20,7 @@ Supabase (Postgres, RLS, Auth); Dexie offline sync; Upstash, Turnstile, Sentry (
 | `docs/security/` | `threat-model.md`: STRIDE per module (SEC-S-030), a review-log line each stage | Any change to auth, access, secrets, CI or a new module |
 | `docs/ACCOUNTS_SETUP.md`, `docs/legal/` | The Owner's free accounts, local tools and where each key goes; the privacy policy and terms that /privacy and /terms show, with `CHANGELOG.md` (its newest date is `TERMS_VERSION`) | Accounts, env vars, local setup; changing the policy or the terms |
 | `seed/` | NIT Trichy data, copied unchanged (spec 6.9); `supabase/seed/` holds the SQL made from it | Seeding, anything about courses or dates |
-| `apps/web/` | The Next.js 16 app: routes in `src/app` (4.3), strings in `messages/en.json`, Playwright in `e2e/`; its own `CLAUDE.md` | Any page, route, string, env var or end-to-end test |
+| `apps/web/` | The Next.js 16 app: routes in `src/app` (4.3), strings in `messages/en.json`, Playwright in `e2e/`, tests of the real parts together in `integration/` (ADR-0038); its own `CLAUDE.md` | Any page, route, string, env var or end-to-end test |
 | `packages/core/` | Pure domain logic: the `Clock` (14.3), dates, row IDs (4.4.3), attendance (5.1), onboarding, password and name rules; its own `CLAUDE.md` | Reading the time, a date, row IDs, any section 5 or 8 rule |
 | `packages/ui/` | Tokens (`tokens.css`), contrast maths, radius rule, motion registry, the 9.6 components (`src/components/`, `components.css`) with their stories and story checks, Storybook; its own `CLAUDE.md` | Any colour, type, spacing, radius, shadow or motion; any button, field, card, toast or navigation |
 | `packages/db/` | Database types generated from the migrations (`pnpm db:types`; CI fails on drift), and strict Zod schemas of the synced rows in `src/schemas/` | Typing a query or RPC call, a synced row's checks |
@@ -76,7 +76,7 @@ evidence in `stage-NN-evidence.md`; the Owner runs UAT; release (15.7). One stag
 - Dev: `pnpm dev` (http://localhost:3000), `pnpm storybook` (http://localhost:6006).
 - Test: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm check:map`, `pnpm check:traceability`,
   `pnpm knip`, `pnpm build`. Seed SQL after a CSV edit: `pnpm seed:generate`.
-- E2E: `pnpm --filter @attendo/web test:smoke` (Chromium), `test:e2e` (all four); see apps/web.
+- Local stack: `pnpm --filter @attendo/web test:integration`, `test:smoke`, `test:e2e`; see apps/web.
 - Database: `pnpm exec supabase start`, `pnpm exec supabase db reset`, `pnpm exec supabase test db`,
   `pnpm db:types`. Never `link`, `db push`, `--linked` or `--remote`.
 - Deploy: `main` goes to staging, a release to production (15.7); `pnpm changeset` per user-facing PR.

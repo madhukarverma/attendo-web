@@ -24,7 +24,7 @@ before changing anything here. Apps import it by name; `exports` points at `src/
 | `src/watch.ts` | `watchRow`: a row now and after each change, in any tab (Dexie's `liveQuery`); `watchRows`: a list by one of the device's indexes and any of its values (a term's subjects, a day's or several subjects' marks), deleted rows left out. Both also say whether a first pull has finished, so "none" isn't taken for "not fetched yet"; reading only | A screen follows a row or a list |
 | `src/sign-out.ts` | `prepareSignOut` (final push, SYNC-205), `clearLocalData` (deletes the user's database, or rejects with `UnsyncedError` when it holds more than the student agreed to lose) | Sign-out |
 | `src/transport.ts` | `SyncTransport`, `createRpcTransport` (Supabase `rpc()`, only with the session of the database's own student: SYNC-202 otherwise, 4.4.9; a session that only couldn't be refreshed is SYNC-201), `TransportError` | Talking to the server |
-| `src/test-support/` | `FakeSyncServer` with the SQL rules, test rows and databases, and `release-0-1-1.ts`, an engine that works as release 0.1.1's does (not exported, not in coverage) | Writing a test |
+| `src/test-support/` | `FakeSyncServer` with the SQL rules (also exported, as fake-server: the integration tests hold it to the real server's answers, ADR-0038), test rows and databases, and `release-0-1-1.ts`, an engine that works as release 0.1.1's does (not in coverage) | Writing a test |
 | `src/*.test.ts` | Vitest with `fake-indexeddb` (set up in `vitest.config.js`), 90% coverage gate (14.1) | Changing any of the above |
 
 ## Rules

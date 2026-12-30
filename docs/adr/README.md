@@ -45,6 +45,7 @@ them. To change one, write a new ADR that supersedes it.
 | 0035 | [Forms work before their scripts load](0035-forms-before-their-scripts.md) | Accepted | 2026-12-24 |
 | 0036 | [The service worker is made by `next build`, and keeps no page with a student's data](0036-service-worker.md) | Accepted | 2026-12-28 |
 | 0037 | [Sign-up says when an email already has an account](0037-sign-up-says-an-account-exists.md) | Accepted | 2026-12-26 |
+| 0038 | [Integration tests run the app's code against the local Supabase stack](0038-integration-tests.md) | Accepted | 2026-12-30 |
 
 Living records: ADR-0021 gains a line in every pull request that adds or upgrades a package, and
 ADR-0014 lists every token lightness change made to pass the contrast test (A11Y-N-002). Both

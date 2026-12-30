@@ -1999,6 +1999,7 @@ A load balancer and server management are handled by Vercel and Supabase. Record
 | Unit (sync) | Vitest + fake-indexeddb | `packages/sync` | 90% |
 | Unit (UI) | Vitest + Testing Library | `packages/ui` components, feature hooks | 80% for `packages/ui`; features 70% |
 | Database | pgTAP (`supabase test db`) | Every RLS policy and RPC | Every policy has allow and deny tests |
+| Integration | Vitest against the local Supabase, without a browser (ADR-0038; the Owner asked for more of these on 30 Dec 2026) | Server actions, the proxy, the sync engine, the device database and RLS together: several devices, several students | Every PR |
 | End-to-end | Playwright (Chromium, WebKit, mobile viewports Pixel 7 and iPhone 14), in CI against a production build (`next build && next start`) wired to a local Supabase (`supabase start`) | Critical journeys (14.2) | Smoke set on every PR; full set nightly and before each release |
 | Accessibility | axe via Playwright | Every page in 4.3 in both themes | No serious or critical violations |
 | Visual | Storybook stories + Playwright screenshot tests for `packages/ui` | Components in every state | Reviewed diffs only |
