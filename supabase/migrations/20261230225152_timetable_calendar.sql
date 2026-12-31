@@ -506,7 +506,7 @@ begin
         jsonb_build_object(
           'id', e.id, 'institution_id', e.institution_id, 'programme_id', e.programme_id,
           'session', e.session, 'semesters', e.semesters, 'starts_on', e.starts_on,
-          'ends_on', e.ends_on, 'kind', e.kind, 'title', e.title)
+          'ends_on', e.ends_on, 'kind', e.kind, 'title', e.title, 'status', e.status)
         order by e.starts_on, e.id), '[]'::jsonb)
       from public.calendar_events e
       where e.institution_id = p.institution_id and e.status = 'published'

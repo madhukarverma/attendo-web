@@ -134,9 +134,9 @@ select is(
     ],
     "calendar_events": [
       {"id": "65000000-0000-4000-8000-000000000001", "institution_id": "15000000-0000-4000-8000-000000000001", "programme_id": null, "session": "2027-01", "semesters": null,
-       "starts_on": "2027-01-04", "ends_on": "2027-01-04", "kind": "classes_start", "title": "Classes begin"},
+       "starts_on": "2027-01-04", "ends_on": "2027-01-04", "kind": "classes_start", "title": "Classes begin", "status": "published"},
       {"id": "65000000-0000-4000-8000-000000000002", "institution_id": "15000000-0000-4000-8000-000000000001", "programme_id": "35000000-0000-4000-8000-000000000001", "session": "2027-01", "semesters": [2, 4],
-       "starts_on": "2027-05-03", "ends_on": "2027-05-14", "kind": "exam", "title": "End semester exams"}
+       "starts_on": "2027-05-03", "ends_on": "2027-05-14", "kind": "exam", "title": "End semester exams", "status": "published"}
     ],
     "personal_events": [
       {"id": "87000000-0000-4000-8000-0000000000a1", "starts_on": "2027-02-10", "ends_on": "2027-02-11", "kind": "holiday", "title": "At home"}

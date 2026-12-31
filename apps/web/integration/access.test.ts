@@ -24,6 +24,15 @@ const PERSONAL: Record<string, string> = {
 /** What anyone may ask of a table, where that isn't all of it: a calendar link's hash is never read back. */
 const COLUMNS: Record<string, string> = { ical_tokens: 'user_id, created_at, last_used_at' };
 
+/**
+ * What students may change through the API in a row of their own: only its owner stands between it
+ * and another student. The rest of a student's rows change only through functions.
+ */
+const CHANGES: Record<string, Record<string, string>> = {
+  ical_tokens: { token_hash: 'f'.repeat(64) },
+  profiles: { display_name: 'Mallory' },
+};
+
 /** Those whose rows a student can't see either, or has none in. */
 const UNSEEN = ['platform_roles', 'sync_applied_ops'];
 
@@ -138,11 +147,12 @@ describe.each([
     for (const [name, owner] of Object.entries(PERSONAL)) {
       const table = () => client().from(name as AnyTable);
       const column = owner as 'id';
-      const [row = { [owner]: own.userId }] = before[name] ?? [];
-      // A name is what a student may change in their own profile through the API; the rest of a
-      // student's rows change only through functions.
-      const change = name === 'profiles' ? { display_name: 'Mallory' } : { [owner]: other.userId };
-      await table().update(change).eq(column, own.userId);
+      const change = CHANGES[name] ?? { [owner]: other.userId };
+      const [found = { [owner]: own.userId }] = before[name] ?? [];
+      const row = name === 'ical_tokens' ? { user_id: own.userId, ...change } : found;
+      await table()
+        .update(change as { display_name: string })
+        .eq(column, own.userId);
       await table().delete().eq(column, own.userId);
       const { error } = await table().insert(row as never);
       expect(error, `a new row in ${name}`).toMatchObject({ code: '42501' });
