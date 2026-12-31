@@ -83,8 +83,9 @@ export function watchReleases(registration: ServiceWorkerRegistration, tell: Tel
       }
     };
     void compare();
-    // What is still installing has one more change until then.
-    worker.addEventListener('statechange', () => void compare(), { once: true });
+    // Until it is installed it may change more than once: Chromium can show a page a worker that is
+    // only parsed yet, when the look is answered before the page hears of the find.
+    worker.addEventListener('statechange', () => void compare());
   };
   registration.addEventListener('updatefound', () => {
     follow(registration.installing);
