@@ -41,9 +41,11 @@ export function slideBelow(arrived: HTMLElement | null | undefined): void {
   for (; next; next = next.nextElementSibling) {
     if (next instanceof HTMLElement) below.push(next);
   }
-  const top = below[0]?.offsetTop ?? 0;
+  // One that waits itself, as below, has no place yet.
+  const first = below.find((block) => block.style.display !== 'none');
+  const top = first?.offsetTop ?? 0;
   arrived.style.display = 'none';
-  const by = (below[0]?.offsetTop ?? 0) - top;
+  const by = (first?.offsetTop ?? 0) - top;
 
   if (below.some((block) => block.style.translate === '' && away(block) !== 0)) {
     // Something else arrived a moment ago. Chrome takes a block for one that jumped if it gets a new

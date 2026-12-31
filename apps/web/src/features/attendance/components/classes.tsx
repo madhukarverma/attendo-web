@@ -49,9 +49,10 @@ function Header({
           {day && <ChosenDay copy={copy} day={day} />}
         </div>
         {/* The line is about today. It comes after the classes, whose numbers its reading would hold up
-            (PERF-N-005), and is kept while another day is shown: it follows the device's data. */}
+            (PERF-N-005), and is kept while another day is shown: it follows the device's data. Without
+            a line there is no space for one either. */}
         {day && (
-          <div className="empty:hidden" hidden={day.date !== day.today}>
+          <div className="contents" hidden={day.date !== day.today}>
             {todaysLine}
           </div>
         )}
