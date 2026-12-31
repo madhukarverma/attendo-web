@@ -55,7 +55,8 @@ test.describe('ACAD-F-002 moving to the next semester', { tag: '@smoke' }, () =>
     await appSettled(page);
     // PERF-N-001: the card comes late, and Home makes room for it without a jump.
     expect(await layoutShift(page)).toBeLessThanOrEqual(0.05);
-    // PERF-N-002: nor does Home seem to open only then. (The calendar's line comes late as well.)
+    // Nor does it become Home's main content, or the calendar's line, which would then be as late as
+    // they are: that stays the student's percent.
     await expect(page.getByText('Heads up: Last date for PAC meeting in 3 days.')).toBeVisible();
     expect([null, '100%']).toContain(await mainContent(page));
     await offer.getByRole('link', { name: 'Set up Semester II' }).click();
