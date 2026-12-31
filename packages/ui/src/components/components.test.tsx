@@ -53,6 +53,7 @@ const { Sheet } = await import('./sheet');
 const { Skeleton } = await import('./skeleton');
 const { TextField } = await import('./text-field');
 const { Toaster, TOAST_DURATION_MS, showToast } = await import('./toast');
+const { WeekGrid } = await import('./week-grid');
 
 const html = (node: ReactNode) => renderToStaticMarkup(<>{node}</>);
 
@@ -202,6 +203,27 @@ describe('SelectField (TT-F-001)', () => {
       '<select name="subject" id=":r0:" class="ui-field__input" aria-invalid="true" aria-describedby=":r0:-note"><option value="dsa">DSA</option></select>',
     );
     expect(out).toContain('Choose a subject.</p>');
+  });
+});
+
+describe('WeekGrid (TT-F-001)', () => {
+  it('TT-F-001 shows the first day on phones when the one it was on is no longer in the grid', () => {
+    const days = ['Mon', 'Tue'].map((short) => ({ value: short, short, name: short, classes: [] }));
+    const shown = (day: string) =>
+      html(
+        <WeekGrid
+          days={days}
+          day={day}
+          onDay={vi.fn()}
+          dayLabel="Day"
+          noClasses="No classes"
+          formatHour={String}
+          onPress={vi.fn()}
+        />,
+      );
+    expect(shown('Sat')).toBe(shown('Mon'));
+    expect(shown('Sat')).toContain('value="Mon"');
+    expect(shown('Tue')).not.toBe(shown('Mon'));
   });
 });
 

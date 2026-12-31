@@ -25,8 +25,8 @@ export function weekRows(classes: readonly Timed[]) {
     .map((line, before) => `calc(${String(line - (lines[before] ?? 0))} * var(--ui-minute))`);
   return {
     hours,
-    /** For `grid-template-rows`. */
-    template: heights.map((height) => `minmax(${height}, auto)`).join(' '),
+    /** For `grid-template-rows`. A week without classes has one row, to say so in. */
+    template: heights.map((height) => `minmax(${height}, auto)`).join(' ') || 'auto',
     /** The number of the line at an hour, or at a class's start or end. */
     lineAt: (minute: number) => lines.indexOf(minute) + 1,
   };

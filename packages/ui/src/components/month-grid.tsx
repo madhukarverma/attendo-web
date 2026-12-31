@@ -19,7 +19,8 @@ export interface MonthDay {
   /** All of it for a screen reader: the date, and what is on it. */
   label: string;
   tint?: DayTint | null;
-  /** The kinds on it, the most important first. Three are drawn; the label names them all. */
+  /** The kinds on it, the most important first. The first three are drawn, each once; the label
+   *  names all that is on the day. */
   marks?: readonly DayKind[];
 }
 
@@ -33,7 +34,8 @@ export interface MonthGridProps {
   chosen: string | null;
   today: string;
   onChoose: (date: string) => void;
-  /** The keyboard leaves the month: show the one before (-1) or after it (1). */
+  /** The keyboard leaves the month: show the one before (-1) or after it (1), in the same press.
+   *  With a transition or a new page, the next key would still find the old month here. */
   onTurn: (by: -1 | 1) => void;
   className?: string;
 }
@@ -143,6 +145,8 @@ export function MonthGrid({
                     )}
                     aria-label={day.label}
                     aria-current={day.date === today ? 'date' : undefined}
+                    // The cell's aria-selected isn't always said when the focus is in the cell.
+                    aria-pressed={isChosen ? true : undefined}
                     tabIndex={place === stop ? 0 : -1}
                     onFocus={() => {
                       setAt(day.date);
@@ -156,7 +160,7 @@ export function MonthGrid({
                   >
                     {day.day}
                     <span className="ui-month__marks">
-                      {day.marks?.slice(0, MARKS_SHOWN).map((kind) => (
+                      {[...new Set(day.marks)].slice(0, MARKS_SHOWN).map((kind) => (
                         <DayMark key={kind} kind={kind} />
                       ))}
                     </span>

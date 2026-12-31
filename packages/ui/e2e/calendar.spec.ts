@@ -145,6 +145,8 @@ test.describe('TT-F-001 the week', () => {
     await open(page, 'components-weekgrid--ordinary-week');
     const classes = page.getByRole('listitem');
     await expect(classes).toHaveCount(3);
+    await expect(page.getByRole('radio', { name: 'Tue' })).toHaveAttribute('aria-current', 'date');
+    await expect(page.locator('[aria-current]:visible')).toHaveCount(1);
     await page.getByRole('radio', { name: 'Mon' }).focus();
     await page.keyboard.press('ArrowRight');
     await expect(classes).toHaveText([
@@ -167,6 +169,11 @@ test.describe('TT-F-001 the week', () => {
     const names = page.getByRole('heading', { level: 2 });
     await expect(names).toHaveText(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
     await expect(names.first()).toHaveAccessibleName('Monday');
+    await expect(page.getByRole('heading', { name: 'Saturday' })).toHaveAttribute(
+      'aria-current',
+      'date',
+    );
+    await expect(page.locator('[aria-current]:visible')).toHaveCount(1);
     await expect(page.getByRole('listitem')).toHaveCount(8);
   });
 
@@ -216,6 +223,16 @@ test.describe('TT-F-001 the week', () => {
               .map(({ textContent }) => textContent),
           );
         expect(cut, `${story} at ${String(width)} px`).toEqual([]);
+        const [hours, day] = await page.evaluate(() => {
+          const words = document.createRange();
+          const ends = [...document.querySelectorAll('.ui-week__hour')].map((hour) => {
+            words.selectNodeContents(hour);
+            return words.getBoundingClientRect().right;
+          });
+          const first = document.querySelector('.ui-week__day--shown')?.getBoundingClientRect();
+          return [Math.max(...ends), first?.left ?? 0] as const;
+        });
+        expect(hours, `the hours of ${story} at ${String(width)} px`).toBeLessThanOrEqual(day);
       }
     }
   });

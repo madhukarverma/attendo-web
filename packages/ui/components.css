@@ -447,6 +447,15 @@
     color: var(--paper);
   }
 
+  /* Today among days: a ring, which the pill covers when it is the chosen one (8.4). */
+  .ui-segmented__segment--today::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 2px solid var(--ink);
+    border-radius: inherit;
+  }
+
   /* ---------- MarkButtons: buttons in the segmented control's track ---------- */
 
   .ui-mark {
@@ -702,6 +711,8 @@
   .ui-week {
     /* An hour is 80 px, and grows with the text. */
     --ui-minute: calc(5rem / 60);
+    /* The hours' column, which grows with the text too. */
+    --ui-week-hours: 3rem;
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
@@ -711,7 +722,7 @@
      in all of them. The first row has the days' names. */
   .ui-week__grid {
     display: grid;
-    grid-template-columns: var(--space-12) minmax(0, 1fr);
+    grid-template-columns: var(--ui-week-hours) minmax(0, 1fr);
     grid-template-rows: auto var(--ui-week-rows);
   }
 
@@ -838,7 +849,7 @@
     }
 
     .ui-week__grid {
-      grid-template-columns: var(--space-12) var(--ui-week-columns);
+      grid-template-columns: var(--ui-week-hours) var(--ui-week-columns);
     }
 
     .ui-week__day {

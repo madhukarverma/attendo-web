@@ -22,8 +22,8 @@ describe('TT-F-001 the rows of the week', () => {
     });
   });
 
-  it('TT-F-001 a week without classes has none', () => {
-    expect(weekRows([])).toMatchObject({ hours: [], template: '' });
+  it('TT-F-001 a week without classes has no hours, and one row for the words that say so', () => {
+    expect(weekRows([])).toMatchObject({ hours: [], template: 'auto' });
   });
 });
 

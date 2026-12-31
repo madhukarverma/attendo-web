@@ -155,4 +155,4 @@ Rows appear as each task group lands; "(part)" names what exists so far
 | ID | Requirement | Tests | Stage |
 |---|---|---|---|
 | CAL-F-001 | The month calendar: days tinted by kind with a legend, and a day's agenda | `packages/ui/e2e/calendar.spec.ts`, `packages/ui/src/components/month-grid.test.tsx` | 3 (part: the month's grid, its keys, tints and marks, TG5) |
-| TT-F-001 | The personal timetable: a week grid, whose weekend shows only with classes, and a warning for classes that overlap | `packages/ui/e2e/calendar.spec.ts`, `packages/ui/src/components/week-rows.test.ts` | 3 (part: the week's grid, a day at a time on phones, TG5) |
+| TT-F-001 | The personal timetable: a week grid, whose weekend shows only with classes, and a warning for classes that overlap | `packages/ui/e2e/calendar.spec.ts`, `packages/ui/src/components/week-rows.test.ts`, `packages/ui/src/components/components.test.tsx` | 3 (part: the week's grid, a day at a time on phones, TG5) |

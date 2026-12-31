@@ -35,7 +35,7 @@ export interface WeekGridProps {
   days: readonly WeekDay[];
   /** Today's `value`; none on a day that isn't in the grid. */
   today?: string;
-  /** The day that phones show. */
+  /** The day that phones show; the first, when this one isn't in the grid (any more). */
   day: string;
   onDay: (value: string) => void;
   /** Names the switch between days for screen readers. */
@@ -51,7 +51,7 @@ export interface WeekGridProps {
 export function WeekGrid({
   days,
   today,
-  day: shown,
+  day: asked,
   onDay,
   dayLabel,
   noClasses,
@@ -59,6 +59,7 @@ export function WeekGrid({
   onPress,
   className,
 }: WeekGridProps) {
+  const shown = days.some(({ value }) => value === asked) ? asked : (days[0]?.value ?? asked);
   const rows = weekRows(days.flatMap(({ classes }) => classes));
   const columns = days.map((day) => ({ ...day, ...inLanes(day.classes) }));
   const style = {
@@ -71,7 +72,11 @@ export function WeekGrid({
       <SegmentedControl
         className="ui-week__switch"
         label={dayLabel}
-        segments={days.map(({ value, short }) => ({ value, label: short }))}
+        segments={days.map(({ value, short }) => ({
+          value,
+          label: short,
+          today: value === today,
+        }))}
         value={shown}
         onChange={onDay}
       />
@@ -94,7 +99,11 @@ export function WeekGrid({
             // After the hours' column.
             style={{ '--ui-week-column': String(index + 2) } as CSSProperties}
           >
-            <h2 className="ui-week__name" aria-label={name}>
+            <h2
+              className="ui-week__name"
+              aria-label={name}
+              aria-current={value === today ? 'date' : undefined}
+            >
               <span>{short}</span>
             </h2>
             {placed.length === 0 ? (

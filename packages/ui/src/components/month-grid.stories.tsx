@@ -31,6 +31,7 @@ const EVENTS: Entry[] = [
 ];
 const CROWDED: Entry[] = [
   { from: '2026-08-26', kind: 'exam', title: '1st Assessment' },
+  { from: '2026-08-26', kind: 'exam', title: 'Lab exam' },
   { from: '2026-08-26', kind: 'event', title: 'Guest lecture' },
   { from: '2026-08-26', kind: 'deadline', title: 'Lab record' },
 ];
@@ -122,5 +123,5 @@ export const TodayChosen: Story = { args: { opened: '2026-08-19' } };
 /** An exam over the end of a month; nothing chosen, and today is elsewhere. */
 export const ExamWeek: Story = { args: { month: 4, opened: null } };
 
-/** Four kinds on the 26th: three marks. */
+/** Four kinds on the 26th, one of them twice: three marks. */
 export const CrowdedDay: Story = { args: { opened: null, events: [...EVENTS, ...CROWDED] } };

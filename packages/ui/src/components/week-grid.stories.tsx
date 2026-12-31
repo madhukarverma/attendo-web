@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { WeekGrid, type WeekClass, type WeekDay } from './week-grid';
 
 // WeekGrid (TT-F-001): an ordinary week with a free day, one with a Saturday lab and classes that
-// overlap, long names, and every subject colour (9.2). The story checks open it on a phone too.
+// overlap, long names, every subject colour (9.2) and a week without a class. The story checks open
+// it on a phone too.
 
 const NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -142,3 +143,5 @@ export const SubjectColours: Story = { args: { days: COLOURS, today: undefined }
 
 /** The day that phones open here has no classes. */
 export const FreeDay: Story = { args: { opened: '3' } };
+
+export const NoClasses: Story = { args: { days: week([[], [], [], [], []]) } };
