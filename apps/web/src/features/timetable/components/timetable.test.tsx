@@ -20,6 +20,7 @@ const store = vi.hoisted(() => ({
   addSlot: vi.fn(),
   editSlot: vi.fn(),
   deleteSlot: vi.fn(),
+  restoreSlot: vi.fn(),
 }));
 vi.mock('../timetable-store', () => store);
 vi.mock('../../../lib/sentry/report', () => ({ reportError: vi.fn() }));
@@ -177,6 +178,60 @@ describe('8.5 the week', () => {
     expect(await screen.findByText('DSA deleted')).toBeTruthy();
     expect(store.deleteSlot).toHaveBeenCalledExactlyOnceWith('user-1', 'one');
     expect(shownDay()).toBe('4');
+
+    // It comes back, at the second try.
+    store.restoreSlot.mockRejectedValueOnce(new Error('QuotaExceededError'));
+    await user.click(button('Undo'));
+    expect((await screen.findByRole('alert')).textContent).toContain(FAILED);
+    store.restoreSlot.mockImplementation(() => {
+      tell(withSlots(two, one));
+      return Promise.resolve(one);
+    });
+    await user.click(await screen.findByRole('button', { name: 'Undo' }));
+    expect(await screen.findByText('DSA added: Thursday, 9:00 AM to 10:00 AM.')).toBeTruthy();
+    expect(store.restoreSlot).toHaveBeenLastCalledWith('user-1', 'one');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('TT-F-001 a phone goes with the class in the sheet when another device moves it', async () => {
+    await open(withSlots(slot('one', 1)));
+    expect(shownDay()).toBe('2');
+    await user.click(button('DSA 9:00 AM to 10:00 AM'));
+    await screen.findByRole('dialog');
+    act(() => {
+      tell(withSlots(slot('one', 5)));
+    });
+    await user.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(document.activeElement).toBe(button('DSA 9:00 AM to 10:00 AM'));
+    });
+    expect(shownDay()).toBe('5');
+  });
+
+  it('9.12 a sheet whose week is gone closes for good', async () => {
+    await open(withSlots(slot('one', 1)));
+    await user.click(button('DSA 9:00 AM to 10:00 AM'));
+    await screen.findByRole('dialog');
+    act(() => {
+      fail(new Error('The database is closed'));
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await user.click(await screen.findByRole('button', { name: 'Try again' }));
+    await screen.findByRole('button', { name: 'DSA 9:00 AM to 10:00 AM' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('TT-401 is over once either time is put right', async () => {
+    await open(withSlots(slot('one', 1, '09:00', '08:00')));
+    await user.click(button('DSA 9:00 AM to 8:00 AM'));
+    await screen.findByRole('dialog');
+    const form = sheet('Edit class');
+    await user.click(form.getByRole('button', { name: 'Save' }));
+    expect(form.getByText(/TT-401/u)).toBeTruthy();
+    await user.clear(form.getByLabelText('Starts'));
+    await user.type(form.getByLabelText('Starts'), '07:00');
+    expect(form.queryByText(/TT-401/u)).toBeNull();
+    expect(store.editSlot).not.toHaveBeenCalled();
   });
 
   it('SYS-900 a class that can’t be saved or deleted stays in its sheet, which says so', async () => {

@@ -731,8 +731,7 @@
       "absent": "Marked {name} absent",
       "cancelled": "Marked no class for {name}",
       "twice": "{marked} ×2",
-      "cleared": "Cleared {name}",
-      "undo": "Undo"
+      "cleared": "Cleared {name}"
     },
     "statuses": {
       "present": "Present",

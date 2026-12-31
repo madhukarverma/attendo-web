@@ -49,18 +49,25 @@ export function Timetable({ copy }: { copy: TimetableCopy }) {
   const sheet = useFormSheet(loadSheet, changes);
   /** The class in the sheet, as it was when that opened; null for a new one. */
   const [opened, setOpened] = useState<TimetableClass | null>(null);
-  const { areaRef, areaHandlers, addRef, openerRef } = useWeekFocus(opened?.id ?? null);
+  const { areaRef, areaHandlers, addRef, openerRef, focusClass } = useWeekFocus(opened?.id ?? null);
   const title = useRef<HTMLHeadingElement>(null);
+
+  // Without a week there is nothing to save a class in, and what was typed was for the one that
+  // has gone, such as last semester's.
+  const hasWeek = value !== null && value.subjects.length > 0;
+  if (sheet.open && !hasWeek) sheet.close();
 
   function open(next: TimetableClass | null) {
     setOpened(next);
+    // A phone goes with it, also when another device moves it meanwhile.
+    if (next !== null) week.follow(next.id);
     sheet.show();
   }
 
   const add = (
     <Button
       ref={addRef}
-      loading={sheet.open && sheet.part.state === 'loading'}
+      loading={opened === null && sheet.open && sheet.part.state === 'loading'}
       onClick={() => {
         open(null);
       }}
@@ -100,7 +107,7 @@ export function Timetable({ copy }: { copy: TimetableCopy }) {
         {value?.subjects.length === 0 && (
           <NoSubjects copy={copy.noSubjects} mascot="phosphate" headingLevel={2} />
         )}
-        {value !== null && value.subjects.length > 0 && (
+        {hasWeek && (
           <>
             <SheetNotes
               copy={copy}
@@ -156,7 +163,10 @@ export function Timetable({ copy }: { copy: TimetableCopy }) {
                   onDelete={(gone) => {
                     // The day stays, also when it was this class that brought it.
                     week.choose(week.day);
-                    changes.remove(gone, sheet.closeSaved, week.follow);
+                    changes.remove(gone, sheet.closeSaved, (id) => {
+                      week.follow(id);
+                      focusClass(id);
+                    });
                   }}
                   onCancel={sheet.close}
                 />

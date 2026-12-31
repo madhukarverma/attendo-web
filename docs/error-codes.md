@@ -5,7 +5,7 @@ The codes in use (spec 17). The UI shows "{message} ({CODE})". Each code has its
 (`publicSite.helpError.codes.<CODE>`) and a page at `/help/errors/<CODE>`, built from those
 strings; "Report this problem" beside an error opens that page. `src/lib/errors.test.ts` in
 apps/web keeps this table, the messages and the help texts the same set of codes. Spec 17 lists the
-codes later stages add (TT, CAL, GRP, NTF, GRD, FRN, DATA, FDB, CON).
+codes later stages add (CAL, GRP, NTF, GRD, FRN, DATA, FDB, CON).
 
 | Code | Where it shows | Raised in (apps/web/src unless named) |
 |---|---|---|

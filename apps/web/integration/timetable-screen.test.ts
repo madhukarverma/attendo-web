@@ -110,10 +110,12 @@ describe('8.5 the timetable on two devices', () => {
     await screen.findByRole('heading', { name: 'No timetable yet' });
     comeBack();
     await expect.poll(() => weekOf(device)).toEqual([]);
-    await user.click(await button('Undo'));
+    // The toast takes a second press before it has gone.
+    await user.dblClick(await button('Undo'));
     await button('DSA 10:00 AM to 12:30 PM');
     comeBack();
     await expect.poll(() => weekOf(device)).toEqual([moved]);
+    expect(await device.db.timetable_slots.count()).toBe(1);
   });
 
   test('4.8 a week typed in without a connection opens again without one, and is sent later', async () => {

@@ -96,7 +96,15 @@ export function ClassForm(props: ClassFormProps) {
       </SelectField>
       <div>
         <div className="grid items-start gap-4 @min-[19rem]:grid-cols-2">
-          <TextField {...field('startsAt')} type="time" label={words.starts} />
+          <TextField
+            {...field('startsAt')}
+            type="time"
+            label={words.starts}
+            onChange={(event) => {
+              // The end is right or wrong by the start (TT-401), so it isn't called wrong any more.
+              change({ startsAt: event.currentTarget.value, endsAt: draft.endsAt });
+            }}
+          />
           <TextField {...field('endsAt')} type="time" label={words.ends} />
         </div>
         {/* There before its words, so that a screen reader hears them come. */}
@@ -130,7 +138,7 @@ export function ClassForm(props: ClassFormProps) {
       <FormButtons copy={copy} pending={pending} onCancel={onCancel}>
         {opened !== null && (
           <Button
-            variant="ghost"
+            variant="danger"
             disabled={pending}
             onClick={() => {
               onDelete(opened);

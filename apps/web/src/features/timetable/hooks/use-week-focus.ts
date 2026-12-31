@@ -9,6 +9,8 @@ export interface WeekFocus {
   addRef: RefObject<HTMLButtonElement | null>;
   /** Where the focus goes when the sheet has left. */
   openerRef: RefObject<HTMLElement | null>;
+  /** Has a class take the focus, at the next render, or as soon as the week has it. */
+  focusClass: (id: string) => void;
 }
 
 const ADD = 'add';
@@ -34,7 +36,10 @@ export function useWeekFocus(openedId: string | null): WeekFocus {
     openerRef.current = buttonOf(openedId);
     if (focused.current === null) return;
     const button = buttonOf(focused.current);
-    if (button !== document.activeElement) button?.focus();
+    if (button === document.activeElement) return;
+    button?.focus();
+    // On a phone, a class of another day is out of sight and takes none.
+    if (button !== document.activeElement) addRef.current?.focus();
   });
 
   return {
@@ -51,5 +56,8 @@ export function useWeekFocus(openedId: string | null): WeekFocus {
     },
     addRef,
     openerRef,
+    focusClass(id) {
+      focused.current = id;
+    },
   };
 }

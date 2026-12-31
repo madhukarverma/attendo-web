@@ -30,7 +30,11 @@ async function stateCopy(): Promise<StateCopy> {
 }
 
 async function markingCopy(): Promise<MarkingCopy> {
-  const [t, state] = await Promise.all([getTranslations('attendance'), stateCopy()]);
+  const [t, common, state] = await Promise.all([
+    getTranslations('attendance'),
+    getTranslations('common'),
+    stateCopy(),
+  ]);
   const numbers = { ...NAME, percent: '{percent}', line: '{line}' };
   return {
     ...state,
@@ -62,7 +66,7 @@ async function markingCopy(): Promise<MarkingCopy> {
       cancelled: t('marked.cancelled', NAME),
       twice: t('marked.twice', { marked: '{marked}' }),
       cleared: t('marked.cleared', NAME),
-      undo: t('marked.undo'),
+      undo: common('undo'),
     },
   };
 }
