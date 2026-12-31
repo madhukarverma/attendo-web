@@ -1,19 +1,29 @@
-import { render } from '@testing-library/react';
-import { createElement } from 'react';
+import { configure, render } from '@testing-library/react';
+import { createElement, type ReactNode } from 'react';
 import { vi } from 'vitest';
 import { parseCookies, serializeCookie } from '../src/lib/supabase/cookies';
-import type { SyncSnapshot } from '@attendo/sync';
+import { openSyncDatabase, type SyncSnapshot } from '@attendo/sync';
 import { Browser } from './browser';
 import { onboardedStudent, signIn } from './student';
 
-// The app's pages in a browser, as far as they need no screen: what the screens call to save, to
-// follow and to sync the student's data, with a document, its cookies and the browser's device
-// database. For test files that run in jsdom.
+// The app's pages in a browser: what the screens call to save, to follow and to sync the student's
+// data, or a whole screen, with a document, its cookies and the browser's device database. For test
+// files that run in jsdom.
 
 // The server's Supabase clients are in this process too, and here they take themselves for tabs of
 // this browser, which tell each other of their sessions: without a channel nobody does. Then a page
 // runs sync by itself, as it does in a browser that has none (coordinate.ts).
 Object.assign(globalThis, { BroadcastChannel: undefined });
+
+// Nor does jsdom have what tells a screen of sizes and movement: here nothing has a size or moves.
+class NothingSeen {
+  observe = () => undefined;
+  disconnect = () => undefined;
+}
+Object.assign(globalThis, { IntersectionObserver: NothingSeen, ResizeObserver: NothingSeen });
+Element.prototype.getAnimations = () => [];
+// What a screen shows can come from the server.
+configure({ asyncUtilTimeout: 15_000 });
 
 /** The browser that this document is open in: they have the same cookies. */
 export class PageBrowser extends Browser {
@@ -38,7 +48,7 @@ export class PageBrowser extends Browser {
    */
   async load(userId: string) {
     vi.resetModules();
-    const [stores, term, student, timetable, calendar, { SyncProvider }, sync] = await Promise.all([
+    const [stores, term, student, timetable, calendar, shell, sync] = await Promise.all([
       Promise.all([
         import('../src/features/onboarding/subject-store'),
         import('../src/features/academics/subject-store'),
@@ -53,9 +63,10 @@ export class PageBrowser extends Browser {
       import('../src/features/academics/hooks/use-student'),
       import('../src/features/timetable'),
       import('../src/features/calendar'),
-      import('../src/lib/sync/sync-provider'),
+      Promise.all([import('../src/lib/sync/sync-provider'), import('../src/lib/toasts')]),
       import('../src/lib/sync/coordinate'),
     ]);
+    const [{ SyncProvider }, { Toasts }] = shell;
     const [subjects, settings, shared, move, marks, slots, events, account] = stores;
     const heard: { snapshot: SyncSnapshot | null } = { snapshot: null };
     return {
@@ -87,6 +98,14 @@ export class PageBrowser extends Browser {
         render(createElement(SyncProvider, { userId, children: createElement(Screen) }));
         return said;
       },
+      /**
+       * A route's screen inside what the shell gives it: sync and the toasts. Import it after
+       * `load`, so that it is this page's. It goes with `cleanup()`.
+       */
+      open(screen: ReactNode): void {
+        const toasts = createElement(Toasts, { label: 'Notifications' });
+        render(createElement(SyncProvider, { userId, children: null }, screen, toasts));
+      },
       /** What the sync chip and the banner show (4.4.5, 4.4.8). */
       heard,
       /** Has this page run sync, as the shell does. */
@@ -99,6 +118,14 @@ export class PageBrowser extends Browser {
         }),
     };
   }
+}
+
+/**
+ * The shared data that the page has kept on the device (4.6), as text: a page opens without a
+ * connection once it is there.
+ */
+export async function keptShared(userId: string): Promise<string> {
+  return JSON.stringify(await openSyncDatabase(userId).table('shared').toArray());
 }
 
 /** A student with one subject, signed in on this document's browser too, with a page of theirs. */
