@@ -6,6 +6,7 @@ import {
   formatMonth,
   formatTime,
   formatWeekdayInitial,
+  WEEKDAYS,
 } from './dates';
 
 describe('0.6 dates with a year', () => {
@@ -32,6 +33,14 @@ describe('0.6 a calendar date without its year', () => {
   it('8.4 names its month, with the year', () => {
     expect(formatMonth('2026-08-31')).toBe('August 2026');
     expect(formatMonth('2027-01-01')).toBe('January 2027');
+  });
+});
+
+describe('0.6 the week', () => {
+  it('0.6 starts on Monday', () => {
+    expect(WEEKDAYS).toHaveLength(7);
+    expect(WEEKDAYS[0]).toEqual({ short: 'Mon', name: 'Monday' });
+    expect(WEEKDAYS[6]).toEqual({ short: 'Sun', name: 'Sunday' });
   });
 });
 
