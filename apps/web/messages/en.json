@@ -308,6 +308,10 @@
           "happened": "The subject was archived, on this device or another of yours, so it takes no new marks. The marks it already has are kept.",
           "next": "Choose Restore on the subject's page, or beside the subject in Settings › Academics, then mark the class again."
         },
+        "CAL-411": {
+          "happened": "The event's last day is before its first day, so it couldn't be saved.",
+          "next": "Check both dates, their years too. For an event of one day, choose the same date twice. Then save again."
+        },
         "SYS-429": {
           "happened": "There were too many requests in a short time, such as several emails asked for within a minute, or all the emails Attendo can send in an hour are used up. Limits like this keep Attendo fast and fair for everyone.",
           "next": "Wait a while, then try again: most limits clear within an hour. A verification email can be sent again once a minute, and at most three times an hour and five times a day. Continue with Google works without one."
@@ -656,10 +660,6 @@
         "title": "Class groups are on the way",
         "text": "Joining your class's group with a code from your class rep arrives in a later update."
       },
-      "calendar": {
-        "title": "The calendar is on the way",
-        "text": "Holidays, exams and your own events arrive in a later update."
-      },
       "timetable": {
         "title": "The timetable is on the way",
         "text": "Your weekly classes arrive in a later update."
@@ -820,6 +820,62 @@
       "event": "Event",
       "deadline": "Deadline",
       "weekend": "Weekend"
+    },
+    "noCollege": {
+      "title": "No college yet",
+      "text": "Choose your college and semester to see its holidays and exams.",
+      "action": "Choose your college"
+    },
+    "month": {
+      "previous": "Previous month",
+      "next": "Next month",
+      "today": "Today",
+      "day": "{day}: {events}",
+      "event": "{title} ({kind})",
+      "legend": "What the colours mean"
+    },
+    "agenda": {
+      "today": "Today, {day}",
+      "classes": "Classes",
+      "noTimetable": "Your timetable is empty.",
+      "addClasses": "Add your classes",
+      "noClasses": {
+        "holiday": "No classes: {title}",
+        "weekend": "No classes: weekend",
+        "notStarted": "No classes: before classes start",
+        "ended": "No classes: after classes end",
+        "free": "No classes"
+      },
+      "events": "Events",
+      "noEvents": "No events",
+      "official": "From your college",
+      "personal": "Added by you",
+      "edit": "Edit",
+      "editNamed": "Edit {title}",
+      "mark": "Mark attendance"
+    },
+    "event": {
+      "add": "Add event",
+      "addTitle": "New event",
+      "editTitle": "Edit event",
+      "title": "Title",
+      "kind": "Kind",
+      "startsOn": "First day",
+      "endsOn": "Last day",
+      "note": "Note (optional)",
+      "holidayNote": "Your classes on these days are called off.",
+      "delete": "Delete",
+      "problems": {
+        "noTitle": "Give the event a title.",
+        "longTitle": "Keep the title to 120 characters.",
+        "noDate": "Choose a date.",
+        "dateRange": "Choose a date from 2000 to 2099.",
+        "longNote": "Keep the note to 500 characters."
+      },
+      "added": "{title} added.",
+      "saved": "{title} saved.",
+      "deleted": "{title} deleted",
+      "deletedElsewhere": "{title} was deleted in the meantime."
     }
   },
   "tasks": { "title": "Tasks" },
@@ -913,6 +969,7 @@
     "AUTH-110": "An account with this email already exists.",
     "ATT-301": "You can't mark a day that hasn't happened yet.",
     "ATT-302": "That subject was archived. Restore it to mark attendance.",
+    "CAL-411": "End date must be on or after the start date.",
     "SYS-429": "Too many requests. Slow down and try again shortly.",
     "SYS-500": "Something went wrong on our side. We've been notified.",
     "SYS-503": "Attendo is under maintenance. Try again soon.",
