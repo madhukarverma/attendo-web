@@ -8,7 +8,8 @@
     "loading": "Loading",
     "stillLoading": "Still loading. Check your connection.",
     "retry": "Try again",
-    "close": "Close"
+    "close": "Close",
+    "timeRange": "{start} to {end}"
   },
   "notFound": {
     "title": "This page doesn't exist",
@@ -797,6 +798,13 @@
       "weekend": "It's the weekend. No classes today.",
       "tomorrow": "Heads up: {title} tomorrow.",
       "upcoming": "Heads up: {title} in {count} days."
+    },
+    "noClasses": {
+      "holiday": "No classes today: {title}",
+      "weekend": "No classes today: weekend",
+      "notStarted": "Classes haven't started yet",
+      "ended": "Classes have ended",
+      "free": "No classes today"
     }
   },
   "tasks": { "title": "Tasks" },

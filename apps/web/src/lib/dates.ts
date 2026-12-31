@@ -1,4 +1,4 @@
-import type { IsoDate } from '@attendo/core';
+import type { IsoDate, LocalTime } from '@attendo/core';
 
 // Spec 0.6 and 4.7: a date with a year reads `d MMM yyyy` ("4 Jan 2027"), in `en-IN` and India
 // Standard Time, the institution's time zone. One formatter for every screen that shows one.
@@ -44,4 +44,10 @@ const MONTH = new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric',
 /** The month a calendar date is in: "August 2026". */
 export function formatMonth(date: IsoDate): string {
   return MONTH.format(new Date(date));
+}
+
+/** A time of day, `h:mm a` (0.6): "2:00 PM" for 14:00. `Intl` would write "pm" in `en-IN`. */
+export function formatTime(time: LocalTime): string {
+  const hour = Number(time.slice(0, 2));
+  return `${String(hour % 12 || 12)}${time.slice(2)} ${hour < 12 ? 'AM' : 'PM'}`;
 }
