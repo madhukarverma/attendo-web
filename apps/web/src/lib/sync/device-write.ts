@@ -6,6 +6,7 @@ import {
   openSyncDatabase,
   type SyncDatabase,
   type SyncEngine,
+  type TransportCode,
 } from '@attendo/sync';
 import { createSupabaseBrowserClient } from '../supabase/browser';
 import { sessionUserId } from '../supabase/session-user';
@@ -65,6 +66,17 @@ export function writeOnDevice<T>(userId: string, task: Task<T>): Promise<T> {
 /** The same for a task that waits for the server: the writes queued after it don't wait for it. */
 export function afterWrites<T>(userId: string, task: Task<T>): Promise<T> {
   return queue.then(() => writeNow(userId, task));
+}
+
+/**
+ * Push, then pull, now, and wait for it: null once this device has all that the server has, else
+ * why it couldn't get it.
+ */
+export function syncNow(userId: string): Promise<TransportCode | null> {
+  return afterWrites(userId, async ({ engine }) => {
+    await engine.sync();
+    return (await engine.snapshot()).lastError;
+  });
 }
 
 async function writeNow<T>(userId: string, task: Task<T>): Promise<T> {

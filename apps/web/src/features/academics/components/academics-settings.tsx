@@ -3,8 +3,10 @@ import type { SubjectDraft } from '@attendo/core';
 import { Button } from '@attendo/ui/components/button';
 import { Skeleton } from '@attendo/ui/components/skeleton';
 import { useRouter } from 'next/navigation';
-import { useEffect, useId, useRef, useState, useTransition } from 'react';
+import { useEffect, useEffectEvent, useId, useRef, useState, useTransition } from 'react';
+import { fill } from '../../../lib/copy';
 import { Loading } from '../../../lib/loading';
+import { useAddressParam } from '../../../lib/use-address-param';
 import {
   changeCollegeAction,
   changeSemesterAction,
@@ -16,11 +18,13 @@ import {
   type StepHost,
   type StepResult,
 } from '../../onboarding';
-import { useRefreshStudent } from '../hooks/use-student';
+import { useSemesterMove } from '../hooks/use-semester-move';
+import { useRefreshStudent, useStudent } from '../hooks/use-student';
 import { useTermSubjects } from '../hooks/use-term-subjects';
 import type { AcademicsData } from '../queries';
 import type { AcademicsCopy } from './copy';
 import { DeviceError } from './device-error';
+import { SemesterMove } from './semester-move';
 import { SubjectList } from './subject-list';
 
 // Settings › Academics (spec 8.12, ONB-F-006): everything chosen in onboarding can be changed
@@ -29,7 +33,9 @@ import { SubjectList } from './subject-list';
 // with no subjects yet offers step 3's choices; otherwise its subjects can be added, edited,
 // archived and restored. A college only changes to another one (saving the college alone clears
 // the programme and term, so the same college isn't saved again); with no programme or term
-// saved, the semester step is all the page shows until one is.
+// saved, the semester step is all the page shows until one is. From the day it is offered, the
+// page also moves the student on to the next semester (ACAD-F-002), which Home's card links to
+// with `?move=1`.
 
 export interface AcademicsSettingsProps {
   data: AcademicsData;
@@ -46,10 +52,15 @@ export function AcademicsSettings({ data, copy, steps }: AcademicsSettingsProps)
   const [editing, setEditing] = useState<Editing>(null);
   const subjects = useTermSubjects(data.term?.id ?? null);
   const refreshStudent = useRefreshStudent();
+  const offered = useSemesterMove();
+  const [asked, ask] = useAddressParam('move');
+  // The move just made here: the semester left, by name, and the term that is current since.
+  const [moved, setMoved] = useState<{ from: string; to: string } | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const focusNext = useRef<string | null>(null);
   // A different college clears the programme and term, so the semester step follows the save.
   const collegeChanged = useRef(false);
+  const movedId = useId();
   const contextId = useId();
   const subjectsId = useId();
 
@@ -74,7 +85,19 @@ export function AcademicsSettings({ data, copy, steps }: AcademicsSettingsProps)
     },
   };
 
+  // The student has moved on in another tab, or on another device: this page asks again too.
+  const academic = useStudent();
+  const termId = academic.state === 'ready' ? academic.value.student.term?.id : undefined;
+  const follow = useEffectEvent(() => {
+    if (termId !== undefined && termId !== data.term?.id && !refreshing) host.refresh();
+  });
+  useEffect(() => {
+    follow();
+  }, [termId]);
+
   function open(form: Exclude<Editing, null>) {
+    // A semester chosen here starts afresh: back in the one before, the move waits to be asked for.
+    if (asked !== null) ask(null);
     setEditing(form);
     focusNext.current = 'form-title';
   }
@@ -84,16 +107,23 @@ export function AcademicsSettings({ data, copy, steps }: AcademicsSettingsProps)
     focusNext.current = focus;
   }
 
+  /** Shows what is saved now, with `then` as soon as this page has it. */
+  function reload(focus: string, then: () => void) {
+    focusNext.current = focus;
+    // The other tabs show the new semester too.
+    void refreshStudent();
+    startRefresh(() => {
+      then();
+      router.refresh();
+    });
+  }
+
   function saved() {
     // Without a term the semester step stays, so its heading takes focus.
-    focusNext.current =
-      collegeChanged.current || data.term === null ? 'form-title' : 'context-title';
+    const focus = collegeChanged.current || data.term === null ? 'form-title' : 'context-title';
     collegeChanged.current = false;
-    // The other tabs show the new semester too.
-    refreshStudent();
-    startRefresh(() => {
+    reload(focus, () => {
       setEditing(null);
-      router.refresh();
     });
   }
 
@@ -183,14 +213,56 @@ export function AcademicsSettings({ data, copy, steps }: AcademicsSettingsProps)
   const subjectsData = data.subjects;
   if (term === null || subjectsData === null) return null;
   const semesterName = steps.semester.names[term.semester - 1] ?? String(term.semester);
+  // The page has the server's own term, and this device's copy may still have the one before.
+  const next = offered?.next.id === term.id ? null : (offered?.next ?? null);
   const programme = data.programmes.find((candidate) => candidate.id === data.programmeId);
   const rows = subjects.state === 'ready' ? subjects.value : null;
   // The device has none yet, but the server has some: they arrive with the next pull.
   const waiting = rows !== null && rows.length === 0 && data.serverSubjectCount > 0;
   const choosing = rows !== null && rows.length === 0 && data.serverSubjectCount === 0;
 
+  if (asked !== null && next !== null && data.institution !== null) {
+    return (
+      <div ref={root} aria-busy={refreshing} className="flex flex-col gap-4">
+        <StepHostContext value={host}>
+          <SemesterMove
+            copy={copy}
+            steps={steps}
+            userId={data.userId}
+            institutionId={data.institution.id}
+            from={{ id: term.id, semester: semesterName }}
+            next={next}
+            subjects={subjectsData}
+            onBack={() => {
+              ask(null);
+              focusNext.current = 'move';
+            }}
+            onMoved={() => {
+              reload('moved-title', () => {
+                setMoved({ from: semesterName, to: next.id });
+              });
+            }}
+          />
+        </StepHostContext>
+      </div>
+    );
+  }
+
   return (
     <div ref={root} className="flex flex-col gap-8">
+      {moved?.to === term.id && (
+        <section aria-labelledby={movedId} className="ui-card flex flex-col gap-2">
+          <h2
+            id={movedId}
+            data-focus="moved-title"
+            tabIndex={-1}
+            className="text-h3 focus:outline-none"
+          >
+            {fill(copy.move.doneTitle, { semester: semesterName })}
+          </h2>
+          <p className="text-ink-2">{fill(copy.move.done, { semester: moved.from })}</p>
+        </section>
+      )}
       <section aria-labelledby={contextId} className="ui-card flex flex-col gap-4">
         <h2
           id={contextId}
@@ -213,6 +285,18 @@ export function AcademicsSettings({ data, copy, steps }: AcademicsSettingsProps)
         </dl>
         <p className="text-small text-ink-2">{copy.context.note}</p>
         <div className="flex flex-wrap gap-2">
+          {next !== null && (
+            <Button
+              data-focus="move"
+              className="h-auto min-h-12 py-2 whitespace-normal"
+              onClick={() => {
+                ask('1');
+                focusNext.current = 'form-title';
+              }}
+            >
+              {copy.move.action}
+            </Button>
+          )}
           <Button
             variant="secondary"
             data-focus="change-semester"

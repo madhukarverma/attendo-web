@@ -534,6 +534,20 @@ describe('9.12 the other states', () => {
     expect(screen.queryByText('No subjects yet')).toBeNull();
   });
 
+  it('ACAD-F-002 a term without subjects is busy until the server was asked again', async () => {
+    academic.asking = true;
+    device.term = { subjects: [], marks: [] };
+    const { rerender } = render(await classesScreen());
+    await waitFor(() => {
+      expect(device.tell).not.toBeNull();
+    });
+    expect(busy()).toBe('true');
+    expect(screen.queryByText('No subjects yet')).toBeNull();
+    academic.asking = false;
+    rerender(await classesScreen());
+    expect(await screen.findByText('No subjects yet')).toBeTruthy();
+  });
+
   it('SYS-900 a device that can’t be read says so, and "Try again" reads it again', async () => {
     await openClasses();
     await waitFor(() => {

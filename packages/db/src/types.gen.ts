@@ -387,6 +387,36 @@ export type Database = {
           },
         ];
       };
+      ical_tokens: {
+        Row: {
+          created_at: string;
+          last_used_at: string | null;
+          token_hash: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          last_used_at?: string | null;
+          token_hash: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          last_used_at?: string | null;
+          token_hash?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'ical_tokens_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: true;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       institutions: {
         Row: {
           city: string | null;
@@ -518,6 +548,60 @@ export type Database = {
           {
             foreignKeyName: 'pack_versions_published_by_fkey';
             columns: ['published_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      personal_events: {
+        Row: {
+          client_updated_at: string;
+          created_at: string;
+          deleted_at: string | null;
+          ends_on: string;
+          id: string;
+          kind: Database['public']['Enums']['calendar_kind'];
+          note: string | null;
+          starts_on: string;
+          sync_seq: number;
+          title: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          client_updated_at: string;
+          created_at?: string;
+          deleted_at?: string | null;
+          ends_on: string;
+          id: string;
+          kind: Database['public']['Enums']['calendar_kind'];
+          note?: string | null;
+          starts_on: string;
+          sync_seq: number;
+          title: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          client_updated_at?: string;
+          created_at?: string;
+          deleted_at?: string | null;
+          ends_on?: string;
+          id?: string;
+          kind?: Database['public']['Enums']['calendar_kind'];
+          note?: string | null;
+          starts_on?: string;
+          sync_seq?: number;
+          title?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'personal_events_user_id_fkey';
+            columns: ['user_id'];
             isOneToOne: false;
             referencedRelation: 'profiles';
             referencedColumns: ['id'];
@@ -847,6 +931,67 @@ export type Database = {
           },
         ];
       };
+      timetable_slots: {
+        Row: {
+          client_updated_at: string;
+          created_at: string;
+          deleted_at: string | null;
+          ends_at: string;
+          id: string;
+          room: string | null;
+          starts_at: string;
+          subject_id: string;
+          sync_seq: number;
+          updated_at: string;
+          user_id: string;
+          weekday: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          client_updated_at: string;
+          created_at?: string;
+          deleted_at?: string | null;
+          ends_at: string;
+          id: string;
+          room?: string | null;
+          starts_at: string;
+          subject_id: string;
+          sync_seq: number;
+          updated_at?: string;
+          user_id: string;
+          weekday: number;
+        };
+        Update: {
+          client_updated_at?: string;
+          created_at?: string;
+          deleted_at?: string | null;
+          ends_at?: string;
+          id?: string;
+          room?: string | null;
+          starts_at?: string;
+          subject_id?: string;
+          sync_seq?: number;
+          updated_at?: string;
+          user_id?: string;
+          weekday?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'timetable_slots_subject_id_fkey';
+            columns: ['subject_id'];
+            isOneToOne: false;
+            referencedRelation: 'subjects';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'timetable_slots_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       user_preferences: {
         Row: {
           client_updated_at: string;
@@ -934,6 +1079,8 @@ export type Database = {
         Returns: boolean;
       };
       health: { Args: Record<PropertyKey, never>; Returns: string };
+      ical_feed: { Args: { p_token_hash: string }; Returns: Json };
+      is_home_layout: { Args: { layout: Json }; Returns: boolean };
       is_pack_editor: { Args: Record<PropertyKey, never>; Returns: boolean };
       natural_key_id: { Args: { key: string }; Returns: string };
       new_friend_code: { Args: Record<PropertyKey, never>; Returns: string };
@@ -951,7 +1098,15 @@ export type Database = {
         Returns: string;
       };
       sync_apply_op: { Args: { caller: string; op: Json }; Returns: Json };
+      sync_apply_personal_event: {
+        Args: { caller: string; changed_at: string; item: Json; kind: string };
+        Returns: string;
+      };
       sync_apply_subject: {
+        Args: { caller: string; changed_at: string; item: Json; kind: string };
+        Returns: string;
+      };
+      sync_apply_timetable_slot: {
         Args: { caller: string; changed_at: string; item: Json; kind: string };
         Returns: string;
       };

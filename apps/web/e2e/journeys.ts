@@ -37,6 +37,11 @@ const STUDENTS = {
   'marking offline': { chromium: 11, webkit: 12, 'pixel-7': 13, 'iphone-14': 14 },
   offline: { chromium: 15, webkit: 16, 'pixel-7': 17, 'iphone-14': 18 },
   speed: { 'pixel-7': 19 },
+  'semester move': { chromium: 20, webkit: 21, 'pixel-7': 22, 'iphone-14': 23 },
+  // The rest of Stage 3's, whose files run side by side too.
+  timetable: { chromium: 24, webkit: 25, 'pixel-7': 26, 'iphone-14': 27 },
+  calendar: { chromium: 28, webkit: 29, 'pixel-7': 30, 'iphone-14': 31 },
+  'calendar feed': { chromium: 32, webkit: 33, 'pixel-7': 34, 'iphone-14': 35 },
 } satisfies Record<string, Record<string, number>>;
 
 export function studentFor(journey: keyof typeof STUDENTS, project: string): string {

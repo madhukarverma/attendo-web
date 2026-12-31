@@ -1,3 +1,4 @@
+import { newId } from '@attendo/core';
 import { userPreferencesDefaults } from '@attendo/db';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { asOwner } from './database';
@@ -10,11 +11,26 @@ import { onboardedStudent } from './student';
 /** The tables with rows of a student's, by the column that says whose. Each needs one in `beforeAll`. */
 const PERSONAL: Record<string, string> = {
   attendance_marks: 'user_id',
+  ical_tokens: 'user_id',
+  personal_events: 'user_id',
   platform_roles: 'user_id',
   profiles: 'id',
   subjects: 'user_id',
   sync_applied_ops: 'user_id',
+  timetable_slots: 'user_id',
   user_preferences: 'user_id',
+};
+
+/** What anyone may ask of a table, where that isn't all of it: a calendar link's hash is never read back. */
+const COLUMNS: Record<string, string> = { ical_tokens: 'user_id, created_at, last_used_at' };
+
+/**
+ * What students may change through the API in a row of their own: only its owner stands between it
+ * and another student. The rest of a student's rows change only through functions.
+ */
+const CHANGES: Record<string, Record<string, string>> = {
+  ical_tokens: { token_hash: 'f'.repeat(64) },
+  profiles: { display_name: 'Mallory' },
 };
 
 /** Those whose rows a student can't see either, or has none in. */
@@ -59,6 +75,30 @@ beforeAll(async () => {
     deleted_at: null,
   });
   await syncAll(own);
+  // The engine doesn't know these two tables yet, so they go straight to the server.
+  const [first] = student.subjects;
+  const rows = {
+    timetable_slots: { subject_id: first?.id, weekday: 1, starts_at: '09:00', ends_at: '10:00' },
+    personal_events: {
+      starts_on: '2026-11-02',
+      ends_on: '2026-11-02',
+      kind: 'exam',
+      title: 'Quiz',
+    },
+  };
+  const { data: answers } = await own.supabase.rpc('sync_push', {
+    ops: Object.entries(rows).map(([table, row]) => ({
+      opId: newId(),
+      table,
+      op: 'upsert',
+      row: { ...row, id: newId(), user_id: userId, client_updated_at: '2026-11-02T09:00:00Z' },
+    })),
+  });
+  expect(answers).toMatchObject([{ status: 'applied' }, { status: 'applied' }]);
+  const { error } = await own.supabase
+    .from('ical_tokens')
+    .insert({ user_id: userId, token_hash: userId.replaceAll('-', '').repeat(2) });
+  expect(error).toBeNull();
 });
 
 /** Every row of the student's that they can read themselves, by table. */
@@ -67,7 +107,7 @@ async function ownRows() {
     Object.entries(PERSONAL).map(async ([name, owner]) => {
       const { data } = await own.supabase
         .from(name as AnyTable)
-        .select('*')
+        .select((COLUMNS[name] ?? '*') as '*')
         .eq(owner as 'id', own.userId);
       return [name, data ?? []] as const;
     }),
@@ -93,7 +133,7 @@ describe.each([
       [...Object.keys(PERSONAL), ...SHARED].map(async (name) => {
         const all = client()
           .from(name as AnyTable)
-          .select('*');
+          .select((COLUMNS[name] ?? '*') as '*');
         const owner = PERSONAL[name];
         const { data } = await (owner === undefined ? all : all.eq(owner as 'id', own.userId));
         return [name, JSON.stringify(data).includes(own.userId)] as const;
@@ -107,11 +147,12 @@ describe.each([
     for (const [name, owner] of Object.entries(PERSONAL)) {
       const table = () => client().from(name as AnyTable);
       const column = owner as 'id';
-      const [row = { [owner]: own.userId }] = before[name] ?? [];
-      // A name is what a student may change in their own profile through the API; the rest of a
-      // student's rows change only through functions.
-      const change = name === 'profiles' ? { display_name: 'Mallory' } : { [owner]: other.userId };
-      await table().update(change).eq(column, own.userId);
+      const change = CHANGES[name] ?? { [owner]: other.userId };
+      const [found = { [owner]: own.userId }] = before[name] ?? [];
+      const row = name === 'ical_tokens' ? { user_id: own.userId, ...change } : found;
+      await table()
+        .update(change as { display_name: string })
+        .eq(column, own.userId);
       await table().delete().eq(column, own.userId);
       const { error } = await table().insert(row as never);
       expect(error, `a new row in ${name}`).toMatchObject({ code: '42501' });
