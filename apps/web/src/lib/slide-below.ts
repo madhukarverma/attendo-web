@@ -60,6 +60,33 @@ function blocksAfter(arrived: HTMLElement): HTMLElement[] {
   return after;
 }
 
+/** What has arrived but doesn't show yet, and the blocks that stand still until it does. */
+let waiting: HTMLElement[] = [];
+const still = new Set<HTMLElement>();
+
+/** Fades in what has arrived, and has the blocks below it slide on from where they are now. */
+function show(arrived: readonly HTMLElement[]): void {
+  const moved = new Set(still);
+  still.clear();
+  for (const part of arrived) {
+    const below = blocksAfter(part);
+    part.style.display = 'none';
+    const tops = below.map((block) => block.offsetTop);
+    part.style.display = '';
+    const by = below.map((block, at) => (tops[at] ?? 0) - block.offsetTop);
+    for (const block of holdMoved(below, by)) moved.add(block);
+  }
+  for (const part of arrived) {
+    part.style.transition = 'none';
+    part.style.opacity = '0';
+    // For good: with a layer of its own it isn't painted again at the end of the fade, which would
+    // count after all.
+    part.style.willChange = 'opacity';
+    moved.add(part);
+  }
+  release([...moved]);
+}
+
 /**
  * For what arrives late on a page, once it is there: it fades in, and the blocks below it slide out
  * of its way (9.8). A jump would count as a layout shift (PERF-N-001). Shown at once, it would also
@@ -69,33 +96,24 @@ function blocksAfter(arrived: HTMLElement): HTMLElement[] {
 export function slideBelow(arrived: HTMLElement | null | undefined): void {
   if (!arrived) return;
   const below = blocksAfter(arrived);
-  const tops = below.map((block) => block.offsetTop);
-  arrived.style.display = 'none';
-  // One that waits itself, as below, has no place yet.
-  const by = below.map((block, at) => block.offsetTop - (tops[at] ?? 0));
-
-  if (below.some((block) => block.style.translate === '' && away(block) !== 0)) {
-    // Something else arrived a moment ago. Chrome takes a block for one that jumped if it gets a new
-    // place while it slides, so they stop where they are until that is painted, two frames at most.
-    const held = holdMoved(below, []);
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        arrived.style.display = '';
-        if (arrived.isConnected) slideBelow(arrived);
-        else release(held);
-      });
-    });
+  if (waiting.length === 0 && below.every((block) => away(block) === 0)) {
+    show([arrived]);
     return;
   }
-
-  arrived.style.display = '';
-  const moved = holdMoved(below, by);
-  arrived.style.transition = 'none';
-  arrived.style.opacity = '0';
-  // For good: with a layer of its own it isn't painted again at the end of the fade, which would
-  // count after all.
-  arrived.style.willChange = 'opacity';
-  release([arrived, ...moved]);
+  // Something else arrived a moment ago. Chrome takes a block for one that jumped if it gets a new
+  // place while it slides, so they stop where they are until that is painted, two frames later.
+  arrived.style.display = 'none';
+  for (const block of holdMoved(below, [])) still.add(block);
+  const last = waiting.push(arrived);
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      // What came meanwhile may have stopped more blocks: then all of it shows after its wait.
+      if (waiting.length !== last) return;
+      const parts = waiting.filter((part) => part.isConnected);
+      waiting = [];
+      show(parts);
+    });
+  });
 }
 
 /**

@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { slideBelow, slideTo, useSlideBelow } from './slide-below';
 
 // What a browser can't be made to show on demand: something arrives while the page still makes room
-// for what came before it. How it looks, and that nothing jumps, is journey-semester.spec.ts's and
-// journey-home.spec.ts's.
+// for what came before it. How it looks, and that nothing jumps, is e2e/journey-semester.spec.ts's
+// and e2e/home.spec.ts's.
 
 /** jsdom lays nothing out: how high each element is, 0 for those left out, one below the other. */
 const heights = new Map<Element, number>();
@@ -64,6 +64,7 @@ function movesOf(elements: Record<string, HTMLElement>, change: () => void) {
   const spies = Object.entries(elements).map(([name, element]) =>
     vi.spyOn(element.style, 'translate', 'set').mockImplementation((value) => {
       if (value !== '') moves.push(`${name} ${value}`);
+      element.style.setProperty('translate', value);
     }),
   );
   change();
@@ -138,6 +139,40 @@ describe('PERF-N-001 9.8 what arrives while the page still makes room', () => {
     expect(arrived.style.transition).toContain('--motion-enter');
     expect(cards.style.translate).toBe('');
     expect(cards.style.transition).toMatch(SETTLES);
+  });
+
+  it('MOT-U-009 what comes during that wait joins it, and the blocks go to their new places once', () => {
+    const by = page(
+      `<main>
+        <header data-blocks><p>Hi</p><p>Line</p></header>
+        <section>Card</section><div>Cards</div><p>Edit</p>
+      </main>`,
+      { Line: 20, Card: 100 },
+    );
+    const [line, card, cards, edit] = [by('Line'), by('Card'), by('Cards'), by('Edit')];
+    sliding.set(cards, '0px -30px');
+    const next = () => movesOf({ card, cards, edit }, () => vi.advanceTimersToNextFrame());
+
+    const stops = movesOf({ card, cards, edit }, () => {
+      slideBelow(card);
+    });
+    expect(stops).toEqual(['cards 0 -30px']);
+    expect(next()).toEqual([]);
+    // A frame later, above the first. Those that stand still aren't on their way, and yet it waits.
+    sliding.clear();
+    slideBelow(line);
+    expect(line.style.display).toBe('none');
+    expect(next()).toEqual([]);
+    expect([line, card].map(({ style }) => style.display)).toEqual(['none', 'none']);
+
+    // Held once more, by all that came: 30 px still to go, 100 for the card and 20 for the line.
+    expect(next().slice(-3)).toEqual(['card 0 -20px', 'cards 0 -150px', 'edit 0 -120px']);
+    expect([line, card].map(({ style }) => style.display)).toEqual(['', '']);
+    for (const { style } of [line, card]) expect(style.transition).toContain('--motion-enter');
+    for (const { style } of [card, cards, edit]) {
+      expect(style.translate).toBe('');
+      expect(style.transition).toMatch(SETTLES);
+    }
   });
 
   it('PERF-N-001 taken away meanwhile, it leaves nothing out of place', () => {
