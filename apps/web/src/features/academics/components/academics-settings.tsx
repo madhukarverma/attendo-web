@@ -5,6 +5,7 @@ import { Skeleton } from '@attendo/ui/components/skeleton';
 import { useRouter } from 'next/navigation';
 import { useEffect, useEffectEvent, useId, useRef, useState, useTransition } from 'react';
 import { fill } from '../../../lib/copy';
+import { DeviceError } from '../../../lib/device-error';
 import { Loading } from '../../../lib/loading';
 import { useAddressParam } from '../../../lib/use-address-param';
 import {
@@ -23,7 +24,6 @@ import { useRefreshStudent, useStudent } from '../hooks/use-student';
 import { useTermSubjects } from '../hooks/use-term-subjects';
 import type { AcademicsData } from '../queries';
 import type { AcademicsCopy } from './copy';
-import { DeviceError } from './device-error';
 import { SemesterMove } from './semester-move';
 import { SubjectList } from './subject-list';
 
@@ -163,7 +163,7 @@ export function AcademicsSettings({ data, copy, steps }: AcademicsSettingsProps)
                 institutions={data.institutions}
                 initial={data.institution?.id ?? null}
                 save={saveCollege}
-                submitLabel={copy.context.save}
+                submitLabel={copy.save}
                 onBack={
                   data.institution === null
                     ? undefined
@@ -172,7 +172,7 @@ export function AcademicsSettings({ data, copy, steps }: AcademicsSettingsProps)
                         close(data.term === null ? 'form-title' : 'change-college');
                       }
                 }
-                backLabel={copy.context.cancel}
+                backLabel={copy.cancel}
                 onSaved={saved}
               />
             ) : (
@@ -185,7 +185,7 @@ export function AcademicsSettings({ data, copy, steps }: AcademicsSettingsProps)
                   initialProgramme={data.programmeId}
                   initialSemester={data.term?.semester ?? null}
                   save={changeSemesterAction}
-                  submitLabel={copy.context.save}
+                  submitLabel={copy.save}
                   onBack={
                     !required
                       ? () => {
@@ -197,7 +197,7 @@ export function AcademicsSettings({ data, copy, steps }: AcademicsSettingsProps)
                           }
                         : undefined
                   }
-                  backLabel={required ? copy.context.changeCollege : copy.context.cancel}
+                  backLabel={required ? copy.context.changeCollege : copy.cancel}
                   onSaved={saved}
                 />
               )

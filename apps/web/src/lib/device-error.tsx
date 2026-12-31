@@ -1,10 +1,10 @@
 import { Button } from '@attendo/ui/components/button';
 import { ErrorNote } from '@attendo/ui/components/error-note';
-import { helpHref } from '../../../lib/copy';
-import type { SubjectsCopy } from './copy';
+import { helpHref } from './copy';
+import type { DeviceCopy } from './device-copy';
 
 export interface DeviceErrorProps {
-  copy: Pick<SubjectsCopy, 'failed' | 'retry' | 'reportProblem'>;
+  copy: Pick<DeviceCopy, 'failed' | 'retry' | 'reportProblem'>;
   /** Asks again for what couldn't be loaded. */
   retry?: () => void;
 }

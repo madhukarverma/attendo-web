@@ -3,12 +3,12 @@ import type { CourseRecord, SubjectDetails } from '@attendo/core';
 import { Button } from '@attendo/ui/components/button';
 import { useEffect, useId, useRef, useState } from 'react';
 import { fill } from '../../../lib/copy';
+import { DeviceError } from '../../../lib/device-error';
 import { subjectColor } from '../../../lib/subject-color';
 import { useSubjectChanges } from '../hooks/use-subject-changes';
 import type { SubjectRow } from '../subject-store';
 import { AddSubject } from './add-subject';
 import type { SubjectsCopy } from './copy';
-import { DeviceError } from './device-error';
 import { SubjectForm } from './subject-form';
 
 // The term's subjects in Settings › Academics (ONB-F-006): each with its colour, Edit and
