@@ -2,7 +2,7 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { createQueryClient } from '../../../lib/sync/query-client';
 import type { College, Student } from '../student-queries';
 
@@ -183,6 +183,20 @@ describe('ACAD-F-002 before a term without subjects counts as empty', () => {
       expect(result.current).toBe(false);
     });
     expect(server.fetchStudent).not.toHaveBeenCalled();
+  });
+
+  it('SYNC-201 a server that never answers is waited for no longer than 8 seconds', async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    sync.syncNow.mockReturnValue(new Promise(() => undefined));
+    const { result } = ask('sem-1', true);
+    await act(() => vi.advanceTimersByTimeAsync(7_900));
+    expect(result.current).toBe(true);
+    await act(() => vi.advanceTimersByTimeAsync(200));
+    expect(result.current).toBe(false);
+    expect(sentry.reportError).not.toHaveBeenCalled();
   });
 
   it('SYS-900 a device that fails is reported, and the page still goes on', async () => {

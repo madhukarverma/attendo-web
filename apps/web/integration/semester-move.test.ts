@@ -94,6 +94,18 @@ async function onServer({ device: { supabase, userId } }: Before) {
   };
 }
 
+/** A connection that is lost as soon as the server has answered a request to `path`. */
+function offlineAfter(path: string): typeof fetch {
+  const online = fetch;
+  let lost = false;
+  return async (input, init) => {
+    if (lost) return offline(input, init);
+    const answer = await online(input, init);
+    lost = (input instanceof Request ? input.url : String(input)).includes(path);
+    return answer;
+  };
+}
+
 const BEFORE = { term: SEMESTER_1, archived: [], subjects: [], marks: 6 };
 const MOVED = { term: SEMESTER_2, archived: ['DSA', 'Maths'], subjects: SEVEN, marks: 6 };
 
@@ -113,9 +125,8 @@ describe('ACAD-F-002 moving to the next semester', () => {
     expect(
       await browser.send(() => page.moveSemester(userId, { ...change, next }, drafts)),
     ).toEqual({ ok: true });
-    const session = page.startSync();
-    await expect.poll(() => onServer(student)).toEqual(MOVED);
-    await session.stop();
+    // No other device finds the new semester without them.
+    expect(await onServer(student)).toEqual(MOVED);
     expect(await academics(student)).toMatchObject({
       term: { semester: 2 },
       serverSubjectCount: 7,
@@ -134,21 +145,38 @@ describe('ACAD-F-002 moving to the next semester', () => {
     vi.unstubAllGlobals();
     expect(await onServer(student)).toEqual(BEFORE);
 
-    // The server has the new term, and the page was closed: Settings offers its subjects.
+    // The server took the new term, but its answer was lost.
     await browser.send(() => changeSemesterAction(TO_SEMESTER_2));
     expect(await onServer(student)).toEqual({ ...BEFORE, term: SEMESTER_2 });
+
+    // Again, and the connection goes right after the server has answered: the next page sends the
+    // subjects.
+    vi.stubGlobal('fetch', offlineAfter('set_academic_context'));
+    expect(await move()).toEqual({ ok: true });
+    vi.unstubAllGlobals();
+    expect(await onServer(student)).toEqual({ ...BEFORE, term: SEMESTER_2 });
+    page = await browser.load(userId);
+    const session = page.startSync();
+    await expect.poll(() => onServer(student)).toEqual(MOVED);
+    await session.stop();
+  });
+
+  test('ACAD-F-002 ONB-F-006 closed once the server has the new term, Settings offers its subjects', async () => {
+    const student = await studentBeforeTheMove();
+    const { browser, userId } = student;
+    const drafts = await offered(student);
+    await browser.send(() => changeSemesterAction(TO_SEMESTER_2));
+
+    const page = await browser.load(userId);
     expect(await academics(student)).toMatchObject({
       term: { semester: 2 },
       serverSubjectCount: 0,
       subjects: { termId: SEMESTER_2 },
     });
-
-    // Again, and the page is closed before anything is sent: the next one sends it.
-    expect(await move()).toEqual({ ok: true });
-    expect((await onServer(student)).subjects).toEqual([]);
-    page = await browser.load(userId);
+    await page.addSubjects(userId, drafts);
     const session = page.startSync();
-    await expect.poll(() => onServer(student)).toEqual(MOVED);
+    // Semester I's stay unarchived, and no screen shows them (Stage 3 clarification m).
+    await expect.poll(() => onServer(student)).toEqual({ ...MOVED, archived: [] });
     await session.stop();
   });
 

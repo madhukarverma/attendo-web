@@ -85,10 +85,11 @@ export interface SemesterChange {
 
 /**
  * Moves the student on. First this device gets what others have added or archived. Then the server
- * takes the new term, and only then the device its subjects, which sync sends soon after: if the
- * page is closed between the two, Settings › Academics offers the new term's subjects as it does
- * for any term without. Nothing has changed unless it is `ok`, or the answer was lost: then doing
- * it again ends well.
+ * takes the new term, and only then the device its subjects: if the page is closed between the
+ * two, Settings › Academics offers the new term's subjects as it does for any term without. They
+ * are sent before the move is over, so that the student's other devices don't offer them as well;
+ * where that fails, sync goes on trying. Nothing has changed unless it is `ok`, or the answer was
+ * lost: then doing it again ends well.
  */
 export async function moveSemester(
   userId: string,
@@ -99,6 +100,8 @@ export async function moveSemester(
   if (unreached !== null) return { ok: false, code: unreached };
   const { programmeId, id: termId } = next;
   const changed = await changeSemesterAction({ institutionId, programmeId, termId });
-  if (changed.ok) await moveSubjects(userId, { from, to: termId }, drafts);
+  if (!changed.ok) return changed;
+  await moveSubjects(userId, { from, to: termId }, drafts);
+  await syncNow(userId);
   return changed;
 }

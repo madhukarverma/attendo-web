@@ -9,7 +9,8 @@ import { fakeSupabase, MCA, NITT, pack, SEM1_TERM, SEM2_TERM } from '../../../te
 import { loadTerms } from '../../onboarding';
 
 // ACAD-F-002 Home's card for the next semester: from the day it is offered, until "Later" or the
-// move. The rules are proved in packages/core, and the move itself in integration/.
+// move. The rules are proved in packages/core, the move itself in integration/, and how Home makes
+// room for the card in e2e/journey-semester.spec.ts.
 
 vi.hoisted(() => {
   // The onboarding module's entry also brings its pages, which read the public variables.
@@ -64,7 +65,6 @@ async function home(day: IsoDate) {
       <main>
         <h1 tabIndex={-1}>Hi, Asha</h1>
         {await SemesterMoveCard()}
-        <div data-testid="below" />
       </main>
     </QueryClientProvider>,
   );
@@ -104,8 +104,6 @@ describe('ACAD-F-002 Home offers the next semester', () => {
     expect(screen.getByRole('link', { name: 'Set up Semester II' }).getAttribute('href')).toBe(
       '/app/settings/academics?move=1',
     );
-    // What is below it was moved by CSS alone, which has let go of it (9.8).
-    expect(screen.getByTestId('below').style.translate).toBe('');
   });
 
   it('ACAD-F-002 once it has started, it says so', async () => {

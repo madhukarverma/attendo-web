@@ -295,6 +295,32 @@ describe('ACAD-F-002 the move to the next semester', () => {
     expect(action()).toBeNull();
   });
 
+  it('back in the old semester afterwards, the page starts afresh', async () => {
+    move.moveSemester.mockResolvedValue({ ok: true });
+    actions.changeSemesterAction.mockResolvedValue({ ok: true });
+    window.history.replaceState(null, '', '/app/settings/academics?move=1');
+    const { rerender } = render(await show());
+    await user().click(save());
+    await vi.waitFor(() => {
+      expect(router.refresh).toHaveBeenCalledTimes(1);
+    });
+    rerender(await show({ ...chosen, current_term_id: SEM2_TERM }));
+    await user().click(screen.getByRole('button', { name: 'Change programme or semester' }));
+    await user().click(screen.getByRole('radio', { name: /^Semester I(?!I)/u }));
+    await user().click(screen.getByRole('button', { name: 'Save' }));
+    await vi.waitFor(() => {
+      expect(router.refresh).toHaveBeenCalledTimes(2);
+    });
+    rerender(await show());
+    // Neither the move, which is offered again, nor the card that said it was done.
+    const context = screen.getByRole('heading', { name: 'College and semester' });
+    await vi.waitFor(() => {
+      expect(document.activeElement).toBe(context);
+    });
+    expect(action()).not.toBeNull();
+    expect(screen.queryByText(/is saved, with every mark/u)).toBeNull();
+  });
+
   it('SYNC-201 a move that fails says so and stays, with what was picked', async () => {
     move.moveSemester.mockResolvedValue({ ok: false, code: 'SYNC-201' });
     // Home's card opens it at once.

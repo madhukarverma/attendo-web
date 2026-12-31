@@ -1,6 +1,7 @@
 'use client';
 import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { useEffect, useEffectEvent, useState } from 'react';
+import { inTime, isLate } from '../../../lib/in-time';
 import type { Loaded } from '../../../lib/loading';
 import { reportLazily } from '../../../lib/sentry/report-lazily';
 import { useDeviceSync } from '../../../lib/sync/sync-provider';
@@ -45,11 +46,14 @@ export function useRefreshStudent(): () => Promise<void> {
   };
 }
 
+/** A screen waits no longer than this for a server that may not answer. */
+const ASK_FOR_MS = 8000;
+
 /**
  * Whether the server is still to be asked again before a term without subjects counts as empty
  * (ACAD-F-002): on another device the student may have moved to the next semester, which archives
- * this one's, or this device doesn't have the new term's yet. Without a connection it is what it
- * is.
+ * this one's, or this device doesn't have the new term's yet. Without a connection, or
+ * without an answer in time, it is what it is.
  */
 export function useAskAgain(termId: string | null, empty: boolean): boolean {
   const { userId } = useDeviceSync();
@@ -62,8 +66,10 @@ export function useAskAgain(termId: string | null, empty: boolean): boolean {
   useEffect(() => {
     if (!empty) return;
     let live = true;
-    ask()
-      .catch(reportLazily)
+    inTime(ask(), ASK_FOR_MS)
+      .catch((error: unknown) => {
+        if (!isLate(error)) reportLazily(error);
+      })
       .finally(() => {
         if (live) setAsked(termId);
       });

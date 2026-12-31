@@ -39,6 +39,28 @@ export async function appSettled(page: Page): Promise<void> {
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
 }
 
+/** How much the page has jumped since it opened (CLS, PERF-N-001); 0 in WebKit, which can't say. */
+export function layoutShift(page: Page): Promise<number> {
+  return page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        const observer = new PerformanceObserver((list) => {
+          resolve(
+            list
+              .getEntriesByType('layout-shift')
+              .reduce((sum, shift) => sum + ('value' in shift ? Number(shift.value) : 0), 0),
+          );
+        });
+        // Every page has this one, so an answer comes also without a jump.
+        for (const type of ['layout-shift', 'navigation']) {
+          if (PerformanceObserver.supportedEntryTypes.includes(type)) {
+            observer.observe({ type, buffered: true });
+          }
+        }
+      }),
+  );
+}
+
 /** An error the page announces, by its code: Next.js's route announcer is an alert too. */
 export function errorAlert(page: Page, code: string): Locator {
   return page.getByRole('alert').filter({ hasText: code });

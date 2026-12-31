@@ -35,9 +35,10 @@ export class PageBrowser extends Browser {
    */
   async load(userId: string) {
     vi.resetModules();
-    const [subjects, marks, account, shared, move, term, student, provider, sync] =
+    const [subjects, settings, marks, account, shared, move, term, student, provider, sync] =
       await Promise.all([
         import('../src/features/onboarding/subject-store'),
+        import('../src/features/academics/subject-store'),
         import('../src/features/attendance/mark-store'),
         import('../src/features/settings/sign-out-store'),
         import('../src/features/academics/student-data'),
@@ -50,6 +51,7 @@ export class PageBrowser extends Browser {
     const heard: { snapshot: SyncSnapshot | null } = { snapshot: null };
     return {
       ...subjects,
+      ...settings,
       ...marks,
       ...account,
       ...shared,

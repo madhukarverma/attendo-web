@@ -54,8 +54,8 @@ export function AcademicsSettings({ data, copy, steps }: AcademicsSettingsProps)
   const refreshStudent = useRefreshStudent();
   const offered = useSemesterMove();
   const [asked, ask] = useAddressParam('move');
-  // The semester the student has just left, by name.
-  const [movedFrom, setMovedFrom] = useState<string | null>(null);
+  // The move just made here: the semester left, by name, and the term that is current since.
+  const [moved, setMoved] = useState<{ from: string; to: string } | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const focusNext = useRef<string | null>(null);
   // A different college clears the programme and term, so the semester step follows the save.
@@ -96,6 +96,8 @@ export function AcademicsSettings({ data, copy, steps }: AcademicsSettingsProps)
   }, [termId]);
 
   function open(form: Exclude<Editing, null>) {
+    // A semester chosen here starts afresh: back in the one before, the move waits to be asked for.
+    if (asked !== null) ask(null);
     setEditing(form);
     focusNext.current = 'form-title';
   }
@@ -237,7 +239,7 @@ export function AcademicsSettings({ data, copy, steps }: AcademicsSettingsProps)
             }}
             onMoved={() => {
               reload('moved-title', () => {
-                setMovedFrom(semesterName);
+                setMoved({ from: semesterName, to: next.id });
               });
             }}
           />
@@ -248,7 +250,7 @@ export function AcademicsSettings({ data, copy, steps }: AcademicsSettingsProps)
 
   return (
     <div ref={root} className="flex flex-col gap-8">
-      {movedFrom !== null && (
+      {moved?.to === term.id && (
         <section aria-labelledby={movedId} className="ui-card flex flex-col gap-2">
           <h2
             id={movedId}
@@ -258,7 +260,7 @@ export function AcademicsSettings({ data, copy, steps }: AcademicsSettingsProps)
           >
             {fill(copy.move.doneTitle, { semester: semesterName })}
           </h2>
-          <p className="text-ink-2">{fill(copy.move.done, { semester: movedFrom })}</p>
+          <p className="text-ink-2">{fill(copy.move.done, { semester: moved.from })}</p>
         </section>
       )}
       <section aria-labelledby={contextId} className="ui-card flex flex-col gap-4">
