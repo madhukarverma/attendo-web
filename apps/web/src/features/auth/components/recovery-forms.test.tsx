@@ -102,8 +102,11 @@ describe('AUTH-F-004 forgot password', () => {
     const send = screen.getByRole('button', { name: 'Send link' });
     for (let press = 1; press <= 2; press += 1) {
       await user.click(send);
-      expect(send.getAttribute('aria-disabled')).toBeNull();
       expect((await screen.findByRole('alert')).textContent).toContain('(AUTH-108)');
+      // Busy for the moment that the answer takes; a wait for the check would last 10 seconds.
+      await waitFor(() => {
+        expect(send.getAttribute('aria-disabled')).toBeNull();
+      });
     }
     expect(turnstile.reset).not.toHaveBeenCalled();
   });
