@@ -27,7 +27,7 @@
       "hero": {
         "title": "Know exactly how many classes you can miss.",
         "lead": "Attendo tracks your attendance for every subject and tells you, in plain numbers, when you're safe and when to show up.",
-        "picture": "Attendo's Classes screen on a phone. DLCO: 87%, on track, can miss 2, marked present today. DS Lab: 60%, below 75%, attend the next 3.",
+        "picture": "Attendo's Classes screen on a phone, with the day's subjects in class order. DLCO, 8:30 AM to 9:20 AM: 87%, on track, can miss 2, marked present. DS Lab, 9:20 AM to 11:00 AM: 60%, below 75%, attend the next 3.",
         "start": "Get started, it's free",
         "signIn": "Sign in"
       },
@@ -60,7 +60,8 @@
         },
         "timetable": {
           "title": "Timetable and calendar",
-          "text": "See today's classes at a glance and add your timetable to Google Calendar or any calendar app."
+          "text": "See today's classes at a glance and add your timetable to Google Calendar or any calendar app.",
+          "picture": "Tuesday on Attendo's Timetable screen: DLCO at 8:30 AM, DS Lab at 9:20 AM, DSA at 11:00 AM and OS at 11:50 AM."
         },
         "tasks": {
           "title": "Tasks and focus",
@@ -135,7 +136,7 @@
     },
     "help": {
       "title": "Help",
-      "description": "Answers to common questions about Attendo: signing up, marking attendance, the 75% rule, groups, sync, offline use, and what each error code means.",
+      "description": "Answers to common questions about Attendo: signing up, marking attendance, the 75% rule, your timetable, groups, offline use, and what each error code means.",
       "lead": "Answers to common questions about Attendo. Search, or browse by topic.",
       "search": {
         "label": "Search help",
@@ -160,6 +161,10 @@
             "change": {
               "question": "Can I change my semester or subjects later?",
               "answer": "Yes. Everything you chose while setting up can be changed in Settings › Academics: your college, programme, semester and subjects."
+            },
+            "nextSemester": {
+              "question": "How do I move to the next semester?",
+              "answer": "Two weeks before it starts, or as soon as your semester has ended, Home offers it: press the button there, check your new subjects, and you've moved. The same is in Settings › Academics, under Move to the next semester. Your old subjects are archived with every mark. You can't change those marks afterwards, so correct any mistakes in Classes first. Your timetable starts empty, ready for the new classes."
             }
           }
         },
@@ -196,6 +201,19 @@
             }
           }
         },
+        "timetable": {
+          "title": "Timetable and calendar",
+          "questions": {
+            "add": {
+              "question": "How do I add my timetable?",
+              "answer": "Open Timetable: on a phone it's in the menu behind the round button with your initial, on a computer in the list at the side. Press Add a class and choose the subject, the day and the times, and a room if you like. The class then repeats every week, and pressing it lets you change or delete it. From then on Classes lists each day's subjects in class order, and Home shows your next class."
+            },
+            "link": {
+              "question": "How do I see my timetable in Google Calendar or Apple Calendar?",
+              "answer": "In Settings › Calendar sync, choose Create my calendar link, then Add to Google Calendar, or Add to Apple Calendar or Outlook. You see your classes, the college's holidays and exams, and your own events there. Google Calendar takes a link only on a computer, and then shows it on your phone too. Changes take a while to reach it, often 8 to 24 hours. Anyone who has the link can see your timetable and your events, so keep it to yourself. If someone else gets it, choose Reset link or Turn off there, and the old link stops working."
+            }
+          }
+        },
         "groups": {
           "title": "Class groups",
           "questions": {
@@ -214,7 +232,7 @@
           "questions": {
             "offline": {
               "question": "Does Attendo work without internet?",
-              "answer": "Yes, once you've opened it on that device with internet. From then on Home, Classes and your subjects open without it too, and marks are saved on your device first. They sync to your account when you're back online and reach your other devices within a minute. On an iPhone or iPad, and in Safari on a Mac, open Attendo with internet at least every 7 days: after a week without a visit, the browser clears what a site keeps on the device, marks that haven't synced included. The app on your Home Screen isn't cleared like that, but it starts without the marks that haven't synced, so connect before you add it."
+              "answer": "Yes, once you've opened it on that device with internet. From then on Home, Classes, your subjects, the timetable and the calendar open without it too, and your marks, classes and events are saved on your device first. They sync to your account when you're back online and reach your other devices within a minute. On an iPhone or iPad, and in Safari on a Mac, open Attendo with internet at least every 7 days: after a week without a visit, the browser clears what a site keeps on the device, changes that haven't synced included. The app on your Home Screen isn't cleared like that, but it starts without the changes that haven't synced, so connect before you add it."
             },
             "install": {
               "question": "Can I install Attendo like an app?",
@@ -366,7 +384,7 @@
     "offline": {
       "title": "You're offline",
       "text": "This page needs the internet. It opens by itself once you're back online.",
-      "app": "If you're signed in, Home, Classes and your subjects open without it, and what you mark is saved on this device until then.",
+      "app": "If you're signed in, Home, Classes, your subjects, the timetable and the calendar open without it, and what you change is saved on this device until then.",
       "classes": "Open Classes"
     },
     "error": {

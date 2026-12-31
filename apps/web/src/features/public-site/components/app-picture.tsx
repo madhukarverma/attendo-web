@@ -10,6 +10,8 @@ import subjectsDark from '../pictures/subjects-dark.avif';
 import subjectsLight from '../pictures/subjects-light.avif';
 import swipeDark from '../pictures/swipe-dark.avif';
 import swipeLight from '../pictures/swipe-light.avif';
+import timetableDark from '../pictures/timetable-dark.avif';
+import timetableLight from '../pictures/timetable-light.avif';
 
 // The app itself on the landing page (10.1). e2e/landing-pictures.spec.ts takes them.
 const PICTURES = {
@@ -18,6 +20,7 @@ const PICTURES = {
   subject: [subjectLight, subjectDark],
   subjects: [subjectsLight, subjectsDark],
   swipe: [swipeLight, swipeDark],
+  timetable: [timetableLight, timetableDark],
 } as const;
 
 export interface AppPictureProps {

@@ -8,10 +8,10 @@ import { AppPicture } from './app-picture';
 
 // The landing page `/` (PUB-F-001, 10.1): the hero with its one h1, "How it works" in three
 // steps, the feature sections (alternating sides, not an icon grid), the privacy promise and a
-// final call to action. The hero, the steps and the section about working offline show the app
-// itself; the sections of later stages say that they come later, and keep a mascot, a decorative
-// drawing hidden from screen readers (PUB-N-010), until their screens exist. Everything here is
-// static HTML (PUB-N-009) with no JavaScript of its own.
+// final call to action. The hero, the steps and the sections about what exists show the app itself;
+// the sections of later stages say that they come later, and keep a mascot, a decorative drawing
+// hidden from screen readers (PUB-N-010), until their screens exist. Everything here is static HTML
+// (PUB-N-009) with no JavaScript of its own.
 
 const STEPS = [
   { key: 'subjects', picture: 'subjects' },
@@ -28,13 +28,13 @@ const FEATURES = [
       ['pentose', 'happy'],
     ],
   },
-  { key: 'timetable', art: [['phosphate', 'neutral']] },
+  { key: 'timetable', art: null },
   { key: 'tasks', art: [['base', 'happy']] },
   { key: 'grades', art: [['pentose', 'happy']] },
   { key: 'offline', art: null },
 ] as const satisfies readonly {
   key: string;
-  /** Null once the feature is there, and the app itself is shown. */
+  /** Null once the feature is there: the app itself is shown, in the picture of the same name. */
   art: readonly (readonly [MascotKind, MascotMood])[] | null;
 }[];
 
@@ -125,7 +125,7 @@ export async function Landing() {
               {feature.art === null ? (
                 <div className="landing-art overflow-hidden px-8 pt-8">
                   <div className="landing-phone landing-phone--top mx-auto max-w-[18rem]">
-                    <AppPicture of="offline" alt={t('features.offline.picture')} />
+                    <AppPicture of={feature.key} alt={t(`features.${feature.key}.picture`)} />
                   </div>
                 </div>
               ) : (

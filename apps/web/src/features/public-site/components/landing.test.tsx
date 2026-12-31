@@ -48,7 +48,7 @@ describe('PUB-F-001 the landing page', () => {
     // What isn't there yet says so.
     for (const [name, later] of [
       ['Class groups', 1],
-      ['Timetable and calendar', 1],
+      ['Timetable and calendar', 0],
       ['Tasks and focus', 1],
       ['Grades with SGPA and CGPA', 1],
       ['Works offline, installs like an app', 0],
@@ -67,7 +67,8 @@ describe('PUB-F-001 the landing page', () => {
   it('PUB-N-010 every drawing is decorative and hidden from screen readers', async () => {
     const { container } = render(await Landing());
     const drawings = container.querySelectorAll('svg');
-    expect(drawings.length).toBeGreaterThan(5);
+    // The mascots of what comes later: three for class groups, one each for tasks and grades.
+    expect(drawings).toHaveLength(5);
     for (const svg of drawings) expect(svg.closest('[aria-hidden="true"]')).not.toBeNull();
   });
 });
