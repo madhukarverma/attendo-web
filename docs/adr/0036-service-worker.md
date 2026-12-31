@@ -46,12 +46,24 @@ it has all the scripts and styles that the page runs:
   shows, the page keeps what it has at the bottom clear of it (`--ui-toast-room` in the UI kit), and
   it waits while another message, a sheet or a menu shows.
 
-Nothing reloads by itself. The browser looks for a new release whenever a page is opened; a tab that
-stays open looks when the student comes back to it, at most once an hour. The worker answers a page
-at once and takes over a second later: until then a page that has just been left still counts as
-open, and the older worker is busy with the one that follows it. Asked for in that second, the
-takeover hadn't come after 8 seconds in one of the ways Chromium was tried (a private window with
-Playwright's settings); asked for a second later, it always came.
+Nothing reloads by itself. The worker answers a page at once and takes over a second later: until
+then a page that has just been left still counts as open, and the older worker is busy with the one
+that follows it. Asked for in that second, the takeover hadn't come after 8 seconds in one of the
+ways Chromium was tried (a private window with Playwright's settings); asked for a second later, it
+always came.
+
+**Looking for a new release** is the browser's work whenever a page is opened. No page looks by
+itself, as pages did until 31 Dec 2026. Safari takes what is asked of a registration in turn, its
+own look, a second after a page opened, included. A page that had asked for one more look, and was
+left before its turn came, held up the line for good, also after its tab was closed (WebKit 27.2):
+in no tab could a page register the worker, no new release came, and the pages opened next weren't
+kept. So a page has the active worker look (`look` in `apps/web/src/sw/open-pages.ts`), which goes
+on when the page is left, and takes 10 seconds at most: a silent network would keep it from handing
+over to the next. It does so when the student comes back to a tab that stayed open, at most once an
+hour, and before it speaks of a release that waited already as the page opened. That one may not be
+the site's any more, after yet another or when it was taken back, and a page that came from the
+server is of the one that is. For the same reason a page takes the registration that is there
+(`getRegistration()`), which waits for nothing, and registers the worker only when there is none.
 
 **Syncing in the background** (4.4.7, D4). While changes wait for a connection, the page has the
 browser note the tag `attendo-sync`. Chrome and Edge wake the worker once there is a connection, and
@@ -65,12 +77,13 @@ installed app asks the browser not to clear its data when the device runs out of
 
 **Taking it away.** `apps/web/src/sw/remove.ts` is a worker that deletes every copy and removes
 itself. Each build makes both; in an emergency one constant in `apps/web/serwist.config.ts` has the
-site serve this one, at the same address (`docs/runbooks/incident.md`). It asks for the takeover at
-once, and once more a second later: asked for only while a page was still loading, it hadn't come
-after a minute there. The browser tests take the workers from the build and not from the site, so
-they pass in that release too. Tried once on Vercel, on 28 Dec 2026: Chrome opened a preview, which
-then got a build that served `remove.ts`; at the next opening of a page it had no worker and no copy
-left.
+site serve this one, at the same address (`docs/runbooks/incident.md`). It asks for the takeover
+every 3 seconds, and not sooner. Asked for only once, while a page was still loading, it hadn't come
+after a minute. Asked for at once, it could come in the middle of a page's loading: Chromium then
+failed some of what the page was asking for, in 61 of 500 page loads on GitHub's machines (30 Dec
+2026). The browser tests take the workers from the build and not from the site, so they pass in that
+release too. Tried once on Vercel, on 28 Dec 2026: Chrome opened a preview, which then got a build
+that served `remove.ts`; at the next opening of a page it had no worker and no copy left.
 
 **What it does with a request** (`apps/web/src/sw/requests.ts`):
 

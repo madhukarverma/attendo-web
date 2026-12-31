@@ -1,4 +1,5 @@
-import type { ToPage } from '../lib/pwa/messages';
+import { inTime } from '../lib/in-time';
+import { LOOK_MS, type ToPage } from '../lib/pwa/messages';
 import { isUnder } from '../lib/routing/access';
 import type { Release } from './copies';
 
@@ -37,6 +38,19 @@ export async function compare(
   port?.postMessage(same);
   if (!same || page === null || !('id' in page)) return;
   if (await isAlone(page.id, worker.clients)) await worker.skipWaiting();
+}
+
+/**
+ * Looks for a new release, and tells the page that asked once it has. When a page looks by itself
+ * and is left before its turn comes, Safari does nothing more with the registration (ADR-0036).
+ */
+export async function look(
+  { ports: [port] }: Pick<ExtendableMessageEvent, 'ports'>,
+  registration: Pick<ServiceWorkerRegistration, 'update'>,
+): Promise<void> {
+  // Without a connection there is none to be had. While this one is busy no other can take over.
+  await inTime(registration.update(), LOOK_MS).catch(() => undefined);
+  port?.postMessage(true);
 }
 
 /**

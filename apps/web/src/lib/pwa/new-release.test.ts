@@ -13,6 +13,10 @@ const HOUR_MS = 60 * 60 * 1000;
 class Worker extends EventTarget {
   state: ServiceWorkerState = 'installing';
   readonly heard: string[] = [];
+  /** What it finds when a page has it look for a new release. */
+  look: () => void = () => undefined;
+  /** Whether it says when it has looked. */
+  answers = true;
   constructor(readonly files: readonly string[] = ['/_next/static/chunks/newer.js']) {
     super();
   }
@@ -20,6 +24,10 @@ class Worker extends EventTarget {
     this.heard.push(message.type);
     if (message.type === 'runs') {
       port?.postMessage(message.files.every((file) => this.files.includes(file)));
+    }
+    if (message.type === 'look') {
+      this.look();
+      if (this.answers) port?.postMessage(true);
     }
   }
   become(state: ServiceWorkerState) {
@@ -30,16 +38,24 @@ class Worker extends EventTarget {
 
 /** The site's worker as this browser has it, and the newer one that the server has, if any. */
 class Registration extends EventTarget {
-  active: Worker | null = new Worker(OWN);
+  active: Worker | null;
   waiting: Worker | null = null;
   installing: Worker | null = null;
   /** What the server has: found at the next look. */
   next: Worker | null = null;
-  readonly update = vi.fn(() => {
-    if (this.next !== null) this.find(this.next);
-    this.next = null;
-    return Promise.resolve();
-  });
+  /** The page's own way to look, which Safari may never come back from (ADR-0036). */
+  readonly update = vi.fn();
+  constructor(active = new Worker(OWN)) {
+    super();
+    this.active = active;
+    active.look = () => {
+      if (this.next !== null) this.find(this.next);
+      this.next = null;
+    };
+  }
+  looks() {
+    return this.active?.heard.filter((message) => message === 'look').length;
+  }
   find(worker: Worker) {
     this.installing = worker;
     this.dispatchEvent(new Event('updatefound'));
@@ -119,24 +135,75 @@ describe('4.8 a new version says so', () => {
     const registration = new Registration();
     registration.waiting = new Worker();
     registration.waiting.state = 'installed';
-    registration.update.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     watch(registration);
     await vi.waitFor(() => {
       expect(tell).toHaveBeenCalledTimes(1);
     });
   });
 
-  it('4.8 not to a page that is of the new version already, nor of a yet newer one', async () => {
-    const registration = new Registration();
-    // Two releases since the tab was opened: this page came from the server, of the second one.
+  it('4.8 and 10 seconds later when nobody says that it has been looked for', async () => {
+    const active = new Worker(OWN);
+    active.answers = false;
+    const registration = new Registration(active);
     registration.waiting = new Worker();
     registration.waiting.state = 'installed';
-    registration.next = new Worker(OWN);
+    vi.useFakeTimers();
+    watch(registration);
+    await vi.waitFor(() => {
+      expect(active.heard).toEqual(['look']);
+    });
+    await vi.advanceTimersByTimeAsync(9_000);
+    expect(tell).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(tell).toHaveBeenCalledTimes(1);
+  });
+
+  it('4.8 and one that is still installing then', async () => {
+    const registration = new Registration();
+    registration.installing = new Worker();
     watch(registration);
     await settle();
+    expect(tell).not.toHaveBeenCalled();
+    registration.installed();
+    await vi.waitFor(() => {
+      expect(tell).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it.each([
+    ['there has been another since', new Worker(['/_next/static/chunks/older.js'])],
+    ['it has been taken back', new Worker(OWN)],
+  ])('4.8 not to a page from the server for one that waited before: %s', async (_, active) => {
+    const registration = new Registration(active);
+    registration.waiting = new Worker();
+    registration.waiting.state = 'installed';
+    const { heard } = registration.waiting;
+    // The server has the release that this page is of.
+    active.look = () => {
+      registration.find(new Worker(OWN));
+      registration.installed();
+    };
+    watch(registration);
+    await settle();
+    expect(heard).toEqual(['runs']);
+    expect(registration.waiting.heard).toEqual(['runs']);
+    expect(tell).not.toHaveBeenCalled();
+  });
+
+  it('4.8 nor when the page hears of the newest one a moment after the look', async () => {
+    const active = new Worker(OWN);
+    const registration = new Registration(active);
+    registration.waiting = new Worker();
+    registration.waiting.state = 'installed';
+    const found = new Worker(OWN);
+    active.look = () => {
+      registration.installing = found;
+    };
+    watch(registration);
+    await settle();
+    registration.find(found);
     registration.installed();
     await settle();
-    expect(registration.waiting.heard).toEqual(['runs']);
     expect(tell).not.toHaveBeenCalled();
   });
 
@@ -170,32 +237,36 @@ describe('4.8 a new version says so', () => {
 });
 
 describe('4.8 looking for a new version', () => {
-  it('4.8 OPS-N-006 as the page opens, and when the student comes back to it, once an hour', async () => {
+  it('4.8 OPS-N-006 when the student comes back to the page, once an hour', async () => {
     const registration = new Registration();
     watch(registration);
-    expect(registration.update).toHaveBeenCalledTimes(1);
     comeBack(HOUR_MS - 1);
-    expect(registration.update).toHaveBeenCalledTimes(1);
     comeBack(1, 'hidden');
-    expect(registration.update).toHaveBeenCalledTimes(1);
+    // Nor as the page opened: the browser looks then.
+    expect(registration.looks()).toBe(0);
     registration.next = new Worker();
     comeBack(0);
-    expect(registration.update).toHaveBeenCalledTimes(2);
+    expect(registration.looks()).toBe(1);
     registration.installed();
     await vi.waitFor(() => {
       expect(tell).toHaveBeenCalledTimes(1);
     });
     comeBack(HOUR_MS / 2);
-    expect(registration.update).toHaveBeenCalledTimes(2);
+    expect(registration.looks()).toBe(1);
+    // It is the worker that looks. A page that did, and was left before its turn came, would have
+    // Safari do nothing more with the registration.
+    expect(registration.update).not.toHaveBeenCalled();
   });
 
-  it('4.8 not as the first page opens: the worker is of its own release', () => {
+  it('4.8 not at the first worker on the device: it is of the first page’s own release', async () => {
     const registration = new Registration();
     registration.active = null;
+    registration.installing = new Worker(OWN);
     watch(registration);
-    expect(registration.update).not.toHaveBeenCalled();
-    comeBack(HOUR_MS);
-    expect(registration.update).toHaveBeenCalledTimes(1);
+    const first = registration.installing;
+    registration.installed();
+    await settle();
+    expect(first.heard).toEqual([]);
   });
 });
 

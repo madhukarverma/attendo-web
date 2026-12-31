@@ -3,7 +3,8 @@
 import type { PackStatus } from '../academics/types';
 import type { Checked, FieldError } from '../checked';
 import { FIRST_DATE, isIsoDate, LAST_DATE, type IsoDate } from '../dates/local';
-import { cleanText, codePointLength } from '../text';
+import { codePointLength } from '../text';
+import { cleanText } from '../text/clean';
 
 /** `calendar_kind`. */
 export type CalendarKind =

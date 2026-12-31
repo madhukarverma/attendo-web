@@ -2,7 +2,8 @@
 // they need, and give the same rows back. A class group's slots come with Stage 4.
 import type { Checked, FieldError } from '../checked';
 import { isLocalTime, type LocalTime } from '../dates/local';
-import { cleanText, codePointLength } from '../text';
+import { codePointLength } from '../text';
+import { cleanText } from '../text/clean';
 
 /** When a class takes place each week. */
 export interface SlotTimes {

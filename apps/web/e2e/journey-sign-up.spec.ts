@@ -44,8 +44,13 @@ test.describe('14.2-1 sign up with email, verify, onboard, reach Home', { tag: '
     }
 
     await chooseSemesterOne(page);
+    const course = page.getByRole('checkbox', { name: /^CA719 / });
+    await course.uncheck();
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Your subjects' })).toBeVisible();
+    // A tick that isn't saved lasts a reload (D4). The server doesn't know it, so once it shows the
+    // step's scripts run: until then it takes no press (ADR-0035).
+    await expect(course).not.toBeChecked();
     await finishOnboarding(page);
     await expect(page.getByText("You're all set")).toBeVisible();
   });

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { askToSync, compare } from './open-pages';
+import { later } from '../test/later';
+import { askToSync, compare, look } from './open-pages';
 
 // 4.8, 4.4.7: what the service worker and the Attendo pages that are open tell each other.
 
@@ -72,6 +73,37 @@ describe('4.8 a page asks whether it is of the release that waits', () => {
     open.pages.shift();
     await aSecond();
     expect(skipWaiting).not.toHaveBeenCalled();
+  });
+});
+
+describe('4.8 a page has the worker look for a new release', () => {
+  /** The page's port, and the look that ends when the test says so. */
+  function looks() {
+    const port = { postMessage: vi.fn() };
+    const looking = later<ServiceWorkerRegistration>();
+    const event = { ports: [port] } as unknown as ExtendableMessageEvent;
+    const done = look(event, { update: () => looking.promise });
+    return { answer: port.postMessage, looking, done };
+  }
+
+  it('4.8 and hears when it has looked, also without a connection', async () => {
+    const { answer, looking, done } = looks();
+    await Promise.resolve();
+    expect(answer).not.toHaveBeenCalled();
+    looking.fail(new TypeError('Failed to fetch'));
+    await done;
+    expect(answer).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
+  it('4.8 after 10 seconds at the latest: while it looks no new release takes over', async () => {
+    vi.useFakeTimers();
+    const { answer, done } = looks();
+    await vi.advanceTimersByTimeAsync(9_999);
+    expect(answer).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    await done;
+    expect(answer).toHaveBeenCalledExactlyOnceWith(true);
+    vi.useRealTimers();
   });
 });
 

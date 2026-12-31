@@ -22,11 +22,15 @@ export async function openOffline(
   // Not for a student who is signing out, or whose page this isn't.
   if (!holdsSession(userId)) return;
   if (!marked) await caches.open(mark);
-  const registration = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+  const { serviceWorker } = navigator;
+  // To register waits, in Safari, until the browser has looked for a new release (ADR-0036).
+  const registration =
+    (await serviceWorker.getRegistration()) ??
+    (await serviceWorker.register('/sw.js', { updateViaCache: 'none' }));
   watchReleases(registration, tellOfRelease);
   // As it starts it fetches the first pages by itself: asked for again here, they are there then,
   // unless the connection failed, or another student signed in.
-  const { active, waiting } = await navigator.serviceWorker.ready;
+  const { active, waiting } = await serviceWorker.ready;
   const message: ToWorker = { type: 'keep', addresses: [...FIRST_PAGES, pathname] };
   for (const worker of [active, waiting]) worker?.postMessage(message);
   // An installed app asks the browser not to clear what it keeps when the device is short of space.
