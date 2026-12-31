@@ -4,8 +4,7 @@ import { followLazily } from './follow-lazily';
 
 // The parts of a page that show the same data of this device follow it together (spec 4.4.4): the
 // first one starts its reader, the last one to go stops it, and one that joins later has at once
-// what the others have. Each reader opens the device database, which a slow phone feels
-// (PERF-N-005).
+// what the others have. So a slow phone reads it once (PERF-N-005).
 
 /** A store's reader: tells `listener` what `key` names, now and after each change, until its stop. */
 export type DeviceReader<T> = (
@@ -38,6 +37,18 @@ const LOADING: Loaded<never> = { state: 'loading' };
 /** By what loads the reader, then by what it reads. */
 const followers = new WeakMap<LoadReader<unknown>, Map<string, Follower<unknown>>>();
 
+/**
+ * How to read again what couldn't be read. One "Try again" (9.12) does it for all of the page: what
+ * keeps one reader from the device keeps the others too, and not each of them has a button.
+ */
+const unread = new Set<() => void>();
+
+function retry() {
+  const all = [...unread];
+  unread.clear();
+  for (const again of all) again();
+}
+
 function followersOf<T>(load: LoadReader<T>): Map<string, Follower<T>> {
   let all = followers.get(load);
   if (all === undefined) {
@@ -56,19 +67,18 @@ function start<T>(load: LoadReader<T>, { userId, key }: Followed): Follower<T> {
     follower.data = data;
     for (const listener of follower.listeners) listener(data);
   };
+  const again = () => {
+    follower.stop();
+    tell(LOADING);
+    read();
+  };
   const read = () => {
     let live = true;
     const fail = (error: unknown) => {
       if (!live) return;
       reportLazily(error);
-      tell({
-        state: 'failed',
-        retry() {
-          follower.stop();
-          tell(LOADING);
-          read();
-        },
-      });
+      unread.add(again);
+      tell({ state: 'failed', retry });
     };
     const stop = followLazily(async () => {
       const reader = await load();
@@ -84,6 +94,7 @@ function start<T>(load: LoadReader<T>, { userId, key }: Followed): Follower<T> {
     }, fail);
     follower.stop = () => {
       live = false;
+      unread.delete(again);
       stop();
     };
   };
@@ -91,9 +102,10 @@ function start<T>(load: LoadReader<T>, { userId, key }: Followed): Follower<T> {
   return follower;
 }
 
-/** What the page has of it already: loading, unless something else on it follows the same. */
+/** What the page has of it already: loading, unless something else on it has read the same. */
 export function followedSoFar<T>(load: LoadReader<T>, what: Followed): Loaded<T> {
-  return followersOf(load).get(nameOf(what))?.data ?? LOADING;
+  const data = followersOf(load).get(nameOf(what))?.data;
+  return data?.state === 'ready' ? data : LOADING;
 }
 
 /**

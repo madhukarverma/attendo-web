@@ -207,6 +207,55 @@ describe('4.4.4 what a screen shows of the data on this device', () => {
     expect(shown()).toBe('7 subjects');
   });
 
+  it('9.12 one "Try again" reads all again that the page couldn’t read', async () => {
+    render(
+      <>
+        <Probe of="term-1" />
+        <Probe of="term-2" />
+        <Probe of="term-3" />
+      </>,
+    );
+    await act(() => Promise.resolve());
+    const [first, second, third] = following;
+    act(() => {
+      first?.fail(new Error('read failed'));
+      second?.fail(new Error('read failed'));
+      third?.tell('7 subjects');
+    });
+    const all = () => screen.getAllByRole('paragraph').map(({ textContent }) => textContent);
+    expect(all()).toEqual(['failed', 'failed', '7 subjects']);
+    fireEvent.click(screen.getAllByRole('button')[0] ?? document.body);
+    expect(all()).toEqual(['loading', 'loading', '7 subjects']);
+    await act(() => Promise.resolve());
+    expect(following.map(({ key }) => key)).toEqual([
+      'term-1',
+      'term-2',
+      'term-3',
+      'term-1',
+      'term-2',
+    ]);
+  });
+
+  it('9.12 a failure goes with its page: the next one starts anew, and an old "Try again" starts nothing', async () => {
+    const { rerender } = render(<Probe key="Home" of="term-1" />);
+    const first = await current('term-1');
+    act(() => {
+      first.fail(new Error('read failed'));
+    });
+    rerender(<Probe key="Classes" of="term-1" />);
+    expect(shown()).toBe('loading');
+    const second = await current('term-1');
+    act(() => {
+      second.fail(new Error('read failed'));
+    });
+    // After a sign-out that failed it still shows, until the device has answered again.
+    device.generation = 1;
+    rerender(<Probe key="Classes" of="term-1" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await current('term-1');
+    expect(following).toHaveLength(3);
+  });
+
   it('a screen that goes while its store loads never starts it', async () => {
     render(
       <StrictMode>
