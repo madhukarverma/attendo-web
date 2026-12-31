@@ -58,15 +58,22 @@ export function useAskAgain(termId: string | null, empty: boolean): boolean {
   const { userId } = useDeviceSync();
   const refreshStudent = useRefreshStudent();
   const [asked, setAsked] = useState<string | null>(null);
-  const ask = useEffectEvent(async () => {
-    const { syncNow } = await import('../../../lib/sync/device-write');
+  const client = useQueryClient();
+  /** Whether the term is empty after all. If not, the screen is about to hear why. */
+  const ask = useEffectEvent(async (term: string) => {
+    const [{ syncNow }, { hasSubjects }] = await Promise.all([
+      import('../../../lib/sync/device-write'),
+      import('../subject-store'),
+    ]);
     if ((await syncNow(userId)) === null) await refreshStudent();
+    const current = client.getQueryData(studentQuery(userId).queryKey)?.term?.id;
+    return current === term && !(await hasSubjects(userId, term));
   });
   useEffect(() => {
-    if (!empty) return;
+    if (!empty || termId === null) return;
     let live = true;
-    void tryInTime(ask(), ASK_FOR_MS).then(() => {
-      if (live) setAsked(termId);
+    void tryInTime(ask(termId), ASK_FOR_MS).then((stillEmpty = true) => {
+      if (live && stillEmpty) setAsked(termId);
     });
     return () => {
       live = false;

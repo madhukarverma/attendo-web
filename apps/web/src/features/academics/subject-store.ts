@@ -1,7 +1,7 @@
 import { systemClock, type SubjectDetails, type SubjectDraft } from '@attendo/core';
 import { watchRows, type SyncRows } from '@attendo/sync';
 import { followDevice } from '../../lib/sync/device-read';
-import { writeOnDevice } from '../../lib/sync/device-write';
+import { afterWrites, writeOnDevice } from '../../lib/sync/device-write';
 import { subjectColumns, subjectRow } from '../onboarding';
 
 // A term's subjects on this device (spec 6.4, ONB-F-006): followed as they change, and written
@@ -22,6 +22,14 @@ export function watchSubjects(
     (db) => watchRows(db, 'subjects', 'term_id', [termId], listener, onError),
     onError,
   );
+}
+
+/** Whether the term has a subject on this device now, archived ones aside. */
+export function hasSubjects(userId: string, termId: string): Promise<boolean> {
+  return afterWrites(userId, async ({ db }) => {
+    const rows = await db.subjects.where('term_id').equals(termId).toArray();
+    return rows.some((row) => row.deleted_at === null && row.archived_at === null);
+  });
 }
 
 /**

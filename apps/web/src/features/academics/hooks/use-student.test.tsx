@@ -15,6 +15,8 @@ const server = vi.hoisted(() => ({ fetchStudent: vi.fn(), fetchCollege: vi.fn() 
 vi.mock('../student-data', () => server);
 const sync = vi.hoisted(() => ({ syncNow: vi.fn() }));
 vi.mock('../../../lib/sync/device-write', () => sync);
+const device = vi.hoisted(() => ({ hasSubjects: vi.fn() }));
+vi.mock('../subject-store', () => device);
 const sentry = vi.hoisted(() => ({ reportError: vi.fn() }));
 vi.mock('../../../lib/sentry/report', () => sentry);
 
@@ -46,6 +48,7 @@ beforeEach(() => {
   server.fetchStudent.mockReset().mockResolvedValue(asha);
   server.fetchCollege.mockReset().mockResolvedValue(nitt);
   sync.syncNow.mockReset().mockResolvedValue(null);
+  device.hasSubjects.mockReset().mockResolvedValue(false);
   sentry.reportError.mockReset();
 });
 afterEach(() => {
@@ -168,6 +171,7 @@ describe('ACAD-F-002 before a term without subjects counts as empty', () => {
     });
     expect(sync.syncNow).toHaveBeenCalledExactlyOnceWith(USER);
     expect(server.fetchStudent).toHaveBeenCalledTimes(1);
+    server.fetchStudent.mockResolvedValue({ ...asha, term: { ...asha.term, id: 'sem-2' } });
     rerender({ termId: 'sem-2', empty: true });
     expect(result.current).toBe(true);
     await waitFor(() => {
@@ -176,7 +180,26 @@ describe('ACAD-F-002 before a term without subjects counts as empty', () => {
     expect(sync.syncNow).toHaveBeenCalledTimes(2);
   });
 
+  it('ACAD-F-002 what the server brought is waited for: subjects, or another term', async () => {
+    // The screen hears of both a moment after they are here.
+    const answered = () => act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    device.hasSubjects.mockResolvedValue(true);
+    const { result, rerender } = ask('sem-1', true);
+    await answered();
+    expect(device.hasSubjects).toHaveBeenCalledExactlyOnceWith(USER, 'sem-1');
+    expect(result.current).toBe(true);
+    rerender({ termId: 'sem-1', empty: false });
+    expect(result.current).toBe(false);
+
+    device.hasSubjects.mockResolvedValue(false);
+    server.fetchStudent.mockResolvedValue({ ...asha, term: { ...asha.term, id: 'sem-2' } });
+    rerender({ termId: 'sem-1', empty: true });
+    await answered();
+    expect(result.current).toBe(true);
+  });
+
   it('SYNC-201 without a connection it is what it is', async () => {
+    client.setQueryData(studentQuery(USER).queryKey, asha);
     sync.syncNow.mockResolvedValue('SYNC-201');
     const { result } = ask('sem-1', true);
     await waitFor(() => {

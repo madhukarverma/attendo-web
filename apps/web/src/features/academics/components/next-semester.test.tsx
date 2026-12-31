@@ -54,7 +54,9 @@ const { SemesterMoveCard } = await import('./semester-move-card');
 
 const term = { id: SEM1_TERM, semester: 1, startsOn: '2026-08-13', endsOn: '2026-12-17' };
 const student = { displayName: 'Asha Rao', institutionId: NITT, programmeId: MCA, term };
-const card = () => screen.queryByRole('region', { name: /Semester II/u });
+const CARD = { name: /Semester II/u };
+const card = () => screen.queryByRole('region', CARD);
+const arrived = () => screen.findByRole('region', CARD);
 
 /** Home on this day in India, with the greeting above the card. */
 async function home(day: IsoDate) {
@@ -68,7 +70,7 @@ async function home(day: IsoDate) {
       </main>
     </QueryClientProvider>,
   );
-  // Everything the card asks for is in.
+  // What the card asks for is in, and there was time to show it.
   await waitFor(() => {
     expect(server.fetchTerms).toHaveBeenCalledWith(USER, MCA);
   });
@@ -100,7 +102,7 @@ describe('ACAD-F-002 Home offers the next semester', () => {
     expect(card()).toBeNull();
     cleanup();
     await home('2026-12-18');
-    expect(card()?.textContent).toMatch(/^Semester II starts on Mon, 4 Jan/u);
+    expect((await arrived()).textContent).toMatch(/^Semester II starts on Mon, 4 Jan/u);
     expect(screen.getByRole('link', { name: 'Set up Semester II' }).getAttribute('href')).toBe(
       '/app/settings/academics?move=1',
     );
@@ -108,12 +110,12 @@ describe('ACAD-F-002 Home offers the next semester', () => {
 
   it('ACAD-F-002 once it has started, it says so', async () => {
     await home('2027-01-04');
-    expect(card()?.textContent).toMatch(/^Semester II started on Mon, 4 Jan/u);
+    expect((await arrived()).textContent).toMatch(/^Semester II started on Mon, 4 Jan/u);
   });
 
   it('ACAD-F-002 "Later" puts it off for three days, and the focus stays on the page', async () => {
     await home('2026-12-31');
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Later' }));
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Later' }));
     await waitFor(() => {
       expect(card()).toBeNull();
     });
@@ -124,7 +126,7 @@ describe('ACAD-F-002 Home offers the next semester', () => {
     expect(card()).toBeNull();
     cleanup();
     await home('2027-01-03');
-    expect(card()).not.toBeNull();
+    await arrived();
   });
 
   it('ACAD-F-002 is gone once the student has moved', async () => {

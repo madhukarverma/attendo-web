@@ -94,8 +94,10 @@ async function deviceHas(rows: SubjectRow[]) {
   await vi.waitFor(() => {
     expect(store.watching.listener).not.toBeNull();
   });
-  act(() => {
+  // Awaited: a save may still be ending, and then React puts off what an act() leaves unawaited.
+  await act(() => {
     store.watching.listener?.(rows);
+    return Promise.resolve();
   });
 }
 
