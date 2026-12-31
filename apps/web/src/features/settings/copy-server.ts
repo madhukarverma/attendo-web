@@ -1,5 +1,6 @@
 import 'server-only';
 import { getTranslations } from 'next-intl/server';
+import { deviceCopy } from '../../lib/device-copy-server';
 import type {
   AccountCopy,
   AppearanceCopy,
@@ -25,7 +26,7 @@ async function errorCopy(): Promise<SettingsErrorCopy> {
 export async function appearanceCopy(): Promise<AppearanceCopy> {
   const t = await getTranslations('settings.appearance');
   return {
-    ...(await errorCopy()),
+    ...(await deviceCopy()),
     theme: {
       label: t('theme.label'),
       light: t('theme.light'),

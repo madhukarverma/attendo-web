@@ -59,12 +59,26 @@ function firstPaint({ userId }: Device): string {
     .join(', ');
 }
 
+type Preferences = ReturnType<typeof userPreferencesDefaults>;
+
 /** On their other device the student has chosen these cards, and a dark theme. */
-async function choose(device: Device, home_layout: HomeLayout): Promise<void> {
+async function choose(
+  device: Device,
+  home_layout: HomeLayout,
+  more: Partial<Preferences> = {},
+): Promise<void> {
   const { userId: id, engine } = device;
   const row = { ...userPreferencesDefaults(), id, user_id: id, deleted_at: null };
-  await engine.save('user_preferences', { ...row, theme: 'dark', home_layout });
+  await engine.save('user_preferences', { ...row, theme: 'dark', home_layout, ...more });
   await syncAll(device);
+}
+
+/** The page has opened its database, which has nothing yet. */
+async function opened({ userId }: Device): Promise<void> {
+  const { name } = openSyncDatabase(userId);
+  await expect
+    .poll(async () => (await indexedDB.databases()).map((database) => database.name))
+    .toContain(name);
 }
 
 /** The student's preferences as their other device has them, once it has synced. */
@@ -141,7 +155,6 @@ describe('8.3 "Edit Home" and the student’s other devices', () => {
     await expect.poll(() => before.at(-1)).toBe('attendance, next_class');
     cleanup();
     // As after a sign-out that the server couldn't finish. Without a connection nothing comes back.
-    const { name } = openSyncDatabase(device.userId);
     await openSyncDatabase(device.userId).delete();
     vi.stubGlobal('fetch', offline);
     const next = await browser.load(device.userId);
@@ -150,14 +163,38 @@ describe('8.3 "Edit Home" and the student’s other devices', () => {
       const cards = shown === null || shown === 'unknown' ? String(shown) : cardsOf(shown);
       return `${cards}; ${next.useHomeLayoutToEdit() === null ? 'as it is' : 'to edit'}`;
     });
-    await expect
-      .poll(async () => (await indexedDB.databases()).map((database) => database.name))
-      .toContain(name);
+    await opened(device);
     expect(said).toEqual(['attendance, next_class; as it is']);
     vi.unstubAllGlobals();
     window.dispatchEvent(new Event('online'));
     await expect.poll(() => said.at(-1)).toBe('attendance, next_class; to edit');
     expect(said).toHaveLength(2);
+  });
+
+  test('SET-F-010 SET-F-030 HOME-F-002 a theme picked on a new device leaves the student’s other settings as they were', async () => {
+    const { device, page } = await studentWithPage();
+    const hidden = showCard(FIRST, 'exams', false);
+    await choose(device, hidden, { motion_mode: 'none' });
+    vi.stubGlobal('fetch', offline);
+    // Settings › Appearance: its controls are there once the page knows the row.
+    const said = page.show(() => {
+      const { theme, motion } = page.useAppearance() ?? {};
+      return page.usePreferences().state === 'ready'
+        ? `${String(theme)}, ${String(motion)}`
+        : 'waits';
+    });
+    await opened(device);
+    expect(said).toEqual(['waits']);
+    // Nor would a change from anywhere else be taken.
+    await expect(page.savePreferences(device.userId, { theme: 'light' })).rejects.toThrow('yet');
+    vi.unstubAllGlobals();
+    window.dispatchEvent(new Event('online'));
+    await expect.poll(() => said).toEqual(['waits', 'dark, none']);
+
+    await page.savePreferences(device.userId, { theme: 'light' });
+    await expect
+      .poll(() => elsewhere(device))
+      .toMatchObject({ theme: 'light', motion_mode: 'none', home_layout: hidden });
   });
 
   test('HOME-F-002 4.4.4 quick changes without a connection show once each, and all go up', async () => {
@@ -197,9 +234,8 @@ describe('5.4 5.5 Home’s day and the student’s other device', () => {
     page.open(createElement(Fragment, null, ...(await Promise.all(cards))));
   }
 
-  /** Saves on the other device, and has this page look for it. */
-  async function thereSave(device: Device, ...saves: Parameters<Device['engine']['save']>[]) {
-    for (const change of saves) await device.engine.save(...change);
+  /** Has this page look for what the other device has saved. */
+  async function comeBack(device: Device): Promise<void> {
     await syncAll(device);
     window.dispatchEvent(new Event('focus'));
   }
@@ -212,24 +248,26 @@ describe('5.4 5.5 Home’s day and the student’s other device', () => {
     await expect.poll(() => cardSays('Next class')).toContain('Add your weekly classes');
 
     const dsa = slot(device, subjectId, { weekday: 4, room: 'B201' });
-    await thereSave(device, ['timetable_slots', dsa]);
+    await device.engine.save('timetable_slots', dsa);
+    await comeBack(device);
     await expect.poll(() => cardSays('Next class')).toContain('Now: DSA, B201, until 10:00 AM');
     await expect.poll(() => cardSays('Attendance')).toContain('1 class today, 0 marked');
 
-    await thereSave(device, ['timetable_slots', { ...dsa, starts_at: '14:00', ends_at: '15:00' }]);
+    const moved = { ...dsa, starts_at: '14:00', ends_at: '15:00' };
+    await device.engine.save('timetable_slots', moved);
+    await comeBack(device);
     await expect.poll(() => cardSays('Next class')).toContain('Next: DSA at 2:00 PM in B201');
 
     const exam = event(device, { starts_on: '2026-11-13', ends_on: '2026-11-13' });
-    await thereSave(device, ['personal_events', exam]);
+    await device.engine.save('personal_events', exam);
+    await comeBack(device);
     await expect.poll(() => cardSays('Exams')).toContain('TomorrowQuiz');
 
     const today = { starts_on: '2026-11-12', ends_on: '2026-11-12' };
     const wedding = event(device, { ...today, kind: 'holiday', title: 'Wedding' });
-    await thereSave(
-      device,
-      ['personal_events', wedding],
-      ['personal_events', { ...exam, deleted_at: new Date().toISOString() }],
-    );
+    await device.engine.save('personal_events', wedding);
+    await device.engine.remove('personal_events', exam.id);
+    await comeBack(device);
     await expect.poll(() => cardSays('Next class')).toContain('No classes today: Wedding');
     expect(cardSays('Attendance')).toContain('No classes today: Wedding');
     expect(cardSays('Exams')).not.toContain('Quiz');

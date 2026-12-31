@@ -1,15 +1,16 @@
 'use client';
 import { resolveMotionMode, type MotionMode, type ThemeChoice } from '@attendo/ui';
 import { Card } from '@attendo/ui/components/card';
-import { ErrorNote } from '@attendo/ui/components/error-note';
 import { SegmentedControl } from '@attendo/ui/components/segmented-control';
 import { Skeleton } from '@attendo/ui/components/skeleton';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { chooseMotion, chooseTheme } from '../../../lib/appearance/appearance';
 import type { PreferenceChange } from '../../../lib/appearance/device-preferences';
 import { useAppearance } from '../../../lib/appearance/use-appearance';
+import { usePreferences } from '../../../lib/appearance/use-preferences';
 import { useReducedMotion } from '../../../lib/appearance/use-reduced-motion';
-import { helpHref } from '../../../lib/copy';
+import { DeviceError } from '../../../lib/device-error';
+import { Loading } from '../../../lib/loading';
 import { reportLazily } from '../../../lib/sentry/report-lazily';
 import { useDeviceSync } from '../../../lib/sync/sync-provider';
 import type { AppearanceCopy } from '../copy';
@@ -17,25 +18,36 @@ import type { AppearanceCopy } from '../copy';
 // Settings › Appearance (SET-F-010, SET-F-030): the theme and the motion mode. A choice applies
 // at once on this device (the stored copy, which the shell puts on <html>), then is saved to the
 // user's preferences row through the sync engine and pushed, so the student's other devices
-// follow. The controls wait for the stored copy, so they never slide from a default on load.
+// follow. The controls wait until the page has that row (use-preferences.ts).
+
+/** A segmented control's place. */
+const CONTROL = {
+  height: '44px',
+  radius: 'var(--corner-full)',
+  className: 'reveal-after-150ms',
+} as const;
 
 export function AppearanceForm({ copy }: { copy: AppearanceCopy }) {
-  const appearance = useAppearance();
+  const copyHere = useAppearance();
+  const preferences = usePreferences();
+  const appearance = preferences.state === 'ready' ? copyHere : null;
+  const waits = appearance === null && preferences.state !== 'failed';
   const reduced = useReducedMotion();
   const device = useDeviceSync();
-  const [failed, setFailed] = useState(false);
+  const [unsaved, setUnsaved] = useState(false);
+  const title = useRef<HTMLHeadingElement>(null);
   const themeHint = useId();
   const motionHint = useId();
 
   async function save(change: PreferenceChange): Promise<void> {
-    setFailed(false);
+    setUnsaved(false);
     try {
       const { savePreferences } = await import('../../../lib/appearance/device-preferences');
       await savePreferences(device.userId, change);
     } catch (error) {
       // Applied here already; only keeping it failed.
       reportLazily(error);
-      setFailed(true);
+      setUnsaved(true);
     }
   }
 
@@ -52,11 +64,16 @@ export function AppearanceForm({ copy }: { copy: AppearanceCopy }) {
   return (
     <>
       <Card as="section" aria-labelledby={`${themeHint}-title`} className="flex flex-col gap-3">
-        <h2 id={`${themeHint}-title`} className="text-h3">
+        <h2
+          ref={title}
+          id={`${themeHint}-title`}
+          tabIndex={-1}
+          className="text-h3 focus:outline-none"
+        >
           {copy.theme.label}
         </h2>
         {appearance === null ? (
-          <Skeleton height="44px" radius="var(--corner-full)" />
+          waits && <Skeleton {...CONTROL} />
         ) : (
           <SegmentedControl<ThemeChoice>
             label={copy.theme.label}
@@ -79,7 +96,7 @@ export function AppearanceForm({ copy }: { copy: AppearanceCopy }) {
           {copy.motion.label}
         </h2>
         {appearance === null ? (
-          <Skeleton height="44px" radius="var(--corner-full)" />
+          waits && <Skeleton {...CONTROL} />
         ) : (
           <SegmentedControl<MotionMode>
             label={copy.motion.label}
@@ -97,14 +114,28 @@ export function AppearanceForm({ copy }: { copy: AppearanceCopy }) {
           {reduced && <p>{copy.motion.reduced}</p>}
         </div>
       </Card>
-      {failed && (
-        <ErrorNote
-          announce
-          message={copy.errors['SYS-900']}
-          code="SYS-900"
-          report={{ href: helpHref('SYS-900'), label: copy.reportProblem }}
+      {waits && (
+        // Below both, so that nothing moves as the controls come.
+        <Loading
+          label={copy.loading}
+          slowNote={copy.stillLoading}
+          className="flex flex-col"
+          testId="appearance-loading"
+        >
+          {null}
+        </Loading>
+      )}
+      {preferences.state === 'failed' && (
+        <DeviceError
+          copy={copy}
+          retry={() => {
+            // The note goes, and its button with it.
+            title.current?.focus();
+            preferences.retry();
+          }}
         />
       )}
+      {unsaved && <DeviceError copy={copy} />}
     </>
   );
 }

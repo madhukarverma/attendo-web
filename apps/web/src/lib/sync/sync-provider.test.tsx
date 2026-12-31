@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
+import { userPreferencesDefaults } from '@attendo/db';
 import type { SyncChip, SyncSnapshot } from '@attendo/sync';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { useEffect } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { watchPreferences } from '../appearance/watch-preferences';
 
 // The provider starts sync for the signed-in user, shares what the engine reports, passes on what
 // the page saved, and gives the pages a query client (spec 4.4, 4.6).
@@ -41,6 +43,9 @@ const preferences = vi.hoisted(() => ({ unwatch: vi.fn(), watchPreferences: vi.f
 vi.mock('../appearance/watch-preferences', () => ({
   watchPreferences: preferences.watchPreferences.mockImplementation(() => preferences.unwatch),
 }));
+const copies = vi.hoisted(() => ({ mirrorPreferences: vi.fn(), mirrorHomeLayout: vi.fn() }));
+vi.mock('../appearance/appearance', () => copies);
+vi.mock('../appearance/home-layout', () => copies);
 
 interface Shared {
   onRestored: () => void;
@@ -149,11 +154,20 @@ describe('4.4.8 the sync provider', () => {
     expect(coordinate.stop).toHaveBeenCalledTimes(1);
   });
 
-  it('SET-F-010 follows the preferences row for the appearance, until unmounted', async () => {
+  it('SET-F-010 HOME-F-002 follows the preferences row into both stored copies, until unmounted', async () => {
     const { unmount } = renderWithDevice();
     await vi.waitFor(() => {
-      expect(preferences.watchPreferences).toHaveBeenCalledWith('user-1', expect.any(Function));
+      expect(preferences.watchPreferences).toHaveBeenCalledTimes(1);
     });
+    const [userId, , listener] = preferences.watchPreferences.mock.lastCall as Parameters<
+      typeof watchPreferences
+    >;
+    expect(userId).toBe('user-1');
+    expect(copies.mirrorPreferences).not.toHaveBeenCalled();
+    const row = { ...userPreferencesDefaults(), deleted_at: null };
+    listener(row);
+    expect(copies.mirrorPreferences).toHaveBeenCalledExactlyOnceWith(row);
+    expect(copies.mirrorHomeLayout).toHaveBeenCalledExactlyOnceWith('user-1', row.home_layout);
     unmount();
     expect(preferences.unwatch).toHaveBeenCalledTimes(1);
   });

@@ -46,15 +46,10 @@ export function prepaintStyle(card: string, unknown: 'block' | 'none') {
   return { display: `var(--home-${card}, ${unknown})`, order: `var(--home-${card}-place, 0)` };
 }
 
-/** The copy that the student's row makes; null until this page has read the row. */
+/** The copy that the student's row makes, as this page last heard of it. */
 let inRow: string | null = null;
 /** How many of this page's own changes are on their way to the row. */
 let saving = 0;
-
-/** Whether this page has read the student's row, or heard from the server that they have none. */
-export function homeRowRead(): boolean {
-  return inRow !== null;
-}
 
 function followRow(): void {
   // Of two quick changes the first arrives in the row while the second already shows.
@@ -63,8 +58,7 @@ function followRow(): void {
 
 /**
  * "Edit Home": in force at once, then saved to the student's row, which goes to their other devices.
- * Refused when the row couldn't be saved: then what the row has is in force again. Only once the
- * row has been read (`homeRowRead`), since saving one that isn't there yet starts from the defaults.
+ * Refused when the row couldn't be saved: then what the row has is in force again.
  */
 export async function saveHomeLayout(userId: string, layout: HomeLayout): Promise<void> {
   const copy = copyOf(userId, layout);
@@ -80,15 +74,10 @@ export async function saveHomeLayout(userId: string, layout: HomeLayout): Promis
   }
 }
 
-/**
- * The row changed (a pull, another tab): the copy follows it. Null while this page can't know the
- * row: what the copy says of the student still holds, but nothing may be changed.
- */
-export function mirrorHomeLayout(userId: string, layout: HomeLayout | null): void {
-  const read = homeRowRead();
-  inRow = layout && copyOf(userId, layout);
+/** The row changed (a pull, another tab): the copy follows it. */
+export function mirrorHomeLayout(userId: string, layout: HomeLayout): void {
+  inRow = copyOf(userId, layout);
   followRow();
-  if (homeRowRead() !== read) stored.tell();
 }
 
 /** Sign-out (4.4.9). */

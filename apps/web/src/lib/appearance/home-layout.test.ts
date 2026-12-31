@@ -6,7 +6,6 @@ import { runPrepaint } from '../../test/prepaint';
 import { forgetAppearance } from './appearance';
 import {
   forgetHomeLayout,
-  homeRowRead,
   mirrorHomeLayout,
   parseHomeLayout,
   saveHomeLayout,
@@ -38,19 +37,15 @@ afterEach(() => {
 
 describe('HOME-F-002 the stored layout', () => {
   it('follows the row, tells who listens, and writes nothing when unchanged', () => {
-    const write = vi.spyOn(Storage.prototype, 'setItem');
-    const heard = vi.fn(() => [stored(), homeRowRead()]);
+    const heard = vi.fn();
     const stop = subscribeHome(heard);
-    expect([stored(), homeRowRead()]).toEqual([null, false]);
+    expect(stored()).toBeNull();
     mirrorHomeLayout('user-1', EXAMS_FIRST);
-    expect(heard).toHaveLastReturnedWith([EXAMS_FIRST, true]);
     mirrorHomeLayout('user-1', EXAMS_FIRST);
-    expect(write).toHaveBeenCalledTimes(1);
-    // The row can't be known any more, as in a sign-out that fails halfway: the copy still can.
-    mirrorHomeLayout('user-1', null);
-    expect(heard).toHaveLastReturnedWith([EXAMS_FIRST, false]);
+    expect(stored()).toEqual(EXAMS_FIRST);
+    expect(heard).toHaveBeenCalledTimes(1);
     forgetHomeLayout();
-    expect(heard).toHaveLastReturnedWith([null, false]);
+    expect(stored()).toBeNull();
     stop();
   });
 
