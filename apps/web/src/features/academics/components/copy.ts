@@ -1,3 +1,4 @@
+import type { SheetCopy } from '../../../lib/form-sheet/copy';
 import type { OnboardingCopy } from '../../onboarding';
 
 // Settings › Academics' words (ONB-F-006), and those that change a subject elsewhere (8.4), resolved
@@ -5,10 +6,10 @@ import type { OnboardingCopy } from '../../onboarding';
 // settings sections. The onboarding steps it shows bring their own copy (OnboardingCopy).
 
 /** The subject form's words (8.4). Onboarding names the fields that "Add another subject" has too. */
-export interface SubjectFormCopy extends Pick<
-  OnboardingCopy['subjects'],
-  'name' | 'code' | 'type' | 'types' | 'problems'
-> {
+export interface SubjectFormCopy
+  extends
+    Pick<OnboardingCopy['subjects'], 'name' | 'code' | 'type' | 'types' | 'problems'>,
+    Pick<SheetCopy, 'save' | 'cancel'> {
   target: string;
   /** Keeps {percent}, the college's minimum. */
   targetNote: string;
@@ -18,12 +19,10 @@ export interface SubjectFormCopy extends Pick<
   colour: string;
   /** By colour index (9.2). */
   colours: readonly string[];
-  save: string;
-  cancel: string;
 }
 
 /** Adding, editing, archiving and restoring a subject, wherever it is. */
-export interface SubjectsCopy {
+export interface SubjectsCopy extends SheetCopy {
   subjects: {
     title: string;
     /** "Your subjects for {semester}. ...", with {semester} left in for the client. */
@@ -61,12 +60,6 @@ export interface SubjectsCopy {
     back: string;
     add: string;
   };
-  /** Names the button that closes the form's sheet. */
-  close: string;
-  /** SYS-900's message, for a change the device couldn't save. */
-  failed: string;
-  retry: string;
-  reportProblem: string;
 }
 
 export interface AcademicsCopy extends SubjectsCopy {
@@ -78,8 +71,6 @@ export interface AcademicsCopy extends SubjectsCopy {
     note: string;
     change: string;
     changeCollege: string;
-    save: string;
-    cancel: string;
   };
   pick: { title: string; lead: string; save: string };
   /** Moving to the next semester (ACAD-F-002). All but `action` keep {semester} for the client. */
@@ -91,8 +82,6 @@ export interface AcademicsCopy extends SubjectsCopy {
     doneTitle: string;
     done: string;
   };
-  loading: string;
-  stillLoading: string;
 }
 
 /** Home's card for the move (ACAD-F-002). */
