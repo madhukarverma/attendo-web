@@ -4,6 +4,7 @@ import {
   formatDay,
   formatDayOfMonth,
   formatMonth,
+  formatTime,
   formatWeekdayInitial,
 } from './dates';
 
@@ -31,5 +32,17 @@ describe('0.6 a calendar date without its year', () => {
   it('8.4 names its month, with the year', () => {
     expect(formatMonth('2026-08-31')).toBe('August 2026');
     expect(formatMonth('2027-01-01')).toBe('January 2027');
+  });
+});
+
+describe('0.6 a time of day', () => {
+  it.each([
+    ['00:05', '12:05 AM'],
+    ['09:00', '9:00 AM'],
+    ['11:59', '11:59 AM'],
+    ['12:00', '12:00 PM'],
+    ['14:30', '2:30 PM'],
+  ])('0.6 %s reads "%s"', (time, text) => {
+    expect(formatTime(time)).toBe(text);
   });
 });

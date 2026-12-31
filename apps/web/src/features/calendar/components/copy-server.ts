@@ -1,6 +1,6 @@
 import 'server-only';
 import { getTranslations } from 'next-intl/server';
-import type { MascotLineCopy } from './copy';
+import type { MascotLineCopy, NoClassesCopy } from './copy';
 
 const TITLE = { title: '{title}' };
 const DAY_OF = { ...TITLE, day: '{day}', of: '{of}' };
@@ -19,5 +19,16 @@ export async function mascotLineCopy(): Promise<MascotLineCopy> {
     weekend: t('weekend'),
     tomorrow: t('tomorrow', TITLE),
     upcoming: t('upcoming', { ...TITLE, count: '{count}' }),
+  };
+}
+
+export async function noClassesCopy(): Promise<NoClassesCopy> {
+  const t = await getTranslations('calendar.noClasses');
+  return {
+    holiday: t('holiday', TITLE),
+    weekend: t('weekend'),
+    notStarted: t('notStarted'),
+    ended: t('ended'),
+    free: t('free'),
   };
 }
