@@ -9,6 +9,8 @@ import { cx } from './helpers';
 export interface Segment<T extends string> {
   value: T;
   label: string;
+  /** In a choice of days: this one is today. A ring shows it and screen readers say it. */
+  today?: boolean;
 }
 
 export interface SegmentedControlProps<T extends string> {
@@ -57,6 +59,7 @@ export function SegmentedControl<T extends string>({
           className={cx(
             'ui-segmented__segment',
             segment.value === value && 'ui-segmented__segment--on',
+            segment.today && 'ui-segmented__segment--today',
           )}
         >
           <input
@@ -65,6 +68,7 @@ export function SegmentedControl<T extends string>({
             name={groupName}
             value={segment.value}
             checked={segment.value === value}
+            aria-current={segment.today ? 'date' : undefined}
             onChange={() => {
               onChange(segment.value);
             }}
