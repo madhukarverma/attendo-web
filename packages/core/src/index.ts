@@ -21,6 +21,7 @@ export type {
 } from './academics/types';
 export { isLab, shortName } from './academics/short-name';
 export type { ShortNameInput } from './academics/short-name';
+export { semesterMoveOffer, semesterMovePutOff } from './academics/semester-move';
 
 export { selectableInstitutions, soleOptionId } from './onboarding/institutions';
 export { availableSemesters, termForSemester } from './onboarding/terms';

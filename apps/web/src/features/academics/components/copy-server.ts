@@ -1,9 +1,10 @@
 import 'server-only';
 import { getTranslations } from 'next-intl/server';
 import { onboardingCopy, type OnboardingCopy } from '../../onboarding';
-import type { AcademicsCopy, SubjectFormCopy, SubjectsCopy } from './copy';
+import type { AcademicsCopy, NextSemesterCopy, SubjectFormCopy, SubjectsCopy } from './copy';
 
 const KEEP_NAME = { name: '{name}' };
+const KEEP_SEMESTER = { semester: '{semester}' };
 
 async function subjectFormCopy({ subjects }: OnboardingCopy): Promise<SubjectFormCopy> {
   const t = await getTranslations('academics.form');
@@ -46,7 +47,7 @@ export async function subjectsCopy(): Promise<SubjectsCopy> {
   return {
     subjects: {
       title: t('subjects.title'),
-      lead: t('subjects.lead', { semester: '{semester}' }),
+      lead: t('subjects.lead', KEEP_SEMESTER),
       noneYet: t('subjects.noneYet'),
       none: t('subjects.none'),
       add: t('subjects.add'),
@@ -103,7 +104,26 @@ export async function academicsCopy(): Promise<AcademicsCopy> {
       cancel: t('context.cancel'),
     },
     pick: { title: t('pick.title'), lead: t('pick.lead'), save: t('pick.save') },
+    move: {
+      action: t('move.action'),
+      title: t('move.title', KEEP_SEMESTER),
+      lead: t('move.lead', KEEP_SEMESTER),
+      doneTitle: t('move.doneTitle', KEEP_SEMESTER),
+      done: t('move.done', KEEP_SEMESTER),
+    },
     loading: common('loading'),
     stillLoading: common('stillLoading'),
+  };
+}
+
+export async function nextSemesterCopy(): Promise<NextSemesterCopy> {
+  const [t, steps] = await Promise.all([getTranslations('academics.next'), onboardingCopy()]);
+  return {
+    starts: t('starts', { ...KEEP_SEMESTER, day: '{day}' }),
+    started: t('started', { ...KEEP_SEMESTER, day: '{day}' }),
+    text: t('text'),
+    setUp: t('setUp', KEEP_SEMESTER),
+    later: t('later'),
+    semesters: steps.semester.names,
   };
 }

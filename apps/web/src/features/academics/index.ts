@@ -8,6 +8,7 @@ export { AddSubject, type AddSubjectProps } from './components/add-subject';
 export type { SubjectsCopy } from './components/copy';
 export { subjectsCopy } from './components/copy-server';
 export { SubjectActions } from './components/subject-actions';
-export { useStudent } from './hooks/use-student';
+export { SemesterMoveCard } from './components/semester-move-card';
+export { useAskAgain, useStudent } from './hooks/use-student';
 export type { AcademicsData } from './queries';
 export type { SubjectRow } from './subject-store';

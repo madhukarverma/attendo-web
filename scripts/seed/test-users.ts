@@ -14,10 +14,10 @@ export interface TestUser {
  * Enough students for each browser of the end-to-end tests to have its own in every journey that
  * changes one, since the files run side by side, and one for the speed checks.
  */
-const STUDENTS = 19;
+const STUDENTS = 35;
 
 /**
- * student1 to student19, a class rep and a teacher; example.com never reaches a real inbox.
+ * student1 to student35, a class rep and a teacher; example.com never reaches a real inbox.
  * student6 hasn't given consent yet, so signing in leads to "Before you start" (/welcome).
  */
 export const TEST_USERS: readonly TestUser[] = [

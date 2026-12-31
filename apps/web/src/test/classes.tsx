@@ -24,8 +24,13 @@ import { past, subjectRow } from './subject-row';
 type Academic = ReturnType<typeof realUseStudent>;
 type Ready = Extract<Academic, { state: 'ready' }>;
 
-export const academic: { data: Academic } = { data: { state: 'loading' } };
+/** The student, and whether the server is asked again before a term counts as empty. */
+export const academic: { data: Academic; asking: boolean } = {
+  data: { state: 'loading' },
+  asking: false,
+};
 export const useStudent = () => academic.data;
+export const useAskAgain = (_termId: string | null, empty: boolean) => empty && academic.asking;
 export const useDeviceSync = () => ({ userId: 'user-1', generation: 0 });
 
 /** Its drawing and movement are proved in packages/ui. */
@@ -186,7 +191,7 @@ export function givenClasses() {
   );
   Element.prototype.scrollTo = vi.fn();
   Element.prototype.scrollIntoView = broughtIntoView.mockReset();
-  academic.data = student();
+  Object.assign(academic, { data: student(), asking: false });
   Object.assign(device, {
     term: { subjects: [OS, DSA], marks: [...past('dsa', 3, 4), ...past('os', 1, 4)] },
     refusal: null,

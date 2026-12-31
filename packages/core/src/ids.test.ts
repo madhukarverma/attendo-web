@@ -149,7 +149,7 @@ describe('4.4.3 new-row IDs (UUID v7)', () => {
   });
 });
 
-test('4.2 the public entry exports the Clock, the ID helpers and the rules of Stages 1 and 2', () => {
+test('4.2 the public entry exports the Clock, the ID helpers and the rules of Stages 1 to 3', () => {
   expect(Object.keys(core).sort()).toEqual([
     'DISPLAY_NAME_MAX_LENGTH',
     'DISPLAY_NAME_MIN_LENGTH',
@@ -203,6 +203,8 @@ test('4.2 the public entry exports the Clock, the ID helpers and the rules of St
     'recordUndo',
     'returnUndo',
     'selectableInstitutions',
+    'semesterMoveOffer',
+    'semesterMovePutOff',
     'shortName',
     'soleOptionId',
     'statusLine',
