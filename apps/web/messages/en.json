@@ -11,6 +11,7 @@
     "close": "Close",
     "save": "Save",
     "cancel": "Cancel",
+    "undo": "Undo",
     "timeRange": "{start} to {end}"
   },
   "notFound": {
