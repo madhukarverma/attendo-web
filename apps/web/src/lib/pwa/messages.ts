@@ -2,6 +2,9 @@
 // The two can be of different releases, so a message never changes its meaning: a new meaning gets a
 // new type, and either side ignores what it doesn't know.
 
+/** How long a look for a new release may take. On weak Wi-Fi it may never end (in-time.ts). */
+export const LOOK_MS = 10_000;
+
 export type ToWorker =
   /** Keep the pages of these addresses, those on the list (kept-pages.ts). */
   | { type: 'keep'; addresses: readonly string[] }

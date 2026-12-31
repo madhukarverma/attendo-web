@@ -77,18 +77,33 @@ describe('4.8 a page asks whether it is of the release that waits', () => {
 });
 
 describe('4.8 a page has the worker look for a new release', () => {
-  it('4.8 and hears when it has looked, also without a connection', async () => {
+  /** The page's port, and the look that ends when the test says so. */
+  function looks() {
     const port = { postMessage: vi.fn() };
-    const event = { ports: [port] } as unknown as ExtendableMessageEvent;
     const looking = later<ServiceWorkerRegistration>();
-    const update = vi.fn(() => looking.promise);
-    const done = look(event, { update });
+    const event = { ports: [port] } as unknown as ExtendableMessageEvent;
+    const done = look(event, { update: () => looking.promise });
+    return { answer: port.postMessage, looking, done };
+  }
+
+  it('4.8 and hears when it has looked, also without a connection', async () => {
+    const { answer, looking, done } = looks();
     await Promise.resolve();
-    expect(port.postMessage).not.toHaveBeenCalled();
+    expect(answer).not.toHaveBeenCalled();
     looking.fail(new TypeError('Failed to fetch'));
     await done;
-    expect(update).toHaveBeenCalledTimes(1);
-    expect(port.postMessage).toHaveBeenCalledExactlyOnceWith(true);
+    expect(answer).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
+  it('4.8 after 10 seconds at the latest: while it looks no new release takes over', async () => {
+    vi.useFakeTimers();
+    const { answer, done } = looks();
+    await vi.advanceTimersByTimeAsync(9_999);
+    expect(answer).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    await done;
+    expect(answer).toHaveBeenCalledExactlyOnceWith(true);
+    vi.useRealTimers();
   });
 });
 

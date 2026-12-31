@@ -1,4 +1,5 @@
-import type { ToPage } from '../lib/pwa/messages';
+import { inTime } from '../lib/in-time';
+import { LOOK_MS, type ToPage } from '../lib/pwa/messages';
 import { isUnder } from '../lib/routing/access';
 import type { Release } from './copies';
 
@@ -47,8 +48,8 @@ export async function look(
   { ports: [port] }: Pick<ExtendableMessageEvent, 'ports'>,
   registration: Pick<ServiceWorkerRegistration, 'update'>,
 ): Promise<void> {
-  // Without a connection there is none to be had.
-  await registration.update().catch(() => undefined);
+  // Without a connection there is none to be had. While this one is busy no other can take over.
+  await inTime(registration.update(), LOOK_MS).catch(() => undefined);
   port?.postMessage(true);
 }
 

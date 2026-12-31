@@ -58,10 +58,11 @@ own look, a second after a page opened, included. A page that had asked for one 
 left before its turn came, held up the line for good, also after its tab was closed (WebKit 27.2):
 in no tab could a page register the worker, no new release came, and the pages opened next weren't
 kept. So a page has the active worker look (`look` in `apps/web/src/sw/open-pages.ts`), which goes
-on when the page is left. It does so when the student comes back to a tab that stayed open, at most
-once an hour, and before it speaks of a release that waited already as the page opened. That one may
-not be the site's any more, after yet another or when it was taken back, and a page that came from
-the server is of the one that is. For the same reason a page takes the registration that is there
+on when the page is left, and takes 10 seconds at most: a silent network would keep it from handing
+over to the next. It does so when the student comes back to a tab that stayed open, at most once an
+hour, and before it speaks of a release that waited already as the page opened. That one may not be
+the site's any more, after yet another or when it was taken back, and a page that came from the
+server is of the one that is. For the same reason a page takes the registration that is there
 (`getRegistration()`), which waits for nothing, and registers the worker only when there is none.
 
 **Syncing in the background** (4.4.7, D4). While changes wait for a connection, the page has the

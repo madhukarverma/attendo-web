@@ -15,6 +15,8 @@ class Worker extends EventTarget {
   readonly heard: string[] = [];
   /** What it finds when a page has it look for a new release. */
   look: () => void = () => undefined;
+  /** Whether it says when it has looked. */
+  answers = true;
   constructor(readonly files: readonly string[] = ['/_next/static/chunks/newer.js']) {
     super();
   }
@@ -25,7 +27,7 @@ class Worker extends EventTarget {
     }
     if (message.type === 'look') {
       this.look();
-      port?.postMessage(true);
+      if (this.answers) port?.postMessage(true);
     }
   }
   become(state: ServiceWorkerState) {
@@ -137,6 +139,23 @@ describe('4.8 a new version says so', () => {
     await vi.waitFor(() => {
       expect(tell).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it('4.8 and 10 seconds later when nobody says that it has been looked for', async () => {
+    const active = new Worker(OWN);
+    active.answers = false;
+    const registration = new Registration(active);
+    registration.waiting = new Worker();
+    registration.waiting.state = 'installed';
+    vi.useFakeTimers();
+    watch(registration);
+    await vi.waitFor(() => {
+      expect(active.heard).toEqual(['look']);
+    });
+    await vi.advanceTimersByTimeAsync(9_000);
+    expect(tell).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(tell).toHaveBeenCalledTimes(1);
   });
 
   it('4.8 and one that is still installing then', async () => {

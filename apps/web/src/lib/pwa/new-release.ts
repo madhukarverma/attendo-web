@@ -1,5 +1,6 @@
 import { systemClock } from '@attendo/core';
-import type { ToWorker } from './messages';
+import { inTime } from '../in-time';
+import { LOOK_MS, type ToWorker } from './messages';
 
 // Another release of the site while a page is open (spec 4.8, ADR-0036). Its worker installs beside
 // the running one and waits. A page that was opened since is of that release already, because pages
@@ -63,7 +64,9 @@ export function watchReleases(registration: ServiceWorkerRegistration, tell: Tel
   /** Has the active worker look for a new release: a page may be left meanwhile (ADR-0036). */
   const look = async () => {
     looked = systemClock.now().getTime();
-    if (registration.active !== null) await ask(registration.active, { type: 'look' });
+    const { active } = registration;
+    // The browser may end the worker meanwhile, and then nobody answers.
+    if (active) await inTime(ask(active, { type: 'look' }), LOOK_MS).catch(() => undefined);
   };
 
   let newest: ServiceWorker | null = null;
