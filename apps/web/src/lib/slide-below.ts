@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 /** Things appear by `enter` and go to their place by `settle`, as the motion registry times them. */
 const MOVES = [
   'opacity var(--motion-enter-duration, 0ms) var(--motion-enter-easing, linear)',
@@ -94,6 +96,15 @@ export function slideBelow(arrived: HTMLElement | null | undefined): void {
   // count after all.
   arrived.style.willChange = 'opacity';
   release([arrived, ...moved]);
+}
+
+/**
+ * `slideBelow`, for what a part of a page shows once it knows it: as the ref of that. Undefined where
+ * it is there from the part's first render, with what is below it, and so moves nothing.
+ */
+export function useSlideBelow(there: boolean): typeof slideBelow | undefined {
+  const [late] = useState(!there);
+  return late ? slideBelow : undefined;
 }
 
 /** Has `change` give these blocks other places, and lets them slide there from where they are. */

@@ -1,8 +1,7 @@
 'use client';
 import { mascotLine, type MascotLine } from '@attendo/core';
-import { useState } from 'react';
 import { fill } from '../../../lib/copy';
-import { slideBelow } from '../../../lib/slide-below';
+import { useSlideBelow } from '../../../lib/slide-below';
 import { useDaysSoFar } from '../hooks/use-student-days';
 import type { MascotLineCopy } from './copy';
 
@@ -35,11 +34,10 @@ function lineText(line: MascotLine, copy: MascotLineCopy): string {
 export function TodaysLine({ copy }: { copy: MascotLineCopy }) {
   const calendar = useDaysSoFar();
   const line = calendar && mascotLine(calendar.today, calendar.days);
-  // One that is there from the start, with what is below it, moves nothing.
-  const [late] = useState(line === null);
+  const ref = useSlideBelow(line !== null);
   if (line === null) return null;
   return (
-    <p ref={late ? slideBelow : undefined} className="font-display text-small font-bold">
+    <p ref={ref} className="font-display text-small font-bold">
       {lineText(line, copy)}
     </p>
   );

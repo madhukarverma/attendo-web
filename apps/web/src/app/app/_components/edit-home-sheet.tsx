@@ -61,36 +61,39 @@ export function CardList({ copy, cards, layout, failed, onChange }: CardListProp
         {order.map((card, at) => (
           <li
             key={card}
-            className="flex min-h-12 items-center gap-1 rounded-16 border border-line bg-surface py-1 pr-1 pl-4"
+            className="flex min-h-12 flex-wrap items-center justify-end rounded-16 border border-line bg-surface py-1 pr-1 pl-4"
           >
-            <span className="min-w-0 grow font-semibold">{nameOf(card)}</span>
-            <label className="flex min-h-[44px] cursor-pointer items-center gap-2 px-2">
-              <input
-                type="checkbox"
-                aria-label={fill(copy.showNamed, { name: nameOf(card) })}
-                checked={!layout.hidden.includes(card)}
-                onChange={(event) => {
-                  onChange(showCard(layout, card, event.currentTarget.checked));
-                }}
-                className="size-6 shrink-0 cursor-pointer accent-ink"
-              />
-              {copy.show}
-            </label>
-            {MOVES.map(({ way, Icon }) => {
-              const end = at === (way === 'up' ? 0 : order.length - 1);
-              return (
-                <IconButton
-                  key={way}
-                  label={fill(copy[way], { name: nameOf(card) })}
-                  icon={<Icon size={24} weight="bold" />}
-                  // Not `disabled`: it keeps the focus when a press has brought its card there.
-                  aria-disabled={end || undefined}
-                  onClick={(event) => {
-                    if (!end) move(card, way, event.currentTarget);
+            {/* On a narrow phone what a card can be told goes below its name. */}
+            <span className="grow basis-[6.5rem] font-semibold">{nameOf(card)}</span>
+            <div className="flex items-center gap-1">
+              <label className="flex min-h-[44px] cursor-pointer items-center gap-2 px-2">
+                <input
+                  type="checkbox"
+                  aria-label={fill(copy.showNamed, { name: nameOf(card) })}
+                  checked={!layout.hidden.includes(card)}
+                  onChange={(event) => {
+                    onChange(showCard(layout, card, event.currentTarget.checked));
                   }}
+                  className="size-6 shrink-0 cursor-pointer accent-ink"
                 />
-              );
-            })}
+                {copy.show}
+              </label>
+              {MOVES.map(({ way, Icon }) => {
+                const end = at === (way === 'up' ? 0 : order.length - 1);
+                return (
+                  <IconButton
+                    key={way}
+                    label={fill(copy[way], { name: nameOf(card) })}
+                    icon={<Icon size={24} weight="bold" />}
+                    // Not `disabled`: it keeps the focus when a press has brought its card there.
+                    aria-disabled={end || undefined}
+                    onClick={(event) => {
+                      if (!end) move(card, way, event.currentTarget);
+                    }}
+                  />
+                );
+              })}
+            </div>
           </li>
         ))}
       </ul>

@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { useStudent } from '../../../features/academics';
 import { fill } from '../../../lib/copy';
 import { formatDay } from '../../../lib/dates';
-import { slideBelow } from '../../../lib/slide-below';
+import { useSlideBelow } from '../../../lib/slide-below';
 import { useCollegeTime, useToday } from '../../../lib/use-today';
 
 // Home's header (spec 8.3): the greeting with the student's nickname (HOME-F-001) and the date,
@@ -23,6 +23,7 @@ export function HomeHeader({ copy, todaysLine }: { copy: HomeCopy; todaysLine: R
   const timeZone = college?.timezone ?? null;
   const now = useCollegeTime(timeZone, greeting);
   const today = useToday(timeZone);
+  const named = useSlideBelow(student !== null);
   return (
     <header data-blocks className="flex flex-col gap-1">
       {/* Focusable from script only: where the focus goes when the welcome card closes. */}
@@ -34,7 +35,7 @@ export function HomeHeader({ copy, todaysLine }: { copy: HomeCopy; todaysLine: R
           copy.greetings.unknown
         ) : (
           // A long one takes a second line on a phone.
-          <span ref={slideBelow}>
+          <span ref={named}>
             {fill(copy.greetings[now ?? 'hi'], { name: nickname(student.displayName) })}
           </span>
         )}

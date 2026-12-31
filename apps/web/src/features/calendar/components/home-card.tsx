@@ -7,7 +7,7 @@ import { useId, useRef, type ReactNode } from 'react';
 import { DeviceError } from '../../../lib/device-error';
 import { LinkLabel } from '../../../lib/link-status';
 import { Loading, type Loaded } from '../../../lib/loading';
-import { slideBelow } from '../../../lib/slide-below';
+import { useSlideBelow } from '../../../lib/slide-below';
 import type { HomeCardCopy } from './copy';
 
 // What Home's "Next class" and "Exams" have in common (spec 8.3, 9.12): the title from the first
@@ -38,6 +38,7 @@ export function HomeCard({
 }: HomeCardProps) {
   const title = useRef<HTMLHeadingElement>(null);
   const titleId = useId();
+  const content = useSlideBelow(days.state === 'ready');
   return (
     <Card as="section" className="flex flex-col gap-3" aria-labelledby={titleId}>
       <h2 ref={title} id={titleId} tabIndex={-1} className="text-h3 focus:outline-none">
@@ -66,7 +67,7 @@ export function HomeCard({
           />
         )}
         {days.state === 'ready' && (
-          <div ref={slideBelow} className={LINES}>
+          <div ref={content} className={LINES}>
             {children}
             <Link href={href} className="ui-button ui-button--secondary">
               <LinkLabel>{action}</LinkLabel>
