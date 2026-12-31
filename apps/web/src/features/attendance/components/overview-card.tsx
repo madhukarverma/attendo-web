@@ -24,7 +24,7 @@ import { ToneChip } from './tone-chip';
 // answered, and Pentose. Its lines take the skeleton's room, and today's, which not everyone has,
 // moves what is below.
 
-const LINES = 'col-span-full flex min-h-[72px] flex-col items-start gap-2';
+const LINES = 'col-span-full flex flex-col items-start gap-2';
 
 export function OverviewCard({ copy }: { copy: OverviewCopy }) {
   const student = useTermMarks();
@@ -79,7 +79,8 @@ export function OverviewCard({ copy }: { copy: OverviewCopy }) {
         </Loading>
       )}
       {term !== null && (
-        <div className={LINES}>
+        // As high as its skeleton, also with one line fewer.
+        <div className={`${LINES} min-h-[72px]`}>
           {term.begun ? (
             <ToneChip tone={term.below > 0 ? 'below' : 'onTrack'}>
               {standingText(term, copy)}

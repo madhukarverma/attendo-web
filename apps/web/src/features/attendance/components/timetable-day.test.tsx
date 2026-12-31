@@ -97,7 +97,7 @@ describe('8.4 the list on a day with classes', () => {
     expect(names()).toEqual(['OS', 'DSA', 'Maths']);
     await press(fold());
     expect(names()).toEqual(['OS', 'DSA']);
-    // Another day is as it would have opened.
+    // After another day it is as it would have opened.
     await press(day(/^Mon, 14 Sep/u));
     await press(day(/, today/u));
     expect(fold().ariaExpanded).toBe('false');
@@ -167,7 +167,9 @@ describe('8.4 5.5 the strip of days', () => {
     expect(seen(full)).toEqual({ tint: null, marks: ['exam', 'classes_end', 'event'] });
     // The chosen day is filled, and its marks take its text's colour.
     await press(holiday);
-    expect(seen(day(/^Mon, 14 Sept?, Ganesh/u)).tint).toBeNull();
+    const chosen = day(/^Mon, 14 Sept?, Ganesh/u);
+    expect(seen(chosen)).toEqual({ tint: null, marks: ['holiday'] });
+    expect(chosen.closest('label')?.querySelector('.ui-day-mark.text-inherit')).not.toBeNull();
     expect(screen.getAllByRole('radio', { name: /Dec/u }).at(-1)?.ariaLabel).toMatch(
       /^Fri, 18 Dec/u,
     );

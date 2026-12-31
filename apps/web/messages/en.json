@@ -809,7 +809,7 @@
     },
     "noClasses": {
       "holiday": "No classes today: {title}",
-      "weekend": "No classes today: weekend",
+      "weekend": "Weekend",
       "notStarted": "Classes haven't started yet",
       "ended": "Classes have ended",
       "free": "No classes today"
