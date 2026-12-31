@@ -19,6 +19,7 @@ let store: ReturnType<typeof fakeCaches>;
 const active = { postMessage: vi.fn() };
 const registration = { name: 'the registration' };
 const serviceWorker = {
+  getRegistration: vi.fn<() => Promise<typeof registration | undefined>>(),
   register: vi.fn(() => Promise.resolve(registration)),
   ready: Promise.resolve<{ active: typeof active; waiting: typeof active | null }>({
     active,
@@ -40,6 +41,7 @@ beforeEach(() => {
   });
   vi.stubGlobal('window', { caches: store.caches, matchMedia });
   vi.stubGlobal('navigator', { serviceWorker, storage });
+  serviceWorker.getRegistration.mockResolvedValue(undefined);
   holdsSession.mockReturnValue(true);
 });
 afterEach(() => {
@@ -66,12 +68,16 @@ describe('4.8 opening without a connection from now on', () => {
     expect(watchReleases).toHaveBeenCalledExactlyOnceWith(registration, tell);
   });
 
-  it('4.8 the next page asks again and leaves the copies there', async () => {
+  it('4.8 the next page asks again, leaves the copies there and waits for no look for a new version', async () => {
     await store.fill(markOf(ASHA));
     await store.fill(pagesCache('r1'), ['/app']);
+    serviceWorker.getRegistration.mockResolvedValue(registration);
     await open(ASHA, '/app/tasks');
     expect(store.log).toEqual([]);
-    expect(active.postMessage).toHaveBeenCalledTimes(1);
+    expect(active.postMessage).toHaveBeenCalledExactlyOnceWith(asked);
+    expect(watchReleases).toHaveBeenCalledExactlyOnceWith(registration, tell);
+    // In Safari it would answer once the browser has looked (ADR-0036).
+    expect(serviceWorker.register).not.toHaveBeenCalled();
   });
 
   it('4.8 a worker that waits to take over keeps this page too', async () => {

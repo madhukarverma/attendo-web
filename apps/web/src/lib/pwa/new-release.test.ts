@@ -119,21 +119,22 @@ describe('4.8 a new version says so', () => {
     const registration = new Registration();
     registration.waiting = new Worker();
     registration.waiting.state = 'installed';
-    registration.update.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     watch(registration);
     await vi.waitFor(() => {
       expect(tell).toHaveBeenCalledTimes(1);
     });
   });
 
-  it('4.8 not to a page that is of the new version already, nor of a yet newer one', async () => {
+  it('4.8 not to a page that came from the server since: of that version, or of a yet newer one', async () => {
     const registration = new Registration();
-    // Two releases since the tab was opened: this page came from the server, of the second one.
+    registration.active = new Worker(['/_next/static/chunks/older.js']);
     registration.waiting = new Worker();
     registration.waiting.state = 'installed';
-    registration.next = new Worker(OWN);
     watch(registration);
     await settle();
+    expect(registration.waiting.heard).toEqual(['runs']);
+    // There have been two releases since the last visit, and the browser finds the second one now.
+    registration.find(new Worker(OWN));
     registration.installed();
     await settle();
     expect(registration.waiting.heard).toEqual(['runs']);
@@ -170,32 +171,34 @@ describe('4.8 a new version says so', () => {
 });
 
 describe('4.8 looking for a new version', () => {
-  it('4.8 OPS-N-006 as the page opens, and when the student comes back to it, once an hour', async () => {
+  it('4.8 OPS-N-006 when the student comes back to the page, once an hour', async () => {
     const registration = new Registration();
     watch(registration);
-    expect(registration.update).toHaveBeenCalledTimes(1);
     comeBack(HOUR_MS - 1);
-    expect(registration.update).toHaveBeenCalledTimes(1);
     comeBack(1, 'hidden');
-    expect(registration.update).toHaveBeenCalledTimes(1);
+    // Nor as the page opened. The browser looks then, and Safari would do nothing more with the
+    // worker if the page were left before its own turn came (ADR-0036).
+    expect(registration.update).not.toHaveBeenCalled();
     registration.next = new Worker();
     comeBack(0);
-    expect(registration.update).toHaveBeenCalledTimes(2);
+    expect(registration.update).toHaveBeenCalledTimes(1);
     registration.installed();
     await vi.waitFor(() => {
       expect(tell).toHaveBeenCalledTimes(1);
     });
     comeBack(HOUR_MS / 2);
-    expect(registration.update).toHaveBeenCalledTimes(2);
+    expect(registration.update).toHaveBeenCalledTimes(1);
   });
 
-  it('4.8 not as the first page opens: the worker is of its own release', () => {
+  it('4.8 not at the first worker on the device: it is of the first page’s own release', async () => {
     const registration = new Registration();
     registration.active = null;
+    registration.installing = new Worker(OWN);
     watch(registration);
-    expect(registration.update).not.toHaveBeenCalled();
-    comeBack(HOUR_MS);
-    expect(registration.update).toHaveBeenCalledTimes(1);
+    const first = registration.installing;
+    registration.installed();
+    await settle();
+    expect(first.heard).toEqual([]);
   });
 });
 

@@ -258,6 +258,35 @@ test.describe('4.8 the app without a connection', { tag: '@smoke' }, () => {
     await expect(card(page, 'DSA')).toBeVisible();
   });
 
+  test('4.8 a page that is left while the browser looks for a new version holds up nothing', async ({
+    page,
+    context,
+    connection,
+  }) => {
+    test.slow();
+    await page.goto('/app');
+    await opensOffline(page);
+    const beside = await context.newPage();
+    await beside.goto('/help');
+    const letGo = connection.hold('/sw.js');
+    const before = connection.asked('/sw.js');
+    const looked = beside.evaluate(async () => {
+      await (await navigator.serviceWorker.getRegistration())?.update();
+    });
+    await expect.poll(() => connection.asked('/sw.js')).toBeGreaterThan(before);
+    // In Safari whatever else a page asks of the registration waits for its turn behind that, and a
+    // page that has gone by then holds up all that comes after it, in every tab.
+    await page.goto('/app/settings');
+    await expect.poll(() => keptAddresses(page), IN_ITS_TIME).toContain('/app/settings');
+    await page.goto('/app');
+    letGo();
+    await looked;
+    await beside.close();
+    connection.release();
+    await page.reload();
+    await expect.poll(() => releases(page), IN_ITS_TIME).toEqual([NEXT_RELEASE]);
+  });
+
   test('4.8 a new version says so in a tab that stays open, and “Reload” loads that tab alone', async ({
     page,
     context,

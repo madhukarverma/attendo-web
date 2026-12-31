@@ -46,12 +46,23 @@ it has all the scripts and styles that the page runs:
   shows, the page keeps what it has at the bottom clear of it (`--ui-toast-room` in the UI kit), and
   it waits while another message, a sheet or a menu shows.
 
-Nothing reloads by itself. The browser looks for a new release whenever a page is opened; a tab that
-stays open looks when the student comes back to it, at most once an hour. The worker answers a page
-at once and takes over a second later: until then a page that has just been left still counts as
-open, and the older worker is busy with the one that follows it. Asked for in that second, the
-takeover hadn't come after 8 seconds in one of the ways Chromium was tried (a private window with
-Playwright's settings); asked for a second later, it always came.
+Nothing reloads by itself. The worker answers a page at once and takes over a second later: until
+then a page that has just been left still counts as open, and the older worker is busy with the one
+that follows it. Asked for in that second, the takeover hadn't come after 8 seconds in one of the
+ways Chromium was tried (a private window with Playwright's settings); asked for a second later, it
+always came.
+
+**Looking for a new release** is the browser's work whenever a page is opened. A tab that stays open
+looks when the student comes back to it, at most once an hour. No page looks as it opens. Safari
+takes what is asked of a registration in turn, and its own look, a second after a page opened, is in
+that line too. A page that had asked for one more look, and was left before its turn came, held up
+the line for good, also after its tab was closed (31 Dec 2026, WebKit 27.2): in no tab could a page
+register the worker, no new release came, and the pages opened next weren't kept. So a page takes
+the registration that is there (`getRegistration()`), which waits for nothing, and registers the
+worker only when there is none. It hears of what the browser finds. When a release waited before the
+page opened, the page asks the active worker the same question: one that came from its copy is of
+that one's release, so what waits is newer, and one of neither came from the server, of a yet newer
+one.
 
 **Syncing in the background** (4.4.7, D4). While changes wait for a connection, the page has the
 browser note the tag `attendo-sync`. Chrome and Edge wake the worker once there is a connection, and

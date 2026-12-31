@@ -60,11 +60,12 @@ export function watchReleases(registration: ServiceWorkerRegistration, tell: Tel
   watched.add(registration);
 
   let newest: ServiceWorker | null = null;
-  const follow = (worker: ServiceWorker | null) => {
+  const follow = (worker: ServiceWorker | null, isNewer = () => Promise.resolve(true)) => {
     if (worker === null || worker === newest) return;
     newest = worker;
     const ask = async () => {
-      if (worker.state !== 'installed' || (await isOfRelease(worker))) return;
+      if (worker.state !== 'installed') return;
+      if ((await isOfRelease(worker)) || !(await isNewer())) return;
       tell(() => void reloadInto(worker));
     };
     void ask();
@@ -75,7 +76,16 @@ export function watchReleases(registration: ServiceWorkerRegistration, tell: Tel
     follow(registration.installing);
   });
 
-  // The browser looks for a new release when a page opens, a tab that stays open doesn't.
+  // The browser looks for a new release when a page opens, and the page must not: Safari would do
+  // nothing more with the worker if the page were left before its turn came (ADR-0036).
+  const { active, installing, waiting } = registration;
+  // The first worker on a device is of the page's own release. A later one that was there before the
+  // page is newer than the page only if that came from its copy, and so is of the active worker's
+  // release. A page of neither came from the server: its release is a yet newer one, which the
+  // browser is about to find.
+  if (active !== null) follow(installing ?? waiting, () => isOfRelease(active));
+
+  // A tab that stays open looks when the student comes back to it.
   let looked = systemClock.now().getTime();
   const look = async () => {
     looked = systemClock.now().getTime();
@@ -87,6 +97,4 @@ export function watchReleases(registration: ServiceWorkerRegistration, tell: Tel
     const due = systemClock.now().getTime() - looked >= HOUR_MS;
     if (document.visibilityState === 'visible' && due) void look();
   });
-  // The first worker on a device is of the page's own release.
-  if (registration.active !== null) void look();
 }
