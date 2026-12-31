@@ -65,8 +65,6 @@ export interface OverviewCopy extends StateCopy {
 
 export interface ClassesCopy extends MarkingCopy {
   title: string;
-  /** The weekend's mascot line (5.5). */
-  weekend: string;
   /** Why the day can't be marked (ATT-F-012). */
   blocked: Record<DayBlock, string>;
   /** Names the strip of days, and what screen readers hear with a day of it. */

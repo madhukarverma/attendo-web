@@ -1,7 +1,10 @@
+import { render } from '@testing-library/react';
+import { createElement } from 'react';
 import { vi } from 'vitest';
 import { parseCookies, serializeCookie } from '../src/lib/supabase/cookies';
 import type { SyncSnapshot } from '@attendo/sync';
 import { Browser } from './browser';
+import { onboardedStudent, signIn } from './student';
 
 // The app's pages in a browser, as far as they need no screen: what the screens call to save, to
 // follow and to sync the student's data, with a document, its cookies and the browser's device
@@ -35,19 +38,55 @@ export class PageBrowser extends Browser {
    */
   async load(userId: string) {
     vi.resetModules();
-    const [subjects, marks, account, shared, sync] = await Promise.all([
-      import('../src/features/onboarding/subject-store'),
-      import('../src/features/attendance/mark-store'),
-      import('../src/features/settings/sign-out-store'),
-      import('../src/features/academics/student-data'),
+    const [stores, term, student, timetable, calendar, { SyncProvider }, sync] = await Promise.all([
+      Promise.all([
+        import('../src/features/onboarding/subject-store'),
+        import('../src/features/academics/subject-store'),
+        import('../src/features/academics/student-data'),
+        import('../src/features/academics/semester-move-store'),
+        import('../src/features/attendance/mark-store'),
+        import('../src/features/timetable/timetable-store'),
+        import('../src/features/calendar/event-store'),
+        import('../src/features/settings/sign-out-store'),
+      ]),
+      import('../src/features/attendance/hooks/use-term-marks'),
+      import('../src/features/academics/hooks/use-student'),
+      import('../src/features/timetable'),
+      import('../src/features/calendar'),
+      import('../src/lib/sync/sync-provider'),
       import('../src/lib/sync/coordinate'),
     ]);
+    const [subjects, settings, shared, move, marks, slots, events, account] = stores;
     const heard: { snapshot: SyncSnapshot | null } = { snapshot: null };
     return {
       ...subjects,
-      ...marks,
-      ...account,
+      ...settings,
       ...shared,
+      ...move,
+      ...marks,
+      ...slots,
+      ...events,
+      ...account,
+      /** What Classes, Home, the timetable and the calendar read (8.3 to 8.6). */
+      useTermMarks: term.useTermMarks,
+      useRefreshStudent: student.useRefreshStudent,
+      useTimetable: timetable.useTimetable,
+      useDaysSoFar: calendar.useDaysSoFar,
+      useStudentDays: calendar.useStudentDays,
+      /**
+       * A screen inside the shell, which runs sync: all that it says, each time it says something
+       * else. It goes with `cleanup()`.
+       */
+      show(says: () => string): string[] {
+        const said: string[] = [];
+        function Screen() {
+          const now = says();
+          if (said.at(-1) !== now) said.push(now);
+          return null;
+        }
+        render(createElement(SyncProvider, { userId, children: createElement(Screen) }));
+        return said;
+      },
       /** What the sync chip and the banner show (4.4.5, 4.4.8). */
       heard,
       /** Has this page run sync, as the shell does. */
@@ -60,4 +99,13 @@ export class PageBrowser extends Browser {
         }),
     };
   }
+}
+
+/** A student with one subject, signed in on this document's browser too, with a page of theirs. */
+export async function studentWithPage() {
+  const { browser: _, device, subjects, ...account } = await onboardedStudent('DSA');
+  const browser = new PageBrowser();
+  await signIn(browser, account);
+  const [{ id: subjectId } = { id: '' }] = subjects;
+  return { account, browser, device, subjectId, page: await browser.load(device.userId) };
 }

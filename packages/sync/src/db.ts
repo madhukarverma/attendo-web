@@ -69,6 +69,8 @@ export function databaseName(userId: string): string {
 export class SyncDatabase extends Dexie {
   subjects!: EntityTable<SyncRows['subjects'], 'id'>;
   attendance_marks!: EntityTable<SyncRows['attendance_marks'], 'id'>;
+  timetable_slots!: EntityTable<SyncRows['timetable_slots'], 'id'>;
+  personal_events!: EntityTable<SyncRows['personal_events'], 'id'>;
   user_preferences!: EntityTable<SyncRows['user_preferences'], 'id'>;
   outbox!: EntityTable<OutboxEntry, 'seq'>;
   outbox_dead!: EntityTable<DeadEntry, 'seq'>;
@@ -91,6 +93,10 @@ export class SyncDatabase extends Dexie {
       outbox_dead: 'seq, &opId, [table+rowId]',
     });
     this.version(3).stores({ shared: 'key' });
+    this.version(4).stores({
+      timetable_slots: 'id, subject_id',
+      personal_events: 'id, user_id',
+    });
     // Another tab deletes the database: the student signed out (4.4.9). This connection closes for
     // good; Dexie's own answer would let the next read or write make the database again. (Dexie
     // calls the newest listener first, and `false` ends it there.)

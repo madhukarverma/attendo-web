@@ -48,7 +48,7 @@ async function expectCentred(page: Page): Promise<void> {
 }
 
 test.describe('8.4 marking classes', { tag: '@smoke' }, () => {
-  test('14.2-2 ATT-F-010 ATT-F-011 ATT-F-012 ATT-F-030 A11Y-N-001 a student marks today and another day, sees each percentage follow, undoes with the toast, and finds the marks on another device', async ({
+  test('14.2-2 ATT-F-010 ATT-F-011 ATT-F-012 ATT-F-030 HOME-F-003 A11Y-N-001 a student marks today and another day, sees each percentage follow, undoes with the toast, and finds the marks on another device', async ({
     page,
     browser,
   }, testInfo) => {
@@ -62,12 +62,15 @@ test.describe('8.4 marking classes', { tag: '@smoke' }, () => {
     const attendance = page.getByRole('region', { name: 'Attendance' });
     await expect(attendance).toContainText('0%');
     await expect(attendance).toContainText('No attendance marked yet.');
+    const calendarsLine = page.getByText('Heads up: 1st Assessment tomorrow.');
+    await expect(calendarsLine).toBeVisible();
     await page
       .getByRole('navigation', { name: 'Main' })
       .getByRole('link', { name: 'Classes' })
       .click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Classes');
     await expect(page.getByText(/^Tue, 15 Sep/u)).toBeVisible();
+    await expect(calendarsLine).toBeVisible();
     // Semester I's subjects, A to Z by short name (Stage 2 D5).
     await expect(page.getByRole('heading', { level: 2 })).toHaveText([
       'DLCO',
@@ -133,6 +136,8 @@ test.describe('8.4 marking classes', { tag: '@smoke' }, () => {
     await test.step('ATT-F-012 marks yesterday, and an undo goes back to it', async () => {
       await day(page, '14 Sep').check();
       await expect(page).toHaveURL('/app/classes?date=2026-09-14');
+      // The calendar's line is about today.
+      await expect(calendarsLine).toBeHidden();
       await expectCentred(page);
       await expect(card(page, 'DSA').getByRole('button', PRESSED)).toHaveCount(0);
       await mark(page, 'DSA', 'Absent').click();

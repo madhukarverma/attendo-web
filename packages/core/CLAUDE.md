@@ -13,8 +13,17 @@ step.
 | `src/ids.ts` | `ID_NAMESPACE`, `newId()` (UUID v7), the v5 natural-key helpers, `userPreferencesId()` (spec 4.4.3) | Creating a row ID, a synced table with a natural key |
 | `src/academics/types.ts` | Pack row shapes (6.2) in camelCase | A rule needs a course, slot, term or institution |
 | `src/academics/short-name.ts` | `shortName`, `isLab` (5.2) | Subject short names, the lab test |
-| `src/dates/local.ts` | ISO dates: the date and time in the college's zone (0.6), the real-date check, adding days, the college's weekend | Anything that needs "today", or takes a date |
-| `src/dates/day-strip.ts` | The days Classes offers, from the term's dates (5.5) | The day strip, the date picker's limits |
+| `src/academics/semester-move.ts` | From which day the next semester is offered, to which term, and how long "Later" lasts (ACAD-F-002) | The move to the next semester |
+| `src/dates/local.ts` | ISO dates and `HH:MM` times: the date and time in the college's zone (0.6), their checks, adding and counting days, the weekday, the college's weekend | Anything that needs "today" or "now", or takes a date or a time |
+| `src/dates/day-strip.ts` | The days Classes offers, from the college's calendar or the term's dates (5.5) | The day strip, the date picker's limits |
+| `src/timetable/slots.ts` | A class's checks (TT-401), the timetable's slots, a weekday's in order, overlaps, the days the week shows (5.4, TT-F-001) | The timetable page, its form |
+| `src/timetable/day-classes.ts` | With a day's classes: the next one (5.4), the order and the fold in Classes (8.4), how many are marked | "Next class" on Home, Classes, the attendance card's line |
+| `src/calendar/events.ts` | Which of the college's events a student sees, a day's agenda in 5.5's priority, an own event's checks (CAL-411, CAL-F-002) | The calendar's events, their form |
+| `src/calendar/class-days.ts` | When classes and the semester start and end, days off (5.5) | The strip's tints and range |
+| `src/calendar/day-plan.ts` | `dayPlan`: a date's classes, or why it has none (5.4, 5.5). The one place that knows; never ask the timetable or the holidays by themselves | Any screen or feed that shows a day's classes |
+| `src/calendar/mascot-line.ts` | Which line stands above Home's cards and in Classes (HOME-F-003); the words are the app's | The mascot line |
+| `src/calendar/month.ts`, `src/calendar/upcoming.ts` | The month's weeks, tints and dots (CAL-F-001); the exams and deadlines of the next 14 days (HOME-F-002) | The month calendar, Home's "Exams" card |
+| `src/checked.ts` | What a form's check gives: the fields, or what's wrong with each | A new form's check |
 | `src/attendance/summary.ts` | 5.1's numbers per subject, the overall percent, `EPSILON` | A percent, "can miss", "attend the next", lectures left |
 | `src/attendance/display.ts` | How they read: rounding, the status line, the outlook, on track, close or below (9.2) | Any place that shows a percent or a status |
 | `src/attendance/marking.ts` | Tapping a status, ×2, which days can be marked (ATT-F-010 to 012) | Marking, ATT-301, ATT-302 |
@@ -30,7 +39,7 @@ step.
 | `src/auth/password.ts` | Password rules and the strength meter (AUTH-F-001) | Sign-up, reset, AUTH-104 |
 | `src/auth/display-name.ts` | Display name rules (AUTH-F-002) | Sign-up, the welcome page |
 | `src/text.ts`, `src/text/clean.ts`, `src/text/graphemes.ts` | Code-point length (Postgres `char_length`), and `cleanText`: typed text without what can't be read or kept, such as a NUL; grapheme clusters, and which start with a letter or a digit | Any typed text or length limit, cutting names as a reader sees them |
-| `src/test-fixtures/` | For tests only (not exported, not in coverage): `nitt.ts` has NIT Trichy MCA rows, `marks.ts` makes marks | Writing a test |
+| `src/test-fixtures/` | For tests only (not exported, not in coverage): `nitt.ts` has NIT Trichy MCA rows, `marks.ts` makes marks, `calendar.ts` reads the college's calendars from the seed files (`turbo.json` has the tests run again when those change) and makes events and classes | Writing a test |
 | `src/**/*.test.ts` | Vitest tests next to the code they prove; names carry the spec ID or section | Changing any rule |
 | `vitest.config.js` | Reporters and the 95% coverage gate (spec 14.1) | Coverage or test output |
 

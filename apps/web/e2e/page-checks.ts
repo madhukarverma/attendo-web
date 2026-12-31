@@ -39,6 +39,60 @@ export async function appSettled(page: Page): Promise<void> {
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
 }
 
+/** Waits until no fade or slide is under way; loops, such as a mascot's, go on. */
+function transitionsEnded(page: Page): Promise<void> {
+  return page.evaluate(async () => {
+    const transitions = document.getAnimations().filter((one) => one instanceof CSSTransition);
+    await Promise.allSettled(transitions.map(({ finished }) => finished));
+  });
+}
+
+/** What the browser recorded of one kind since the page opened; nothing where it doesn't know it. */
+function recorded(page: Page, kind: string): Promise<{ value: number; text: string }[]> {
+  return page.evaluate(
+    (kind) =>
+      new Promise((resolve) => {
+        if (!PerformanceObserver.supportedEntryTypes.includes(kind)) {
+          resolve([]);
+          return;
+        }
+        const observer = new PerformanceObserver((list) => {
+          resolve(
+            list.getEntriesByType(kind).map((entry) => ({
+              value: 'value' in entry ? Number(entry.value) : 0,
+              text:
+                'element' in entry && entry.element instanceof Element
+                  ? entry.element.textContent
+                  : '',
+            })),
+          );
+        });
+        // Every page has a navigation, so an answer comes also when there is nothing of the kind.
+        for (const type of [kind, 'navigation']) observer.observe({ type, buffered: true });
+      }),
+    kind,
+  );
+}
+
+/** How much the page has jumped since it opened (CLS, PERF-N-001); 0 in WebKit, which can't say. */
+export async function layoutShift(page: Page): Promise<number> {
+  const shifts = await recorded(page, 'layout-shift');
+  return shifts.reduce((sum, { value }) => sum + value, 0);
+}
+
+/**
+ * The text of what the browser takes for the page's main content, its largest paint (LCP,
+ * PERF-N-001), once nothing fades any more. Only Chromium's answer says how Lighthouse will judge the
+ * page: WebKit also counts text that fades in.
+ */
+export async function mainContent(page: Page): Promise<string | undefined> {
+  await transitionsEnded(page);
+  // What the end of a fade paints is recorded a frame later. An animation takes real frames, also
+  // where the test has a clock of its own.
+  await page.evaluate(() => document.body.animate([], 50).finished.then(() => undefined));
+  return (await recorded(page, 'largest-contentful-paint')).at(-1)?.text;
+}
+
 /** An error the page announces, by its code: Next.js's route announcer is an alert too. */
 export function errorAlert(page: Page, code: string): Locator {
   return page.getByRole('alert').filter({ hasText: code });
@@ -61,10 +115,7 @@ export function answer(route: Route, json: unknown = { rows: [], max_seq: 0 }): 
 export async function seriousAxeIssues(page: Page): Promise<string[]> {
   // Next.js sends the title after the page, also in the answer to a form.
   await expect(page).toHaveTitle(/\S/u);
-  await page.evaluate(async () => {
-    const transitions = document.getAnimations().filter((one) => one instanceof CSSTransition);
-    await Promise.allSettled(transitions.map(({ finished }) => finished));
-  });
+  await transitionsEnded(page);
   const { violations } = await new AxeBuilder({ page }).analyze();
   return violations
     .filter(({ impact }) => impact === 'serious' || impact === 'critical')

@@ -1,59 +1,17 @@
-import { useId, type InputHTMLAttributes, type Ref } from 'react';
-import { cx, messageWithCode } from './helpers';
-import { WarningCircleIcon } from './icons';
+import type { InputHTMLAttributes, Ref } from 'react';
+import { Field, type FieldProps } from './field';
 
-// TextField (spec 9.6): 48 px high, radius 10, label above, helper or error below. The error ends
-// with its code, if it has one, and is tied to the input with aria-describedby and aria-invalid.
-// A caller's own aria-describedby (a line it shows under the field, such as a strength meter) is
-// kept after it.
+// TextField (spec 9.6): 48 px high, radius 10. With `type="time"` or `type="date"` it is the
+// browser's own control, picker included, in the same look: its value is "14:05" or "2026-08-05"
+// whatever the device shows, and '' until it is whole.
 
-export interface FieldError {
-  message: string;
-  /** From spec 17. A form's own check, such as a missing name, has none. */
-  code?: string;
-}
-
-export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> {
-  label: string;
-  helper?: string;
-  error?: FieldError | null;
-  id?: string;
+type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, keyof FieldProps> & {
   /** The input itself, to focus it or set its validity (React 19 passes ref as a prop). */
   ref?: Ref<HTMLInputElement>;
-}
+};
 
-export function TextField({
-  label,
-  helper,
-  error,
-  id,
-  className,
-  'aria-describedby': describedBy,
-  ...rest
-}: TextFieldProps) {
-  const generated = useId();
-  const inputId = id ?? generated;
-  const noteId = `${inputId}-note`;
-  const note = error ? messageWithCode(error.message, error.code) : helper;
-  const described = [note ? noteId : null, describedBy].filter(Boolean).join(' ');
-  return (
-    <div className={cx('ui-field', className)}>
-      <label className="ui-field__label" htmlFor={inputId}>
-        {label}
-      </label>
-      <input
-        {...rest}
-        id={inputId}
-        className="ui-field__input"
-        aria-invalid={error ? true : undefined}
-        aria-describedby={described === '' ? undefined : described}
-      />
-      {note && (
-        <p id={noteId} className={cx('ui-field__note', error && 'ui-field__note--error')}>
-          {error && <WarningCircleIcon className="ui-field__icon" size={20} aria-hidden />}
-          {note}
-        </p>
-      )}
-    </div>
-  );
+export type TextFieldProps = FieldProps & InputProps;
+
+export function TextField(props: TextFieldProps) {
+  return <Field<InputProps> {...props} render={(control) => <input {...control} />} />;
 }
