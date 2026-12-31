@@ -1,33 +1,74 @@
 // @vitest-environment jsdom
 import type { CalendarKind, IsoDate } from '@attendo/core';
-import { cleanup, render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { StudentEvent } from '../college-events';
-import type { StudentCalendar } from '../hooks/use-student-days';
+import type { Loaded } from '../../../lib/loading';
+import { academic, student } from '../../../test/classes';
+import { collegeEventsQuery, type StudentEvent } from '../college-events';
 import { MascotLine } from './mascot-line';
 
-// HOME-F-003: 5.5's words for each case of today. Which case it is, core decides (mascot-line.test.ts),
-// and what the days hold is proved with the real data (integration/student-days.test.ts).
+// HOME-F-003: 5.5's words for each case of today, by the college's clock. Which case it is, core
+// decides (mascot-line.test.ts). What the server and the device have is put here by hand: where it
+// comes from is integration/student-days.test.ts's.
 
 vi.mock('next-intl/server', () => import('../../../test/intl'));
-const calendar = vi.hoisted(() => ({ soFar: null as StudentCalendar | null }));
-vi.mock('../hooks/use-student-days', () => ({ useDaysSoFar: () => calendar.soFar }));
+vi.mock('../../academics', () => import('../../../test/classes'));
+vi.mock('../../../lib/sync/sync-provider', () => import('../../../test/classes'));
+/** The device's answer about the timetable and the student's own events: none, unless a test asks. */
+const device = vi.hoisted(() => ({ slots: {}, events: {} }));
+vi.mock('../../timetable', () => ({
+  useTimetable: vi.fn(),
+  useTimetableSoFar: () => device.slots,
+}));
+vi.mock('../../../lib/sync/use-device-data', () => ({ useDeviceData: () => device.events }));
+/** The server doesn't answer: a test has the college's events here already, or not at all. */
+vi.mock('../event-data', () => ({ fetchCollegeEvents: () => new Promise(() => undefined) }));
+
+const LOADING: Loaded<never> = { state: 'loading' };
+const PLACE = { institutionId: 'nitt', programmeId: 'mca', term: { id: 'sem-1', semester: 1 } };
 
 function event(kind: CalendarKind, title: string, startsOn: IsoDate, endsOn = startsOn) {
   return { id: title, kind, title, note: null, startsOn, endsOn, source: 'official' } as const;
 }
 
-/** The line on this day with these events, or null. */
-async function lineOn(today: IsoDate, ...events: StudentEvent[]): Promise<string | null> {
-  calendar.soFar = { today, days: { weekendDays: [6, 7], events, slots: [] } };
-  render(await MascotLine());
-  return screen.queryByRole('paragraph')?.textContent ?? null;
+/** A time in India. */
+function on(time: string) {
+  vi.setSystemTime(new Date(`${time}+05:30`));
 }
 
+/** Home, whose header has the line, with these events of the college's; null: not here yet. */
+async function open(events: StudentEvent[] | null) {
+  const client = new QueryClient();
+  if (events !== null) {
+    client.setQueryData(collegeEventsQuery('user-1', PLACE).queryKey, events);
+  }
+  const page = async () => (
+    <QueryClientProvider client={client}>
+      <main>
+        <header>{await MascotLine()}</header>
+        <section>Today&apos;s classes</section>
+      </main>
+    </QueryClientProvider>
+  );
+  const { rerender } = render(await page());
+  return async () => {
+    rerender(await page());
+  };
+}
+const line = () => screen.queryByRole('paragraph')?.textContent ?? null;
+const WEEKEND = "It's the weekend. No classes today.";
+
 beforeEach(() => {
-  calendar.soFar = null;
+  vi.useFakeTimers();
+  academic.data = student();
+  device.slots = { state: 'ready', value: { subjects: [], classes: [] } };
+  device.events = { state: 'ready', value: [] };
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 describe('HOME-F-003 5.5 the line for today', () => {
   it.each<[string, StudentEvent, string]>([
@@ -69,32 +110,51 @@ describe('HOME-F-003 5.5 the line for today', () => {
     ],
     ['tomorrow', event('holiday', 'Diwali', '2026-11-03'), 'Heads up: Diwali tomorrow.'],
     ['in three days', event('holiday', 'Diwali', '2026-11-05'), 'Heads up: Diwali in 3 days.'],
-  ])('5.5 says %s', async (_name, one, line) => {
-    expect(await lineOn('2026-11-02', one)).toBe(line);
+  ])('5.5 says %s', async (_name, one, words) => {
+    on('2026-11-02T09:00:00');
+    await open([one]);
+    expect(line()).toBe(words);
   });
 
-  it('HOME-F-003 5.5 the weekend has one too, and a day without anything has none', async () => {
-    expect(await lineOn('2026-11-07')).toBe("It's the weekend. No classes today.");
-    cleanup();
-    expect(await lineOn('2026-11-02')).toBeNull();
+  it('HOME-F-003 5.5 the weekend has its line, from its first minute, and a day without anything none', async () => {
+    on('2026-09-18T23:59:30');
+    await open([]);
+    expect(line()).toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(60_000);
+    });
+    expect(line()).toBe(WEEKEND);
   });
 
   it('HOME-F-003 HOME-U-001 says nothing while the device is asked, then moves what is below it', async () => {
-    const page = async () => (
-      <main>
-        <header>{await MascotLine()}</header>
-        <section>Today&apos;s classes</section>
-      </main>
-    );
-    const { rerender } = render(await page());
-    expect(screen.queryByRole('paragraph')).toBeNull();
-    calendar.soFar = {
-      today: '2026-11-07',
-      days: { weekendDays: [6, 7], events: [], slots: [] },
-    };
-    rerender(await page());
-    expect(screen.getByRole('paragraph').textContent).toMatch(/weekend/u);
+    on('2026-09-19T09:00:00');
+    device.events = LOADING;
+    const again = await open([]);
+    expect(line()).toBeNull();
+    device.events = { state: 'ready', value: [] };
+    await again();
+    expect(line()).toBe(WEEKEND);
     // It slides (9.8): how far, a browser knows.
     expect(screen.getByText("Today's classes").style.transition).toContain('--motion-settle');
+  });
+
+  it('HOME-F-003 never waits for a first pull or for the college’s events', async () => {
+    on('2026-09-19T09:00:00');
+    device.slots = { state: 'ready', value: null };
+    await open([]);
+    expect(line()).toBe(WEEKEND);
+    cleanup();
+    device.slots = { state: 'ready', value: { subjects: [], classes: [] } };
+    await open(null);
+    expect(line()).toBe(WEEKEND);
+  });
+
+  it('HOME-F-003 5.5 the student’s own holiday counts like the college’s', async () => {
+    on('2026-11-02T09:00:00');
+    const row = { id: 'own', title: 'Trip home', note: null, kind: 'holiday' };
+    const days = { starts_on: '2026-11-02', ends_on: '2026-11-03' };
+    device.events = { state: 'ready', value: [{ ...row, ...days }] };
+    await open([]);
+    expect(line()).toBe('Trip home. No classes today.');
   });
 });

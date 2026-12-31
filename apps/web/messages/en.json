@@ -677,7 +677,6 @@
   "attendance": {
     "classes": {
       "title": "Classes",
-      "weekend": "It's the weekend. No classes today.",
       "blocked": {
         "beforeTerm": "This day is before the term started.",
         "future": "You can mark this day when it comes."

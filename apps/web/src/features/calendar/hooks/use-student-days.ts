@@ -6,7 +6,7 @@ import { useDeviceSync } from '../../../lib/sync/sync-provider';
 import { useDeviceData } from '../../../lib/sync/use-device-data';
 import { useToday } from '../../../lib/use-today';
 import { useStudent } from '../../academics';
-import { useTimetableSoFar, type TimetableClass } from '../../timetable';
+import { useTimetable, useTimetableSoFar, type TimetableClass } from '../../timetable';
 import { collegeEventsQuery, type StudentEvent } from '../college-events';
 import type { EventRow } from '../event-store';
 
@@ -37,7 +37,7 @@ function ownEvent(row: EventRow): StudentEvent {
  * together or not at all: without the holidays the timetable alone would name classes that don't
  * take place.
  */
-function useCalendar(): {
+function useCalendar(timetable: ReturnType<typeof useTimetableSoFar>): {
   known: Loaded<StudentCalendar | null>;
   soFar: StudentCalendar | null;
 } {
@@ -46,7 +46,6 @@ function useCalendar(): {
   const { student = null, college = null } = academic.state === 'ready' ? academic.value : {};
   const { institutionId = null, programmeId = null, term = null } = student ?? {};
   const today = useToday(college?.timezone ?? null);
-  const timetable = useTimetableSoFar();
   const own = useDeviceData(loadReader, userId);
   const place =
     institutionId === null || programmeId === null || term === null
@@ -91,7 +90,7 @@ function useCalendar(): {
  * known. Null without a college.
  */
 export function useStudentDays(): Loaded<StudentCalendar | null> {
-  return useCalendar().known;
+  return useCalendar(useTimetable()).known;
 }
 
 /**
@@ -100,5 +99,5 @@ export function useStudentDays(): Loaded<StudentCalendar | null> {
  * for the moment in which this device is asked, so that nothing shows that isn't so.
  */
 export function useDaysSoFar(): StudentCalendar | null {
-  return useCalendar().soFar;
+  return useCalendar(useTimetableSoFar()).soFar;
 }
