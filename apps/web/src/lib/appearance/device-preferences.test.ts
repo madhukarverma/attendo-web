@@ -14,6 +14,7 @@ const sync = vi.hoisted(() => {
     createRpcTransport: vi.fn(() => ({})),
     createSyncEngine: vi.fn(() => engine),
     openSyncDatabase: vi.fn(() => db),
+    hasPulled: vi.fn(() => Promise.resolve(true)),
   };
 });
 vi.mock('@attendo/sync', () => sync);
@@ -37,6 +38,15 @@ describe('SET-F-010 the preferences row on this device', () => {
     });
     // The running tab pushes: this engine stops at once, which also drops its push timer.
     expect(sync.engine.stop).toHaveBeenCalled();
+    expect(sync.db.close).toHaveBeenCalled();
+  });
+
+  it('4.4.4 refuses while the device hasn’t heard whether the student has a row', async () => {
+    vi.clearAllMocks();
+    sync.db.user_preferences.get.mockResolvedValue(undefined);
+    sync.hasPulled.mockResolvedValueOnce(false);
+    await expect(savePreferences(USER, { theme: 'dark' })).rejects.toThrow('yet');
+    expect(sync.engine.save).not.toHaveBeenCalled();
     expect(sync.db.close).toHaveBeenCalled();
   });
 

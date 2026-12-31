@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { HomeLayout } from '@attendo/db';
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import messages from '../../../../messages/en.json';
@@ -21,6 +21,8 @@ import type { NamedCard } from './home-copy';
 
 vi.mock('next-intl/server', () => import('../../../test/intl'));
 vi.mock('../../../lib/sync/sync-provider', () => import('../../../test/classes'));
+const row = vi.hoisted(() => ({ state: 'ready' }));
+vi.mock('../../../lib/appearance/use-preferences', () => ({ usePreferences: () => ({ ...row }) }));
 const device = vi.hoisted(() => ({ savePreferences: vi.fn() }));
 vi.mock('../../../lib/appearance/device-preferences', () => device);
 const sentry = vi.hoisted(() => ({ reportError: vi.fn() }));
@@ -60,6 +62,7 @@ beforeEach(() => {
   device.savePreferences.mockReset().mockResolvedValue(undefined);
   sentry.reportError.mockReset();
   mirrorHomeLayout('user-1', FIRST);
+  row.state = 'ready';
 });
 afterEach(() => {
   cleanup();
@@ -103,14 +106,13 @@ describe('8.3 "Edit Home"', () => {
     expect(stored()?.order).toContain('focus');
   });
 
-  it('HOME-F-002 it isn’t there until this page has read the student’s row, whatever the copy says', () => {
-    mirrorHomeLayout('user-1', null);
+  it('HOME-F-002 it isn’t there until this page knows the student’s row, whatever the copy says', () => {
+    row.state = 'loading';
     expect(stored()).toEqual(FIRST);
-    render(<EditHome copy={copy} cards={CARDS} />);
+    const { rerender } = render(<EditHome copy={copy} cards={CARDS} />);
     expect(screen.queryByRole('button')).toBeNull();
-    act(() => {
-      mirrorHomeLayout('user-1', FIRST);
-    });
+    row.state = 'ready';
+    rerender(<EditHome copy={copy} cards={[...CARDS]} />);
     expect(button('Edit Home')).toBeDefined();
   });
 

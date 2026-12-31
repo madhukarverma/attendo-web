@@ -2,7 +2,8 @@
 import type { HomeLayout } from '@attendo/db';
 import { useSyncExternalStore } from 'react';
 import { useDeviceSync } from '../sync/sync-provider';
-import { homeRowRead, parseHomeLayout, storedHomeText, subscribeHome } from './home-layout';
+import { parseHomeLayout, storedHomeText, subscribeHome } from './home-layout';
+import { usePreferences } from './use-preferences';
 
 /**
  * Which cards Home has, following every change (this page's, the synced row, other tabs).
@@ -15,9 +16,9 @@ export function useHomeLayout(): HomeLayout | 'unknown' | null {
   return text === null ? null : (parseHomeLayout(text, userId) ?? 'unknown');
 }
 
-/** The same for who changes it: null until this page has read the student's row. */
+/** The same for who changes it: null until this page knows the student's row. */
 export function useHomeLayoutToEdit(): HomeLayout | null {
   const layout = useHomeLayout();
-  const read = useSyncExternalStore(subscribeHome, homeRowRead, () => false);
-  return read && layout !== 'unknown' ? layout : null;
+  const { state } = usePreferences();
+  return state === 'ready' && layout !== 'unknown' ? layout : null;
 }

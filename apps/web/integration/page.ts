@@ -60,13 +60,17 @@ export class PageBrowser extends Browser {
         Promise.all([
           import('../src/lib/appearance/home-layout'),
           import('../src/lib/appearance/use-home-layout'),
+          import('../src/lib/appearance/use-appearance'),
+          import('../src/lib/appearance/use-preferences'),
+          import('../src/lib/appearance/device-preferences'),
         ]),
         import('../src/lib/sync/sync-provider'),
         import('../src/lib/sync/coordinate'),
       ]);
     const [subjects, settings, shared, move, marks, slots, events, account] = stores;
     const [{ useTermMarks }, { useClasses }] = screens;
-    const [{ saveHomeLayout }, { useHomeLayout, useHomeLayoutToEdit }] = home;
+    const [{ saveHomeLayout }, homeLayout, { useAppearance }, { usePreferences }, preferences] =
+      home;
     const heard: { snapshot: SyncSnapshot | null } = { snapshot: null };
     return {
       ...subjects,
@@ -85,9 +89,12 @@ export class PageBrowser extends Browser {
       useDaysSoFar: calendar.useDaysSoFar,
       useStudentDays: calendar.useStudentDays,
       /** Which cards Home has (8.3), and what "Edit Home" saves them with. */
-      useHomeLayout,
-      useHomeLayoutToEdit,
+      ...homeLayout,
       saveHomeLayout,
+      /** The theme and motion in force here, and the row behind them: ready once it may change. */
+      useAppearance,
+      usePreferences,
+      ...preferences,
       /**
        * A screen inside the shell, which runs sync: all that it says, each time it says something
        * else. It goes with `cleanup()`.

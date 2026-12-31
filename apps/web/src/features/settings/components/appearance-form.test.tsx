@@ -10,6 +10,8 @@ import { appearanceCopy } from '../copy-server';
 
 vi.mock('next-intl/server', () => import('../../../test/intl'));
 vi.mock('../../../lib/sync/sync-provider', () => ({ useDeviceSync: () => ({ userId: 'user-1' }) }));
+const row = vi.hoisted(() => ({ state: 'ready', retry: vi.fn() }));
+vi.mock('../../../lib/appearance/use-preferences', () => ({ usePreferences: () => ({ ...row }) }));
 const store = vi.hoisted(() => ({ savePreferences: vi.fn(() => Promise.resolve()) }));
 vi.mock('../../../lib/appearance/device-preferences', () => store);
 const sentry = vi.hoisted(() => ({ reportError: vi.fn() }));
@@ -21,6 +23,7 @@ const copy = await appearanceCopy();
 let reduced = false;
 beforeEach(() => {
   reduced = false;
+  row.state = 'ready';
   window.matchMedia = vi.fn((query: string) => ({
     matches: query === '(prefers-reduced-motion: reduce)' && reduced,
     addEventListener: vi.fn(),
@@ -59,6 +62,30 @@ describe('SET-F-010 SET-F-030 Settings › Appearance', () => {
     const hint = document.getElementById(group('Theme').getAttribute('aria-describedby') ?? '');
     expect(hint?.textContent).toBe(copy.theme.hint);
     expect(screen.queryByText(copy.motion.reduced)).toBeNull();
+  });
+
+  it('SET-F-010 9.12 nothing can be picked before this page knows the student’s row', () => {
+    row.state = 'loading';
+    const { rerender } = render(<AppearanceForm copy={copy} />);
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Theme' })).toBeDefined();
+    expect(screen.getByText('Loading').getAttribute('role')).toBe('status');
+    row.state = 'ready';
+    rerender(<AppearanceForm copy={{ ...copy }} />);
+    expect(screen.getAllByRole('radio')).toHaveLength(5);
+    expect(screen.queryByText('Loading')).toBeNull();
+  });
+
+  it('SET-F-010 9.12 SYS-900 a device that can’t read the row says so, and tries again', async () => {
+    row.state = 'failed';
+    const { container } = render(<AppearanceForm copy={copy} />);
+    expect(screen.getByRole('alert').textContent).toContain('SYS-900');
+    expect(container.querySelector('.ui-skeleton')).toBeNull();
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(screen.queryByText('Loading')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(row.retry).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Theme' }));
   });
 
   it('SET-F-010 a theme applies at once, then is saved', async () => {

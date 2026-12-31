@@ -53,12 +53,26 @@ function firstPaint({ userId }: Device): string {
     .join(', ');
 }
 
+type Preferences = ReturnType<typeof userPreferencesDefaults>;
+
 /** On their other device the student has chosen these cards, and a dark theme. */
-async function choose(device: Device, home_layout: HomeLayout): Promise<void> {
+async function choose(
+  device: Device,
+  home_layout: HomeLayout,
+  more: Partial<Preferences> = {},
+): Promise<void> {
   const { userId: id, engine } = device;
   const row = { ...userPreferencesDefaults(), id, user_id: id, deleted_at: null };
-  await engine.save('user_preferences', { ...row, theme: 'dark', home_layout });
+  await engine.save('user_preferences', { ...row, theme: 'dark', home_layout, ...more });
   await syncAll(device);
+}
+
+/** The page has opened its database, which has nothing yet. */
+async function opened({ userId }: Device): Promise<void> {
+  const { name } = openSyncDatabase(userId);
+  await expect
+    .poll(async () => (await indexedDB.databases()).map((database) => database.name))
+    .toContain(name);
 }
 
 /** The student's preferences as their other device has them, once it has synced. */
@@ -135,7 +149,6 @@ describe('8.3 "Edit Home" and the student’s other devices', () => {
     await expect.poll(() => before.at(-1)).toBe('attendance, next_class');
     cleanup();
     // As after a sign-out that the server couldn't finish. Without a connection nothing comes back.
-    const { name } = openSyncDatabase(device.userId);
     await openSyncDatabase(device.userId).delete();
     vi.stubGlobal('fetch', offline);
     const next = await browser.load(device.userId);
@@ -144,14 +157,38 @@ describe('8.3 "Edit Home" and the student’s other devices', () => {
       const cards = shown === null || shown === 'unknown' ? String(shown) : cardsOf(shown);
       return `${cards}; ${next.useHomeLayoutToEdit() === null ? 'as it is' : 'to edit'}`;
     });
-    await expect
-      .poll(async () => (await indexedDB.databases()).map((database) => database.name))
-      .toContain(name);
+    await opened(device);
     expect(said).toEqual(['attendance, next_class; as it is']);
     vi.unstubAllGlobals();
     window.dispatchEvent(new Event('online'));
     await expect.poll(() => said.at(-1)).toBe('attendance, next_class; to edit');
     expect(said).toHaveLength(2);
+  });
+
+  test('SET-F-010 SET-F-030 HOME-F-002 a theme picked on a new device leaves the student’s other settings as they were', async () => {
+    const { device, page } = await studentWithPage();
+    const hidden = showCard(FIRST, 'exams', false);
+    await choose(device, hidden, { motion_mode: 'none' });
+    vi.stubGlobal('fetch', offline);
+    // Settings › Appearance: its controls are there once the page knows the row.
+    const said = page.show(() => {
+      const { theme, motion } = page.useAppearance() ?? {};
+      return page.usePreferences().state === 'ready'
+        ? `${String(theme)}, ${String(motion)}`
+        : 'waits';
+    });
+    await opened(device);
+    expect(said).toEqual(['waits']);
+    // Nor would a change from anywhere else be taken.
+    await expect(page.savePreferences(device.userId, { theme: 'light' })).rejects.toThrow('yet');
+    vi.unstubAllGlobals();
+    window.dispatchEvent(new Event('online'));
+    await expect.poll(() => said).toEqual(['waits', 'dark, none']);
+
+    await page.savePreferences(device.userId, { theme: 'light' });
+    await expect
+      .poll(() => elsewhere(device))
+      .toMatchObject({ theme: 'light', motion_mode: 'none', home_layout: hidden });
   });
 
   test('HOME-F-002 4.4.4 quick changes without a connection show once each, and all go up', async () => {

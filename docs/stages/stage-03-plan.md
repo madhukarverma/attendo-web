@@ -407,11 +407,12 @@ shows on https://attendo-staging.vercel.app; production changes only with a rele
   which the pre-paint script turns into the cards' places, so a hidden card isn't there even for the
   first paint. The copy says whose it is, for two students on one browser. "Edit Home" comes once
   the page has read the student's row: before that a change would save over what they have on other
-  devices. One exception to clarification g: a new device can't know the choice before its first
+  devices. Settings, Appearance had that flaw since Stage 1, and waits in the same way now
+  (`use-preferences.ts`). One exception to clarification g: a new device can't know the choice before its first
   pull, and until then it shows the attendance card, without a number, also to a student who hides
   that one. It has Home's largest text, which would otherwise come as late as the pull (PERF-N-001).
   Home's parts slide out of each other's way through one hook (`useSlideBelow`), and what arrives
-  together moves the page once. Home's first load is 204.4 KB; its numbers came after 0.77 s on a
+  together moves the page once. Home's first load is 204.6 KB; its numbers came after 0.77 s on a
   slowed phone, 0.74 s before the cards (the middle of 20 visits each).
 
 **TG11 `feat/stage3-feed`: the calendar link** (wave 2)

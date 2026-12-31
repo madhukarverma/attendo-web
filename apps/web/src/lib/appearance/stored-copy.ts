@@ -8,19 +8,13 @@ export interface StoredCopy {
   /** Null takes it away. */
   write: (text: string | null) => void;
   subscribe: (onChange: () => void) => () => void;
-  /** Tells this tab's listeners, when something beside the text has changed. */
-  tell: () => void;
 }
 
 export function storedCopy(key: string): StoredCopy {
   const listeners = new Set<() => void>();
   /** What storage wouldn't take (it is off in some private windows): in force until a reload. */
   let refused: string | null = null;
-  function tell() {
-    for (const listener of listeners) listener();
-  }
   return {
-    tell,
     read() {
       if (refused !== null) return refused;
       try {
@@ -37,7 +31,7 @@ export function storedCopy(key: string): StoredCopy {
       } catch {
         refused = text;
       }
-      tell();
+      for (const listener of listeners) listener();
     },
     subscribe(onChange) {
       const onStorage = (event: StorageEvent) => {

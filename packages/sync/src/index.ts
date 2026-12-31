@@ -5,7 +5,7 @@ export { browserEnvironment, createSyncEngine, PUSH_DELAY_MS, SYNC_INTERVAL_MS }
 export type { SyncEngine, SyncEngineOptions, SyncEnvironment, SyncSnapshot } from './engine';
 export type { RowInput } from './local-write';
 export { outboxCounts, retryDeadEntries } from './outbox';
-export { PULL_PAGE_SIZE } from './pull';
+export { hasPulled, PULL_PAGE_SIZE } from './pull';
 export { MAX_ATTEMPTS, PUSH_BATCH_SIZE } from './push';
 export { createSharedCopy, SHARED_COPY_DELAY_MS } from './shared-copy';
 export type { SharedCopy } from './shared-copy';
