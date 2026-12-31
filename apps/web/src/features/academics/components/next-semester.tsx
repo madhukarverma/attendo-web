@@ -26,15 +26,26 @@ async function putOff(userId: string, today: string): Promise<void> {
   await saveLater(userId, today);
 }
 
-/** As the card's title arrives, what is below the card slides out of its way (9.8, settle). */
+/**
+ * As the card's title arrives, the card fades in (9.8, enter) and what is below it slides out of its
+ * way (settle). It comes seconds after Home on a device that is new, and its title is longer than
+ * Home's figure: shown at once, it would be the largest paint, so late (PERF-N-001). `will-change`
+ * stays, or the end of the fade is a new paint of the title, which counts after all.
+ */
 function slideBelow(title: HTMLElement | null): void {
   const card = title?.closest('section');
   const below = card?.nextElementSibling;
   if (!card || !(below instanceof HTMLElement)) return;
+  card.style.transition = 'none';
+  card.style.opacity = '0';
+  card.style.willChange = 'opacity';
   below.style.transition = 'none';
   below.style.translate = `0 ${String(card.offsetTop - below.offsetTop)}px`;
-  // The browser has to see it where it was, to move it from there.
+  // The browser has to see both as they were, to move them from there.
   below.getBoundingClientRect();
+  card.style.transition =
+    'opacity var(--motion-enter-duration, 0ms) var(--motion-enter-easing, linear)';
+  card.style.opacity = '';
   below.style.transition =
     'translate var(--motion-settle-duration, 0ms) var(--motion-settle-easing, linear)';
   below.style.translate = '';
