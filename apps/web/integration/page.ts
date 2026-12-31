@@ -38,25 +38,30 @@ export class PageBrowser extends Browser {
    */
   async load(userId: string) {
     vi.resetModules();
-    const [stores, term, student, timetable, calendar, { SyncProvider }, sync] = await Promise.all([
-      Promise.all([
-        import('../src/features/onboarding/subject-store'),
-        import('../src/features/academics/subject-store'),
-        import('../src/features/academics/student-data'),
-        import('../src/features/academics/semester-move-store'),
-        import('../src/features/attendance/mark-store'),
-        import('../src/features/timetable/timetable-store'),
-        import('../src/features/calendar/event-store'),
-        import('../src/features/settings/sign-out-store'),
-      ]),
-      import('../src/features/attendance/hooks/use-term-marks'),
-      import('../src/features/academics/hooks/use-student'),
-      import('../src/features/timetable'),
-      import('../src/features/calendar'),
-      import('../src/lib/sync/sync-provider'),
-      import('../src/lib/sync/coordinate'),
-    ]);
+    const [stores, screens, student, timetable, calendar, { SyncProvider }, sync] =
+      await Promise.all([
+        Promise.all([
+          import('../src/features/onboarding/subject-store'),
+          import('../src/features/academics/subject-store'),
+          import('../src/features/academics/student-data'),
+          import('../src/features/academics/semester-move-store'),
+          import('../src/features/attendance/mark-store'),
+          import('../src/features/timetable/timetable-store'),
+          import('../src/features/calendar/event-store'),
+          import('../src/features/settings/sign-out-store'),
+        ]),
+        Promise.all([
+          import('../src/features/attendance/hooks/use-term-marks'),
+          import('../src/features/attendance/hooks/use-classes'),
+        ]),
+        import('../src/features/academics/hooks/use-student'),
+        import('../src/features/timetable'),
+        import('../src/features/calendar'),
+        import('../src/lib/sync/sync-provider'),
+        import('../src/lib/sync/coordinate'),
+      ]);
     const [subjects, settings, shared, move, marks, slots, events, account] = stores;
+    const [{ useTermMarks }, { useClasses }] = screens;
     const heard: { snapshot: SyncSnapshot | null } = { snapshot: null };
     return {
       ...subjects,
@@ -68,7 +73,8 @@ export class PageBrowser extends Browser {
       ...events,
       ...account,
       /** What Classes, Home, the timetable and the calendar read (8.3 to 8.6). */
-      useTermMarks: term.useTermMarks,
+      useTermMarks,
+      useClasses,
       useRefreshStudent: student.useRefreshStudent,
       useTimetable: timetable.useTimetable,
       useDaysSoFar: calendar.useDaysSoFar,
@@ -101,11 +107,15 @@ export class PageBrowser extends Browser {
   }
 }
 
-/** A student with one subject, signed in on this document's browser too, with a page of theirs. */
-export async function studentWithPage() {
-  const { browser: _, device, subjects, ...account } = await onboardedStudent('DSA');
+/**
+ * A student with one subject, or one for each name, signed in on this document's browser too, with
+ * a page of theirs. `subjectId` is the first one's.
+ */
+export async function studentWithPage(...names: string[]) {
+  const [first = 'DSA', ...more] = names;
+  const { browser: _, device, subjects, ...account } = await onboardedStudent(first, ...more);
   const browser = new PageBrowser();
   await signIn(browser, account);
   const [{ id: subjectId } = { id: '' }] = subjects;
-  return { account, browser, device, subjectId, page: await browser.load(device.userId) };
+  return { account, browser, device, subjects, subjectId, page: await browser.load(device.userId) };
 }

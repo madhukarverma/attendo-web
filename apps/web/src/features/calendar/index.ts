@@ -6,4 +6,4 @@ export { noClassesCopy } from './components/copy-server';
 export { ExamsCard, NextClassCard } from './components/home-cards';
 export { MascotLine } from './components/mascot-line';
 export { noClassesText } from './components/no-classes';
-export { useDaysSoFar, useStudentDays } from './hooks/use-student-days';
+export { useDaysSoFar, useStudentDays, type StudentCalendar } from './hooks/use-student-days';

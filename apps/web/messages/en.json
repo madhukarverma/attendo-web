@@ -697,8 +697,13 @@
       "days": "Day",
       "dayToday": "{day}, today",
       "dayMarked": "{day}, marked",
+      "dayEvents": "{day}, {events}",
       "backToToday": "{day}, back to today",
       "chooseDate": "Choose a date",
+      "folded": {
+        "today": "Not on today's timetable ({count})",
+        "otherDay": "Not on this day's timetable ({count})"
+      },
       "views": { "label": "View", "list": "List", "swipe": "Swipe" },
       "swipe": {
         "stamps": {
@@ -711,7 +716,8 @@
         "next": "Next: {name}",
         "allMarked": {
           "title": "All caught up!",
-          "text": "Every subject is marked for {day}."
+          "text": "Every subject is marked for {day}.",
+          "classes": "Every class on {day}'s timetable is marked."
         }
       }
     },
@@ -725,6 +731,8 @@
       "oneBelow": "1 subject below {target}",
       "belowOwn": "{count} subjects below target",
       "oneBelowOwn": "1 subject below target",
+      "classesToday": "{count} classes today, {marked} marked",
+      "oneClassToday": "1 class today, {marked} marked",
       "lecturesLeft": "{count} lectures left",
       "oneLectureLeft": "1 lecture left"
     },

@@ -10,13 +10,14 @@ import type { ClassRow } from '../class-rows';
 import type { ClassesCopy } from './copy';
 import { GrowingName } from './growing-name';
 import { MarkControls } from './mark-controls';
-import { lineText, percentText, toneText } from './mark-text';
+import { classTimesText, lineText, percentText, toneText } from './mark-text';
 import { ToneChip } from './tone-chip';
 
-// A subject on the Classes screen (spec 8.4): its short and full name, its percent with what that
-// means (9.2), the status line (5.1), and what marks the day. The list is the container its width
-// is measured by: on a phone the buttons have a line of their own, and with room for it all of it
-// is one line. Only the name leads to the subject's page, so a press beside a button doesn't.
+// A subject on the Classes screen (spec 8.4): its short and full name, when its classes are, its
+// percent with what that means (9.2), the status line (5.1), and what marks the day. The list is
+// the container its width is measured by: on a phone the buttons have a line of their own, and with
+// room for it all of it is one line. Only the name leads to the subject's page, so a press beside a
+// button doesn't.
 
 export interface SubjectCardProps {
   copy: ClassesCopy;
@@ -59,6 +60,9 @@ export function SubjectCard({
           </LinkIcon>
         </h2>
         <p className="text-small text-ink-2">{row.name}</p>
+        {row.classes.length > 0 && (
+          <p className="text-small">{classTimesText(row.classes, copy)}</p>
+        )}
       </Link>
       <p className="self-start justify-self-end font-display text-h2 tabular-nums @4xl:self-center">
         {percentText(row)}
