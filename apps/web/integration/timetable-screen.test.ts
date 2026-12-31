@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import type { SlotDetails } from '@attendo/core';
+import type { SlotDetails, SubjectDraft } from '@attendo/core';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { offline, slot, syncAll, type Device } from './device';
 import { keptShared, studentWithPage, type PageBrowser } from './page';
+import { MCA, NITT, SEMESTER_1, SEMESTER_2 } from './student';
 
 // The weekly timetable (spec 8.5) with the student's other device beside it: what is typed in on
 // the page, and what the page does when that device changes the same week meanwhile. How it looks,
@@ -190,6 +191,43 @@ describe('8.5 the timetable on two devices', () => {
     await fillIn(form, { subject: 'DSA Lab' });
     await press(form, 'Save');
     await sheetGone();
+    await expect.poll(async () => (await weekOf(device)).length).toBe(2);
+  });
+
+  test('ACAD-F-002 5.4 after the move to the next semester the week is empty, with its subjects to choose', async () => {
+    const { browser, device, page, subjectId } = await studentWithPage();
+    const { userId } = device;
+    await device.engine.save('timetable_slots', slot(device, subjectId));
+    await syncAll(device);
+    await openTimetable(page);
+    await button('DSA 9:00 AM to 10:00 AM');
+
+    // In another tab, say: nobody tells this page.
+    const next = { id: SEMESTER_2, programmeId: MCA };
+    const networks: SubjectDraft = {
+      courseId: null,
+      termId: SEMESTER_2,
+      name: 'CN',
+      code: null,
+      type: 'theory',
+      targetPercent: 75,
+      lectureHours: null,
+      credits: null,
+      colorIndex: 0,
+    };
+    const moved = await browser.send(() =>
+      page.moveSemester(userId, { institutionId: NITT, from: SEMESTER_1, next }, [networks]),
+    );
+    expect(moved).toEqual({ ok: true });
+    await screen.findByRole('heading', { name: 'No timetable yet' });
+    await user.click(await button('Add a class'));
+    const form = await sheet('Add a class');
+    await fillIn(form, { ...TUESDAY, subject: 'CN' });
+    expect(form.queryByRole('option', { name: 'DSA' })).toBeNull();
+    await press(form, 'Save');
+    await button('CN 10:00 AM to 11:00 AM Orion');
+    // The old one is kept with its subject.
+    comeBack();
     await expect.poll(async () => (await weekOf(device)).length).toBe(2);
   });
 
