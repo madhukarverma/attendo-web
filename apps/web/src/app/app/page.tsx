@@ -2,8 +2,10 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { SemesterMoveCard } from '../../features/academics';
 import { AttendanceCard } from '../../features/attendance';
-import { MascotLine } from '../../features/calendar';
+import { ExamsCard, MascotLine, NextClassCard } from '../../features/calendar';
 import { showsWelcome } from '../../lib/routing/welcome';
+import { sheetCopy } from '../../lib/form-sheet/copy-server';
+import { EditHome } from './_components/edit-home';
 import { HomeCards } from './_components/home-cards';
 import { HomeHeader } from './_components/home-header';
 import { WelcomeCard } from './_components/welcome-card';
@@ -13,11 +15,16 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('title') };
 }
 
-// Home (spec 8.3): the greeting, and a card for each feature as it arrives. After onboarding it
+// Home (spec 8.3): the greeting, a card for each feature as it arrives, and "Edit Home". After onboarding it
 // also shows the one-time welcome card (8.2), and above the others the card that offers the next
 // semester (ACAD-F-002). The page itself holds nothing of the student's but their ID (Stage 2 D3).
 export default async function HomePage({ searchParams }: PageProps<'/app'>) {
-  const [params, t] = await Promise.all([searchParams, getTranslations('home')]);
+  const [params, t, titles, sheet] = await Promise.all([
+    searchParams,
+    getTranslations('home'),
+    getTranslations(),
+    sheetCopy(),
+  ]);
   const name = { name: '{name}' };
   return (
     <main
@@ -44,7 +51,30 @@ export default async function HomePage({ searchParams }: PageProps<'/app'>) {
         />
       )}
       <SemesterMoveCard />
-      <HomeCards cards={{ attendance: <AttendanceCard /> }} />
+      <HomeCards
+        cards={{
+          attendance: <AttendanceCard />,
+          next_class: <NextClassCard />,
+          exams: <ExamsCard />,
+        }}
+      />
+      <EditHome
+        copy={{
+          ...sheet,
+          open: t('edit.open'),
+          lead: t('edit.lead'),
+          show: t('edit.show'),
+          showNamed: t('edit.showNamed', name),
+          up: t('edit.up', name),
+          down: t('edit.down', name),
+          moved: t('edit.moved', { ...name, place: '{place}', count: '{count}' }),
+        }}
+        cards={[
+          { id: 'attendance', name: titles('attendance.overview.title') },
+          { id: 'next_class', name: titles('calendar.nextClass.title') },
+          { id: 'exams', name: titles('calendar.exams.title') },
+        ]}
+      />
     </main>
   );
 }

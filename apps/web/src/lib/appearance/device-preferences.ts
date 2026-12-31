@@ -1,4 +1,4 @@
-import { userPreferencesDefaults } from '@attendo/db';
+import { userPreferencesDefaults, type HomeLayout } from '@attendo/db';
 import type { MotionMode, ThemeChoice } from '@attendo/ui';
 import { writeOnDevice } from '../sync/device-write';
 
@@ -8,6 +8,7 @@ import { writeOnDevice } from '../sync/device-write';
 export interface PreferenceChange {
   theme?: ThemeChoice;
   motion_mode?: MotionMode;
+  home_layout?: HomeLayout;
 }
 
 /**

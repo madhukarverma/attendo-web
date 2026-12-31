@@ -598,6 +598,15 @@
       "title": "You're all set",
       "text": "Your college, semester and subjects are saved. Mark each day's classes in Classes, and this page shows how your attendance stands.",
       "dismiss": "Got it"
+    },
+    "edit": {
+      "open": "Edit Home",
+      "lead": "Choose the cards that Home shows, and their order.",
+      "show": "Show",
+      "showNamed": "Show {name}",
+      "up": "Move {name} up",
+      "down": "Move {name} down",
+      "moved": "{name} is now card {place} of {count}."
     }
   },
   "shell": {
@@ -819,6 +828,24 @@
       "event": "Event",
       "deadline": "Deadline",
       "weekend": "Weekend"
+    },
+    "nextClass": {
+      "title": "Next class",
+      "now": "Now: {name}, {room}, until {end}",
+      "nowNoRoom": "Now: {name}, until {end}",
+      "next": "Next: {name} at {start} in {room}",
+      "nextNoRoom": "Next: {name} at {start}",
+      "over": "No more classes today",
+      "open": "Open timetable"
+    },
+    "exams": {
+      "title": "Exams",
+      "none": "No exams or deadlines in the next 14 days.",
+      "today": "Today",
+      "running": "On now",
+      "tomorrow": "Tomorrow",
+      "inDays": "In {count} days",
+      "open": "Open calendar"
     }
   },
   "tasks": { "title": "Tasks" },

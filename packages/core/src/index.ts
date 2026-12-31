@@ -169,10 +169,12 @@ export type { MonthDay } from './calendar/month';
 export { upcomingExams } from './calendar/upcoming';
 export type { UpcomingEvent } from './calendar/upcoming';
 
-// Home (spec 8.3): the greeting and the nickname in it, and the avatar's letter.
+// Home (spec 8.3): the greeting and the nickname in it, the avatar's letter, and its cards' order.
 export { greeting } from './home/greeting';
 export type { Greeting } from './home/greeting';
 export { initial, nickname } from './home/nickname';
+export { cardsInOrder, moveCard, showCard } from './home/layout';
+export type { CardLayout } from './home/layout';
 
 // The mascots' moods (spec 9.7).
 export { pentoseMood, phosphateMood } from './mascots/mood';

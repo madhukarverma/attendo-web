@@ -28,24 +28,35 @@ function release(blocks: readonly HTMLElement[]): void {
   }
 }
 
+/** A page's blocks, one below the other or in columns; `data-blocks` is a list of more, as on Home. */
+const BLOCK = 'main > *, [data-blocks] > *';
+
+/** The blocks after the one that this is in. */
+function blocksAfter(arrived: HTMLElement): HTMLElement[] {
+  const after: HTMLElement[] = [];
+  let block = arrived.closest(BLOCK);
+  while (block) {
+    for (let next = block.nextElementSibling; next; next = next.nextElementSibling) {
+      if (next instanceof HTMLElement) after.push(next);
+    }
+    block = block.parentElement?.closest(BLOCK) ?? null;
+  }
+  return after;
+}
+
 /**
- * For what arrives late at the top of a page, once it is there: it fades in, and the page's blocks
- * below it slide out of its way (9.8). A jump would count as a layout shift (PERF-N-001). Shown at
- * once, it would also count as the page's main content if it is the longest text: Chrome would say
- * that Home, which has been there for seconds, opens only now (PERF-N-002).
+ * For what arrives late on a page, once it is there: it fades in, and the blocks below it slide out
+ * of its way (9.8). A jump would count as a layout shift (PERF-N-001). Shown at once, it would also
+ * count as the page's main content if it is the longest text: Chrome would say that Home, which has
+ * been there for seconds, opens only now (PERF-N-002).
  */
 export function slideBelow(arrived: HTMLElement | null | undefined): void {
   if (!arrived) return;
-  const below: HTMLElement[] = [];
-  let next = arrived.closest('main > *')?.nextElementSibling;
-  for (; next; next = next.nextElementSibling) {
-    if (next instanceof HTMLElement) below.push(next);
-  }
-  // One that waits itself, as below, has no place yet.
-  const first = below.find((block) => block.style.display !== 'none');
-  const top = first?.offsetTop ?? 0;
+  const below = blocksAfter(arrived);
+  const tops = below.map((block) => block.offsetTop);
   arrived.style.display = 'none';
-  const by = (first?.offsetTop ?? 0) - top;
+  // One that waits itself, as below, has no place yet.
+  const by = below.map((block, at) => block.offsetTop - (tops[at] ?? 0));
 
   if (below.some((block) => block.style.translate === '' && away(block) !== 0)) {
     // Something else arrived a moment ago. Chrome takes a block for one that jumped if it gets a new
@@ -63,11 +74,19 @@ export function slideBelow(arrived: HTMLElement | null | undefined): void {
 
   arrived.style.display = '';
   // From where they are now, also if that is on the way (MOT-U-009).
-  for (const block of below) hold(block, by + away(block));
+  for (const [at, block] of below.entries()) hold(block, (by[at] ?? 0) + away(block));
   arrived.style.transition = 'none';
   arrived.style.opacity = '0';
   // For good: with a layer of its own it isn't painted again at the end of the fade, which would
   // count after all.
   arrived.style.willChange = 'opacity';
   release([arrived, ...below]);
+}
+
+/** Has `change` give these blocks other places, and lets them slide there from where they are. */
+export function slideTo(blocks: readonly HTMLElement[], change: () => void): void {
+  const from = blocks.map((block) => block.offsetTop + away(block));
+  change();
+  for (const [at, block] of blocks.entries()) hold(block, (from[at] ?? 0) - block.offsetTop);
+  release(blocks);
 }
