@@ -9,23 +9,28 @@ import {
   signIn,
   studentFor,
 } from './journeys';
+import { otherDevice } from './other-device';
 import { appSettled, layoutShift, mainContent, seriousAxeIssues } from './page-checks';
 
-// Journey 16 (14.2), its first half: the move to the next semester (ACAD-F-002) for a seeded
-// student, against the local Supabase (14.1). The page's clock starts on 18 Dec 2026, the day after
-// Semester I ends, and runs on; the server's is the real one. What reaches the server, and the
-// student's other device, is integration/semester-move.test.ts's.
+// Journey 16 (14.2): the move to the next semester (ACAD-F-002) for a seeded student, against the
+// local Supabase (14.1), and then January's calendar on Classes. The page's clock starts on 18 Dec
+// 2026, the day after Semester I ends, and runs on; the server's is the real one. What reaches the
+// server, and the student's other device, is integration/semester-move.test.ts's.
 
 const DAY_AFTER = new Date('2026-12-18T09:00:00+05:30');
+/** The first day of Semester II's classes, a Monday. */
+const CLASSES_START = new Date('2027-01-04T09:00:00+05:30');
+const PONGAL = new Date('2027-01-14T09:00:00+05:30');
 
 test.describe('ACAD-F-002 moving to the next semester', { tag: '@smoke' }, () => {
-  test('14.2-16 ACAD-F-002 ONB-F-003 a student puts it off, moves on 3 days later, and finds the new subjects, and the old ones with their marks', async ({
+  test('14.2-16 ACAD-F-002 ONB-F-003 HOME-F-003 5.5 a student puts it off, moves on 3 days later, finds the new subjects, and the old ones with their marks, and in January the new calendar on Classes', async ({
     page,
     browserName,
   }, testInfo) => {
     test.slow();
     await page.clock.install({ time: DAY_AFTER });
-    await signIn(page, studentFor('semester move', testInfo.project.name));
+    const student = studentFor('semester move', testInfo.project.name);
+    await signIn(page, student);
     await chooseSemesterOne(page);
     await finishOnboarding(page);
 
@@ -100,5 +105,47 @@ test.describe('ACAD-F-002 moving to the next semester', { tag: '@smoke' }, () =>
     await expect(page.getByText('This subject is archived')).toBeVisible();
     await expect(page.getByRole('region', { name: 'History' })).toContainText('Present');
     await expect(page.getByRole('main')).toContainText('100.0%');
+
+    const nextClass = page.getByRole('region', { name: 'Next class' });
+    await test.step('5.5 HOME-F-002 the new timetable waits for the classes to start', async () => {
+      const { addClasses } = await otherDevice(student);
+      await addClasses([
+        ['Database Management Systems', 1, '09:00', '09:50'],
+        ['Computer Networks', 1, '10:00', '10:50'],
+        ['Computer Networks', 4, '09:00', '09:50'],
+      ]);
+      // Still in December, on a Monday.
+      await page.goto('/app');
+      await expect(nextClass).toContainText("Classes haven't started yet");
+    });
+
+    const subjects = page.getByRole('main').getByRole('heading', { level: 2 });
+    const day = (name: RegExp) =>
+      page.getByRole('radiogroup', { name: 'Day' }).getByRole('radio', { name });
+    // Nothing is marked in January here: the server knows that the day hasn't come (ATT-301).
+    await test.step('HOME-F-003 8.4 on 4 Jan Classes says that they start, and begins with the day’s', async () => {
+      await page.clock.setSystemTime(CLASSES_START);
+      await page.goto('/app/classes');
+      await expect(
+        page.getByText('Classes start today. New semester, fresh streak.'),
+      ).toBeVisible();
+      await expect(day(/^Mon, 4 Jan, today, Institute reopens/u)).toBeChecked();
+      await expect(subjects).toHaveText(['DBMS', 'CN']);
+      await expect(
+        page.getByRole('button', { name: "Not on today's timetable (5)" }),
+      ).toBeVisible();
+      expect(await seriousAxeIssues(page)).toEqual([]);
+    });
+
+    await test.step('5.5 HOME-F-003 a holiday of January has no classes', async () => {
+      await page.clock.setSystemTime(PONGAL);
+      await page.goto('/app/classes');
+      await expect(page.getByText('Pongal. No classes today.')).toBeVisible();
+      await expect(day(/^Thu, 14 Jan, today, Pongal$/u)).toBeChecked();
+      await expect(day(/^Mon, 4 Jan, Institute reopens/u)).toBeVisible();
+      await expect(subjects).toHaveCount(7);
+      await page.goto('/app');
+      await expect(nextClass).toContainText('No classes today: Pongal');
+    });
   });
 });

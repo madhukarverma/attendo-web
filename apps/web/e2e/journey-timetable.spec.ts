@@ -1,8 +1,11 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { syncStatus } from './device';
 import {
+  atHome,
+  card,
   chooseSemesterOne,
   finishOnboarding,
+  mark,
   signIn,
   signInOnboarded,
   studentFor,
@@ -10,10 +13,17 @@ import {
 } from './journeys';
 import { appSettled, errorAlert, layoutShift, seriousAxeIssues, watchConsole } from './page-checks';
 
-// Journey 5 (14.2), its first half: a seeded student types a week in (8.5), against the local
-// Supabase (14.1). The page's clock starts at 14.3's fixed time, a Tuesday, and runs on; the
-// server's is the real one. On phones the week shows one day at a time (Stage 3 clarification k).
-// What a second device changes meanwhile is integration/timetable-screen.test.ts's.
+// Journey 5 (14.2) for a seeded student, against the local Supabase (14.1): they type a week in
+// (8.5), and then Home, Classes and the calendar follow it through a day, until a holiday of their
+// own empties that day on all of them. The page's clock starts at 9:00 on a day of Semester I and
+// runs on; the server's is the real one. On phones the week shows one day at a time (Stage 3
+// clarification k). What a second device changes meanwhile is integration/timetable-screen.test.ts's.
+
+// In turn: they share the student.
+test.describe.configure({ mode: 'default' });
+
+/** 9:00 in India on a day with nothing in the college's calendar; Festember starts on the next one. */
+const A_THURSDAY = new Date('2026-09-24T09:00:00+05:30');
 
 const ADD = 'Add a class';
 
@@ -61,6 +71,22 @@ async function onDay(page: Page, isMobile: boolean, short: string): Promise<void
   if (!isMobile) return;
   // The radio itself is out of sight, below its words.
   await page.getByRole('radio', { name: short }).check({ force: true });
+}
+
+/** Goes on to another page as a student does: a phone's bar leaves two of them to the header's menu. */
+async function goTo(
+  page: Page,
+  isMobile: boolean,
+  name: 'Home' | 'Classes' | 'Calendar' | 'Timetable',
+): Promise<void> {
+  if (isMobile && (name === 'Calendar' || name === 'Timetable')) {
+    await page.getByRole('button', { name: 'Account menu' }).click();
+    await page.getByRole('menuitem', { name }).click();
+  } else {
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name }).click();
+  }
+  if (name === 'Home') await atHome(page);
+  else await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
 }
 
 /** The days that the week has a place for. */
@@ -241,5 +267,92 @@ test.describe('8.5 the weekly timetable', { tag: '@smoke' }, () => {
     await appSettled(elsewhere);
     await expectWeek(elsewhere);
     await other.close();
+  });
+
+  test('14.2-5 5.4 5.5 HOME-F-002 HOME-F-003 CAL-F-001 CAL-F-002 a day’s classes are on Home, in Classes and in the calendar as its hours go by, and a holiday of one’s own empties it on all of them', async ({
+    page,
+    isMobile,
+  }, testInfo) => {
+    test.slow();
+    const problems = watchConsole(page);
+    await page.clock.install({ time: A_THURSDAY });
+    await signInOnboarded(page, studentFor('timetable', testInfo.project.name));
+    const go = (name: Parameters<typeof goTo>[2]) => goTo(page, isMobile, name);
+    const next = page.getByRole('region', { name: 'Next class' });
+    const attendance = page.getByRole('region', { name: 'Attendance' });
+    const subjects = page.getByRole('main').getByRole('heading', { level: 2 });
+    /** The chosen day's part of the calendar: today's, unless another is pressed. */
+    const today = page.getByRole('region', { name: /^Today, Thu, 24 Sept?$/u });
+
+    await test.step('5.4 HOME-F-002 a class added in the timetable is Home’s, Classes’ and the calendar’s', async () => {
+      await go('Timetable');
+      const dsa = { subject: 'Data Structures and Applications', day: 'Thursday', room: 'Orion' };
+      await add(page, { ...dsa, starts: '09:00', ends: '09:50' });
+      const os = { subject: 'Operating Systems', day: 'Thursday' };
+      await add(page, { ...os, starts: '11:00', ends: '11:50' });
+      await go('Home');
+      await expect(next).toContainText('Now: DSA, Orion, until 9:50 AM');
+      await expect(attendance).toContainText('2 classes today, 0 marked');
+      await go('Classes');
+      await expect(subjects).toHaveText(['DSA', 'OS']);
+      await expect(card(page, 'OS')).toContainText('11:00 AM to 11:50 AM');
+      await mark(page, 'DSA', 'Present').click();
+      await expect(page.getByText('Marked DSA present')).toBeVisible();
+      await go('Calendar');
+      await expect(today.getByRole('listitem')).toHaveText([/^DSA.*Orion$/u, /^OS/u]);
+    });
+
+    await test.step('5.4 between two classes Home has the next one, also once it is moved, and after the last none', async () => {
+      await go('Home');
+      await expect(attendance).toContainText('2 classes today, 1 marked');
+      await page.clock.fastForward('01:00:00');
+      await expect(next).toContainText('Next: OS at 11:00 AM');
+      await go('Timetable');
+      await onDay(page, isMobile, 'Thu');
+      await lesson(page, 'OS 11:00 AM to 11:50 AM').click();
+      const editing = sheet(page, 'Edit class');
+      await fillIn(editing, { starts: '12:00', ends: '12:50', room: 'Lyra' });
+      await save(editing);
+      await go('Home');
+      await expect(next).toContainText('Next: OS at 12:00 PM in Lyra');
+      await page.clock.fastForward('03:00:00');
+      await expect(next).toContainText('No more classes today');
+      await expect(attendance).toContainText('2 classes today, 1 marked');
+    });
+
+    await test.step('5.5 CAL-F-002 a holiday of one’s own empties the day on all three, and keeps the mark', async () => {
+      await go('Calendar');
+      await page.getByRole('button', { name: 'Add event' }).click();
+      const event = page.getByRole('dialog', { name: 'New event' });
+      await event.getByLabel('Title').fill('Founders’ Day');
+      await event.getByLabel('Kind').selectOption('Holiday');
+      await save(event);
+      await expect(today).toContainText('No classes: Founders’ Day');
+      await go('Home');
+      await expect(next).toContainText('No classes today: Founders’ Day');
+      await expect(attendance).toContainText('No classes today: Founders’ Day');
+      await expect(page.getByText('Founders’ Day. No classes today.')).toBeVisible();
+      await go('Classes');
+      await expect(page.getByText('Founders’ Day. No classes today.')).toBeVisible();
+      await expect(subjects).toHaveCount(7);
+      await expect(mark(page, 'DSA', 'Present')).toHaveAttribute('aria-pressed', 'true');
+      // The week itself keeps its classes.
+      await go('Timetable');
+      await onDay(page, isMobile, 'Thu');
+      await expect(lesson(page, 'OS 12:00 PM to 12:50 PM Lyra')).toBeVisible();
+    });
+
+    await test.step('CAL-F-002 without the holiday the day has its classes again', async () => {
+      await go('Calendar');
+      await today.getByRole('button', { name: 'Edit Founders’ Day' }).click();
+      const editing = page.getByRole('dialog', { name: 'Edit event' });
+      await editing.getByRole('button', { name: 'Delete' }).click();
+      await expect(editing).toBeHidden();
+      await expect(today.getByRole('listitem')).toHaveText([/^DSA/u, /^OS.*Lyra$/u]);
+      await go('Classes');
+      await expect(subjects).toHaveText(['DSA', 'OS']);
+      await expect(syncStatus(page)).toHaveText('Saved', { timeout: 15_000 });
+    });
+    expect(problems).toEqual([]);
   });
 });

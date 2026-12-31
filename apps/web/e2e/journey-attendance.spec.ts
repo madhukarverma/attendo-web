@@ -474,21 +474,16 @@ test(
   async ({ page }, testInfo) => {
     test.slow();
     const student = studentFor('attendance', testInfo.project.name);
-    const { subjects, addClasses } = await otherDevice(student);
-    const weekly = (name: string, weekday: number, starts_at: string, ends_at: string) => {
-      const subject_id = subjects.get(name);
-      if (subject_id === undefined) throw new Error(`${student} has no ${name}.`);
-      return { subject_id, weekday, starts_at, ends_at };
-    };
+    const { addClasses } = await otherDevice(student);
     const removeClasses = await addClasses([
-      weekly('Digital Logic and Computer Organization', 1, '09:00', '09:50'),
-      weekly('Operating Systems', 2, '09:00', '09:50'),
-      weekly('Problem Solving and Programming', 2, '10:00', '10:50'),
-      weekly('Operating Systems', 2, '14:00', '15:40'),
-      weekly('Mathematical Foundations of Computer Applications', 3, '09:00', '09:50'),
-      weekly('Data Structures and Applications', 3, '11:00', '11:50'),
-      weekly('Mathematical Foundations of Computer Applications', 3, '14:00', '14:50'),
-      weekly('Data Structures Lab using C', 6, '10:00', '12:30'),
+      ['Digital Logic and Computer Organization', 1, '09:00', '09:50'],
+      ['Operating Systems', 2, '09:00', '09:50'],
+      ['Problem Solving and Programming', 2, '10:00', '10:50'],
+      ['Operating Systems', 2, '14:00', '15:40'],
+      ['Mathematical Foundations of Computer Applications', 3, '09:00', '09:50'],
+      ['Data Structures and Applications', 3, '11:00', '11:50'],
+      ['Mathematical Foundations of Computer Applications', 3, '14:00', '14:50'],
+      ['Data Structures Lab using C', 6, '10:00', '12:30'],
     ]);
     const main = page.getByRole('main');
     const cards = main.getByRole('heading', { level: 2 });

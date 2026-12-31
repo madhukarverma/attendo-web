@@ -13,12 +13,24 @@ type Weekly = Pick<
   'subject_id' | 'weekday' | 'starts_at' | 'ends_at'
 >;
 
+/** A weekly class by its subject's name: on weekday 1, Monday, to 7, from "09:00" to "09:50". */
+export type NamedClass = readonly [
+  subject: string,
+  weekday: number,
+  startsAt: string,
+  endsAt: string,
+];
+
 export interface OtherDevice {
-  /** The IDs of the student's subjects, by name. */
-  subjects: ReadonlyMap<string, string>;
   /** Adds these weekly classes. The returned function takes them away again. */
-  addClasses: (classes: readonly Weekly[]) => Promise<() => Promise<void>>;
+  addClasses: (classes: readonly NamedClass[]) => Promise<() => Promise<void>>;
 }
+
+/**
+ * When this device adds what it adds: before the semester that the pages' clocks are in. Of two
+ * changes the later one counts (4.4.5), so a page can change these classes.
+ */
+const BEFORE_THE_SEMESTER = '2026-08-01T00:00:00Z';
 
 export async function otherDevice(email: string): Promise<OtherDevice> {
   const supabase = createClient<Database>(
@@ -36,7 +48,7 @@ export async function otherDevice(email: string): Promise<OtherDevice> {
   if (error) throw error;
 
   async function push(op: 'upsert' | 'delete', rows: readonly (Weekly & { id: string })[]) {
-    const now = systemClock.now().toISOString();
+    const at = op === 'delete' ? systemClock.now().toISOString() : BEFORE_THE_SEMESTER;
     const ops = rows.map((row) => ({
       opId: newId(),
       table: 'timetable_slots',
@@ -45,8 +57,8 @@ export async function otherDevice(email: string): Promise<OtherDevice> {
         ...row,
         user_id: userId,
         room: null,
-        deleted_at: op === 'delete' ? now : null,
-        client_updated_at: now,
+        deleted_at: op === 'delete' ? at : null,
+        client_updated_at: at,
       },
     }));
     const answer = await supabase.rpc('sync_push', { ops });
@@ -56,10 +68,14 @@ export async function otherDevice(email: string): Promise<OtherDevice> {
     }
   }
 
+  const subjects = new Map(data.map(({ id, name }) => [name, id]));
   return {
-    subjects: new Map(data.map(({ id, name }) => [name, id])),
     async addClasses(classes) {
-      const rows = classes.map((one) => ({ ...one, id: newId() }));
+      const rows = classes.map(([subject, weekday, starts_at, ends_at]) => {
+        const subject_id = subjects.get(subject);
+        if (subject_id === undefined) throw new Error(`${email} has no ${subject}.`);
+        return { id: newId(), subject_id, weekday, starts_at, ends_at };
+      });
       await push('upsert', rows);
       return () => push('delete', rows);
     },

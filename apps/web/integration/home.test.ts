@@ -2,22 +2,28 @@
 import { cardsInOrder, moveCard, showCard } from '@attendo/core';
 import { userPreferencesDefaults, type HomeLayout } from '@attendo/db';
 import { openSyncDatabase } from '@attendo/sync';
-import { cleanup } from '@testing-library/react';
+import { cleanup, screen } from '@testing-library/react';
+import { createElement, Fragment } from 'react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { runPrepaint } from '../src/test/prepaint';
-import { offline, syncAll, type Device } from './device';
+import { event, offline, slot, syncAll, type Device } from './device';
 import { studentWithPage } from './page';
 import { onboardedStudent, signIn } from './student';
 
 // Which cards Home has (spec 8.3, HOME-F-002), from "Edit Home" on one device to Home on the
 // student's others: the row, the copy that the pre-paint script reads, and what the page shows
-// meanwhile. The cards and the sheet themselves are home-cards.test.tsx's, edit-home.test.tsx's and
-// e2e/home.spec.ts's.
+// meanwhile. And what the open page says of its day while the student's other device changes the
+// timetable and the calendar. The cards and the sheet themselves are home-cards.test.tsx's,
+// edit-home.test.tsx's and e2e/home.spec.ts's.
+
+vi.mock('next-intl/server', () => import('../src/test/intl'));
+vi.mock('next/link', () => import('../src/test/link'));
 
 type Page = Awaited<ReturnType<typeof studentWithPage>>['page'];
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   window.localStorage.clear();
   document.documentElement.removeAttribute('style');
@@ -176,5 +182,57 @@ describe('8.3 "Edit Home" and the student’s other devices', () => {
     // The row had the first change while the third was in force: it never came back.
     expect(said.at(-1)).toBe('exams, attendance');
     expect(new Set(said)).toHaveLength(said.length);
+  });
+});
+
+describe('5.4 5.5 Home’s day and the student’s other device', () => {
+  /** What a card says: nothing while it isn't there. */
+  const cardSays = (name: string) => screen.queryByRole('region', { name })?.textContent ?? '';
+
+  /** Opens Home's cards, with the mascot's line above them. */
+  async function openCards(page: Page): Promise<void> {
+    const { AttendanceCard } = await import('../src/features/attendance');
+    const { ExamsCard, MascotLine, NextClassCard } = await import('../src/features/calendar');
+    const cards = [MascotLine(), AttendanceCard(), NextClassCard(), ExamsCard()];
+    page.open(createElement(Fragment, null, ...(await Promise.all(cards))));
+  }
+
+  /** Saves on the other device, and has this page look for it. */
+  async function thereSave(device: Device, ...saves: Parameters<Device['engine']['save']>[]) {
+    for (const change of saves) await device.engine.save(...change);
+    await syncAll(device);
+    window.dispatchEvent(new Event('focus'));
+  }
+
+  test('HOME-F-002 HOME-F-003 the open page follows its classes, an exam and a holiday', async () => {
+    const { device, page, subjectId } = await studentWithPage();
+    // 9:00 on a Thursday of Semester I, with nothing in the college's calendar.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-12T09:00:00+05:30') });
+    await openCards(page);
+    await expect.poll(() => cardSays('Next class')).toContain('Add your weekly classes');
+
+    const dsa = slot(device, subjectId, { weekday: 4, room: 'B201' });
+    await thereSave(device, ['timetable_slots', dsa]);
+    await expect.poll(() => cardSays('Next class')).toContain('Now: DSA, B201, until 10:00 AM');
+    await expect.poll(() => cardSays('Attendance')).toContain('1 class today, 0 marked');
+
+    await thereSave(device, ['timetable_slots', { ...dsa, starts_at: '14:00', ends_at: '15:00' }]);
+    await expect.poll(() => cardSays('Next class')).toContain('Next: DSA at 2:00 PM in B201');
+
+    const exam = event(device, { starts_on: '2026-11-13', ends_on: '2026-11-13' });
+    await thereSave(device, ['personal_events', exam]);
+    await expect.poll(() => cardSays('Exams')).toContain('TomorrowQuiz');
+
+    const today = { starts_on: '2026-11-12', ends_on: '2026-11-12' };
+    const wedding = event(device, { ...today, kind: 'holiday', title: 'Wedding' });
+    await thereSave(
+      device,
+      ['personal_events', wedding],
+      ['personal_events', { ...exam, deleted_at: new Date().toISOString() }],
+    );
+    await expect.poll(() => cardSays('Next class')).toContain('No classes today: Wedding');
+    expect(cardSays('Attendance')).toContain('No classes today: Wedding');
+    expect(cardSays('Exams')).not.toContain('Quiz');
+    expect(screen.getByText('Wedding. No classes today.')).toBeTruthy();
   });
 });
