@@ -75,6 +75,32 @@ describe('4.4.4 what a screen shows of the data on this device', () => {
     expect(reader.stop).toHaveBeenCalledTimes(1);
   });
 
+  it('PERF-N-005 is read once for all who show the same: who comes later has it at once', async () => {
+    const both = (later: boolean) => (
+      <>
+        <Probe of="term-1" />
+        {later && <Probe of="term-1" />}
+      </>
+    );
+    const all = () => screen.getAllByRole('paragraph').map(({ textContent }) => textContent);
+    const { rerender, unmount } = render(both(false));
+    const reader = await current('term-1');
+    act(() => {
+      reader.tell('7 subjects');
+    });
+    rerender(both(true));
+    expect(all()).toEqual(['7 subjects', '7 subjects']);
+    act(() => {
+      reader.tell('8 subjects');
+    });
+    expect(all()).toEqual(['8 subjects', '8 subjects']);
+    rerender(both(false));
+    expect(reader.stop).not.toHaveBeenCalled();
+    unmount();
+    expect(reader.stop).toHaveBeenCalledTimes(1);
+    expect(following).toHaveLength(1);
+  });
+
   it('shows what is known already until the first answer: not after a failure, nor for another key', async () => {
     const known = (key: string) => `known of ${key}`;
     const { rerender } = render(<Probe of="term-1" known={known} />);
