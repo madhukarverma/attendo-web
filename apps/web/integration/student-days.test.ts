@@ -8,7 +8,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { changeSemesterAction } from '../src/features/onboarding/server/actions';
 import { later } from '../src/test/later';
 import { event, offline, slot, syncAll } from './device';
-import { studentWithPage } from './page';
+import { keptShared, studentWithPage } from './page';
 import { MCA, NITT, SEMESTER_2 } from './student';
 
 // The student's days (spec 5.4, 5.5): their timetable, their own events and the college's calendar,
@@ -249,9 +249,7 @@ describe('5.5 the college’s calendar and the student’s own', () => {
     const { userId } = device;
     let days = calendar(page);
     await expect.poll(() => days().events).not.toEqual([]);
-    const queries = async () =>
-      JSON.stringify(await openSyncDatabase(userId).table('shared').toArray());
-    await expect.poll(queries).toContain('Festember');
+    await expect.poll(() => keptShared(userId)).toContain('Festember');
     cleanup();
 
     const asked: string[] = [];

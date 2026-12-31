@@ -9,9 +9,10 @@
     "stillLoading": "Still loading. Check your connection.",
     "retry": "Try again",
     "close": "Close",
-    "timeRange": "{start} to {end}",
     "save": "Save",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "undo": "Undo",
+    "timeRange": "{start} to {end}"
   },
   "notFound": {
     "title": "This page doesn't exist",
@@ -306,6 +307,10 @@
         "ATT-302": {
           "happened": "The subject was archived, on this device or another of yours, so it takes no new marks. The marks it already has are kept.",
           "next": "Choose Restore on the subject's page, or beside the subject in Settings › Academics, then mark the class again."
+        },
+        "TT-401": {
+          "happened": "The class ends before it starts, or at the same minute, so it wasn't saved. Often one of its two times has AM where it should have PM.",
+          "next": "Look at both times, then save the class again. One that starts at 11:00 AM and ends at 1:00 PM has AM on its start and PM on its end."
         },
         "SYS-429": {
           "happened": "There were too many requests in a short time, such as several emails asked for within a minute, or all the emails Attendo can send in an hour are used up. Limits like this keep Attendo fast and fair for everyone.",
@@ -673,10 +678,6 @@
         "title": "The calendar is on the way",
         "text": "Holidays, exams and your own events arrive in a later update."
       },
-      "timetable": {
-        "title": "The timetable is on the way",
-        "text": "Your weekly classes arrive in a later update."
-      },
       "friends": {
         "title": "Friends are on the way",
         "text": "Finding classmates by name or friend code arrives in a later update."
@@ -747,8 +748,7 @@
       "absent": "Marked {name} absent",
       "cancelled": "Marked no class for {name}",
       "twice": "{marked} ×2",
-      "cleared": "Cleared {name}",
-      "undo": "Undo"
+      "cleared": "Cleared {name}"
     },
     "statuses": {
       "present": "Present",
@@ -804,7 +804,30 @@
       "title": "No timetable yet",
       "text": "Add your weekly classes to see what's next.",
       "action": "Add a class"
-    }
+    },
+    "days": "Day of the week",
+    "noClasses": "No classes",
+    "editTitle": "Edit class",
+    "form": {
+      "subject": "Subject",
+      "chooseSubject": "Choose a subject",
+      "weekday": "Day",
+      "starts": "Starts",
+      "ends": "Ends",
+      "room": "Room (optional)",
+      "overlaps": "Overlaps with {name} {time}",
+      "overlapsNote": "You can still save it.",
+      "problems": {
+        "subjectId": "Choose a subject.",
+        "startsAt": "Give the class a start time.",
+        "endsAt": "Give the class an end time.",
+        "room": "Use at most {max} characters for the room."
+      },
+      "delete": "Delete"
+    },
+    "added": "{name} added: {day}, {time}.",
+    "saved": "{name} saved: {day}, {time}.",
+    "deleted": "{name} deleted"
   },
   "calendar": {
     "title": "Calendar",
@@ -947,6 +970,7 @@
     "AUTH-110": "An account with this email already exists.",
     "ATT-301": "You can't mark a day that hasn't happened yet.",
     "ATT-302": "That subject was archived. Restore it to mark attendance.",
+    "TT-401": "Start time must be before end time.",
     "SYS-429": "Too many requests. Slow down and try again shortly.",
     "SYS-500": "Something went wrong on our side. We've been notified.",
     "SYS-503": "Attendo is under maintenance. Try again soon.",

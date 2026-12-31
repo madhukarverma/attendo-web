@@ -45,3 +45,21 @@ export function changeRow<T extends OwnTable>(
 export function removeRow(userId: string, table: OwnTable, id: string): Promise<unknown> {
   return writeOnDevice(userId, ({ engine }) => engine.remove(table, id));
 }
+
+/**
+ * Brings a row back that was taken away, for "Undo": the same one, as it was then, so asking twice
+ * doesn't make two. Null when this device no longer has it.
+ */
+export function restoreRow<T extends OwnTable>(
+  userId: string,
+  table: T,
+  id: string,
+): Promise<SyncRows[T] | null> {
+  return writeOnDevice(userId, async ({ db, engine }) => {
+    const stored = (await db.table(table).get(id)) as SyncRows[T] | undefined;
+    if (stored === undefined) return null;
+    return stored.deleted_at === null
+      ? stored
+      : engine.save(table, { ...stored, deleted_at: null });
+  });
+}

@@ -1,6 +1,6 @@
 import type { SlotDetails } from '@attendo/core';
 import type { SyncRows } from '@attendo/sync';
-import { addRow, changeRow, removeRow } from '../../lib/sync/device-rows';
+import { addRow, changeRow, removeRow, restoreRow } from '../../lib/sync/device-rows';
 import { followSubjects, ofTerm } from '../../lib/sync/follow-subjects';
 import type { DeviceReader } from '../../lib/sync/use-device-data';
 
@@ -51,4 +51,9 @@ export function editSlot(
 
 export function deleteSlot(userId: string, id: string): Promise<unknown> {
   return removeRow(userId, 'timetable_slots', id);
+}
+
+/** Brings a deleted class back. */
+export function restoreSlot(userId: string, id: string): Promise<SlotRow | null> {
+  return restoreRow(userId, 'timetable_slots', id);
 }
