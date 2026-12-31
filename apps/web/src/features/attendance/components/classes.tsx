@@ -29,11 +29,13 @@ function Header({
   copy,
   titleRef,
   day,
+  todaysLine,
   mascot,
 }: {
   copy: ClassesCopy;
   titleRef: RefObject<HTMLHeadingElement | null>;
   day: ClassesDay | null;
+  todaysLine: ReactNode;
   mascot: ReactNode;
 }) {
   return (
@@ -46,7 +48,10 @@ function Header({
         <div className="flex min-h-[44px] items-center gap-2">
           {day && <ChosenDay copy={copy} day={day} />}
         </div>
-        {day?.weekend && <p className="font-display text-small font-bold">{copy.weekend}</p>}
+        {/* It is about today. Kept while another day is shown: it follows the device's data. */}
+        <div className="empty:hidden" hidden={day === null || day.date !== day.today}>
+          {todaysLine}
+        </div>
       </div>
       {mascot}
     </header>
@@ -127,9 +132,11 @@ export interface ClassesProps {
   copy: ClassesCopy;
   /** Academics' words, for adding a subject. */
   subjects: SubjectsCopy;
+  /** The calendar's line for today (HOME-F-003). */
+  todaysLine: ReactNode;
 }
 
-export function Classes({ copy, subjects }: ClassesProps) {
+export function Classes({ copy, subjects, todaysLine }: ClassesProps) {
   const view = useClasses();
   const title = useRef<HTMLHeadingElement>(null);
   const [mode, setMode] = useAddressParam('mode');
@@ -151,6 +158,7 @@ export function Classes({ copy, subjects }: ClassesProps) {
         copy={copy}
         titleRef={title}
         day={day}
+        todaysLine={todaysLine}
         mascot={
           // Without subjects Phosphate stands in the empty state instead.
           view.state !== 'noSubjects' && (

@@ -784,7 +784,22 @@
     }
   },
   "timetable": { "title": "Timetable" },
-  "calendar": { "title": "Calendar" },
+  "calendar": {
+    "title": "Calendar",
+    "line": {
+      "classes_start": "Classes start today. New semester, fresh streak.",
+      "classes_end": "Last day of classes. Check every subject before the attendance list goes up.",
+      "holiday": "{title}. No classes today.",
+      "exam": "{title}. Deep breath, you've got this.",
+      "examDay": "{title} (day {day} of {of}). Deep breath, you've got this.",
+      "event": "{title}. Have fun, and keep an eye on attendance.",
+      "eventDay": "{title} (day {day} of {of}). Have fun, and keep an eye on attendance.",
+      "deadline": "Reminder: {title}.",
+      "weekend": "It's the weekend. No classes today.",
+      "tomorrow": "Heads up: {title} tomorrow.",
+      "upcoming": "Heads up: {title} in {count} days."
+    }
+  },
   "tasks": { "title": "Tasks" },
   "focus": { "title": "Focus" },
   "insights": { "title": "Statistics" },

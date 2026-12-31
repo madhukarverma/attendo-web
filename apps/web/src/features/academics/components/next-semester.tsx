@@ -8,6 +8,7 @@ import { fill } from '../../../lib/copy';
 import { formatDay } from '../../../lib/dates';
 import { LinkLabel } from '../../../lib/link-status';
 import { reportLazily } from '../../../lib/sentry/report-lazily';
+import { slideBelow } from '../../../lib/slide-below';
 import { useDeviceSync } from '../../../lib/sync/sync-provider';
 import { useDeviceData } from '../../../lib/sync/use-device-data';
 import { useSemesterMove } from '../hooks/use-semester-move';
@@ -26,18 +27,9 @@ async function putOff(userId: string, today: string): Promise<void> {
   await saveLater(userId, today);
 }
 
-/** As the card's title arrives, what is below the card slides out of its way (9.8, settle). */
-function slideBelow(title: HTMLElement | null): void {
-  const card = title?.closest('section');
-  const below = card?.nextElementSibling;
-  if (!card || !(below instanceof HTMLElement)) return;
-  below.style.transition = 'none';
-  below.style.translate = `0 ${String(card.offsetTop - below.offsetTop)}px`;
-  // The browser has to see it where it was, to move it from there.
-  below.getBoundingClientRect();
-  below.style.transition =
-    'translate var(--motion-settle-duration, 0ms) var(--motion-settle-easing, linear)';
-  below.style.translate = '';
+/** As the card's title arrives, what is below the card slides out of its way. */
+function slideBelowCard(title: HTMLElement | null): void {
+  slideBelow(title?.closest('section'));
 }
 
 export function NextSemester({ copy }: { copy: NextSemesterCopy }) {
@@ -51,7 +43,7 @@ export function NextSemester({ copy }: { copy: NextSemesterCopy }) {
   const semester = copy.semesters[next.semesterNumber - 1] ?? next.name;
   return (
     <Card as="section" className="flex flex-col items-start gap-3" aria-labelledby={titleId}>
-      <h2 ref={slideBelow} id={titleId} className="text-h3">
+      <h2 ref={slideBelowCard} id={titleId} className="text-h3">
         {fill(today < next.startsOn ? copy.starts : copy.started, {
           semester,
           day: formatDay(next.startsOn),

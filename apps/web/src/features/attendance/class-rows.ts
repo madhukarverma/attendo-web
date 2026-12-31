@@ -1,6 +1,5 @@
 import {
   attendanceTone,
-  shortName,
   type AttendanceSummary,
   type AttendanceTone,
   type CourseRecord,
@@ -8,6 +7,7 @@ import {
   type IsoDate,
   type Mark,
 } from '@attendo/core';
+import { subjectShortName } from '../../lib/subject-name';
 import type { SubjectRow } from '../academics';
 import { bySubject, type TermMarks } from './term-marks';
 
@@ -43,11 +43,7 @@ export function subjectNumbers(
   return {
     id: subject.id,
     name: subject.name,
-    shortName: shortName({
-      name: subject.name,
-      courseShortName: courses.find((course) => course.id === subject.course_id)?.shortName,
-      subjectType: subject.type,
-    }),
+    shortName: subjectShortName(subject, courses),
     targetPercent: subject.target_percent,
     summary,
     tone: attendanceTone(summary, subject.target_percent),

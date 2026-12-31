@@ -16,6 +16,7 @@ import {
   pulled,
   student,
   TODAY,
+  TODAYS_LINE,
 } from '../../../test/classes';
 import { later } from '../../../test/later';
 import { pagesOnTheirWay } from '../../../test/link';
@@ -55,6 +56,8 @@ const card = (short: string) => {
   if (!item) throw new Error(`No card for ${short}`);
   return within(item);
 };
+/** Those that show. */
+const paragraphs = () => screen.getAllByRole('paragraph').map(({ textContent }) => textContent);
 const pressed = (short: string) =>
   card(short)
     .getAllByRole('button', { pressed: true })
@@ -237,17 +240,12 @@ describe('8.4 today’s classes', () => {
 });
 
 describe('5.5 ATT-F-012 the day itself', () => {
-  it('5.5 on a weekend says there are no classes, and still takes marks', async () => {
+  it('5.5 HOME-F-003 has the calendar’s line, and a weekend still takes marks', async () => {
     on('2026-09-19');
     await openClasses();
-    expect(screen.getByText("It's the weekend. No classes today.")).toBeTruthy();
+    expect(paragraphs()).toContain(TODAYS_LINE);
     await userEvent.setup().click(card('DSA').getByRole('button', { name: 'Present' }));
     expect(pressed('DSA')).toEqual(['Present']);
-  });
-
-  it('5.5 on a weekday it doesn’t', async () => {
-    await openClasses();
-    expect(screen.queryByText(/weekend/u)).toBeNull();
   });
 
   it('ATT-F-012 before the term has started nothing can be marked, and it says why', async () => {
@@ -320,10 +318,12 @@ describe('8.4 the other days', () => {
     expectReadOnly();
   });
 
-  it('5.5 the weekend line is about today, not another weekend', async () => {
+  it('5.5 HOME-F-003 the calendar’s line is about today, so another day doesn’t have it', async () => {
     await openClasses('?date=2026-09-12');
     expect(chosen()).toMatch(/^Sat, 12 Sep/u);
-    expect(screen.queryByText(/weekend/u)).toBeNull();
+    expect(paragraphs()).not.toContain(TODAYS_LINE);
+    await userEvent.setup().click(days().getByRole('radio', { name: /15 Sep/u }));
+    expect(paragraphs()).toContain(TODAYS_LINE);
   });
 
   it.each(['2026-08-12', '2026-12-18', '2026-9-14', 'tomorrow', ''])(

@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { buildSubjectDrafts, semesterMoveOffer, subjectChoices, systemClock } from '@attendo/core';
-import { cleanup, render } from '@testing-library/react';
-import { createElement } from 'react';
+import { cleanup } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { loadAcademics } from '../src/features/academics/queries';
 import { changeSemesterAction } from '../src/features/onboarding/server/actions';
@@ -213,22 +212,15 @@ async function moveOn(device: Device, browser: PageBrowser) {
 
 describe('ACAD-F-002 the student’s other device', () => {
   /** What Classes and Home say on this page, each time they say something else. */
-  async function screens({ page, userId }: Before) {
-    const said: string[] = [];
+  async function screens({ page }: Before) {
     let refresh: () => Promise<void> = () => Promise.resolve();
-    function Screen() {
+    const said = page.show(() => {
       const term = page.useTermMarks();
       refresh = page.useRefreshStudent();
-      const names =
-        term.state === 'ready' ? term.value?.marks.subjects.map(({ name }) => name) : [];
-      const says =
-        term.state === 'ready'
-          ? (names?.sort().join(', ') ?? 'no term') || 'No subjects yet'
-          : term.state;
-      if (said.at(-1) !== says) said.push(says);
-      return null;
-    }
-    render(createElement(page.SyncProvider, { userId, children: createElement(Screen) }));
+      if (term.state !== 'ready') return term.state;
+      const names = term.value?.marks.subjects.map(({ name }) => name);
+      return (names?.sort().join(', ') ?? 'no term') || 'No subjects yet';
+    });
     await expect.poll(() => said.at(-1)).toBe('DSA, Maths');
     return { said, refresh: () => refresh() };
   }

@@ -9,7 +9,7 @@ import {
   signIn,
   studentFor,
 } from './journeys';
-import { appSettled, layoutShift, seriousAxeIssues } from './page-checks';
+import { appSettled, layoutShift, mainContent, seriousAxeIssues } from './page-checks';
 
 // Journey 16 (14.2), its first half: the move to the next semester (ACAD-F-002) for a seeded
 // student, against the local Supabase (14.1). The page's clock starts on 18 Dec 2026, the day after
@@ -55,6 +55,9 @@ test.describe('ACAD-F-002 moving to the next semester', { tag: '@smoke' }, () =>
     await appSettled(page);
     // PERF-N-001: the card comes late, and Home makes room for it without a jump.
     expect(await layoutShift(page)).toBeLessThanOrEqual(0.05);
+    // PERF-N-002: nor does Home seem to open only then. (The calendar's line comes late as well.)
+    await expect(page.getByText('Heads up: Last date for PAC meeting in 3 days.')).toBeVisible();
+    expect([null, '100%']).toContain(await mainContent(page));
     await offer.getByRole('link', { name: 'Set up Semester II' }).click();
     await expect(page.getByRole('heading', { name: 'Move to Semester II' })).toBeVisible();
     const courses = page.getByRole('group', { name: 'Courses this semester' });

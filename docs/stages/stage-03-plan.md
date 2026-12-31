@@ -355,6 +355,11 @@ shows on https://attendo-staging.vercel.app; production changes only with a rele
   without one: they never wait for it, also right after the update to 0.3.0, when that first pull is
   still to come. The tests import both modules through their `index.ts`, so nothing in them is
   unused (knip) before the screens arrive.
+- As built: a day's plan and a month's come from one hook, not two. `useStudentDays()` gives what
+  core's rules take (`dayPlan`, `mascotLine`, `monthWeeks`, `eventsOn`), and `useDaysSoFar()` the
+  same for Classes and Home, which never wait. The timetable and the events are known together or
+  not at all: a timetable without the holidays would name classes that don't take place. Marks and
+  classes hang on a subject alike, so their stores share what follows them (`lib/sync/`).
 
 **TG7 `feat/stage3-timetable`: the weekly timetable** (wave 3)
 - Needs: TG5, TG6.

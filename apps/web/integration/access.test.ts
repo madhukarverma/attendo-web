@@ -1,8 +1,7 @@
-import { newId } from '@attendo/core';
 import { userPreferencesDefaults } from '@attendo/db';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { asOwner } from './database';
-import { connect, mark, syncAll, type Device } from './device';
+import { connect, event, mark, slot, syncAll, type Device } from './device';
 import { onboardedStudent } from './student';
 
 // Whose rows the REST API gives (SEC-S-003, 6.7), asked as anyone can ask it: with the site's
@@ -67,7 +66,9 @@ beforeAll(async () => {
   const { userId, engine } = own;
   for (const { id } of student.subjects) {
     await engine.save('attendance_marks', mark(own, id, '2026-11-02'));
+    await engine.save('timetable_slots', slot(own, id));
   }
+  await engine.save('personal_events', event(own));
   await engine.save('user_preferences', {
     ...userPreferencesDefaults(),
     id: userId,
@@ -75,26 +76,6 @@ beforeAll(async () => {
     deleted_at: null,
   });
   await syncAll(own);
-  // The engine doesn't know these two tables yet, so they go straight to the server.
-  const [first] = student.subjects;
-  const rows = {
-    timetable_slots: { subject_id: first?.id, weekday: 1, starts_at: '09:00', ends_at: '10:00' },
-    personal_events: {
-      starts_on: '2026-11-02',
-      ends_on: '2026-11-02',
-      kind: 'exam',
-      title: 'Quiz',
-    },
-  };
-  const { data: answers } = await own.supabase.rpc('sync_push', {
-    ops: Object.entries(rows).map(([table, row]) => ({
-      opId: newId(),
-      table,
-      op: 'upsert',
-      row: { ...row, id: newId(), user_id: userId, client_updated_at: '2026-11-02T09:00:00Z' },
-    })),
-  });
-  expect(answers).toMatchObject([{ status: 'applied' }, { status: 'applied' }]);
   const { error } = await own.supabase
     .from('ical_tokens')
     .insert({ user_id: userId, token_hash: userId.replaceAll('-', '').repeat(2) });

@@ -112,7 +112,6 @@ export async function classesCopy(): Promise<ClassesCopy> {
   return {
     ...marking,
     title: t('title'),
-    weekend: t('weekend'),
     blocked: {
       beforeTerm: t('blocked.beforeTerm'),
       future: t('blocked.future'),

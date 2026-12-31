@@ -63,6 +63,9 @@ export function watchRow<T extends SyncTable>(
 interface WatchIndexes {
   subjects: 'term_id';
   attendance_marks: 'date' | 'subject_id';
+  timetable_slots: 'subject_id';
+  /** The student's own ID: every event there is. */
+  personal_events: 'user_id';
   user_preferences: never;
 }
 

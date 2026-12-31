@@ -6,7 +6,8 @@
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
-    "./fake-server": "./src/test-support/fake-server.ts"
+    "./fake-server": "./src/test-support/fake-server.ts",
+    "./old-releases": "./src/test-support/old-releases.ts"
   },
   "scripts": {
     "lint": "eslint . --max-warnings=0",

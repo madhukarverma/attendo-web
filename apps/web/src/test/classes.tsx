@@ -208,6 +208,9 @@ export function leaveClasses() {
   vi.unstubAllGlobals();
 }
 
+/** The calendar's line, whose words are that module's own (todays-line.test.tsx). */
+export const TODAYS_LINE = 'Christmas. No classes today.';
+
 /** The screen itself, and the shell's place for its toasts. */
 export async function classesScreen() {
   const { classesCopy } = await import('../features/attendance/components/copy-server');
@@ -215,7 +218,7 @@ export async function classesScreen() {
   const { Toasts } = await import('../lib/toasts');
   return (
     <>
-      <Classes copy={await classesCopy()} subjects={NO_WORDS} />
+      <Classes copy={await classesCopy()} subjects={NO_WORDS} todaysLine={<p>{TODAYS_LINE}</p>} />
       <Toasts label="Messages" />
     </>
   );

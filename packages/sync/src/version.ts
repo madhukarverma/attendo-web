@@ -4,4 +4,4 @@
  * under which its tabs share one engine. A tab still on an older release skips what it doesn't know,
  * so it can't sync for this one.
  */
-export const SYNC_VERSION = 2;
+export const SYNC_VERSION = 3;

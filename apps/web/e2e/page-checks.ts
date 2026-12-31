@@ -63,6 +63,23 @@ export function layoutShift(page: Page): Promise<number> {
   );
 }
 
+/**
+ * The text that Chrome takes for the page's main content by now, and so for the moment at which the
+ * page has opened (LCP, PERF-N-002); null in WebKit, which has rules of its own.
+ */
+export async function mainContent(page: Page): Promise<string | null> {
+  if (isWebkit(page)) return null;
+  return page.evaluate(
+    () =>
+      new Promise<string>((resolve) => {
+        new PerformanceObserver((list) => {
+          const last = list.getEntries().at(-1);
+          resolve(last && 'element' in last ? (last.element as Element).textContent : '');
+        }).observe({ type: 'largest-contentful-paint', buffered: true });
+      }),
+  );
+}
+
 /** An error the page announces, by its code: Next.js's route announcer is an alert too. */
 export function errorAlert(page: Page, code: string): Locator {
   return page.getByRole('alert').filter({ hasText: code });
@@ -95,12 +112,16 @@ export async function seriousAxeIssues(page: Page): Promise<string[]> {
     .map(({ id, help, nodes }) => `${id}: ${help} (${String(nodes.length)})`);
 }
 
+function isWebkit(page: Page): boolean {
+  return page.context().browser()?.browserType().name() === 'webkit';
+}
+
 /**
  * The key that moves focus to the next link. WebKit's Tab skips links unless the system's
  * "keyboard navigation" setting is on; Option-Tab (Alt+Tab) always includes them.
  */
 export function nextKey(page: Page): string {
-  return page.context().browser()?.browserType().name() === 'webkit' ? 'Alt+Tab' : 'Tab';
+  return isWebkit(page) ? 'Alt+Tab' : 'Tab';
 }
 
 /**
