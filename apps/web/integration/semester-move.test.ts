@@ -195,13 +195,18 @@ describe('ACAD-F-002 moving to the next semester', () => {
   });
 });
 
+/** Every subject on this device put away, not sent yet. */
+async function archiveAll({ db, engine }: Device) {
+  const now = systemClock.now().toISOString();
+  for (const row of await db.subjects.toArray()) {
+    await engine.save('subjects', { ...row, archived_at: now });
+  }
+}
+
 /** The student moves on, on their other device. */
 async function moveOn(device: Device, browser: PageBrowser) {
   await browser.send(() => changeSemesterAction(TO_SEMESTER_2));
-  const now = systemClock.now().toISOString();
-  for (const row of await device.db.subjects.toArray()) {
-    await device.engine.save('subjects', { ...row, archived_at: now });
-  }
+  await archiveAll(device);
   await device.engine.save('subjects', subject(device, 'Java', { term_id: SEMESTER_2 }));
   await syncAll(device);
 }
@@ -245,5 +250,14 @@ describe('ACAD-F-002 the student’s other device', () => {
     await refresh();
     await expect.poll(() => said.at(-1)).toBe('Java');
     expect(said).not.toContain('No subjects yet');
+  });
+
+  test('ACAD-F-002 a term with only archived subjects does end at "No subjects yet"', async () => {
+    const student = await studentBeforeTheMove();
+    const { said } = await screens(student);
+    await archiveAll(student.device);
+    await syncAll(student.device);
+    window.dispatchEvent(new Event('focus'));
+    await expect.poll(() => said.at(-1)).toBe('No subjects yet');
   });
 });
