@@ -55,8 +55,9 @@ test.describe('ACAD-F-002 moving to the next semester', { tag: '@smoke' }, () =>
     await appSettled(page);
     // PERF-N-001: the card comes late, and Home makes room for it without a jump.
     expect(await layoutShift(page)).toBeLessThanOrEqual(0.05);
-    // Nor does it become Home's main content, which would then be as late as the card.
-    expect(await mainContent(page)).not.toContain('Semester II');
+    // Nor does it become Home's main content, which would then be as late as the card: that stays
+    // the student's percent.
+    expect([null, '100%']).toContain(await mainContent(page));
     await offer.getByRole('link', { name: 'Set up Semester II' }).click();
     await expect(page.getByRole('heading', { name: 'Move to Semester II' })).toBeVisible();
     const courses = page.getByRole('group', { name: 'Courses this semester' });

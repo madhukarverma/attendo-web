@@ -27,10 +27,11 @@ async function putOff(userId: string, today: string): Promise<void> {
 }
 
 /**
- * As the card's title arrives, the card fades in (9.8, enter) and what is below it slides out of its
- * way (settle). It comes seconds after Home on a device that is new, and its title is longer than
- * Home's figure: shown at once, it would be the largest paint, so late (PERF-N-001). `will-change`
- * stays, or the end of the fade is a new paint of the title, which counts after all.
+ * As the card's title arrives, the card fades in (9.8, enter) while what is below it slides out of
+ * its way (settle): one arrival, not two siblings of a list (MOT-U-007). The card comes seconds
+ * after Home on a device that is new, and its title is longer than Home's figure: shown at once, it
+ * would be the largest paint, so late (PERF-N-001). `will-change` stays, or the end of the fade is a
+ * new paint of the title, which counts after all.
  */
 function slideBelow(title: HTMLElement | null): void {
   const card = title?.closest('section');

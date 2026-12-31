@@ -47,13 +47,13 @@ function transitionsEnded(page: Page): Promise<void> {
   });
 }
 
-/** What the browser recorded of one kind since the page opened; nothing where it doesn't know it. */
-function recorded(page: Page, kind: string): Promise<{ value: number; text: string }[]> {
+/** What the browser recorded of one kind since the page opened; null where it doesn't know it. */
+function recorded(page: Page, kind: string): Promise<{ value: number; text: string }[] | null> {
   return page.evaluate(
     (kind) =>
       new Promise((resolve) => {
         if (!PerformanceObserver.supportedEntryTypes.includes(kind)) {
-          resolve([]);
+          resolve(null);
           return;
         }
         const observer = new PerformanceObserver((list) => {
@@ -77,23 +77,20 @@ function recorded(page: Page, kind: string): Promise<{ value: number; text: stri
 /** How much the page has jumped since it opened (CLS, PERF-N-001); 0 in WebKit, which can't say. */
 export async function layoutShift(page: Page): Promise<number> {
   const shifts = await recorded(page, 'layout-shift');
-  return shifts.reduce((sum, { value }) => sum + value, 0);
+  return shifts?.reduce((sum, { value }) => sum + value, 0) ?? 0;
 }
 
 /**
- * The text that the browser takes for the page's main content, its largest paint (LCP, PERF-N-001),
- * once nothing fades any more; empty in a browser that can't say.
+ * The text of what the browser takes for the page's main content, its largest paint (LCP,
+ * PERF-N-001), once nothing fades any more; null in a browser that can't say.
  */
-export async function mainContent(page: Page): Promise<string> {
+export async function mainContent(page: Page): Promise<string | null> {
   await transitionsEnded(page);
-  // What the end of a fade paints is recorded with the next frame.
-  await page.evaluate(
-    () =>
-      new Promise((drawn) => {
-        requestAnimationFrame(() => requestAnimationFrame(drawn));
-      }),
-  );
-  return (await recorded(page, 'largest-contentful-paint')).at(-1)?.text ?? '';
+  // What the end of a fade paints is recorded a frame later. An animation takes real frames, also
+  // where the test has a clock of its own.
+  await page.evaluate(() => document.body.animate([], 50).finished.then(() => undefined));
+  const paints = await recorded(page, 'largest-contentful-paint');
+  return paints && (paints.at(-1)?.text ?? '');
 }
 
 /** An error the page announces, by its code: Next.js's route announcer is an alert too. */
