@@ -21,6 +21,7 @@ const DAY_AFTER = new Date('2026-12-18T09:00:00+05:30');
 test.describe('ACAD-F-002 moving to the next semester', { tag: '@smoke' }, () => {
   test('14.2-16 ACAD-F-002 ONB-F-003 a student puts it off, moves on 3 days later, and finds the new subjects, and the old ones with their marks', async ({
     page,
+    browserName,
   }, testInfo) => {
     test.slow();
     await page.clock.install({ time: DAY_AFTER });
@@ -55,9 +56,8 @@ test.describe('ACAD-F-002 moving to the next semester', { tag: '@smoke' }, () =>
     await appSettled(page);
     // PERF-N-001: the card comes late, and Home makes room for it without a jump.
     expect(await layoutShift(page)).toBeLessThanOrEqual(0.05);
-    // Nor does it become Home's main content, which would then be as late as the card: that stays
-    // the student's percent.
-    expect([null, '100%']).toContain(await mainContent(page));
+    // PERF-N-002: nor does it become Home's main content, which would then be as late as the card.
+    if (browserName === 'chromium') expect(await mainContent(page)).toBe('100%');
     await offer.getByRole('link', { name: 'Set up Semester II' }).click();
     await expect(page.getByRole('heading', { name: 'Move to Semester II' })).toBeVisible();
     const courses = page.getByRole('group', { name: 'Courses this semester' });
