@@ -48,10 +48,13 @@ function Header({
         <div className="flex min-h-[44px] items-center gap-2">
           {day && <ChosenDay copy={copy} day={day} />}
         </div>
-        {/* It is about today. Kept while another day is shown: it follows the device's data. */}
-        <div className="empty:hidden" hidden={day === null || day.date !== day.today}>
-          {todaysLine}
-        </div>
+        {/* The line is about today. It comes after the classes, whose numbers its reading would hold up
+            (PERF-N-005), and is kept while another day is shown: it follows the device's data. */}
+        {day && (
+          <div className="empty:hidden" hidden={day.date !== day.today}>
+            {todaysLine}
+          </div>
+        )}
       </div>
       {mascot}
     </header>

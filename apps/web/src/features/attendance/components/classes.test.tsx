@@ -532,6 +532,8 @@ describe('9.12 the other states', () => {
     });
     expect(busy()).toBe('true');
     expect(screen.queryByText('No subjects yet')).toBeNull();
+    // The calendar's line isn't read yet either: it would hold the classes up (PERF-N-005).
+    expect(screen.queryByText(TODAYS_LINE)).toBeNull();
   });
 
   it('ACAD-F-002 a term without subjects is busy until the server was asked again', async () => {
