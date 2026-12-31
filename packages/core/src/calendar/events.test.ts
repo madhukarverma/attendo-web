@@ -135,6 +135,25 @@ describe('CAL-F-002 what the form of an event takes', () => {
     });
   });
 
+  test('CAL-F-002 a mistyped year says so on its own field, not that the end comes first', () => {
+    const days = (startsOn: string, endsOn: string) => {
+      const checked = checkEvent({ ...entry, startsOn, endsOn });
+      return checked.ok ? [] : checked.errors;
+    };
+    expect(days('2000-01-01', '2099-12-31')).toEqual([]);
+    expect(days('0202-10-31', '2026-11-02')).toEqual([
+      { path: 'startsOn', problem: 'out_of_range' },
+    ]);
+    expect(days('2206-10-31', '2026-11-02')).toEqual([
+      { path: 'startsOn', problem: 'out_of_range' },
+    ]);
+    expect(days('2026-10-31', '0202-11-02')).toEqual([{ path: 'endsOn', problem: 'out_of_range' }]);
+    expect(days('1999-12-31', '2100-01-01')).toEqual([
+      { path: 'startsOn', problem: 'out_of_range' },
+      { path: 'endsOn', problem: 'out_of_range' },
+    ]);
+  });
+
   test('CAL-F-002 CAL-411 an end before the start', () => {
     expect(checkEvent({ ...entry, endsOn: '2026-10-30' })).toEqual({
       ok: false,

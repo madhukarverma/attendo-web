@@ -7,6 +7,10 @@ export type IsoDate = string;
 /** A time of the day at the college as `HH:MM`, 00:00 to 23:59. It sorts as a string too. */
 export type LocalTime = string;
 
+/** The first and the last day that a saved row can name. A wrong year is most often a slip. */
+export const FIRST_DATE: IsoDate = '2000-01-01';
+export const LAST_DATE: IsoDate = '2099-12-31';
+
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const LOCAL_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DAY_MS = 24 * 60 * 60 * 1000;

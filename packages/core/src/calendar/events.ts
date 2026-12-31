@@ -2,7 +2,7 @@
 // CAL-F-002). A class group's come with Stage 4.
 import type { PackStatus } from '../academics/types';
 import type { Checked, FieldError } from '../checked';
-import { isIsoDate, type IsoDate } from '../dates/local';
+import { FIRST_DATE, isIsoDate, LAST_DATE, type IsoDate } from '../dates/local';
 import { cleanText, codePointLength } from '../text';
 
 /** `calendar_kind`. */
@@ -113,7 +113,13 @@ export interface EventInput extends EventDetails {
   note: string;
 }
 
-export type EventProblem = 'required' | 'too_long' | 'CAL-411';
+export type EventProblem = 'required' | 'too_long' | 'out_of_range' | 'CAL-411';
+
+/** A date input gives '' until its date is a real one, but takes the year 0202. */
+function dayProblem(date: IsoDate): 'required' | 'out_of_range' | null {
+  if (!isIsoDate(date)) return 'required';
+  return date < FIRST_DATE || date > LAST_DATE ? 'out_of_range' : null;
+}
 
 /** CAL-F-002: an event needs a title and two dates, the end not before the start (CAL-411). */
 export function checkEvent(entry: EventInput): Checked<EventDetails, EventProblem> {
@@ -125,11 +131,11 @@ export function checkEvent(entry: EventInput): Checked<EventDetails, EventProble
   else if (codePointLength(title) > EVENT_TITLE_MAX_LENGTH) {
     errors.push({ path: 'title', problem: 'too_long' });
   }
-  if (!isIsoDate(startsOn)) errors.push({ path: 'startsOn', problem: 'required' });
-  if (!isIsoDate(endsOn)) errors.push({ path: 'endsOn', problem: 'required' });
-  else if (isIsoDate(startsOn) && endsOn < startsOn) {
-    errors.push({ path: 'endsOn', problem: 'CAL-411' });
-  }
+  const startProblem = dayProblem(startsOn);
+  const endProblem = dayProblem(endsOn);
+  if (startProblem) errors.push({ path: 'startsOn', problem: startProblem });
+  if (endProblem) errors.push({ path: 'endsOn', problem: endProblem });
+  else if (!startProblem && endsOn < startsOn) errors.push({ path: 'endsOn', problem: 'CAL-411' });
   if (codePointLength(note) > EVENT_NOTE_MAX_LENGTH) {
     errors.push({ path: 'note', problem: 'too_long' });
   }

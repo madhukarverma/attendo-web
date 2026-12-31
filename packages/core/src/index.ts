@@ -79,10 +79,12 @@ export { cleanText, codePointLength } from './text';
 // Dates and times in the college's time zone (0.6), and the days the Classes screen offers (5.5).
 export {
   addDays,
+  FIRST_DATE,
   isIsoDate,
   isLocalTime,
   isoWeekday,
   isWeekend,
+  LAST_DATE,
   localDate,
   localTime,
 } from './dates/local';
