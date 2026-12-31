@@ -124,6 +124,8 @@ export function WeekGrid({
                     <button
                       type="button"
                       className="ui-week__class"
+                      // For the app to find it again after the week has changed.
+                      data-class={item.id}
                       style={{ '--ui-subject': item.color } as CSSProperties}
                       onClick={() => {
                         onPress(item.id);
