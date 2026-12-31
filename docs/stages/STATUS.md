@@ -104,7 +104,9 @@ The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24
 
 The plan is in [stage-03-plan.md](stage-03-plan.md), approved by the Owner on 31 Dec 2026. All of it
 is built, reviewed and tested together. It waits for 0.2.0, then goes in one part at a time: #126,
-#124, #127, #125, #131, #135, #136, #134, #133, the calendar link, #138, #137, the close.
+#124, #127, #125; once 0.2.1 is out (D1) #131, #135, #136, #134, #133, the calendar link, #138,
+#137, the close. What to settle where two of them meet, and the two parts that aren't pushed yet
+(TG11 and TG14, as git bundles), are in the Claude project's files, under `build/`.
 
 - [x] TG1 `docs/stage3-plan`: save the plan
 - [ ] TG2 `feat/stage3-semester-move`: moving to the next semester (#126, goes out as 0.2.1)
@@ -116,12 +118,12 @@ is built, reviewed and tested together. It waits for 0.2.0, then goes in one par
 - [ ] TG8 `feat/stage3-calendar`: the month and one's own events (#133)
 - [ ] TG9 `feat/stage3-classes`: Classes follows the day (#135)
 - [ ] TG10 `feat/stage3-home`: "Next class", "Exams" and choosing cards (#136)
-- [ ] TG11 `feat/stage3-feed`: the calendar link (not pushed: it waits for the values of
-  `ICAL_TOKEN_PEPPER`, under "Owner steps")
+- [ ] TG11 `feat/stage3-feed`: the calendar link (in `build/tg11/`: it is pushed once
+  `ICAL_TOKEN_PEPPER` is set, under "Owner steps")
 - [ ] TG12 `test/stage3-journeys`: the journeys through all of it (#138)
 - [ ] TG13 `feat/stage3-landing`: the timetable on the landing page (#137)
-- [ ] TG14 `docs/stage3-close`: evidence and the Owner's test (not pushed: it is built on
-  the calendar link)
+- [ ] TG14 `docs/stage3-close`: evidence and the Owner's test (in `build/tg14/`: it is built
+  on the calendar link, so it waits with it)
 
 ## Next action
 
@@ -650,16 +652,16 @@ Dec 2026).
   knows. The student archives one of them, and its marks stay with it. Making one subject of two
   would need a rule of its own for their marks.
 - Stage 2 TG10: Home shows all its cards until the device has said which of them the student hides.
-  Nobody can hide one yet. Stage 3's control (#136) keeps the last layout where the first paint has
-  it. What is left is the first visit on a new device: the attendance card shows there until the
-  first sync, also to a student who hides it. For the Owner to confirm.
+  Nobody can hide one yet. Stage 3's control (#136, not merged yet) keeps the last layout where the
+  first paint has it. What it leaves is the first visit on a new device: the attendance card shows
+  there until the first sync, also to a student who hides it. For the Owner to confirm.
 - Stage 3, once its parts are on `main`: nothing limits how many classes or events a student saves
   (`sync_push` could), and a password reset leaves a calendar link on without saying so. For the
   Owner to confirm: `robots.txt` lets calendar apps in to `/api/ical/`, and "Sign out everywhere"
   leaves a calendar link on, and says so.
 - Stage 1 TG12: after a session that ended without a sign-out, the next student on that browser sees
-  the last one's theme until their own first sync. The copy that the first paint reads doesn't say
-  whose it is; Home's does (#136).
+  the last one's theme until their own first sync: the copy that the first paint reads doesn't say
+  whose it is.
 - Stage 1 TG11: subjects saved for a semester the student then left by going Back in onboarding
   stay on the device and sync as subjects of that term. If the server refuses them (a term of
   another programme), they stay queued and step 3 keeps showing SYNC-203, then SYNC-204, since it
