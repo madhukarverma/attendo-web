@@ -15,6 +15,12 @@ import { MCA, NITT, SEMESTER_2 } from './student';
 // from the server to what Classes, Home, the timetable and the calendar read of them. What a day
 // makes of them is core's; the screens are the journeys' (e2e/).
 
+// Classes has its day in the address (`?date=`); the server actions go on redirecting.
+vi.mock('next/navigation', async (original) => ({
+  ...(await original<object>()),
+  ...(await import('../src/test/address')),
+}));
+
 type Page = Awaited<ReturnType<typeof studentWithPage>>['page'];
 
 afterEach(() => {
@@ -67,6 +73,31 @@ function calendar(page: Page) {
   return () => {
     if (known.state !== 'ready' || known.value === null) throw new Error(`It is ${known.state}.`);
     return known.value.days;
+  };
+}
+
+/**
+ * Opens Classes on a day. `said()`: the day's subjects with when their classes start, and after the
+ * stroke those that are folded; `day()`: the screen's own.
+ */
+function classesOn(page: Page, date: string) {
+  window.history.replaceState(null, '', `/app/classes?date=${date}`);
+  let view: ReturnType<Page['useClasses']>;
+  const said = page.show(() => {
+    view = page.useClasses();
+    if (view.state !== 'ready') return view.state;
+    const { listed, folded } = view.day;
+    const times = listed.map(({ name, classes }) =>
+      [name, ...classes.map(({ startsAt }) => startsAt)].join(' '),
+    );
+    return `${times.join(', ')} | ${folded.map(({ name }) => name).join(', ')}`;
+  });
+  return {
+    said: () => said.at(-1),
+    day: () => {
+      if (view.state !== 'ready') throw new Error(`It is ${view.state}.`);
+      return view.day;
+    },
   };
 }
 
@@ -270,5 +301,82 @@ describe('4.4.5 what another device has done meanwhile', () => {
     await expect.poll(() => days().slots).toMatchObject([{ weekday: 4, room: 'B201' }]);
     await page.deleteSlot(userId, tuesday.id);
     await expect.poll(() => days().slots).toEqual([]);
+  });
+});
+
+describe('8.4 Classes on the student’s own days', () => {
+  const MONDAY = '2026-09-07';
+  const SATURDAY = '2026-09-12';
+
+  test('8.4 4.4.6 TT-F-001 a timetable made on another device puts this one’s day in class order', async () => {
+    const { browser, device, page, subjects } = await studentWithPage(
+      'Algebra',
+      'Biology',
+      'Chemistry',
+    );
+    const { userId } = device;
+    const [algebra = '', biology = '', chemistry = ''] = subjects.map(({ id }) => id);
+    const { said, day } = classesOn(page, MONDAY);
+    await expect.poll(said).toBe('Algebra, Biology, Chemistry | ');
+
+    const classes = [
+      slot(device, chemistry),
+      slot(device, algebra, { starts_at: '11:00', ends_at: '11:50' }),
+      slot(device, chemistry, { starts_at: '14:00', ends_at: '15:40' }),
+      // The timetable's own word for a Saturday counts, not the college's weekend (D2).
+      slot(device, biology, { weekday: 6 }),
+    ];
+    for (const one of classes) await device.engine.save('timetable_slots', one);
+    await syncAll(device);
+    window.dispatchEvent(new Event('focus'));
+    await expect.poll(said).toBe('Chemistry 09:00 14:00, Algebra 11:00 | Biology');
+
+    // An extra class of a folded one is marked, and reaches the other device.
+    const extra = day().folded[0];
+    if (!extra) throw new Error('Nothing is folded.');
+    expect(await day().mark(extra, { status: 'present', sessions: 1 })).not.toBeNull();
+    await expect
+      .poll(async () => {
+        await device.engine.sync();
+        return (await device.db.attendance_marks.toArray()).map((row) => [
+          row.subject_id,
+          row.date,
+        ]);
+      })
+      .toEqual([[biology, MONDAY]]);
+    expect(day().folded.map(({ mark }) => mark?.status)).toEqual(['present']);
+
+    cleanup();
+    vi.stubGlobal('fetch', offline);
+    const reopened = await browser.load(userId);
+    const monday = classesOn(reopened, MONDAY);
+    await expect.poll(monday.said).toBe('Chemistry 09:00 14:00, Algebra 11:00 | Biology');
+    const saturday = classesOn(reopened, SATURDAY);
+    await expect.poll(saturday.said).toBe('Biology 09:00 | Algebra, Chemistry');
+  });
+
+  test('5.5 CAL-F-002 a holiday unfolds the day, and an archived subject leaves it with its classes', async () => {
+    const { device, page, subjects } = await studentWithPage('Algebra', 'Biology', 'Chemistry');
+    const { userId } = device;
+    const [algebra, , chemistry] = subjects;
+    if (!algebra || !chemistry) throw new Error('No subjects.');
+    await page.addSlot(userId, nine(chemistry.id, 1));
+    await page.addSlot(userId, { ...nine(algebra.id, 1), startsAt: '08:00', endsAt: '08:50' });
+    const { said, day } = classesOn(page, MONDAY);
+    await expect.poll(said).toBe('Algebra 08:00, Chemistry 09:00 | Biology');
+
+    const { id } = await page.addEvent(userId, { ...TRIP, startsOn: MONDAY, endsOn: MONDAY });
+    await expect.poll(said).toBe('Algebra, Biology, Chemistry | ');
+    expect(day().calendar.events).toContainEqual(
+      expect.objectContaining({ id, title: TRIP.title }),
+    );
+    await page.deleteEvent(userId, id);
+    await expect.poll(said).toBe('Algebra 08:00, Chemistry 09:00 | Biology');
+
+    const archived = { ...algebra, archived_at: '2026-09-08T06:00:00+00:00' };
+    await device.engine.save('subjects', archived);
+    await syncAll(device);
+    window.dispatchEvent(new Event('focus'));
+    await expect.poll(said).toBe('Chemistry 09:00 | Biology');
   });
 });

@@ -11,15 +11,23 @@ import {
   studentFor,
   TEST_MORNING,
 } from './journeys';
-import { appSettled, deviceDatabases, errorAlert, seriousAxeIssues } from './page-checks';
+import { otherDevice } from './other-device';
+import {
+  appSettled,
+  deviceDatabases,
+  errorAlert,
+  layoutShift,
+  seriousAxeIssues,
+} from './page-checks';
 import { hold } from './slow-network';
 
 // Journeys 2 and 3 (14.2) for a seeded student, against the local Supabase (14.1): Classes in list
 // mode, today and the days around it, undoing with the toast, and what Home makes of it; then swipe
-// mode on another day, and one undo for both; a subject's page; adding subjects; and last how that
-// page opens. The page's clock starts at 14.3's fixed time and runs on; the server's is the real
-// one. Once the sync chip says all is saved (4.4.8), a new browser, whose device database is empty,
-// signs in as the same student and finds the marks: they came back from the server.
+// mode on another day, and one undo for both; the same with a timetable; a subject's page; adding
+// subjects; and last how that page opens. The page's clock starts at 14.3's fixed time and runs on;
+// the server's is the real one. Once the sync chip says all is saved (4.4.8), a new browser, whose
+// device database is empty, signs in as the same student and finds the marks: they came back from
+// the server.
 
 // In turn: they share the student.
 test.describe.configure({ mode: 'default' });
@@ -149,7 +157,7 @@ test.describe('8.4 marking classes', { tag: '@smoke' }, () => {
       await undo.click();
       await expect(page).toHaveURL('/app/classes?date=2026-09-14');
       await expect(card(page, 'DSA')).toContainText('100%');
-      await expect(day(page, '14 Sep')).toHaveAccessibleName(/^Mon, 14 Sept?$/u);
+      await expect(day(page, '14 Sep')).toHaveAccessibleName(/^Mon, 14 Sept?, Ganesh Chaturthi$/u);
 
       await mark(page, 'DSA', 'Absent').click();
       await expect(page.getByText('Marked DSA absent')).toBeVisible();
@@ -305,6 +313,52 @@ async function drag(page: Page, [x, y]: readonly [number, number]): Promise<void
   await page.mouse.up();
 }
 
+/** ATT-U-021: on small phones too, Swipe's buttons are above the navigation, and in reach. */
+async function expectButtonsInReach(page: Page): Promise<void> {
+  const button = (name: string) =>
+    page.getByRole('main').getByRole('button', { name, exact: true });
+  const size = page.viewportSize();
+  const scrolls = () =>
+    page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight);
+  /** How much higher the cards are than the longest one needs, which the device's font decides. */
+  const spare = () =>
+    page.locator('.ui-swipe').evaluate((stack) => {
+      const cards = [...stack.querySelectorAll<HTMLElement>('.ui-swipe__card')];
+      const highest = () => Math.max(...cards.map((each) => each.offsetHeight));
+      const height = highest();
+      for (const each of cards) each.style.alignSelf = 'start';
+      const needed = highest();
+      for (const each of cards) each.style.alignSelf = '';
+      return height - needed;
+    });
+  for (const [width, height] of [
+    [320, 568],
+    [360, 640],
+    [390, 664],
+    [412, 732],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    // The cards take the height that is left, so the page scrolls only when they need more.
+    await expect.poll(async () => ((await scrolls()) ? await spare() : 0)).toBeLessThanOrEqual(1);
+    const fits = !(await scrolls());
+    const top = async (locator: Locator) => (await locator.boundingBox())?.y ?? 0;
+    const navigation = page.getByRole('navigation', { name: 'Main' });
+    for (const name of ['Undo', 'Absent', 'No class', 'Present', 'Present ×2']) {
+      // With its name below it.
+      const place = button(name).locator('..');
+      const above = async () =>
+        (await top(navigation)) - (await top(place)) - ((await place.boundingBox())?.height ?? 0);
+      await expect.poll(above).toBeGreaterThanOrEqual(0);
+      if (fits) expect(await above()).toBeLessThan(20);
+      // Nothing lies over it.
+      await button(name).click({ trial: true });
+    }
+  }
+  // The last of them has room for a wide font too.
+  expect(await scrolls()).toBe(false);
+  if (size) await page.setViewportSize(size);
+}
+
 test('14.2-3 8.4 ATT-F-020 ATT-F-030 ATT-U-021 A11Y-N-001 a student swipes a day’s subjects by drag, key and button, and undoes across List and Swipe', async ({
   page,
 }, testInfo) => {
@@ -358,46 +412,7 @@ test('14.2-3 8.4 ATT-F-020 ATT-F-030 ATT-U-021 A11Y-N-001 a student swipes a day
   });
 
   await test.step('ATT-U-021 the buttons are above the navigation on small phones', async () => {
-    const size = page.viewportSize();
-    const scrolls = () =>
-      page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight);
-    /** How much higher the cards are than the longest one needs, which the device's font decides. */
-    const spare = () =>
-      page.locator('.ui-swipe').evaluate((stack) => {
-        const cards = [...stack.querySelectorAll<HTMLElement>('.ui-swipe__card')];
-        const highest = () => Math.max(...cards.map((each) => each.offsetHeight));
-        const height = highest();
-        for (const each of cards) each.style.alignSelf = 'start';
-        const needed = highest();
-        for (const each of cards) each.style.alignSelf = '';
-        return height - needed;
-      });
-    for (const [width, height] of [
-      [320, 568],
-      [360, 640],
-      [390, 664],
-      [412, 732],
-    ] as const) {
-      await page.setViewportSize({ width, height });
-      // The cards take the height that is left, so the page scrolls only when they need more.
-      await expect.poll(async () => ((await scrolls()) ? await spare() : 0)).toBeLessThanOrEqual(1);
-      const fits = !(await scrolls());
-      const top = async (locator: Locator) => (await locator.boundingBox())?.y ?? 0;
-      const navigation = page.getByRole('navigation', { name: 'Main' });
-      for (const name of ['Undo', 'Absent', 'No class', 'Present', 'Present ×2']) {
-        // With its name below it.
-        const place = button(name).locator('..');
-        const above = async () =>
-          (await top(navigation)) - (await top(place)) - ((await place.boundingBox())?.height ?? 0);
-        await expect.poll(above).toBeGreaterThanOrEqual(0);
-        if (fits) expect(await above()).toBeLessThan(20);
-        // Nothing lies over it.
-        await button(name).click({ trial: true });
-      }
-    }
-    // The last of them has room for a wide font too.
-    expect(await scrolls()).toBe(false);
-    if (size) await page.setViewportSize(size);
+    await expectButtonsInReach(page);
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme });
       expect(await seriousAxeIssues(page), colorScheme).toEqual([]);
@@ -452,6 +467,139 @@ test('14.2-3 8.4 ATT-F-020 ATT-F-030 ATT-U-021 A11Y-N-001 a student swipes a day
     }
   });
 });
+
+test(
+  '8.4 5.5 ATT-F-020 ATT-F-030 ATT-U-021 HOME-F-002 PERF-N-001 a student’s day follows the timetable they made on another device: its classes in order, the others folded, and Swipe asks only for those',
+  { tag: '@smoke' },
+  async ({ page }, testInfo) => {
+    test.slow();
+    const student = studentFor('attendance', testInfo.project.name);
+    const { subjects, addClasses } = await otherDevice(student);
+    const weekly = (name: string, weekday: number, starts_at: string, ends_at: string) => {
+      const subject_id = subjects.get(name);
+      if (subject_id === undefined) throw new Error(`${student} has no ${name}.`);
+      return { subject_id, weekday, starts_at, ends_at };
+    };
+    const removeClasses = await addClasses([
+      weekly('Digital Logic and Computer Organization', 1, '09:00', '09:50'),
+      weekly('Operating Systems', 2, '09:00', '09:50'),
+      weekly('Problem Solving and Programming', 2, '10:00', '10:50'),
+      weekly('Operating Systems', 2, '14:00', '15:40'),
+      weekly('Mathematical Foundations of Computer Applications', 3, '09:00', '09:50'),
+      weekly('Data Structures and Applications', 3, '11:00', '11:50'),
+      weekly('Mathematical Foundations of Computer Applications', 3, '14:00', '14:50'),
+      weekly('Data Structures Lab using C', 6, '10:00', '12:30'),
+    ]);
+    const main = page.getByRole('main');
+    const cards = main.getByRole('heading', { level: 2 });
+    const others = main.getByRole('button', { name: /^Not on /u });
+    const show = (view: 'List' | 'Swipe') => page.getByText(view, { exact: true }).click();
+    const expectNoIssues = async () => {
+      for (const colorScheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme });
+        expect(await seriousAxeIssues(page), colorScheme).toEqual([]);
+      }
+    };
+    const FOLDED = ['DLCO', 'DS Lab', 'OS', 'Python', 'Python Lab'];
+
+    try {
+      await page.clock.install({ time: TEST_MORNING });
+      await signInOnboarded(page, student);
+      // A Wednesday that no other test marks.
+      await page.goto('/app/classes?date=2026-09-09');
+      await expect(cards).toHaveText(['Maths', 'DSA']);
+      await expect(card(page, 'Maths')).toContainText('9:00 AM to 9:50 AM and 2:00 PM to 2:50 PM');
+      // From the device, on the next visit, all of it is there at once.
+      await page.reload();
+      await expect(cards).toHaveText(['Maths', 'DSA']);
+      expect(await layoutShift(page)).toBeLessThanOrEqual(0.05);
+
+      await test.step('8.4 marks an extra class of a subject that is folded', async () => {
+        await expect(others).toHaveText("Not on this day's timetable (5)");
+        await others.press('Enter');
+        await expect(others).toHaveAttribute('aria-expanded', 'true');
+        await expect(cards).toHaveText(['Maths', 'DSA', ...FOLDED]);
+        await expectNoIssues();
+        await mark(page, 'OS', 'Present').click();
+        await expect(page.getByText('Marked OS present')).toBeVisible();
+      });
+
+      await test.step('ATT-F-020 Swipe has the day’s two subjects, and the one that "Undo" brings back', async () => {
+        await show('Swipe');
+        await expect(inFront(page)).toHaveText('Maths');
+        await expect(front(page)).toContainText('2:00 PM to 2:50 PM');
+        await expectButtonsInReach(page);
+        await expectNoIssues();
+        await page.keyboard.press('ArrowRight');
+        await expect(inFront(page)).toHaveText('DSA');
+        await page.keyboard.press('ArrowRight');
+        await expect(page.getByRole('heading', { level: 2, name: 'All caught up!' })).toBeVisible();
+        await expect(
+          page.getByText(/^Every class on Wed, 9 Sept?'s timetable is marked\.$/u),
+        ).toBeVisible();
+        await page.keyboard.press('Control+z');
+        await expect(inFront(page)).toHaveText('DSA');
+        await page.keyboard.press('Control+z');
+        await page.keyboard.press('Control+z');
+        await expect(inFront(page)).toHaveText('OS');
+        await show('List');
+        await expect(main.getByRole('button', PRESSED)).toHaveCount(0);
+      });
+
+      await test.step('5.5 the strip names the holiday, which has every subject; a Saturday has its class', async () => {
+        await day(page, '14 Sep').check();
+        await expect(day(page, '14 Sep')).toHaveAccessibleName(
+          /^Mon, 14 Sept?, Ganesh Chaturthi, marked$/u,
+        );
+        await expect(cards).toHaveText([
+          'DLCO',
+          'DS Lab',
+          'DSA',
+          'Maths',
+          'OS',
+          'Python',
+          'Python Lab',
+        ]);
+        await expect(others).toHaveCount(0);
+        await day(page, '12 Sep').check();
+        await expect(cards).toHaveText(['DS Lab']);
+        await expect(card(page, 'DS Lab')).toContainText('10:00 AM to 12:30 PM');
+      });
+
+      await test.step('HOME-F-002 today’s other marks are in sight, and Home counts its classes', async () => {
+        await day(page, '15 Sep').check();
+        // Journey 2 marked DSA and Maths, so the others are open.
+        await expect(others).toHaveText("Not on today's timetable (5)");
+        await expect(cards).toHaveText([
+          'OS',
+          'Python',
+          'DLCO',
+          'DS Lab',
+          'DSA',
+          'Maths',
+          'Python Lab',
+        ]);
+        await page
+          .getByRole('navigation', { name: 'Main' })
+          .getByRole('link', { name: 'Home' })
+          .click();
+        // One mark is for both of OS's classes.
+        await expect(page.getByRole('region', { name: 'Attendance' })).toContainText(
+          '3 classes today, 2 marked',
+        );
+        await expect(page.getByRole('status', { name: 'Sync status' })).toHaveText('Saved', {
+          timeout: 15_000,
+        });
+        await page.reload();
+        await expect(page.getByText('3 classes today, 2 marked')).toBeVisible();
+        expect(await layoutShift(page)).toBeLessThanOrEqual(0.05);
+      });
+    } finally {
+      // The other tests share the student.
+      await removeClasses();
+    }
+  },
+);
 
 test(
   '8.4 5.1 ATT-F-030 ATT-302 A11Y-N-001 a student opens a subject from its card, corrects a day and sees the numbers follow, then edits, archives and restores it',

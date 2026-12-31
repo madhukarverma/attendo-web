@@ -19,7 +19,7 @@ export const NO_CONSENT = path.join(import.meta.dirname, '.auth', 'no-consent.js
 export const MARKED_WEEK = path.join(import.meta.dirname, '.auth', 'marked-week.json');
 
 /** The password the users were seeded with, from the same TEST_USER_PASSWORD as the script. */
-function testUserPassword(): string {
+export function testUserPassword(): string {
   const password = process.env.TEST_USER_PASSWORD;
   if (password === undefined || password === '') {
     throw new Error('TEST_USER_PASSWORD is not set: use the one the test users were seeded with.');

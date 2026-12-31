@@ -47,9 +47,9 @@ function Header({
         <div className="flex min-h-[44px] items-center gap-2">
           {day && <ChosenDay copy={copy} day={day} />}
         </div>
-        {/* The line is about today. It comes after the classes, whose numbers its reading would hold up
-            (PERF-N-005), and is kept while another day is shown: it follows the device's data. Without
-            a line there is no space for one either. */}
+        {/* The line is about today, and is kept while another day is shown. It comes with the classes,
+            which read the same calendar, so nothing moves for it (PERF-N-001). Without a line there
+            is no space for one either. */}
         {day && (
           <div className="contents" hidden={day.date !== day.today}>
             {todaysLine}
@@ -149,7 +149,7 @@ export function Classes({ copy, subjects, todaysLine }: ClassesProps) {
   const day = view.state === 'ready' ? view.day : null;
   const marked = day?.rows.filter((row) => row.mark !== null) ?? [];
   // Swipe has no card left then (9.12).
-  const caughtUp = swiping && day?.rows.every((row) => row.mark !== null || row.archived) === true;
+  const caughtUp = swiping && day?.stack.every((row) => row.mark !== null || row.archived) === true;
 
   return (
     <main
@@ -169,7 +169,7 @@ export function Classes({ copy, subjects, todaysLine }: ClassesProps) {
               kind="phosphate"
               mood={caughtUp ? 'happy' : phosphateMood(marked.map((row) => row.tone))}
               size={80}
-              // And where Swipe has room for one, when every subject is marked.
+              // And where Swipe has room for one, when all of its subjects are marked.
               className={caughtUp ? 'tall:hidden' : undefined}
             />
           )
@@ -203,6 +203,7 @@ export function Classes({ copy, subjects, todaysLine }: ClassesProps) {
             chosen={day.date}
             today={day.today}
             marked={day.marked}
+            calendar={day.calendar}
             onChoose={day.choose}
           />
           <SegmentedControl

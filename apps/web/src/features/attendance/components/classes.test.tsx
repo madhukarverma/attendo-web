@@ -36,6 +36,7 @@ vi.mock('../../../lib/sentry/report', () => ({ reportError: vi.fn() }));
 vi.mock('../../../lib/sync/sync-provider', () => import('../../../test/classes'));
 vi.mock('@attendo/ui/components/moving-mascot', () => import('../../../test/classes'));
 vi.mock('../../academics', () => import('../../../test/classes'));
+vi.mock('../../calendar', () => import('../../../test/classes'));
 vi.mock('../mark-store', () => import('../../../test/classes'));
 
 /** Swipe's chunk, for the one test that opens it. */
