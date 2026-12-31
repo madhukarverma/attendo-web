@@ -83,7 +83,7 @@ describe('CAL-F-002 the student’s own events, on this page and on their other 
     await user.click(await button('Add event'));
     const added = await sheet('New event');
     await fill(added, 'Title', 'Lab viva');
-    await fill(added, 'Last day', '2026-11-01');
+    await fill(added, 'End date', '2026-11-01');
     await fill(added, 'Note (optional)', 'Room 204');
     await save(added);
     await expect.poll(() => agenda('Fri, 30 Oct')).toContain('Lab vivaExamAdded by you');
@@ -120,8 +120,8 @@ describe('CAL-F-002 the student’s own events, on this page and on their other 
     await openCalendar(page, '2026-10-28');
     await user.click(await button('Edit Trip'));
     const changed = await sheet('Edit event');
-    // The last day comes along.
-    await fill(changed, 'First day', '2026-11-12');
+    // The end comes along.
+    await fill(changed, 'Start date', '2026-11-12');
     await save(changed);
     await expect.poll(() => agenda('Thu, 12 Nov')).toContain('TripEventAdded by you');
     expect(inMonth('Thu, 12 Nov: Trip (Event)')).toBe(true);

@@ -309,7 +309,7 @@
           "next": "Choose Restore on the subject's page, or beside the subject in Settings › Academics, then mark the class again."
         },
         "CAL-411": {
-          "happened": "The event's last day is before its first day, so it couldn't be saved.",
+          "happened": "The event's end date is before its start date, so it couldn't be saved.",
           "next": "Check both dates, their years too. For an event of one day, choose the same date twice. Then save again."
         },
         "SYS-429": {
@@ -782,14 +782,7 @@
       }
     }
   },
-  "timetable": {
-    "title": "Timetable",
-    "empty": {
-      "title": "No timetable yet",
-      "text": "Add your weekly classes to see what's next.",
-      "action": "Add a class"
-    }
-  },
+  "timetable": { "title": "Timetable" },
   "calendar": {
     "title": "Calendar",
     "line": {
@@ -804,13 +797,6 @@
       "weekend": "It's the weekend. No classes today.",
       "tomorrow": "Heads up: {title} tomorrow.",
       "upcoming": "Heads up: {title} in {count} days."
-    },
-    "noClasses": {
-      "holiday": "No classes today: {title}",
-      "weekend": "No classes today: weekend",
-      "notStarted": "Classes haven't started yet",
-      "ended": "Classes have ended",
-      "free": "No classes today"
     },
     "kinds": {
       "holiday": "Holiday",
@@ -860,8 +846,8 @@
       "editTitle": "Edit event",
       "title": "Title",
       "kind": "Kind",
-      "startsOn": "First day",
-      "endsOn": "Last day",
+      "startsOn": "Start date",
+      "endsOn": "End date",
       "note": "Note (optional)",
       "holidayNote": "Your classes on these days are called off.",
       "delete": "Delete",

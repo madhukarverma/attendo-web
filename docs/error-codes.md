@@ -21,7 +21,7 @@ codes later stages add (TT, GRP, NTF, GRD, FRN, DATA, FDB, CON).
 | AUTH-110 | Sign up (the email has an account, made with Google or with a password), with the ways in | `features/auth/server/sign-up.ts` |
 | ATT-301 | Classes, on the subject's card in List, above the stack in Swipe, and at its day on the subject's page (a day still to come) | `features/attendance/mark-store.ts`; `sync_push`, for a day later than tomorrow, which the student sees as SYNC-204 |
 | ATT-302 | Classes, on the subject's card in List, above the stack in Swipe, and at its day on the subject's page (archived meanwhile) | `features/attendance/mark-store.ts` |
-| CAL-411 | Calendar, in an event's form, at its last day | `checkEvent` in `packages/core/src/calendar/events.ts`; the database refuses such a row too |
+| CAL-411 | Calendar, in an event's form, at its end date | `checkEvent` in `packages/core/src/calendar/events.ts`; the database refuses such a row too |
 | SYS-429 | Any rate limit but sign-in's (`server/rate-limit.ts`), and on sign-up Supabase's own on the mails it sends | `features/auth/server/sign-up.ts`, `features/auth/server/password.ts`, `features/auth/server/verification.ts` |
 | SYS-500 | Any server failure, a sign-up email that couldn't be sent among them; in place of a public page or a screen of the app that the server couldn't make | The auth, onboarding, settings and academics screens and actions, `lib/error-screen.tsx` |
 | SYS-503 | Maintenance | Reserved: nothing raises it yet |

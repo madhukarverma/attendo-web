@@ -25,7 +25,7 @@ export type NoClassesCopy = Record<Exclude<NoClasses['why'], 'noTimetable'>, str
 export type KindsCopy = Record<DayTint, string>;
 
 /** The month (CAL-F-001). */
-export interface MonthCopy {
+interface MonthCopy {
   previous: string;
   next: string;
   /** Goes back to today. */

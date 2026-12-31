@@ -3,8 +3,5 @@
 // (HOME-F-003). Classes, Home and the calendar's page, which is here too (CAL-F-001), all ask which
 // classes a day has.
 export { CalendarScreen } from './components/calendar-screen';
-export type { NoClassesCopy } from './components/copy';
-export { noClassesCopy } from './components/copy-server';
 export { MascotLine } from './components/mascot-line';
-export { noClassesText } from './components/no-classes';
 export { useDaysSoFar, useStudentDays } from './hooks/use-student-days';

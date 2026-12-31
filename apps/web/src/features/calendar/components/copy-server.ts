@@ -1,7 +1,7 @@
 import 'server-only';
 import { getTranslations } from 'next-intl/server';
 import { sheetCopy } from '../../../lib/form-sheet/copy-server';
-import type { CalendarCopy, KindsCopy, MascotLineCopy, NoClassesCopy } from './copy';
+import type { CalendarCopy, KindsCopy, MascotLineCopy } from './copy';
 
 const TITLE = { title: '{title}' };
 const DAY_OF = { ...TITLE, day: '{day}', of: '{of}' };
@@ -23,18 +23,7 @@ export async function mascotLineCopy(): Promise<MascotLineCopy> {
   };
 }
 
-export async function noClassesCopy(): Promise<NoClassesCopy> {
-  const t = await getTranslations('calendar.noClasses');
-  return {
-    holiday: t('holiday', TITLE),
-    weekend: t('weekend'),
-    notStarted: t('notStarted'),
-    ended: t('ended'),
-    free: t('free'),
-  };
-}
-
-export async function kindsCopy(): Promise<KindsCopy> {
+async function kindsCopy(): Promise<KindsCopy> {
   const t = await getTranslations('calendar.kinds');
   return {
     holiday: t('holiday'),

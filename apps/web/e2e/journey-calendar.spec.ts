@@ -92,20 +92,20 @@ test.describe('8.5 the calendar', { tag: '@smoke' }, () => {
     await page.getByRole('button', { name: 'Add event' }).click();
     const sheet = page.getByRole('dialog');
     await expect(sheet).toHaveAccessibleName('New event');
-    await expect(sheet.getByLabel('First day')).toHaveValue('2026-09-15');
+    await expect(sheet.getByLabel('Start date')).toHaveValue('2026-09-15');
     await sheet.getByLabel('Title').fill('Lab viva');
-    await sheet.getByLabel('First day').fill('2026-09-30');
-    // The last day comes along, until it is chosen too.
-    await expect(sheet.getByLabel('Last day')).toHaveValue('2026-09-30');
-    await sheet.getByLabel('Last day').fill('2026-09-29');
+    await sheet.getByLabel('Start date').fill('2026-09-30');
+    // The end comes along, until it is chosen too.
+    await expect(sheet.getByLabel('End date')).toHaveValue('2026-09-30');
+    await sheet.getByLabel('End date').fill('2026-09-29');
     await sheet.getByLabel('Note (optional)').fill('Room 204\nBring the record book');
     await sheet.getByRole('button', { name: 'Save' }).click();
-    await expect(sheet.getByLabel('Last day')).toBeFocused();
+    await expect(sheet.getByLabel('End date')).toBeFocused();
     await expect(
       sheet.getByText('End date must be on or after the start date. (CAL-411)'),
     ).toBeVisible();
     await expectAccessible(page);
-    await sheet.getByLabel('Last day').fill('2026-10-01');
+    await sheet.getByLabel('End date').fill('2026-10-01');
     await sheet.getByRole('button', { name: 'Save' }).click();
 
     // The page goes to its first day.
@@ -127,7 +127,7 @@ test.describe('8.5 the calendar', { tag: '@smoke' }, () => {
     await expect(sheet).toHaveAccessibleName('Edit event');
     await sheet.getByLabel('Kind').selectOption('Holiday');
     await expect(sheet.getByText('Your classes on these days are called off.')).toBeVisible();
-    await sheet.getByLabel('Last day').fill('2026-09-30');
+    await sheet.getByLabel('End date').fill('2026-09-30');
     await sheet.getByRole('button', { name: 'Save' }).click();
     await expect(sheet).toHaveCount(0);
     await expect(edit).toBeFocused();

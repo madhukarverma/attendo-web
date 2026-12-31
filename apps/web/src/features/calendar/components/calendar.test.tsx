@@ -144,8 +144,8 @@ describe('CAL-F-002 an event’s form', () => {
     await screen.findByRole('dialog', { name: 'New event' });
     const save = () => user.click(form().getByRole('button', { name: 'Save' }));
     const said = () => screen.getByRole('alert').textContent;
-    await type('First day', '');
-    await type('Last day', '0202-09-16');
+    await type('Start date', '');
+    await type('End date', '0202-09-16');
     await type('Note (optional)', 'n'.repeat(501));
     await save();
     expect(said()).toBe(
@@ -154,15 +154,15 @@ describe('CAL-F-002 an event’s form', () => {
     expect(document.activeElement).toBe(form().getByLabelText('Title'));
     await type('Title', 'Viva');
     await type('Note (optional)', '');
-    await type('First day', '2026-09-16');
-    await type('Last day', '2026-09-15');
+    await type('Start date', '2026-09-16');
+    await type('End date', '2026-09-15');
     await save();
     expect(said()).toBe('End date must be on or after the start date.');
-    expect(form().getByLabelText('Last day').getAttribute('aria-invalid')).toBe('true');
-    // The first day, moved past the last one, takes it along, and what was wrong with it goes.
-    await type('First day', '2026-09-17');
-    expect(form().getByLabelText<HTMLInputElement>('Last day').value).toBe('2026-09-17');
-    expect(form().getByLabelText('Last day').getAttribute('aria-invalid')).not.toBe('true');
+    expect(form().getByLabelText('End date').getAttribute('aria-invalid')).toBe('true');
+    // The start, moved past the end, takes it along, and what was wrong with it goes.
+    await type('Start date', '2026-09-17');
+    expect(form().getByLabelText<HTMLInputElement>('End date').value).toBe('2026-09-17');
+    expect(form().getByLabelText('End date').getAttribute('aria-invalid')).not.toBe('true');
     expect(store.addEvent).not.toHaveBeenCalled();
   });
 

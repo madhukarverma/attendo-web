@@ -100,7 +100,7 @@ export function EventForm({
           label={words.startsOn}
           onChange={(event) => {
             const startsOn = event.currentTarget.value;
-            // Moved past the last day, it takes that along: most events have one day.
+            // Moved past the end, it takes that along: most events have one day.
             change(startsOn > draft.endsOn ? { startsOn, endsOn: startsOn } : { startsOn });
           }}
         />
