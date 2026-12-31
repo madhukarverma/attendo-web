@@ -827,22 +827,6 @@
       "weekend": "It's the weekend. No classes today.",
       "tomorrow": "Heads up: {title} tomorrow.",
       "upcoming": "Heads up: {title} in {count} days."
-    },
-    "noClasses": {
-      "holiday": "No classes today: {title}",
-      "weekend": "No classes today: weekend",
-      "notStarted": "Classes haven't started yet",
-      "ended": "Classes have ended",
-      "free": "No classes today"
-    },
-    "kinds": {
-      "holiday": "Holiday",
-      "exam": "Exam",
-      "classes_start": "Classes start",
-      "classes_end": "Classes end",
-      "event": "Event",
-      "deadline": "Deadline",
-      "weekend": "Weekend"
     }
   },
   "tasks": { "title": "Tasks" },

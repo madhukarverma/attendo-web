@@ -2,7 +2,7 @@ import type { SheetCopy } from '../../../lib/form-sheet/copy';
 import type { NoSubjectsCopy } from '../../academics';
 
 /** The words of a class's form (TT-F-001). */
-export interface ClassFormCopy {
+interface ClassFormCopy {
   subject: string;
   /** Stands in the list until a subject is chosen. */
   chooseSubject: string;
