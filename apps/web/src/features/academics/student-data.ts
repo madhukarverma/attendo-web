@@ -1,31 +1,10 @@
-import { createSupabaseBrowserClient } from '../../lib/supabase/browser';
-import { rows, TryLaterError } from '../../lib/supabase/rows';
-import { sessionUserId } from '../../lib/supabase/session-user';
-import { loadCourses } from '../onboarding';
+import { asStudent } from '../../lib/supabase/as-student';
+import { rows } from '../../lib/supabase/rows';
+import { loadCourses, loadTerms, type Term } from '../onboarding';
 import type { College, Student } from './student-queries';
 
 // What the student queries ask the server for, as the signed-in student, so RLS decides (4.6).
 // Loaded with the first request.
-
-/**
- * Only this page's student may ask, and take the answer in (4.4.9). Their session may be back
- * later, once they have signed in again; with another student's the page opens again as theirs.
- */
-function assertSameStudent(userId: string): void {
-  if (sessionUserId() !== userId) {
-    throw new TryLaterError("The session isn't this page's student's.");
-  }
-}
-
-async function asStudent<T>(
-  userId: string,
-  ask: (supabase: ReturnType<typeof createSupabaseBrowserClient>) => Promise<T>,
-): Promise<T> {
-  assertSameStudent(userId);
-  const answer = await ask(createSupabaseBrowserClient());
-  assertSameStudent(userId);
-  return answer;
-}
 
 export function fetchStudent(userId: string): Promise<Student> {
   return asStudent(userId, async (supabase) => {
@@ -73,4 +52,8 @@ export function fetchCollege(
       courses,
     };
   });
+}
+
+export function fetchTerms(userId: string, programmeId: string): Promise<Term[]> {
+  return asStudent(userId, (supabase) => loadTerms(supabase, [programmeId]));
 }

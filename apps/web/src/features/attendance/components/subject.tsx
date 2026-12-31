@@ -10,7 +10,7 @@ import { LinkLabel } from '../../../lib/link-status';
 import { Loading } from '../../../lib/loading';
 import { useInAddress } from '../../../lib/use-address-param';
 import { SubjectActions, type SubjectsCopy } from '../../academics';
-import { withDay } from '../day-address';
+import { withDay } from '../../../lib/day-address';
 import { useMarkedToast } from '../hooks/use-marked-toast';
 import { useSubject, type HistoryDay, type SubjectAttendance } from '../hooks/use-subject';
 import { ClassNote } from './class-note';

@@ -3,16 +3,22 @@
 // db.ts (a new version) and to sync_push and sync_pull in a migration.
 import {
   attendanceMarkRowSchema,
+  personalEventRowSchema,
   subjectRowSchema,
+  timetableSlotRowSchema,
   userPreferencesRowSchema,
   type AttendanceMarkRow,
+  type PersonalEventRow,
   type SubjectRow,
+  type TimetableSlotRow,
   type UserPreferencesRow,
 } from '@attendo/db';
 
 export interface SyncRows {
   subjects: SubjectRow;
   attendance_marks: AttendanceMarkRow;
+  timetable_slots: TimetableSlotRow;
+  personal_events: PersonalEventRow;
   user_preferences: UserPreferencesRow;
 }
 
@@ -22,12 +28,16 @@ export type SyncRow = SyncRows[SyncTable];
 export const SYNC_TABLES: readonly SyncTable[] = [
   'subjects',
   'attendance_marks',
+  'timetable_slots',
+  'personal_events',
   'user_preferences',
 ];
 
 export const ROW_SCHEMAS = {
   subjects: subjectRowSchema,
   attendance_marks: attendanceMarkRowSchema,
+  timetable_slots: timetableSlotRowSchema,
+  personal_events: personalEventRowSchema,
   user_preferences: userPreferencesRowSchema,
 } as const;
 

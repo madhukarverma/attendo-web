@@ -1,6 +1,14 @@
-import { addDays, cleanText, localDate, newId, systemClock } from '@attendo/core';
 import {
-  createRpcTransport,
+  addDays,
+  cleanText,
+  EVENT_NOTE_MAX_LENGTH,
+  EVENT_TITLE_MAX_LENGTH,
+  localDate,
+  newId,
+  SLOT_ROOM_MAX_LENGTH,
+  systemClock,
+} from '@attendo/core';
+import {
   SYNC_TABLES,
   type PushOp,
   type PushResult,
@@ -11,7 +19,7 @@ import {
 import { userPreferencesDefaults } from '@attendo/db';
 import { FakeSyncServer } from '@attendo/sync/fake-server';
 import { beforeAll, describe, expect, test } from 'vitest';
-import { mark, openDevice, subject, type Device } from './device';
+import { event, mark, openDevice, slot, subject, type Device } from './device';
 import { chooseSemesterOne, newStudent, onboardedStudent } from './student';
 
 // The rules of sync_push and sync_pull (4.4.5, 4.4.6): the real server's, against those of the
@@ -80,9 +88,8 @@ describe('4.4.5 4.4.6 the server and its stand-in', () => {
     // A mark's last day is the college's.
     await chooseSemesterOne(student.browser);
     [own, other] = await Promise.all([openDevice(student), openDevice(neighbour)]);
-    const { userId } = own;
-    real = createRpcTransport(own.supabase, { userId, sessionUserId: () => userId });
-    fake = new FakeSyncServer(userId, systemClock);
+    real = own.transport;
+    fake = new FakeSyncServer(own.userId, systemClock);
   });
 
   test('SEC-S-023 give the same answer to each change, and hold the same rows after it', async () => {
@@ -96,6 +103,19 @@ describe('4.4.5 4.4.6 the server and its stand-in', () => {
     const monday = mark(own, maths.id, day(-1));
     const marked = (row: object, seconds: number) =>
       change('attendance_marks', { ...row, client_updated_at: at(seconds) });
+    const monday9 = slot(own, maths.id);
+    const placed = (row: object, seconds: number) =>
+      change('timetable_slots', { ...row, client_updated_at: at(seconds) });
+    const quiz = event(own);
+    const planned = (row: object, seconds: number) =>
+      change('personal_events', { ...row, client_updated_at: at(seconds) });
+    /** So much of a row that the server has. */
+    const part = ({ id }: { id: string }, changed: object) => ({
+      id,
+      user_id: own.userId,
+      deleted_at: null,
+      ...changed,
+    });
     const gone = subject(own, 'Never sent');
     const preferred = (row: object, seconds: number) =>
       change('user_preferences', {
@@ -129,7 +149,7 @@ describe('4.4.5 4.4.6 the server and its stand-in', () => {
         user_id: own.userId,
         client_updated_at: at(3_000),
       }),
-      'a table it doesn’t know': change('timetable_slots', {
+      'a table it doesn’t know': change('assessments', {
         id: newId(),
         user_id: own.userId,
         client_updated_at: at(12),
@@ -153,6 +173,30 @@ describe('4.4.5 4.4.6 the server and its stand-in', () => {
         'delete',
       ),
       'and set again': marked({ ...monday, status: 'cancelled' }, 17),
+      'a class': placed(monday9, 13),
+      'the class at another time': placed({ ...monday9, weekday: 7, starts_at: '09:30' }, 14),
+      'an older time for it': placed(monday9, 13),
+      'only its room': placed(part(monday9, { room: 'B201' }), 15),
+      'only an end before its start': placed(part(monday9, { ends_at: '09:30' }), 16),
+      'a class that ends as it starts': placed(slot(own, maths.id, { ends_at: '09:00' }), 16),
+      'a class of another student’s subject': placed(slot(own, theirs.id), 16),
+      'the same, ending before it starts': placed(slot(own, theirs.id, { ends_at: '08:00' }), 16),
+      'the class taken away': change(
+        'timetable_slots',
+        { ...monday9, client_updated_at: at(17) },
+        'delete',
+      ),
+      'an event': planned(quiz, 13),
+      'the event over some days': planned({ ...quiz, ends_on: '2026-11-04', note: 'Unit 1' }, 14),
+      'an older day for it': planned(quiz, 13),
+      'only a start after its end': planned(part(quiz, { starts_on: '2026-11-05' }), 15),
+      'an event that ends before it starts': planned(event(own, { ends_on: '2026-11-01' }), 15),
+      'the event taken away': change(
+        'personal_events',
+        { ...quiz, client_updated_at: at(16) },
+        'delete',
+      ),
+      'and brought back as a day off': planned({ ...quiz, kind: 'holiday' }, 17),
       'the preferences': preferred(userPreferencesDefaults(), 13),
       'one of them': preferred({ theme: 'dark' }, 14),
       'an older choice': preferred({ theme: 'light' }, 13),
@@ -163,6 +207,7 @@ describe('4.4.5 4.4.6 the server and its stand-in', () => {
         'delete',
       ),
       'a mark made before that was known': marked(mark(own, maths.id, day(-2)), 19),
+      'a class made before that was known': placed(slot(own, maths.id, { room: 'Lab 2' }), 19),
       'the subject brought back, by a clock an hour ahead': change('subjects', {
         ...maths,
         client_updated_at: new Date(started + HOUR_MS).toISOString(),
@@ -184,7 +229,7 @@ describe('4.4.5 4.4.6 the server and its stand-in', () => {
     expect(await pulled(real)).toEqual(await pulled(fake));
     // The list holds every kind of answer, so an empty or a refused one can't pass for the rest.
     expect(new Set(Object.values(given).map(({ status, code }) => code ?? status))).toEqual(
-      new Set(['applied', 'stale', 'SYNC-203', 'ATT-301']),
+      new Set(['applied', 'stale', 'SYNC-203', 'ATT-301', 'TT-401', 'CAL-411']),
     );
   });
 });
@@ -192,7 +237,7 @@ describe('4.4.5 4.4.6 the server and its stand-in', () => {
 describe('SEC-S-007 what the device accepts, the server takes', () => {
   const longest = '\u{1F9EE}'.repeat(80);
 
-  test('4.4.4 a subject, a mark and the preferences at the limits of their columns', async () => {
+  test('4.4.4 every kind of row at the limits of its columns', async () => {
     const student = await onboardedStudent('DSA');
     const { device: own } = student;
     const limits: Partial<RowInput<'subjects'>>[] = [
@@ -206,6 +251,22 @@ describe('SEC-S-007 what the device accepts, the server takes', () => {
     const dsa = student.subjects[0]?.id ?? '';
     await own.engine.save('attendance_marks', mark(own, dsa, '2000-01-01', { sessions: 2 }));
     await own.engine.save('attendance_marks', mark(own, dsa, day(1), { status: 'cancelled' }));
+    const allDay = { weekday: 7, starts_at: '00:00', ends_at: '23:59' };
+    await own.engine.save(
+      'timetable_slots',
+      slot(own, dsa, { ...allDay, room: '\u{1F9EE}'.repeat(SLOT_ROOM_MAX_LENGTH) }),
+    );
+    await own.engine.save('timetable_slots', slot(own, dsa, { ends_at: '09:01', room: 'x' }));
+    await own.engine.save(
+      'personal_events',
+      event(own, {
+        starts_on: '2000-01-01',
+        ends_on: '2099-12-31',
+        title: '\u{1F9EE}'.repeat(EVENT_TITLE_MAX_LENGTH),
+        note: '\u{1F9EE}'.repeat(EVENT_NOTE_MAX_LENGTH),
+      }),
+    );
+    await own.engine.save('personal_events', event(own, { kind: 'deadline', title: ' x' }));
     await own.engine.save('user_preferences', {
       id: own.userId,
       user_id: own.userId,
@@ -222,7 +283,7 @@ describe('SEC-S-007 what the device accepts, the server takes', () => {
     const second = await openDevice(student);
     await second.engine.sync();
     expect(await rowsOf(second)).toEqual(kept);
-    expect(kept).toHaveLength(limits.length + 4);
+    expect(kept).toHaveLength(limits.length + 8);
   });
 
   test.each([

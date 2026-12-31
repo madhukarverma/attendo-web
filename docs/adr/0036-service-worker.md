@@ -108,8 +108,9 @@ for half a minute, or until one comes in time: each request still goes out, to h
 page would cost the 3 seconds, and a pressed link 6. Where there is no copy, the network has all the
 time it needs.
 
-**Which pages it keeps** (`apps/web/src/lib/pwa/kept-pages.ts`). Home, Classes and the subject page
-as soon as it runs, and the other tabs, Settings and Settings › Appearance from their first visit.
+**Which pages it keeps** (`apps/web/src/lib/pwa/kept-pages.ts`). Home, Classes and the subject page,
+and since Stage 3 the timetable and the calendar, as soon as it runs; the other tabs, Settings and
+Settings › Appearance from their first visit.
 Their HTML holds the student's ID and nothing else of theirs. The worker fetches each copy itself,
 at the page's plain address: what the student opened could have more in it. It keeps no redirect, no
 error, and no page that names a file it doesn't have, which is what the server sends while an update
@@ -137,7 +138,7 @@ don't load it.
   marks are saved on the device until there is one. `apps/web/e2e/offline.spec.ts` shows it in four
   browsers. An iPhone gives an app on the Home Screen a storage of its own, so there it has to be
   opened with a connection once more, and may ask the student to sign in again.
-- With each release a device fetches the files that changed and the pages it had kept, three at
+- With each release a device fetches the files that changed and the pages it had kept, five at
   least. At the first visit it is about 2.5 MB unpacked, less what the page has loaded itself, after
   the page is idle.
 - A page that takes over 3 seconds shows the last copy instead. A public page can be one visit old.

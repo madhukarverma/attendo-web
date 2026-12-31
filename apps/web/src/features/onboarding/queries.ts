@@ -10,12 +10,12 @@ import {
   type CourseRecord,
   type ElectiveSlotRecord,
   type OnboardingStep,
-  type PackStatus,
 } from '@attendo/core';
 import type { Database } from '@attendo/db';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { queryError, rows } from '../../lib/supabase/rows';
 import { loadCourses } from './courses';
+import { loadTerms } from './terms';
 
 // What /onboarding shows (spec 8.2), read through supabase-js as the student, so RLS decides
 // what they see (4.6): their own profile and subjects, active colleges, and the pack of the
@@ -96,25 +96,10 @@ export async function loadSemesters(
       .order('name'),
   );
   const terms = programmes.length
-    ? rows(
-        await supabase
-          .from('terms')
-          .select('id, programme_id, name, semester_number, session, starts_on, ends_on, status')
-          .in(
-            'programme_id',
-            programmes.map((programme) => programme.id),
-          )
-          .eq('status', 'published'),
-      ).map((row) => ({
-        id: row.id,
-        programmeId: row.programme_id,
-        name: row.name,
-        semesterNumber: row.semester_number,
-        session: row.session,
-        startsOn: row.starts_on,
-        endsOn: row.ends_on,
-        status: row.status as PackStatus,
-      }))
+    ? await loadTerms(
+        supabase,
+        programmes.map((programme) => programme.id),
+      )
     : [];
   const today = localDate(clock.now(), institution.timezone);
   const semesters: Record<string, SemesterChoice[]> = {};

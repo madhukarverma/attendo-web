@@ -2,12 +2,12 @@
 import type { CourseRecord } from '@attendo/core';
 import { Button } from '@attendo/ui/components/button';
 import { useRef } from 'react';
+import { DeviceError } from '../../../lib/device-error';
+import { SheetNotes } from '../../../lib/form-sheet/sheet-notes';
 import { useDeviceSync } from '../../../lib/sync/sync-provider';
-import { useFormSheet } from '../hooks/use-form-sheet';
 import { useSubjectChanges } from '../hooks/use-subject-changes';
+import { useSubjectSheet } from '../hooks/use-subject-sheet';
 import type { SubjectsCopy } from './copy';
-import { DeviceError } from './device-error';
-import { SheetNotes } from './sheet-notes';
 
 export interface AddSubjectProps {
   copy: SubjectsCopy;
@@ -23,7 +23,7 @@ export interface AddSubjectProps {
 export function AddSubject({ copy, term, courses, minAttendancePercent }: AddSubjectProps) {
   const { userId } = useDeviceSync();
   const changes = useSubjectChanges(userId, copy);
-  const sheet = useFormSheet(changes, term.id);
+  const sheet = useSubjectSheet(changes, term.id);
   const button = useRef<HTMLButtonElement>(null);
   return (
     <div className="flex flex-col gap-4">
@@ -48,7 +48,7 @@ export function AddSubject({ copy, term, courses, minAttendancePercent }: AddSub
         }}
       />
       {sheet.part.state === 'ready' && (
-        <sheet.part.value.SubjectSheet
+        <sheet.part.value.FormSheet
           copy={copy}
           title={copy.subjects.addTitle}
           sheet={sheet}
@@ -68,7 +68,7 @@ export function AddSubject({ copy, term, courses, minAttendancePercent }: AddSub
             onTurn={changes.forget}
             onCancel={sheet.close}
           />
-        </sheet.part.value.SubjectSheet>
+        </sheet.part.value.FormSheet>
       )}
     </div>
   );
