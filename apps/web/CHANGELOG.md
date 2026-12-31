@@ -14,7 +14,7 @@
 - e38fa91: Add a subject right on Classes, below your cards: type it in, or pick it from your programme's courses, which bring their lecture hours and credits. Settings, under Academics, has the same button.
 - 414dc18: A subject's page has "Edit subject" for its name, code, type, target, lecture hours, credits and colour. "Archive" there puts away a subject you no longer take, and "Restore" brings it back.
 - 33fbecf: Give each subject its own target, lecture hours, credits and colour in Settings, under Academics.
-- 2fac0e7: A round button with your initial, at the top of every page of the app, opens a menu: Groups, Calendar, Timetable, Friends, Settings, and "Sign out".
+- 2fac0e7: A round button with your initial, at the top of every page of the app, opens a menu with Settings, "Sign out" and the pages still to come: Groups, Calendar, Timetable and Friends.
 - 854fdee: Create account says at once when your email already has an account, made with Google or with a password, and shows the ways in: sign in, or set a password by email.
 - 5d0f42f: The front page shows Attendo itself: how to add your subjects, mark a class, see what you can miss, and what it looks like without internet.
 
@@ -25,7 +25,7 @@
 - b0ebb9c: A subject name with a hidden character in it, as text copied from a PDF can have, no longer keeps all your changes from being saved to your account.
 - 2fac0e7: On a slow connection, the tab or subject you press answers at once and shows that its page is on its way.
 - 155f944: Attendo no longer syncs non-stop when it's open in three or more tabs.
-- e124248: If two students share a browser, a page the first one left open loads again as the second one's own when the second one signs in.
+- e124248: If two students share a browser, a page the first one left open loads again as the second one's own once the second one has signed in.
 - 4d6cf01: If a screen of the app fails, it says so and you can try again or open another tab.
 - 854fdee: "Create account" and "Send link", pressed as soon as the page opens, wait for the security check instead of saying that it failed.
 - 854fdee: If you sign up twice with two passwords before you open the link in the email, the first one stops working and you choose your password after the link.
