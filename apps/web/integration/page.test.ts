@@ -10,7 +10,7 @@ import {
 import { signOutAction } from '../src/features/auth/server/actions';
 import type { SyncSession } from '../src/lib/sync/coordinate';
 import { mark, offline, openDevice, type Device } from './device';
-import { PageBrowser } from './page';
+import { PageBrowser, studentWithPage } from './page';
 import {
   chooseSemesterOne,
   MCA,
@@ -35,15 +35,8 @@ afterEach(async () => {
   await Promise.all(running.splice(0).map((session) => session.stop()));
 });
 
-/** A student with one subject, signed in on this document's browser too, with a page of theirs. */
-async function studentWithPage() {
-  const { browser: _, device, subjects, ...account } = await onboardedStudent('DSA');
-  const browser = new PageBrowser();
-  await signIn(browser, account);
-  const [{ id: subjectId } = { id: '' }] = subjects;
-  const place = { subjectId, date: DAY, timezone: 'Asia/Kolkata' };
-  return { account, browser, device, place, page: await browser.load(device.userId) };
-}
+/** The class that these tests mark. */
+const placeOf = (subjectId: string) => ({ subjectId, date: DAY, timezone: 'Asia/Kolkata' });
 
 /** The days marked on the server, which any other device of the student's would get. */
 async function marksOnServer({ supabase }: Device): Promise<string[]> {
@@ -53,7 +46,7 @@ async function marksOnServer({ supabase }: Device): Promise<string[]> {
 
 describe('4.4 a page of the app', () => {
   test('AUTH-F-005 4.4.7 whose session’s hour is over renews it, and the mark goes up', async () => {
-    const { browser, device, page, place } = await studentWithPage();
+    const { browser, device, page, subjectId } = await studentWithPage();
     browser.anHourLater();
     const before = browser.refreshToken();
 
@@ -61,7 +54,7 @@ describe('4.4 a page of the app', () => {
     running.push(session);
     await expect.poll(() => page.heard.snapshot?.chip.state).toBe('saved');
     await expect.poll(() => openSyncDatabase(device.userId).subjects.count()).toBe(1);
-    expect(await page.saveMark(device.userId, place, PRESENT)).toBeNull();
+    expect(await page.saveMark(device.userId, placeOf(subjectId), PRESENT)).toBeNull();
     session.changed();
     await expect.poll(() => marksOnServer(device)).toEqual([DAY]);
     expect(browser.refreshToken()).not.toBe(before);
@@ -70,7 +63,7 @@ describe('4.4 a page of the app', () => {
   });
 
   test('4.4.8 shows what the student marks on another device, once it syncs', async () => {
-    const { device, page, place } = await studentWithPage();
+    const { device, page, subjectId } = await studentWithPage();
     const session = page.startSync();
     running.push(session);
     const seen: (TermMarks | null)[] = [];
@@ -85,7 +78,7 @@ describe('4.4 a page of the app', () => {
     await expect.poll(() => seen.at(-1)?.subjects.length).toBe(1);
     expect(seen.at(-1)?.marks).toEqual([]);
 
-    await device.engine.save('attendance_marks', mark(device, place.subjectId, DAY));
+    await device.engine.save('attendance_marks', mark(device, subjectId, DAY));
     await device.engine.sync();
     session.sync();
     await expect.poll(() => seen.at(-1)?.marks).toMatchObject([{ date: DAY, status: 'present' }]);
@@ -157,7 +150,7 @@ describe('4.4 a page of the app', () => {
 describe('4.4.9 two students on one browser', () => {
   test('SEC-S-023 what the first one has not sent yet waits for them, and never goes up as the other’s', async () => {
     const first = await studentWithPage();
-    const { browser, device, page, place } = first;
+    const { browser, device, page, subjectId } = first;
     const { userId } = device;
     const session = page.startSync();
     running.push(session);
@@ -165,7 +158,7 @@ describe('4.4.9 two students on one browser', () => {
 
     // Their session ends without a sign-out, with a mark saved while there was no connection.
     vi.stubGlobal('fetch', offline);
-    await page.saveMark(userId, place, PRESENT);
+    await page.saveMark(userId, placeOf(subjectId), PRESENT);
     vi.unstubAllGlobals();
     browser.forgetCookies();
     const second = await onboardedStudent('DBMS');
@@ -193,7 +186,7 @@ describe('4.4.9 two students on one browser', () => {
 
 describe('AUTH-F-006 signing out', () => {
   test('SYNC-205 sends what waits first, then leaves nothing on the device; it is all back at the next sign-in', async () => {
-    const { account, browser, device, page, place } = await studentWithPage();
+    const { account, browser, device, page, subjectId } = await studentWithPage();
     const { userId } = device;
     const session = page.startSync();
     running.push(session);
@@ -208,7 +201,7 @@ describe('AUTH-F-006 signing out', () => {
     };
 
     vi.stubGlobal('fetch', offline);
-    await page.saveMark(userId, place, PRESENT);
+    await page.saveMark(userId, placeOf(subjectId), PRESENT);
     // Without a connection the student is asked first: one change would be lost.
     expect(await page.leaveDevice(leaving, 0)).toBe(1);
     vi.unstubAllGlobals();

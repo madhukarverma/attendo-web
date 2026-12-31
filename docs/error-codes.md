@@ -5,7 +5,7 @@ The codes in use (spec 17). The UI shows "{message} ({CODE})". Each code has its
 (`publicSite.helpError.codes.<CODE>`) and a page at `/help/errors/<CODE>`, built from those
 strings; "Report this problem" beside an error opens that page. `src/lib/errors.test.ts` in
 apps/web keeps this table, the messages and the help texts the same set of codes. Spec 17 lists the
-codes later stages add (TT, CAL, GRP, NTF, GRD, FRN, DATA, FDB, CON).
+codes later stages add (CAL, GRP, NTF, GRD, FRN, DATA, FDB, CON).
 
 | Code | Where it shows | Raised in (apps/web/src unless named) |
 |---|---|---|
@@ -21,6 +21,7 @@ codes later stages add (TT, CAL, GRP, NTF, GRD, FRN, DATA, FDB, CON).
 | AUTH-110 | Sign up (the email has an account, made with Google or with a password), with the ways in | `features/auth/server/sign-up.ts` |
 | ATT-301 | Classes, on the subject's card in List, above the stack in Swipe, and at its day on the subject's page (a day still to come) | `features/attendance/mark-store.ts`; `sync_push`, for a day later than tomorrow, which the student sees as SYNC-204 |
 | ATT-302 | Classes, on the subject's card in List, above the stack in Swipe, and at its day on the subject's page (archived meanwhile) | `features/attendance/mark-store.ts` |
+| TT-401 | Timetable, at the end of a class in its sheet (not after its start) | `packages/core/src/timetable/slots.ts`; `sync_push`, which the student sees as SYNC-204 |
 | SYS-429 | Any rate limit but sign-in's (`server/rate-limit.ts`), and on sign-up Supabase's own on the mails it sends | `features/auth/server/sign-up.ts`, `features/auth/server/password.ts`, `features/auth/server/verification.ts` |
 | SYS-500 | Any server failure, a sign-up email that couldn't be sent among them; in place of a public page or a screen of the app that the server couldn't make | The auth, onboarding, settings and academics screens and actions, `lib/error-screen.tsx` |
 | SYS-503 | Maintenance | Reserved: nothing raises it yet |

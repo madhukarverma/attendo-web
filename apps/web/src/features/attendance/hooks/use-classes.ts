@@ -3,7 +3,6 @@ import {
   createSummaryMemo,
   dayBlock,
   dropUndo,
-  isWeekend,
   recordUndo,
   returnUndo,
   type DayBlock,
@@ -39,8 +38,6 @@ export interface ClassesDay extends ChosenDay {
   today: IsoDate;
   /** The days with a mark. */
   marked: ReadonlySet<IsoDate>;
-  /** Today is one, and it is the day shown. */
-  weekend: boolean;
   /** Why the day can't be marked (ATT-F-012); null when it can. */
   block: DayBlock | null;
   rows: ClassRow[];
@@ -95,7 +92,6 @@ export function useClasses(): ClassesView {
       days,
       marked: new Set(shown.marks.map((one) => one.date)),
       choose,
-      weekend: date === today && isWeekend(today, college.weekendDays),
       block: dayBlock({ date, today, termStartsOn: term.startsOn }),
       rows,
       async mark(row, next) {

@@ -165,6 +165,11 @@ never counts a weekend day as a day with classes)
   `student35@example.com`: one per browser for each of the semester move, the timetable, the
   calendar and the feed, whose files run side by side. TG2 adds them all, so that no two groups
   change that file. The integration tests make their own students.
+- u. 5.5, the strip's end: "the last exam's end, or else classes_end" is the later of the two, so a
+  calendar that has its assessments but not yet its final exams doesn't cut off the last weeks of
+  classes. The same day for both of today's calendars (added with TG3).
+- v. 5.5, the deadline's line: "{t lowercased first letter}" is for a word such as "Last". One such
+  as "DBMS" keeps its capitals: "Reminder: DBMS assignment", not "dBMS assignment" (added with TG3).
 
 ---
 
@@ -285,6 +290,9 @@ shows on https://attendo-staging.vercel.app; production changes only with a rele
 - Proof: core's vectors (not on 17 Dec, offered on 18 Dec 2026; "Later" for 3 days); the integration
   test above; journey 16's first half with the clock at 18 Dec 2026, 9:00 in India: the card, the
   seven courses offered checked, the marks still there.
+- As built: the move, and "Later", have a store of their own (`semester-move-store.ts`), a chunk
+  that loads after the page. Pull request 13's rule for which subjects are archived was one line, so
+  the store has it, and core has only when the move is offered, for which term, and "Later".
 - After it merges: the short test on staging, and a card to the Owner, "Release the semester move as
   0.2.1?" (D1).
 
@@ -347,6 +355,11 @@ shows on https://attendo-staging.vercel.app; production changes only with a rele
   without one: they never wait for it, also right after the update to 0.3.0, when that first pull is
   still to come. The tests import both modules through their `index.ts`, so nothing in them is
   unused (knip) before the screens arrive.
+- As built: a day's plan and a month's come from one hook, not two. `useStudentDays()` gives what
+  core's rules take (`dayPlan`, `mascotLine`, `monthWeeks`, `eventsOn`), and `useDaysSoFar()` the
+  same for Classes and Home, which never wait. The timetable and the events are known together or
+  not at all: a timetable without the holidays would name classes that don't take place. Marks and
+  classes hang on a subject alike, so their stores share what follows them (`lib/sync/`).
 
 **TG7 `feat/stage3-timetable`: the weekly timetable** (wave 3)
 - Needs: TG5, TG6.

@@ -22,7 +22,7 @@ const device = vi.hoisted(() => {
   const db = {
     open: vi.fn(() => Promise.resolve()),
     close: vi.fn(),
-    subjects: { get: vi.fn((id: string) => Promise.resolve(stored.get(id))) },
+    table: () => ({ get: (id: string) => Promise.resolve(stored.get(id)) }),
   };
   return { stored, engine, db };
 });

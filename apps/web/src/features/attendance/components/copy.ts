@@ -6,6 +6,7 @@ import type {
   StatusLine,
   SwipeDirection,
 } from '@attendo/core';
+import type { NoSubjectsCopy } from '../../academics';
 import type { MarkError } from '../hooks/use-marking';
 
 // The words of the Classes screen and of a subject's page (spec 8.4), and of Home's attendance card
@@ -22,9 +23,6 @@ export interface StateCopy {
   retry: string;
   reportProblem: string;
 }
-
-/** What a student without subjects sees (9.12). */
-export type NoSubjectsCopy = Record<'title' | 'text' | 'action', string>;
 
 /** What both screens say of a subject and of its marks. */
 export interface MarkingCopy extends StateCopy {
@@ -65,8 +63,6 @@ export interface OverviewCopy extends StateCopy {
 
 export interface ClassesCopy extends MarkingCopy {
   title: string;
-  /** The weekend's mascot line (5.5). */
-  weekend: string;
   /** Why the day can't be marked (ATT-F-012). */
   blocked: Record<DayBlock, string>;
   /** Names the strip of days, and what screen readers hear with a day of it. */

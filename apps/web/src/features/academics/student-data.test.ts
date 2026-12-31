@@ -1,5 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fakeSupabase, MCA, NITT, pack, USER } from '../../test/pack-fixtures';
+import {
+  fakeSupabase,
+  MCA,
+  NITT,
+  pack,
+  SEM1_TERM,
+  SEM2_TERM,
+  USER,
+} from '../../test/pack-fixtures';
 
 // Spec 4.6 (Stage 2 clarification t): what the browser asks the server for as shared data, only
 // ever as the page's own student (4.4.9).
@@ -15,7 +23,7 @@ vi.mock('../../lib/supabase/session-user', () => ({ sessionUserId: () => session
 const server = vi.hoisted(() => ({ client: vi.fn() }));
 vi.mock('../../lib/supabase/browser', () => ({ createSupabaseBrowserClient: server.client }));
 
-const { fetchCollege, fetchStudent } = await import('./student-data');
+const { fetchCollege, fetchStudent, fetchTerms } = await import('./student-data');
 const { TryLaterError } = await import('../../lib/supabase/rows');
 
 const profile = {
@@ -31,7 +39,7 @@ beforeEach(() => {
   server.client.mockImplementation(() => fakeSupabase(pack(profile)));
 });
 
-// These two shapes are kept on students' devices: a change to either takes one more on SHAPE in
+// These shapes are kept on students' devices: a change to either takes one more on SHAPE in
 // lib/sync/shared-data.ts, so that no page reads the old one.
 describe('4.6 the shapes kept on the device', () => {
   it('4.6 the student: their name, college, programme and current term', async () => {
@@ -69,6 +77,24 @@ describe('4.6 the shapes kept on the device', () => {
       credits: 3,
       electiveGroup: 'A',
     });
+  });
+});
+
+describe('ACAD-F-002 the terms to move to, also kept on the device', () => {
+  it("6.2 only the student's programme's, and only the published ones", async () => {
+    const terms = await fetchTerms(USER, MCA);
+    expect(terms.map(({ id }) => id)).toEqual([SEM1_TERM, SEM2_TERM]);
+    expect(terms[1]).toEqual({
+      id: SEM2_TERM,
+      programmeId: MCA,
+      name: 'January 2027 session',
+      semesterNumber: 2,
+      session: '2027-01',
+      startsOn: '2027-01-04',
+      endsOn: '2027-05-14',
+      status: 'published',
+    });
+    expect(await fetchTerms(USER, 'another-programme')).toEqual([]);
   });
 });
 

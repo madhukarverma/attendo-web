@@ -1,13 +1,7 @@
 import 'server-only';
 import { getTranslations } from 'next-intl/server';
-import type {
-  ClassesCopy,
-  MarkingCopy,
-  NoSubjectsCopy,
-  OverviewCopy,
-  StateCopy,
-  SubjectCopy,
-} from './copy';
+import { noSubjectsCopy } from '../../academics';
+import type { ClassesCopy, MarkingCopy, OverviewCopy, StateCopy, SubjectCopy } from './copy';
 
 const DAY = { day: '{day}' };
 const NAME = { name: '{name}' };
@@ -35,13 +29,12 @@ async function stateCopy(): Promise<StateCopy> {
   };
 }
 
-async function noSubjectsCopy(): Promise<NoSubjectsCopy> {
-  const t = await getTranslations('attendance.classes.noSubjects');
-  return { title: t('title'), text: t('text'), action: t('action') };
-}
-
 async function markingCopy(): Promise<MarkingCopy> {
-  const [t, state] = await Promise.all([getTranslations('attendance'), stateCopy()]);
+  const [t, common, state] = await Promise.all([
+    getTranslations('attendance'),
+    getTranslations('common'),
+    stateCopy(),
+  ]);
   const numbers = { ...NAME, percent: '{percent}', line: '{line}' };
   return {
     ...state,
@@ -73,7 +66,7 @@ async function markingCopy(): Promise<MarkingCopy> {
       cancelled: t('marked.cancelled', NAME),
       twice: t('marked.twice', { marked: '{marked}' }),
       cleared: t('marked.cleared', NAME),
-      undo: t('marked.undo'),
+      undo: common('undo'),
     },
   };
 }
@@ -112,7 +105,6 @@ export async function classesCopy(): Promise<ClassesCopy> {
   return {
     ...marking,
     title: t('title'),
-    weekend: t('weekend'),
     blocked: {
       beforeTerm: t('blocked.beforeTerm'),
       future: t('blocked.future'),

@@ -193,7 +193,7 @@ test.describe('4.8 the app without a connection', { tag: '@smoke' }, () => {
     await expect(page.getByText("Attendo can't be reached.")).toBeVisible(IN_ITS_TIME);
     await page.reload(soon);
     await expect(title(page)).toHaveText('DSA');
-    expect(await keptAddresses(page)).toEqual(FIRST_PAGES);
+    expect(await keptAddresses(page)).toEqual([...FIRST_PAGES].sort());
     expect(problems).toEqual([]);
   });
 
@@ -494,7 +494,7 @@ test.describe('4.4.9 the copies of pages that a browser keeps', { tag: '@smoke' 
     await page.goto('/console');
     await page.goto('/api/health');
     await page.goto('/app/settings');
-    await expect.poll(() => keptAddresses(page)).toEqual([...FIRST_PAGES, '/app/settings']);
+    await expect.poll(() => keptAddresses(page)).toEqual([...FIRST_PAGES, '/app/settings'].sort());
     // As each of them has it do on the first visit.
     await page.evaluate(
       (addresses) => {

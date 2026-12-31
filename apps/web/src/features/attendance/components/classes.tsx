@@ -10,7 +10,7 @@ import { formatDay } from '../../../lib/dates';
 import { Loading } from '../../../lib/loading';
 import { useAddressParam } from '../../../lib/use-address-param';
 import { usePart } from '../../../lib/use-part';
-import { AddSubject, type SubjectsCopy } from '../../academics';
+import { AddSubject, NoSubjects, type SubjectsCopy } from '../../academics';
 import { useClasses, type ClassesDay } from '../hooks/use-classes';
 import { ClassList } from './class-list';
 import { ClassNote } from './class-note';
@@ -18,7 +18,6 @@ import type { ClassesCopy } from './copy';
 import { DatePicker } from './date-picker';
 import { DayStrip } from './day-strip';
 import { LIST, STACK, SWIPE } from './layout';
-import { NoSubjects } from './no-subjects';
 
 // The Classes screen (spec 8.4): the header with the day and Phosphate, whose mood follows the
 // day's marks (9.7), then one of the 9.12 states; for the student's subjects, the strip of days and
@@ -29,11 +28,13 @@ function Header({
   copy,
   titleRef,
   day,
+  todaysLine,
   mascot,
 }: {
   copy: ClassesCopy;
   titleRef: RefObject<HTMLHeadingElement | null>;
   day: ClassesDay | null;
+  todaysLine: ReactNode;
   mascot: ReactNode;
 }) {
   return (
@@ -46,7 +47,14 @@ function Header({
         <div className="flex min-h-[44px] items-center gap-2">
           {day && <ChosenDay copy={copy} day={day} />}
         </div>
-        {day?.weekend && <p className="font-display text-small font-bold">{copy.weekend}</p>}
+        {/* The line is about today. It comes after the classes, whose numbers its reading would hold up
+            (PERF-N-005), and is kept while another day is shown: it follows the device's data. Without
+            a line there is no space for one either. */}
+        {day && (
+          <div className="contents" hidden={day.date !== day.today}>
+            {todaysLine}
+          </div>
+        )}
       </div>
       {mascot}
     </header>
@@ -127,9 +135,11 @@ export interface ClassesProps {
   copy: ClassesCopy;
   /** Academics' words, for adding a subject. */
   subjects: SubjectsCopy;
+  /** The calendar's line for today (HOME-F-003). */
+  todaysLine: ReactNode;
 }
 
-export function Classes({ copy, subjects }: ClassesProps) {
+export function Classes({ copy, subjects, todaysLine }: ClassesProps) {
   const view = useClasses();
   const title = useRef<HTMLHeadingElement>(null);
   const [mode, setMode] = useAddressParam('mode');
@@ -151,6 +161,7 @@ export function Classes({ copy, subjects }: ClassesProps) {
         copy={copy}
         titleRef={title}
         day={day}
+        todaysLine={todaysLine}
         mascot={
           // Without subjects Phosphate stands in the empty state instead.
           view.state !== 'noSubjects' && (

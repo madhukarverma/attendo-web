@@ -3,7 +3,7 @@ import type { Mark } from '@attendo/core';
 import { useEffect, useRef } from 'react';
 import { formatDay } from '../../../lib/dates';
 import type { ClassRow } from '../class-rows';
-import { withDay } from '../day-address';
+import { withDay } from '../../../lib/day-address';
 import type { ClassesDay } from '../hooks/use-classes';
 import { useMarkedToast } from '../hooks/use-marked-toast';
 import { useTold } from '../hooks/use-told';

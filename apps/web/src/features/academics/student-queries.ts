@@ -4,9 +4,9 @@ import { queryOptions, skipToken } from '@tanstack/react-query';
 // The student and their college as shared data (spec 4.6, ADR-0008; Stage 2 clarification t): what
 // every screen of the app needs beside the student's own rows, read by the browser and kept on the
 // device. Their name and current term are fresh for 60 seconds (the client's default); the
-// college's rules and the programme's courses for 24 hours (PERF-N-008). What asks the server
-// (student-data.ts) loads with the first request. A change to these shapes takes one more on SHAPE
-// in lib/sync/shared-data.ts.
+// college's rules, and the programme's courses and terms, for 24 hours (PERF-N-008). What asks the
+// server (student-data.ts) loads with the first request. A change to these shapes takes one more on
+// SHAPE in lib/sync/shared-data.ts.
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -49,6 +49,16 @@ export function collegeQuery(
       institutionId === null || programmeId === null
         ? skipToken
         : async () => (await load()).fetchCollege(userId, institutionId, programmeId),
+    staleTime: DAY_MS,
+  });
+}
+
+/** The programme's published terms: what comes after the student's own (ACAD-F-002). */
+export function termsQuery(userId: string, programmeId: string | null) {
+  return queryOptions({
+    queryKey: ['terms', programmeId],
+    queryFn:
+      programmeId === null ? skipToken : async () => (await load()).fetchTerms(userId, programmeId),
     staleTime: DAY_MS,
   });
 }

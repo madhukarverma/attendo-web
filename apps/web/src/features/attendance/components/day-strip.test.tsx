@@ -10,6 +10,7 @@ import type { MotionMode } from '@attendo/ui';
 // in classes.test.tsx, and its real place in e2e/journey-attendance.spec.ts.
 
 vi.mock('next-intl/server', () => import('../../../test/intl'));
+vi.mock('../../academics', () => import('../../../test/classes'));
 
 const { classesCopy } = await import('./copy-server');
 const { DayStrip } = await import('./day-strip');

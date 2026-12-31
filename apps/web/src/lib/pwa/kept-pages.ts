@@ -1,13 +1,19 @@
 // Which pages of the app open without a connection (spec 4.8, Stage 2 D3, ADR-0036), in the words
 // that the service worker (src/sw) and the pages share. A page on this list holds nothing of the
-// student's but their ID: their marks come from the device database, and their name, their term and
-// the college's rules from the shared data kept beside it.
+// student's but their ID: their marks, classes and events come from the device database, and their
+// name, their term, the college's rules and its calendar from the shared data kept beside it.
 
 /** One copy serves every subject: the page reads its subject from the address. */
 const ANY_SUBJECT = '/app/classes/any';
 
 /** Kept as soon as the worker runs, once per release. */
-export const FIRST_PAGES: readonly string[] = ['/app', '/app/classes', ANY_SUBJECT];
+export const FIRST_PAGES: readonly string[] = [
+  '/app',
+  '/app/classes',
+  ANY_SUBJECT,
+  '/app/timetable',
+  '/app/calendar',
+];
 
 /**
  * Every page that may be kept: the others from their first visit on. Settings › Account and
@@ -19,8 +25,6 @@ export const KEPT_PAGES: ReadonlySet<string> = new Set([
   '/app/focus',
   '/app/stats',
   '/app/groups',
-  '/app/calendar',
-  '/app/timetable',
   '/app/friends',
   '/app/notifications',
   '/app/settings',

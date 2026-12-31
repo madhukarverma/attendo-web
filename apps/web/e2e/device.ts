@@ -71,7 +71,7 @@ export async function sharedData(page: Page): Promise<SharedData> {
 export async function opensOffline(page: Page): Promise<void> {
   await atHome(page);
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
-  await expect.poll(() => keptAddresses(page)).toEqual(FIRST_PAGES);
+  await expect.poll(() => keptAddresses(page)).toEqual([...FIRST_PAGES].sort());
   // Written a second after it came.
   await expect.poll(() => sharedData(page)).toHaveProperty('college');
   await appSettled(page);
