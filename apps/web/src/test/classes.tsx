@@ -10,6 +10,7 @@ import type { MascotProps } from '@attendo/ui/components/mascot';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { vi } from 'vitest';
+import messages from '../../messages/en.json';
 import type {
   AddSubjectProps,
   SubjectActions as RealSubjectActions,
@@ -37,6 +38,10 @@ export const useDeviceSync = () => ({ userId: 'user-1', generation: 0 });
 export function MovingMascot({ kind, mood = 'happy' }: MascotProps) {
   return <i data-testid="mascot">{`${kind} ${mood}`}</i>;
 }
+
+/** The real one, with its words: what a screen shows a student without subjects. */
+export { NoSubjects } from '../features/academics/components/no-subjects';
+export const noSubjectsCopy = () => Promise.resolve(messages.academics.noSubjects);
 
 /** What it does is proved in academics (subject-actions.test.tsx). */
 export function SubjectActions({

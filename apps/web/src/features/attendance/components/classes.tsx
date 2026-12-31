@@ -10,7 +10,7 @@ import { formatDay } from '../../../lib/dates';
 import { Loading } from '../../../lib/loading';
 import { useAddressParam } from '../../../lib/use-address-param';
 import { usePart } from '../../../lib/use-part';
-import { AddSubject, type SubjectsCopy } from '../../academics';
+import { AddSubject, NoSubjects, type SubjectsCopy } from '../../academics';
 import { useClasses, type ClassesDay } from '../hooks/use-classes';
 import { ClassList } from './class-list';
 import { ClassNote } from './class-note';
@@ -18,7 +18,6 @@ import type { ClassesCopy } from './copy';
 import { DatePicker } from './date-picker';
 import { DayStrip } from './day-strip';
 import { LIST, STACK, SWIPE } from './layout';
-import { NoSubjects } from './no-subjects';
 
 // The Classes screen (spec 8.4): the header with the day and Phosphate, whose mood follows the
 // day's marks (9.7), then one of the 9.12 states; for the student's subjects, the strip of days and

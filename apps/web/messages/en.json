@@ -538,6 +538,11 @@
       "setUp": "Set up {semester}",
       "later": "Later"
     },
+    "noSubjects": {
+      "title": "No subjects yet",
+      "text": "Add the subjects you attend this semester.",
+      "action": "Add subjects"
+    },
     "subjects": {
       "title": "Subjects",
       "lead": "Your subjects for {semester}. Archive one you no longer take: its attendance is kept.",
@@ -687,11 +692,6 @@
       "dayMarked": "{day}, marked",
       "backToToday": "{day}, back to today",
       "chooseDate": "Choose a date",
-      "noSubjects": {
-        "title": "No subjects yet",
-        "text": "Add the subjects you attend this semester.",
-        "action": "Add subjects"
-      },
       "views": { "label": "View", "list": "List", "swipe": "Swipe" },
       "swipe": {
         "stamps": {
