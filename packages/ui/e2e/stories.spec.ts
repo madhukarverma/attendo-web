@@ -66,6 +66,31 @@ const LOOKS: Look[] = [
     story: 'components-sheet--with-foot',
     viewport: { width: 320, height: 568 },
   },
+  ...['ordinary-week', 'saturday-and-overlap', 'long-names', 'free-day'].map((story): Look => ({
+    id: `components-weekgrid--${story}-on-a-phone`,
+    title: `Components/WeekGrid: ${story} on a phone`,
+    story: `components-weekgrid--${story}`,
+    viewport: PHONE,
+  })),
+  {
+    id: 'components-monthgrid--six-weeks-on-a-phone',
+    title: 'Components/MonthGrid: Six weeks on a phone',
+    story: 'components-monthgrid--six-weeks',
+    viewport: { width: 320, height: 568 },
+  },
+  // The focus ring lies over what is next to it.
+  {
+    id: 'components-weekgrid--focused',
+    title: 'Components/WeekGrid: Focused',
+    story: 'components-weekgrid--subject-colours',
+    act: (page) => page.getByRole('button', { name: /^One/ }).focus(),
+  },
+  {
+    id: 'components-monthgrid--focused',
+    title: 'Components/MonthGrid: Focused',
+    story: 'components-monthgrid--six-weeks',
+    act: (page) => page.getByRole('button', { name: 'Tue, 18 August' }).focus(),
+  },
   // ATT-F-020: the stamp of each side a card can be swiped to.
   ...Object.entries({ right: [90, 0], left: [-90, 0], down: [0, 60], up: [0, -60] }).map(
     ([side, [across = 0, down = 0]]): Look => ({
@@ -105,6 +130,11 @@ test('the built Storybook has the component stories', () => {
     'Sheet',
     'Menu',
     'SwipeStack',
+    'SelectField',
+    'TextAreaField',
+    'DayKind',
+    'MonthGrid',
+    'WeekGrid',
   ]) {
     expect(titles).toContain(`Components/${name}`);
   }
@@ -218,6 +248,33 @@ test.describe('9.6 sizes', () => {
     await expect(input).toHaveAccessibleDescription(
       'Enter an email address like name@example.com. (AUTH-101)',
     );
+  });
+
+  test('a list of choices and a time are as high and wide as a text field', async ({ page }) => {
+    const sizes = [];
+    for (const [story, label] of [
+      ['textfield--rest', 'Email'],
+      ['textfield--time', 'Starts at'],
+      ['textfield--date-not-chosen', 'First day'],
+      ['selectfield--long-choice', 'Subject'],
+    ] as const) {
+      await open(page, `components-${story}`);
+      await expect(page.getByLabel(label)).toBeVisible();
+      const { width, height } = await box(page, '.ui-field__input');
+      sizes.push([width, height]);
+    }
+    expect(sizes).toEqual(Array.from({ length: 4 }, () => [360, 48]));
+
+    // The caret is only drawn: a press on it is the list's.
+    const caret = await box(page, '.ui-field__caret');
+    const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName, [
+      caret.x + 10,
+      caret.y + 10,
+    ] as const);
+    expect(hit).toBe('SELECT');
+    await page.getByLabel('Subject').focus();
+    await page.keyboard.press('ArrowUp');
+    await expect(page.getByLabel('Subject')).toHaveValue('dbms');
   });
 
   test('chips are 32 px with a 44 px hit area and report their state', async ({ page }) => {

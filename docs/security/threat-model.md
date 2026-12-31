@@ -106,7 +106,7 @@ flowchart LR
 | T | A student edits another profile, or their own protected columns | Own-row update policy plus a column-level grant (display name, avatar, sharing flags only) | `010_profiles.test.sql`, `050_role_matrix.test.sql` |
 | E | A student grants themselves a platform role | `platform_roles` has no write grant; grants only through the Stage 4 RPC; `has_platform_role()` is the only role check | `020_platform_roles.test.sql`, `050_role_matrix.test.sql` |
 | R | A staff action can't be traced, or its record is changed | `audit_log` is insert-only; admins and developers read it | `030_audit_log.test.sql` |
-| E | A `SECURITY DEFINER` function hijacked through `search_path` | Every definer function sets `search_path`; anon may execute only `health()` | `000_rls_coverage.test.sql` |
+| E | A `SECURITY DEFINER` function hijacked through `search_path` | Every definer function sets `search_path`; anon may execute only `health()` and `ical_feed()`, which answers nothing without the hash of a student's calendar link | `000_rls_coverage.test.sql` |
 | T | SQL injection | No string-built SQL, no `EXECUTE` with input (SEC-S-008). Two Owner-approved, marked exceptions (12 Dec 2026): the seed generator's statement lines in `scripts/seed/sql.ts` and `render.ts`, which run only on the repository's CSVs, quote every value and allowlist table and column names | Semgrep `tools/semgrep/sql.yml`, `scripts/seed/sql.test.ts` |
 
 ### CI/CD and the repository
@@ -209,7 +209,7 @@ The rows on the device itself are under "Sync and personal data" above.
 
 | Module (stage) | Main threats | Planned mitigations |
 |---|---|---|
-| Timetable, calendar feed (3) | Guessable or leaked feed tokens | HMAC-hashed tokens with a pepper, revocable, rate-limited, `GET` without credentials (SEC-S-017) |
+| Timetable, calendar feed (3) | Guessable or leaked feed tokens | HMAC-hashed tokens with a pepper, revocable, rate-limited, `GET` without credentials (SEC-S-017). In the database since TG4: a session can write its student's hash but not read it back (`110_ical_feed.test.sql`). Whoever steals a session can still put a hash of their own there, and that link outlives the session: Settings shows since when there is a link (TG11) |
 | Class groups (4) | Join-code brute force, rep abuse, harassment in announcements | Rate limits, rep limits, moderation and reports, links rendered as text (SEC-S-009) |
 | Console and staff (4, 9) | Staff account takeover, privilege escalation | TOTP MFA and `aal2`, 12-hour idle expiry (SEC-S-006), grants audited, no default credentials (SEC-S-020) |
 | Notifications, push (5) | Push to attacker endpoints, spam | Push-host allow-list (SEC-S-013), opt-in per type (rule 0.4.9), cron secret |

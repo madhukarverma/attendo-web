@@ -170,9 +170,11 @@ describe('4.8 a new release', () => {
     await keepFirstPages(RELEASE);
     expect(store.kept()[pagesCache('r2')]?.sort()).toEqual([
       '/app',
+      '/app/calendar',
       '/app/classes',
       '/app/classes/any',
       '/app/tasks',
+      '/app/timetable',
     ]);
     // The last one still answers with its own until this one takes over.
     expect(store.kept()[pagesCache('r1')]).toEqual(['/app', '/app/tasks']);

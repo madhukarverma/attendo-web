@@ -1,4 +1,12 @@
-import { soonMetadata, soonPage } from '../_components/soon-page';
+import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
+import { CalendarScreen } from '../../../features/calendar';
 
-export const generateMetadata = soonMetadata('calendar');
-export default soonPage('calendar');
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('calendar');
+  return { title: t('title') };
+}
+
+export default function CalendarPage() {
+  return <CalendarScreen />;
+}

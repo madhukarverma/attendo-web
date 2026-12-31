@@ -10,6 +10,8 @@ import type { MotionMode } from '@attendo/ui';
 // in classes.test.tsx, and its real place in e2e/journey-attendance.spec.ts.
 
 vi.mock('next-intl/server', () => import('../../../test/intl'));
+vi.mock('../../academics', () => import('../../../test/classes'));
+vi.mock('../../calendar', () => import('../../../test/classes'));
 
 const { classesCopy } = await import('./copy-server');
 const { DayStrip } = await import('./day-strip');
@@ -57,6 +59,7 @@ const strip = (chosen: string, mode: MotionMode = 'apple') => (
       chosen={chosen}
       today="2026-09-15"
       marked={new Set()}
+      calendar={{ weekendDays: [], events: [] }}
       onChoose={() => undefined}
     />
   </MotionRoot>

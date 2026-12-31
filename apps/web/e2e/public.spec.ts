@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
+import { layoutShift } from './page-checks';
 import { openWithoutScripts } from './slow-network';
 
 // Journey 15 (14.2, @smoke): the public pages' titles, descriptions, canonical links, share
@@ -81,13 +82,13 @@ test.describe('14.2-15 public pages for search engines', { tag: ['@smoke', '@pro
     expect(html).toContain('<html lang="en-IN"');
   });
 
-  test('PUB-F-001 PUB-N-010 PERF-N-006 the landing page shows the app in the theme of the device', async ({
+  test('PUB-F-001 PUB-N-010 PERF-N-001 PERF-N-006 the landing page shows the app in the theme of the device', async ({
     page,
   }) => {
     await page.goto('/');
     // By their alternative text: a picture without one has no role.
     const pictures = page.getByRole('main').getByRole('img', { name: /\w/u });
-    await expect(pictures).toHaveCount(5);
+    await expect(pictures).toHaveCount(6);
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme });
       for (const picture of await pictures.all()) {
@@ -106,10 +107,12 @@ test.describe('14.2-15 public pages for search engines', { tag: ['@smoke', '@pro
         }).toPass();
       }
     }
+    // Every picture has its place before it has loaded, so nothing moved on the way down.
+    expect(await layoutShift(page)).toBeLessThanOrEqual(0.05);
     // Only the first is fetched before it is near.
     expect(
       await pictures.evaluateAll((all: HTMLImageElement[]) => all.map(({ loading }) => loading)),
-    ).toEqual(['eager', 'lazy', 'lazy', 'lazy', 'lazy']);
+    ).toEqual(['eager', 'lazy', 'lazy', 'lazy', 'lazy', 'lazy']);
   });
 
   test('PUB-F-002 PUB-N-009 the help page source holds the questions, not an empty shell', async ({

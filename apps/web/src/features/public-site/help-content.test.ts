@@ -15,6 +15,7 @@ describe('PUB-F-002 help content', () => {
     expect(content.topics.map((topic) => topic.title)).toEqual([
       'Getting started',
       'Attendance',
+      'Timetable and calendar',
       'Class groups',
       'Offline, install and notifications',
       'Your data and privacy',

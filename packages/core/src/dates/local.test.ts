@@ -1,6 +1,17 @@
 import { describe, expect, test } from 'vitest';
 import { fixedClock } from '../clock';
-import { addDays, assertIsoDate, isIsoDate, isWeekend, localDate, wallClock } from './local';
+import {
+  addDays,
+  assertIsoDate,
+  daysBetween,
+  isIsoDate,
+  isLocalTime,
+  isoWeekday,
+  isWeekend,
+  localDate,
+  localTime,
+  wallClock,
+} from './local';
 
 describe('0.6 the date and time in the college time zone', () => {
   test('0.6 the day changes at midnight there, not at midnight UTC', () => {
@@ -27,6 +38,22 @@ describe('0.6 the date and time in the college time zone', () => {
       hour: 23,
       minute: 59,
     });
+  });
+
+  test('0.6 the time now is written as the timetable has its times', () => {
+    expect(localTime(fixedClock().now(), 'Asia/Kolkata')).toBe('09:00');
+    expect(localTime(fixedClock().now(), 'UTC')).toBe('03:30');
+    expect(localTime(new Date('2026-09-15T00:05:59+05:30'), 'Asia/Kolkata')).toBe('00:05');
+  });
+});
+
+describe('5.4 times of the day', () => {
+  test.each(['00:00', '09:05', '23:59'])('5.4 %s is one', (value) => {
+    expect(isLocalTime(value)).toBe(true);
+  });
+
+  test.each(['24:00', '9:05', '09:60', '09:05:00', '9 AM', ''])('5.4 "%s" is not one', (value) => {
+    expect(isLocalTime(value)).toBe(false);
   });
 });
 
@@ -60,12 +87,28 @@ describe('0.6 ISO dates', () => {
     expect(addDays('2026-09-15', -45)).toBe('2026-08-01');
   });
 
-  test('0.6 adding days to something that is not a date throws', () => {
+  test('0.6 the days between two dates are whole, across months, years and leap days', () => {
+    expect(daysBetween('2026-08-13', '2026-11-25')).toBe(104);
+    expect(daysBetween('2028-02-28', '2028-03-01')).toBe(2);
+    expect(daysBetween('2027-01-04', '2026-12-17')).toBe(-18);
+    expect(daysBetween('2026-09-15', '2026-09-15')).toBe(0);
+  });
+
+  test('0.6 counting with something that is not a date throws', () => {
     expect(() => addDays('2026-13-01', 1)).toThrow(RangeError);
+    expect(() => daysBetween('2026-13-01', '2026-09-15')).toThrow(RangeError);
+    expect(() => daysBetween('2026-09-15', '')).toThrow(RangeError);
   });
 });
 
-describe('5.5 the weekend', () => {
+describe('5.4 and 5.5 the days of the week', () => {
+  test('5.4 they count from 1 for Monday to 7 for Sunday', () => {
+    expect(isoWeekday('2027-01-04')).toBe(1);
+    expect(isoWeekday('2026-09-15')).toBe(2);
+    expect(isoWeekday('2026-08-15')).toBe(6);
+    expect(isoWeekday('2026-08-16')).toBe(7);
+  });
+
   test("5.5 it is the college's own days, 1 for Monday to 7 for Sunday", () => {
     const week = [14, 15, 16, 17, 18, 19, 20].map((day) => `2026-09-${String(day)}`);
     expect(week.filter((date) => isWeekend(date, [6, 7]))).toEqual(['2026-09-19', '2026-09-20']);
