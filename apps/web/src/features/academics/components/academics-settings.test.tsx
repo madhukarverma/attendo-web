@@ -14,6 +14,7 @@ import {
   USER,
 } from '../../../test/pack-fixtures';
 import { subjectRow } from '../../../test/subject-row';
+import type { SemesterMove } from '../hooks/use-semester-move';
 import type { SubjectRow } from '../subject-store';
 
 // ONB-F-006 Settings › Academics: the saved college, programme and semester, changed with the
@@ -28,7 +29,11 @@ vi.hoisted(() => {
 });
 vi.mock('next-intl/server', () => import('../../../test/intl'));
 const router = vi.hoisted(() => ({ refresh: vi.fn() }));
-vi.mock('next/navigation', () => ({ useRouter: () => router, redirect: vi.fn() }));
+vi.mock('next/navigation', async () => ({
+  ...(await import('../../../test/address')),
+  useRouter: () => router,
+  redirect: vi.fn(),
+}));
 const actions = vi.hoisted(() => ({
   changeCollegeAction: vi.fn(),
   changeSemesterAction: vi.fn(),
@@ -55,8 +60,17 @@ const store = vi.hoisted(() => {
   };
 });
 vi.mock('../subject-store', () => store);
-const student = vi.hoisted(() => ({ refresh: vi.fn() }));
-vi.mock('../hooks/use-student', () => ({ useRefreshStudent: () => student.refresh }));
+const move = vi.hoisted(() => ({
+  offered: null as SemesterMove | null,
+  moveSemester: vi.fn(),
+}));
+vi.mock('../hooks/use-semester-move', () => ({ useSemesterMove: () => move.offered }));
+vi.mock('../semester-move-store', () => move);
+const student = vi.hoisted(() => ({ refresh: vi.fn(() => Promise.resolve()), termId: '' }));
+vi.mock('../hooks/use-student', () => ({
+  useRefreshStudent: () => student.refresh,
+  useStudent: () => ({ state: 'ready', value: { student: { term: { id: student.termId } } } }),
+}));
 const sentry = vi.hoisted(() => ({ reportError: vi.fn() }));
 vi.mock('../../../lib/sentry/report', () => sentry);
 
@@ -94,11 +108,15 @@ beforeEach(() => {
     store.editSubject,
     store.setArchived,
     router.refresh,
-    student.refresh,
+    move.moveSemester,
     sentry.reportError,
   ]) {
     mock.mockReset();
   }
+  student.refresh.mockClear();
+  student.termId = SEM1_TERM;
+  move.offered = null;
+  window.history.replaceState(null, '', '/app/settings/academics');
   store.watching.listener = null;
   store.watching.onError = null;
   store.watchSubjects.mockImplementation(
@@ -211,6 +229,103 @@ describe('ONB-F-006 the saved college, programme and semester', () => {
     await user().click(screen.getByRole('button', { name: 'Save' }));
     await vi.waitFor(() => {
       expect(actions.changeCollegeAction).toHaveBeenCalledWith({ institutionId: NITT });
+    });
+  });
+});
+
+describe('ACAD-F-002 the move to the next semester', () => {
+  const next: SemesterMove['next'] = {
+    id: SEM2_TERM,
+    programmeId: MCA,
+    name: 'January 2027 session',
+    semesterNumber: 2,
+    session: '2027-01',
+    startsOn: '2027-01-04',
+    endsOn: '2027-05-14',
+    status: 'published',
+  };
+  const action = () => screen.queryByRole('button', { name: 'Move to the next semester' });
+  const save = () => screen.getByRole('button', { name: 'Move to Semester II' });
+  async function show(profile = chosen) {
+    return <AcademicsSettings data={await data(profile, [onServer])} copy={copy} steps={steps} />;
+  }
+  beforeEach(() => {
+    move.offered = { next, today: '2026-12-31' };
+  });
+
+  it('is there only from the day it is offered', async () => {
+    move.offered = null;
+    const { rerender } = render(await show());
+    expect(action()).toBeNull();
+    move.offered = { next, today: '2026-12-18' };
+    rerender(await show());
+    expect(action()).not.toBeNull();
+  });
+
+  it("offers the next semester's courses, and says that it is done once the page has it", async () => {
+    move.moveSemester.mockResolvedValue({ ok: true });
+    const { rerender } = render(await show());
+    await user().click(screen.getByRole('button', { name: 'Move to the next semester' }));
+    const title = screen.getByRole('heading', { name: 'Move to Semester II' });
+    await vi.waitFor(() => {
+      expect(document.activeElement).toBe(title);
+    });
+    expect(screen.getAllByRole('checkbox').map((box) => box.parentElement?.textContent)).toEqual([
+      expect.stringContaining('CA801 Compilers'),
+    ]);
+    await user().click(save());
+    await vi.waitFor(() => {
+      expect(move.moveSemester).toHaveBeenCalledExactlyOnceWith(
+        USER,
+        { institutionId: NITT, from: SEM1_TERM, next },
+        [expect.objectContaining({ code: 'CA801', termId: SEM2_TERM })],
+      );
+    });
+    await vi.waitFor(() => {
+      expect(router.refresh).toHaveBeenCalled();
+    });
+    expect(student.refresh).toHaveBeenCalledTimes(1);
+    // The page's new data, before this device has heard that the offer is over.
+    rerender(await show({ ...chosen, current_term_id: SEM2_TERM }));
+    const done = screen.getByRole('heading', { name: "You're in Semester II now" });
+    await vi.waitFor(() => {
+      expect(document.activeElement).toBe(done);
+    });
+    expect(screen.getByText(/^Semester I is saved, with every mark\./u)).toBeTruthy();
+    expect(action()).toBeNull();
+  });
+
+  it('SYNC-201 a move that fails says so and stays, with what was picked', async () => {
+    move.moveSemester.mockResolvedValue({ ok: false, code: 'SYNC-201' });
+    // Home's card opens it at once.
+    window.history.replaceState(null, '', '/app/settings/academics?move=1');
+    render(await show());
+    await user().click(screen.getByRole('checkbox', { name: /CA801/u }));
+    await user().click(screen.getByRole('checkbox', { name: /CA801/u }));
+    await user().click(save());
+    expect((await screen.findByRole('alert')).textContent).toContain('(SYNC-201)');
+    expect(save()).toBeTruthy();
+    expect(student.refresh).not.toHaveBeenCalled();
+  });
+
+  it('Cancel changes nothing, and the focus goes back to its button', async () => {
+    window.history.replaceState(null, '', '/app/settings/academics?move=1');
+    render(await show());
+    await user().click(screen.getByRole('button', { name: 'Cancel' }));
+    await vi.waitFor(() => {
+      expect(document.activeElement).toBe(action());
+      expect(window.location.search).toBe('');
+    });
+    expect(move.moveSemester).not.toHaveBeenCalled();
+  });
+
+  it('a move made in another tab or on another device reaches this page too', async () => {
+    const { rerender } = render(await show());
+    expect(router.refresh).not.toHaveBeenCalled();
+    student.termId = SEM2_TERM;
+    rerender(await show());
+    await vi.waitFor(() => {
+      expect(router.refresh).toHaveBeenCalledTimes(1);
     });
   });
 });

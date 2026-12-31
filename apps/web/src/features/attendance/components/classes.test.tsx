@@ -119,7 +119,10 @@ describe('8.4 today’s classes', () => {
   it('MOT-U-010 the page that a name opens can start from what its card stands on', async () => {
     device.broken = true;
     await openClasses();
-    expect(handedOver('os')).toEqual({ subjects: [OS], marks: past('os', 1, 4) });
+    // An effect hands it over, a moment after the screen shows it.
+    await waitFor(() => {
+      expect(handedOver('os')).toEqual({ subjects: [OS], marks: past('os', 1, 4) });
+    });
     // On its way to the device, it shows already.
     fireEvent.click(card('DSA').getByRole('button', { name: 'Present' }));
     expect(handedOver('dsa')).toEqual({
@@ -529,6 +532,20 @@ describe('9.12 the other states', () => {
     });
     expect(busy()).toBe('true');
     expect(screen.queryByText('No subjects yet')).toBeNull();
+  });
+
+  it('ACAD-F-002 a term without subjects is busy until the server was asked again', async () => {
+    academic.asking = true;
+    device.term = { subjects: [], marks: [] };
+    const { rerender } = render(await classesScreen());
+    await waitFor(() => {
+      expect(device.tell).not.toBeNull();
+    });
+    expect(busy()).toBe('true');
+    expect(screen.queryByText('No subjects yet')).toBeNull();
+    academic.asking = false;
+    rerender(await classesScreen());
+    expect(await screen.findByText('No subjects yet')).toBeTruthy();
   });
 
   it('SYS-900 a device that can’t be read says so, and "Try again" reads it again', async () => {

@@ -89,3 +89,16 @@ export function watchRows<T extends SyncTable>(
     onError,
   );
 }
+
+/**
+ * The same for a number that the app keeps on this device alone, in `meta`: undefined while there
+ * is none.
+ */
+export function watchMeta(
+  db: SyncDatabase,
+  key: string,
+  listener: Listener<number | undefined>,
+  onError: (error: unknown) => void,
+): () => void {
+  return follow(db, async () => (await db.meta.get(key))?.value, listener, onError);
+}

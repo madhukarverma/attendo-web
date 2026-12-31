@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
+import { SemesterMoveCard } from '../../features/academics';
 import { AttendanceCard } from '../../features/attendance';
 import { showsWelcome } from '../../lib/routing/welcome';
 import { HomeCards } from './_components/home-cards';
@@ -12,8 +13,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // Home (spec 8.3): the greeting, and a card for each feature as it arrives. After onboarding it
-// also shows the one-time welcome card (8.2). The page itself holds nothing of the student's but
-// their ID (Stage 2 D3).
+// also shows the one-time welcome card (8.2), and above the others the card that offers the next
+// semester (ACAD-F-002). The page itself holds nothing of the student's but their ID (Stage 2 D3).
 export default async function HomePage({ searchParams }: PageProps<'/app'>) {
   const [params, t, classes] = await Promise.all([
     searchParams,
@@ -45,6 +46,7 @@ export default async function HomePage({ searchParams }: PageProps<'/app'>) {
           dismissLabel={t('welcome.dismiss')}
         />
       )}
+      <SemesterMoveCard />
       <HomeCards cards={{ attendance: <AttendanceCard /> }} />
     </main>
   );

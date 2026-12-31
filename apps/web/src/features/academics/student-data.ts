@@ -1,7 +1,7 @@
 import { createSupabaseBrowserClient } from '../../lib/supabase/browser';
 import { rows, TryLaterError } from '../../lib/supabase/rows';
 import { sessionUserId } from '../../lib/supabase/session-user';
-import { loadCourses } from '../onboarding';
+import { loadCourses, loadTerms, type Term } from '../onboarding';
 import type { College, Student } from './student-queries';
 
 // What the student queries ask the server for, as the signed-in student, so RLS decides (4.6).
@@ -73,4 +73,8 @@ export function fetchCollege(
       courses,
     };
   });
+}
+
+export function fetchTerms(userId: string, programmeId: string): Promise<Term[]> {
+  return asStudent(userId, (supabase) => loadTerms(supabase, [programmeId]));
 }

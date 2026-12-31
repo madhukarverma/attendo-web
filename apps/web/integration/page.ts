@@ -35,19 +35,29 @@ export class PageBrowser extends Browser {
    */
   async load(userId: string) {
     vi.resetModules();
-    const [subjects, marks, account, shared, sync] = await Promise.all([
-      import('../src/features/onboarding/subject-store'),
-      import('../src/features/attendance/mark-store'),
-      import('../src/features/settings/sign-out-store'),
-      import('../src/features/academics/student-data'),
-      import('../src/lib/sync/coordinate'),
-    ]);
+    const [subjects, marks, account, shared, move, term, student, provider, sync] =
+      await Promise.all([
+        import('../src/features/onboarding/subject-store'),
+        import('../src/features/attendance/mark-store'),
+        import('../src/features/settings/sign-out-store'),
+        import('../src/features/academics/student-data'),
+        import('../src/features/academics/semester-move-store'),
+        import('../src/features/attendance/hooks/use-term-marks'),
+        import('../src/features/academics/hooks/use-student'),
+        import('../src/lib/sync/sync-provider'),
+        import('../src/lib/sync/coordinate'),
+      ]);
     const heard: { snapshot: SyncSnapshot | null } = { snapshot: null };
     return {
       ...subjects,
       ...marks,
       ...account,
       ...shared,
+      ...move,
+      /** What Classes and Home read (8.3, 8.4), and the shell around them. */
+      useTermMarks: term.useTermMarks,
+      useRefreshStudent: student.useRefreshStudent,
+      SyncProvider: provider.SyncProvider,
       /** What the sync chip and the banner show (4.4.5, 4.4.8). */
       heard,
       /** Has this page run sync, as the shell does. */

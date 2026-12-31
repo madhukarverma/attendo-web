@@ -28,4 +28,4 @@ export type {
   TransportSession,
 } from './transport';
 export { SYNC_VERSION } from './version';
-export { watchRow, watchRows } from './watch';
+export { watchMeta, watchRow, watchRows } from './watch';

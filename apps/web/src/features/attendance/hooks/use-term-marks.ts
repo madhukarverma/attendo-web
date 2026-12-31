@@ -1,7 +1,7 @@
 'use client';
 import type { Loaded } from '../../../lib/loading';
 import { useDeviceData } from '../../../lib/sync/use-device-data';
-import { useStudent } from '../../academics';
+import { useAskAgain, useStudent } from '../../academics';
 import type { TermMarks } from '../term-marks';
 
 type StudentContext = Extract<ReturnType<typeof useStudent>, { state: 'ready' }>['value'];
@@ -27,11 +27,14 @@ export function useTermMarks(): Loaded<StudentTerm | null> {
   const { student = null, college = null } = academic.state === 'ready' ? academic.value : {};
   const term = student?.term ?? null;
   const device = useDeviceData(loadReader, term?.id ?? null);
+  const empty = device.state === 'ready' && device.value?.subjects.length === 0;
+  const asking = useAskAgain(term?.id ?? null, empty);
 
   if (academic.state !== 'ready') return academic;
   if (college === null || term === null) return { state: 'ready', value: null };
   if (device.state !== 'ready') return device;
-  // On a new device until its first pull has brought everything (HOME-U-001).
-  if (device.value === null) return { state: 'loading' };
+  // On a new device until its first pull has brought everything (HOME-U-001), and while the student
+  // may have moved to the next semester on another one (ACAD-F-002).
+  if (device.value === null || asking) return { state: 'loading' };
   return { state: 'ready', value: { term, college, marks: device.value } };
 }

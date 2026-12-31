@@ -18,6 +18,15 @@ export function subjectColumns(subject: SubjectDetails) {
   };
 }
 
+/** A subject's place in the student's choice: its course, or its name and code if added. */
+export function subjectIdentity(
+  courseId: string | null,
+  name: string,
+  code: string | null,
+): string {
+  return courseId ?? `own:${name}\n${code ?? ''}`;
+}
+
 /** A new row for the student's draft: a fresh ID, neither archived nor deleted. */
 export function subjectRow(userId: string, draft: SubjectDraft): RowInput<'subjects'> {
   return {

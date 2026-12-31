@@ -1,6 +1,8 @@
 'use client';
 import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
+import { useEffect, useEffectEvent, useState } from 'react';
 import type { Loaded } from '../../../lib/loading';
+import { reportLazily } from '../../../lib/sentry/report-lazily';
 import { useDeviceSync } from '../../../lib/sync/sync-provider';
 import { collegeQuery, studentQuery, type College, type Student } from '../student-queries';
 
@@ -34,11 +36,41 @@ export function useStudent(): Loaded<StudentContext> {
 }
 
 /** For Settings, once it has changed the college or the semester: asks for the student again. */
-export function useRefreshStudent(): () => void {
+export function useRefreshStudent(): () => Promise<void> {
   const { userId } = useDeviceSync();
   const client = useQueryClient();
-  return () => {
+  return async () => {
     // The client reports an error; what is here meanwhile stays, and is asked for again.
-    client.query({ ...studentQuery(userId), staleTime: 0 }).catch(() => undefined);
+    await client.query({ ...studentQuery(userId), staleTime: 0 }).catch(() => undefined);
   };
+}
+
+/**
+ * Whether the server is still to be asked again before a term without subjects counts as empty
+ * (ACAD-F-002): on another device the student may have moved to the next semester, which archives
+ * this one's, or this device doesn't have the new term's yet. Without a connection it is what it
+ * is.
+ */
+export function useAskAgain(termId: string | null, empty: boolean): boolean {
+  const { userId } = useDeviceSync();
+  const refreshStudent = useRefreshStudent();
+  const [asked, setAsked] = useState<string | null>(null);
+  const ask = useEffectEvent(async () => {
+    const { syncNow } = await import('../../../lib/sync/device-write');
+    if ((await syncNow(userId)) === null) await refreshStudent();
+  });
+  useEffect(() => {
+    if (!empty) return;
+    let live = true;
+    ask()
+      .catch(reportLazily)
+      .finally(() => {
+        if (live) setAsked(termId);
+      });
+    return () => {
+      live = false;
+      setAsked(null);
+    };
+  }, [termId, empty]);
+  return empty && asked !== termId;
 }

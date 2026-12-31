@@ -285,6 +285,9 @@ shows on https://attendo-staging.vercel.app; production changes only with a rele
 - Proof: core's vectors (not on 17 Dec, offered on 18 Dec 2026; "Later" for 3 days); the integration
   test above; journey 16's first half with the clock at 18 Dec 2026, 9:00 in India: the card, the
   seven courses offered checked, the marks still there.
+- As built: the move, and "Later", have a store of their own (`semester-move-store.ts`), a chunk
+  that loads after the page. Pull request 13's rule for which subjects are archived was one line, so
+  the store has it, and core has only when the move is offered, for which term, and "Later".
 - After it merges: the short test on staging, and a card to the Owner, "Release the semester move as
   0.2.1?" (D1).
 
