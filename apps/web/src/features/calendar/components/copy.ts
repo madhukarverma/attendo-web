@@ -1,4 +1,5 @@
 import type { MascotLine, NoClasses } from '@attendo/core';
+import type { DayTint } from '@attendo/ui/components/day-kind';
 
 // The calendar module's words, resolved on the server from messages/en.json (4.7) and handed to the
 // client parts. Each screen or card has an interface of its own here, and a function in
@@ -18,3 +19,6 @@ export type MascotLineCopy = Record<
  * with {title} for the holiday's. Without a timetable each says something else, or nothing.
  */
 export type NoClassesCopy = Record<Exclude<NoClasses['why'], 'noTimetable'>, string>;
+
+/** The word for each kind of day (5.5), beside its colour and its mark (9.2). */
+export type KindsCopy = Record<DayTint, string>;

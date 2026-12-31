@@ -783,7 +783,14 @@
       }
     }
   },
-  "timetable": { "title": "Timetable" },
+  "timetable": {
+    "title": "Timetable",
+    "empty": {
+      "title": "No timetable yet",
+      "text": "Add your weekly classes to see what's next.",
+      "action": "Add a class"
+    }
+  },
   "calendar": {
     "title": "Calendar",
     "line": {
@@ -805,6 +812,15 @@
       "notStarted": "Classes haven't started yet",
       "ended": "Classes have ended",
       "free": "No classes today"
+    },
+    "kinds": {
+      "holiday": "Holiday",
+      "exam": "Exam",
+      "classes_start": "Classes start",
+      "classes_end": "Classes end",
+      "event": "Event",
+      "deadline": "Deadline",
+      "weekend": "Weekend"
     }
   },
   "tasks": { "title": "Tasks" },
