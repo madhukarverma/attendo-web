@@ -6,6 +6,8 @@ import type {
   StatusLine,
   SwipeDirection,
 } from '@attendo/core';
+import type { NoSubjectsCopy } from '../../academics';
+import type { NoClassesCopy } from '../../calendar';
 import type { MarkError } from '../hooks/use-marking';
 
 // The words of the Classes screen and of a subject's page (spec 8.4), and of Home's attendance card
@@ -22,9 +24,6 @@ export interface StateCopy {
   retry: string;
   reportProblem: string;
 }
-
-/** What a student without subjects sees (9.12). */
-export type NoSubjectsCopy = Record<'title' | 'text' | 'action', string>;
 
 /** What both screens say of a subject and of its marks. */
 export interface MarkingCopy extends StateCopy {
@@ -58,6 +57,10 @@ export interface OverviewCopy extends StateCopy {
   oneBelow: string;
   belowOwn: string;
   oneBelowOwn: string;
+  /** Today's {count} classes, {marked} of them marked; or why there are none. */
+  classesToday: string;
+  oneClassToday: string;
+  noClasses: NoClassesCopy;
   lecturesLeft: string;
   oneLectureLeft: string;
   lecturesOver: string;
@@ -65,17 +68,21 @@ export interface OverviewCopy extends StateCopy {
 
 export interface ClassesCopy extends MarkingCopy {
   title: string;
-  /** The weekend's mascot line (5.5). */
-  weekend: string;
   /** Why the day can't be marked (ATT-F-012). */
   blocked: Record<DayBlock, string>;
   /** Names the strip of days, and what screen readers hear with a day of it. */
   days: string;
   dayToday: string;
   dayMarked: string;
+  /** With {events}, the titles of what is on it. */
+  dayEvents: string;
   /** Names the shown day's pill when pressing it goes back to today. */
   backToToday: string;
   chooseDate: string;
+  /** When a class is, from {start} to {end}. */
+  timeRange: string;
+  /** Opens the {count} subjects that today's timetable, or another day's, doesn't have. */
+  folded: Record<'today' | 'otherDay', string>;
   noSubjects: NoSubjectsCopy;
   /** The switch between the two views, and its name for screen readers. */
   views: Record<'label' | 'list' | 'swipe', string>;
@@ -86,8 +93,8 @@ export interface ClassesCopy extends MarkingCopy {
     presentTwice: string;
     /** The card that is in front now, for screen readers. */
     next: string;
-    /** Every subject of the day is marked (9.12). */
-    allMarked: { title: string; text: string };
+    /** Every subject is marked for the day (9.12), or every class on its timetable. */
+    allMarked: Record<'title' | 'text' | 'classes', string>;
   };
 }
 

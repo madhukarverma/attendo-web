@@ -6,6 +6,7 @@ import {
   SyncDatabase,
   type RowInput,
   type SyncEngine,
+  type SyncTransport,
 } from '@attendo/sync';
 import { createClient } from '@supabase/supabase-js';
 import { expect } from 'vitest';
@@ -22,6 +23,8 @@ export interface Device {
   userId: string;
   db: SyncDatabase;
   engine: SyncEngine;
+  /** What the engine talks to the server through. */
+  transport: SyncTransport;
   supabase: ReturnType<typeof connect>;
   /** Replaces the network until the next call; without an argument all is well again. */
   network(next?: Network): void;
@@ -45,10 +48,23 @@ export const answerLost: Network = async (...request) => {
   throw new TypeError('Failed to fetch');
 };
 
+let last = 0;
+
+/**
+ * The time, later at every look. A test's saves can fall into one millisecond, on two devices too,
+ * and then neither is the later one (4.4.5).
+ */
+const oneByOne: Clock = {
+  now() {
+    last = Math.max(last + 1, systemClock.now().getTime());
+    return new Date(last);
+  },
+};
+
 /** Signs the student in on a new device with this clock. Nothing syncs until a test says so. */
 export async function openDevice(
   { email, password }: Student,
-  clock: Clock = systemClock,
+  clock: Clock = oneByOne,
 ): Promise<Device> {
   let network: Network = fetch;
   const supabase = connect((...request) => network(...request));
@@ -56,9 +72,10 @@ export async function openDevice(
   if (error) throw error;
   const userId = data.user.id;
   const db = new SyncDatabase(`device-${crypto.randomUUID()}`);
+  const transport = createRpcTransport(supabase, { userId, sessionUserId: () => userId });
   const engine = createSyncEngine({
     db,
-    transport: createRpcTransport(supabase, { userId, sessionUserId: () => userId }),
+    transport,
     clock,
     environment: { isOnline: () => true, isVisible: () => true, on: () => () => undefined },
   });
@@ -66,6 +83,7 @@ export async function openDevice(
     userId,
     db,
     engine,
+    transport,
     supabase,
     network(next = fetch) {
       network = next;
@@ -117,6 +135,43 @@ export function mark(
     date,
     status: 'present',
     sessions: 1,
+    deleted_at: null,
+    ...overrides,
+  };
+}
+
+/** A class of this device's student: Mondays from 9 to 10, unless the overrides say otherwise. */
+export function slot(
+  { userId }: Pick<Device, 'userId'>,
+  subjectId: string,
+  overrides: Partial<RowInput<'timetable_slots'>> = {},
+): RowInput<'timetable_slots'> {
+  return {
+    id: newId(),
+    user_id: userId,
+    subject_id: subjectId,
+    weekday: 1,
+    starts_at: '09:00',
+    ends_at: '10:00',
+    room: null,
+    deleted_at: null,
+    ...overrides,
+  };
+}
+
+/** An event of this device's student: a quiz on 2 Nov 2026, unless the overrides say otherwise. */
+export function event(
+  { userId }: Pick<Device, 'userId'>,
+  overrides: Partial<RowInput<'personal_events'>> = {},
+): RowInput<'personal_events'> {
+  return {
+    id: newId(),
+    user_id: userId,
+    starts_on: '2026-11-02',
+    ends_on: '2026-11-02',
+    kind: 'exam',
+    title: 'Quiz',
+    note: null,
     deleted_at: null,
     ...overrides,
   };

@@ -2,36 +2,64 @@
 // the device behind them, a stand-in with the mark store's own answers (mark-store.test.ts has the
 // real one). A test file mocks what the screen reads and saves through with this one:
 //   vi.mock('../../academics', () => import('../../../test/classes'));
+//   vi.mock('../../calendar', () => import('../../../test/classes'));
 //   vi.mock('../mark-store', () => import('../../../test/classes'));
 //   vi.mock('../../../lib/sync/sync-provider', () => import('../../../test/classes'));
 //   vi.mock('@attendo/ui/components/moving-mascot', () => import('../../../test/classes'));
-import type { Mark } from '@attendo/core';
+import type { CalendarKind, Mark } from '@attendo/core';
 import type { MascotProps } from '@attendo/ui/components/mascot';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { vi } from 'vitest';
+import messages from '../../messages/en.json';
 import type {
   AddSubjectProps,
   SubjectActions as RealSubjectActions,
+  SubjectRow,
   SubjectsCopy,
   useStudent as realUseStudent,
 } from '../features/academics';
 import type { MarkRefusal, MarkTarget } from '../features/attendance/mark-store';
 import { withMark, type TermMarks } from '../features/attendance/term-marks';
+import type { StudentCalendar } from '../features/calendar';
+import { useToday } from '../lib/use-today';
 import { courseRecord } from './course-record';
 import { past, subjectRow } from './subject-row';
 
 type Academic = ReturnType<typeof realUseStudent>;
 type Ready = Extract<Academic, { state: 'ready' }>;
 
-export const academic: { data: Academic } = { data: { state: 'loading' } };
+/** The student, and whether the server is asked again before a term counts as empty. */
+export const academic: { data: Academic; asking: boolean } = {
+  data: { state: 'loading' },
+  asking: false,
+};
 export const useStudent = () => academic.data;
+export const useAskAgain = (_termId: string | null, empty: boolean) => empty && academic.asking;
+
+/** The student's days; `asked`: this device hasn't answered with them yet. */
+export const calendar: { days: StudentCalendar['days']; asked: boolean } = {
+  days: { weekendDays: [], events: [], slots: [] },
+  asked: false,
+};
+export function useDaysSoFar(): StudentCalendar | null {
+  const college = academic.data.state === 'ready' ? academic.data.value.college : null;
+  const today = useToday(college?.timezone ?? null);
+  return today === null || calendar.asked ? null : { today, days: calendar.days };
+}
+export { noClassesText } from '../features/calendar/components/no-classes';
+export const noClassesCopy = () => Promise.resolve(messages.calendar.noClasses);
+
 export const useDeviceSync = () => ({ userId: 'user-1', generation: 0 });
 
 /** Its drawing and movement are proved in packages/ui. */
 export function MovingMascot({ kind, mood = 'happy' }: MascotProps) {
   return <i data-testid="mascot">{`${kind} ${mood}`}</i>;
 }
+
+/** The real one, with its words: what a screen shows a student without subjects. */
+export { NoSubjects } from '../features/academics/components/no-subjects';
+export const noSubjectsCopy = () => Promise.resolve(messages.academics.noSubjects);
 
 /** What it does is proved in academics (subject-actions.test.tsx). */
 export function SubjectActions({
@@ -169,7 +197,29 @@ export function on(date: string) {
 /** What a screen has scrolled into sight, by its `this`. */
 export const broughtIntoView = vi.fn();
 
-/** Before each test: today, DSA at 3 of 4 classes and OS at 1 of 4. */
+/** A class each week: 1 for Monday. */
+export function weekly(
+  { id, name }: SubjectRow,
+  weekday: number,
+  startsAt: string,
+  endsAt: string,
+): StudentCalendar['days']['slots'][number] {
+  const subject = { id, name, shortName: name, colorIndex: 0 };
+  const slot = { id: `${id}-${String(weekday)}-${startsAt}`, subject, subjectId: id, room: null };
+  return { ...slot, weekday, startsAt, endsAt };
+}
+
+/** An event of the college's, on one day or to the end of another. */
+export function collegeEvent(
+  kind: CalendarKind,
+  title: string,
+  startsOn: string,
+  endsOn = startsOn,
+): StudentCalendar['days']['events'][number] {
+  return { id: title, kind, title, note: null, startsOn, endsOn, source: 'official' };
+}
+
+/** Before each test: today, DSA at 3 of 4 classes and OS at 1 of 4. Nobody has a timetable. */
 export function givenClasses() {
   vi.useFakeTimers({ toFake: ['Date'] });
   on(TODAY);
@@ -186,7 +236,11 @@ export function givenClasses() {
   );
   Element.prototype.scrollTo = vi.fn();
   Element.prototype.scrollIntoView = broughtIntoView.mockReset();
-  academic.data = student();
+  Object.assign(academic, { data: student(), asking: false });
+  Object.assign(calendar, {
+    days: { weekendDays: [6, 7], events: [], slots: [] },
+    asked: false,
+  } satisfies typeof calendar);
   Object.assign(device, {
     term: { subjects: [OS, DSA], marks: [...past('dsa', 3, 4), ...past('os', 1, 4)] },
     refusal: null,
@@ -203,6 +257,9 @@ export function leaveClasses() {
   vi.unstubAllGlobals();
 }
 
+/** The calendar's line, whose words are that module's own (todays-line.test.tsx). */
+export const TODAYS_LINE = 'Christmas. No classes today.';
+
 /** The screen itself, and the shell's place for its toasts. */
 export async function classesScreen() {
   const { classesCopy } = await import('../features/attendance/components/copy-server');
@@ -210,7 +267,7 @@ export async function classesScreen() {
   const { Toasts } = await import('../lib/toasts');
   return (
     <>
-      <Classes copy={await classesCopy()} subjects={NO_WORDS} />
+      <Classes copy={await classesCopy()} subjects={NO_WORDS} todaysLine={<p>{TODAYS_LINE}</p>} />
       <Toasts label="Messages" />
     </>
   );

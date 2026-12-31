@@ -1,5 +1,11 @@
 'use client';
-import { daysOf, dayStripRange, type IsoDate } from '@attendo/core';
+import {
+  daysOf,
+  dayStripRange,
+  sessionDates,
+  type CalendarEvent,
+  type IsoDate,
+} from '@attendo/core';
 import { useAddressParam } from '../../../lib/use-address-param';
 
 export interface ChosenDay {
@@ -13,13 +19,20 @@ export interface ChosenDay {
 
 const NO_DAYS: readonly IsoDate[] = [];
 
-/** The day that Classes shows (spec 8.4): today, or the one in the address (`?date=`). */
+/**
+ * The day that Classes shows (spec 8.4): today, or the one in the address (`?date=`). `events` are
+ * the calendar's, which say when classes start and the semester ends.
+ */
 export function useChosenDay(
   term: Parameters<typeof dayStripRange>[0] | null,
   today: IsoDate | null,
+  events: readonly CalendarEvent[],
 ): ChosenDay {
   const [named, name] = useAddressParam('date');
-  const days = term === null || today === null ? NO_DAYS : daysOf(dayStripRange(term, today));
+  const days =
+    term === null || today === null
+      ? NO_DAYS
+      : daysOf(dayStripRange(term, today, sessionDates(events)));
   return {
     // An address can name anything; what isn't one of the days is today.
     date: days.find((day) => day === named) ?? today,

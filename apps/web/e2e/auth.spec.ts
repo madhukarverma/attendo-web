@@ -167,6 +167,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.getByRole('checkbox', { name: /I accept the terms/u }).check();
       await page.getByRole('button', { name: 'Create account' }).click();
       await expect(note(page)).toBeVisible();
+      // The answer's title can come 0.3 s after its page (see seriousAxeIssues).
+      await expect(page).toHaveTitle(/\S/u);
       const { violations } = await new AxeBuilder({ page }).analyze();
       expect(violations.map(({ id, nodes }) => `${id} (${String(nodes.length)})`)).toEqual([]);
     });

@@ -1,7 +1,7 @@
 import type { SubjectDraft } from '@attendo/core';
 import { retryDeadEntries } from '@attendo/sync';
 import { writeOnDevice } from '../../lib/sync/device-write';
-import { subjectRow } from './subject-row';
+import { subjectIdentity, subjectRow } from './subject-row';
 
 // Step 3 (ONB-F-003, D4): the subjects go into the student's device database through the sync
 // engine, like every personal write (4.4.4), then one push sends them, so the server holds them
@@ -11,11 +11,6 @@ import { subjectRow } from './subject-row';
 type SaveCode = 'SYNC-201' | 'SYNC-202' | 'SYNC-203' | 'SYNC-204';
 
 export type SaveResult = { ok: true } | { ok: false; code: SaveCode };
-
-/** A subject's place in the student's choice: its course, or its name and code if added. */
-function identity(courseId: string | null, name: string, code: string | null): string {
-  return courseId ?? `own:${name}\n${code ?? ''}`;
-}
 
 /**
  * Saves the drafts and pushes them. A try after a failed push (or after a reload) finds some of
@@ -34,15 +29,17 @@ export function saveSubjects(
       .equals(termId)
       .filter((row) => row.deleted_at === null)
       .toArray();
-    const wanted = new Set(drafts.map((draft) => identity(draft.courseId, draft.name, draft.code)));
+    const wanted = new Set(
+      drafts.map((draft) => subjectIdentity(draft.courseId, draft.name, draft.code)),
+    );
     const kept = new Set<string>();
     for (const row of saved) {
-      const key = identity(row.course_id, row.name, row.code);
+      const key = subjectIdentity(row.course_id, row.name, row.code);
       if (wanted.has(key)) kept.add(key);
       else await engine.remove('subjects', row.id);
     }
     for (const draft of drafts) {
-      if (!kept.has(identity(draft.courseId, draft.name, draft.code))) {
+      if (!kept.has(subjectIdentity(draft.courseId, draft.name, draft.code))) {
         await engine.save('subjects', subjectRow(userId, draft));
       }
     }

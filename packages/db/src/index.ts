@@ -16,8 +16,12 @@ export { Constants } from './types.gen';
 export { attendanceMarkRowSchema } from './schemas/attendance-marks';
 export type { AttendanceMarkRow } from './schemas/attendance-marks';
 export { idSchema, timestampSchema } from './schemas/common';
+export { personalEventRowSchema } from './schemas/personal-events';
+export type { PersonalEventRow } from './schemas/personal-events';
 export { SUBJECT_TYPES, subjectRowSchema } from './schemas/subjects';
 export type { SubjectRow } from './schemas/subjects';
+export { timetableSlotRowSchema } from './schemas/timetable-slots';
+export type { TimetableSlotRow } from './schemas/timetable-slots';
 export {
   FONTS,
   HOME_CARDS,

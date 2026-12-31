@@ -12,7 +12,7 @@ export interface NoSubjectsProps {
   headingLevel: EmptyStateProps['headingLevel'];
 }
 
-/** Classes, and Home's attendance card, for a student without subjects (spec 9.12). */
+/** Classes, the timetable and Home's attendance card, for a student without subjects (spec 9.12). */
 export function NoSubjects({ copy, mascot, headingLevel }: NoSubjectsProps) {
   return (
     <EmptyState

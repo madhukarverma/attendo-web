@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   academic,
+  calendar,
+  collegeEvent,
   device,
   DSA,
   givenClasses,
@@ -12,6 +14,8 @@ import {
   OS,
   pulled,
   student,
+  TODAY,
+  weekly,
 } from '../../../test/classes';
 import { cancelled, past } from '../../../test/subject-row';
 import type { TermMarks } from '../term-marks';
@@ -26,6 +30,7 @@ vi.mock('../../../lib/sentry/report', () => ({ reportError: vi.fn() }));
 vi.mock('../../../lib/sync/sync-provider', () => import('../../../test/classes'));
 vi.mock('@attendo/ui/components/moving-mascot', () => import('../../../test/classes'));
 vi.mock('../../academics', () => import('../../../test/classes'));
+vi.mock('../../calendar', () => import('../../../test/classes'));
 vi.mock('../mark-store', () => import('../../../test/classes'));
 
 // Before the first test, whose 5 seconds this could take on a busy computer.
@@ -109,6 +114,33 @@ describe('8.3 Home’s attendance card', () => {
     },
   );
 
+  it.each([
+    ['3 classes today, 2 marked', [2, 2, 2], []],
+    ['1 class today, 0 marked', [1, 2, 1], []],
+    ['No classes today: Milad-un-Nabi', [2], [collegeEvent('holiday', 'Milad-un-Nabi', TODAY)]],
+    ['No classes today', [1], []],
+  ])(
+    'HOME-F-002 with a timetable it also says "%s"',
+    async (said, [dsa = 1, maths = 1, again = 1], events) => {
+      calendar.days = {
+        ...calendar.days,
+        events,
+        slots: [
+          weekly(DSA, dsa, '09:00', '09:50'),
+          weekly(MATHS, maths, '10:00', '10:50'),
+          // One mark is for both of its classes (clarification d).
+          weekly(DSA, again, '14:00', '15:40'),
+        ],
+      };
+      const today = { subject_id: 'dsa', date: TODAY, status: 'present', sessions: 1 } as const;
+      await showCard({
+        subjects: [{ ...DSA, ...lectures(40) }, MATHS],
+        marks: [...past('dsa', 3, 3), today],
+      });
+      expect(lines()).toEqual(['100%', 'All 2 subjects on track', said, '36 lectures left']);
+    },
+  );
+
   it('4.4.4 HOME-F-002 a mark made in Classes, or on another device, shows at once', async () => {
     await showCard({ subjects: [DSA, MATHS], marks: past('dsa', 3, 3) });
     expect(lines()).toEqual(['100%', 'All 2 subjects on track']);
@@ -145,6 +177,22 @@ describe('9.12 Home’s attendance card without its numbers', () => {
     expect(screen.getByTestId('mascot')).toBe(drawing);
     expect(skeleton()).toBeNull();
     expect(screen.queryByText('Loading')).toBeNull();
+  });
+
+  it('HOME-F-002 PERF-N-001 it waits for the timetable too, and today’s line comes with the rest', async () => {
+    calendar.asked = true;
+    calendar.days = { ...calendar.days, slots: [weekly(DSA, 2, '09:00', '09:50')] };
+    device.term = { subjects: [DSA], marks: past('dsa', 4, 4) };
+    const { rerender } = render(await cardElement());
+    await waitFor(() => {
+      expect(device.tell).not.toBeNull();
+    });
+    expect(skeleton()).not.toBeNull();
+    calendar.asked = false;
+    rerender(await cardElement());
+    await waitFor(() => {
+      expect(lines()).toEqual(['100%', 'Your subject is on track', '1 class today, 0 marked']);
+    });
   });
 
   it.each([

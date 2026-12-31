@@ -69,6 +69,9 @@ export interface SubjectsCopy {
   reportProblem: string;
 }
 
+/** What a screen shows a student without subjects (9.12). */
+export type NoSubjectsCopy = Record<'title' | 'text' | 'action', string>;
+
 export interface AcademicsCopy extends SubjectsCopy {
   context: {
     title: string;
@@ -82,6 +85,28 @@ export interface AcademicsCopy extends SubjectsCopy {
     cancel: string;
   };
   pick: { title: string; lead: string; save: string };
+  /** Moving to the next semester (ACAD-F-002). All but `action` keep {semester} for the client. */
+  move: {
+    action: string;
+    title: string;
+    /** {semester} is the one to leave, as in `done`. */
+    lead: string;
+    doneTitle: string;
+    done: string;
+  };
   loading: string;
   stillLoading: string;
+}
+
+/** Home's card for the move (ACAD-F-002). */
+export interface NextSemesterCopy {
+  /** Before the semester's first day, and from then on; both keep {semester} and {day}. */
+  starts: string;
+  started: string;
+  text: string;
+  /** Keeps {semester}. */
+  setUp: string;
+  later: string;
+  /** By number: "Semester I" first. */
+  semesters: readonly string[];
 }

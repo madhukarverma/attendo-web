@@ -10,7 +10,7 @@ import { formatDay } from '../../../lib/dates';
 import { Loading } from '../../../lib/loading';
 import { useAddressParam } from '../../../lib/use-address-param';
 import { usePart } from '../../../lib/use-part';
-import { AddSubject, type SubjectsCopy } from '../../academics';
+import { AddSubject, NoSubjects, type SubjectsCopy } from '../../academics';
 import { useClasses, type ClassesDay } from '../hooks/use-classes';
 import { ClassList } from './class-list';
 import { ClassNote } from './class-note';
@@ -18,7 +18,6 @@ import type { ClassesCopy } from './copy';
 import { DatePicker } from './date-picker';
 import { DayStrip } from './day-strip';
 import { LIST, STACK, SWIPE } from './layout';
-import { NoSubjects } from './no-subjects';
 
 // The Classes screen (spec 8.4): the header with the day and Phosphate, whose mood follows the
 // day's marks (9.7), then one of the 9.12 states; for the student's subjects, the strip of days and
@@ -29,11 +28,13 @@ function Header({
   copy,
   titleRef,
   day,
+  todaysLine,
   mascot,
 }: {
   copy: ClassesCopy;
   titleRef: RefObject<HTMLHeadingElement | null>;
   day: ClassesDay | null;
+  todaysLine: ReactNode;
   mascot: ReactNode;
 }) {
   return (
@@ -46,7 +47,14 @@ function Header({
         <div className="flex min-h-[44px] items-center gap-2">
           {day && <ChosenDay copy={copy} day={day} />}
         </div>
-        {day?.weekend && <p className="font-display text-small font-bold">{copy.weekend}</p>}
+        {/* The line is about today, and is kept while another day is shown. It comes with the classes,
+            which read the same calendar, so nothing moves for it (PERF-N-001). Without a line there
+            is no space for one either. */}
+        {day && (
+          <div className="contents" hidden={day.date !== day.today}>
+            {todaysLine}
+          </div>
+        )}
       </div>
       {mascot}
     </header>
@@ -127,9 +135,11 @@ export interface ClassesProps {
   copy: ClassesCopy;
   /** Academics' words, for adding a subject. */
   subjects: SubjectsCopy;
+  /** The calendar's line for today (HOME-F-003). */
+  todaysLine: ReactNode;
 }
 
-export function Classes({ copy, subjects }: ClassesProps) {
+export function Classes({ copy, subjects, todaysLine }: ClassesProps) {
   const view = useClasses();
   const title = useRef<HTMLHeadingElement>(null);
   const [mode, setMode] = useAddressParam('mode');
@@ -139,7 +149,7 @@ export function Classes({ copy, subjects }: ClassesProps) {
   const day = view.state === 'ready' ? view.day : null;
   const marked = day?.rows.filter((row) => row.mark !== null) ?? [];
   // Swipe has no card left then (9.12).
-  const caughtUp = swiping && day?.rows.every((row) => row.mark !== null || row.archived) === true;
+  const caughtUp = swiping && day?.stack.every((row) => row.mark !== null || row.archived) === true;
 
   return (
     <main
@@ -151,6 +161,7 @@ export function Classes({ copy, subjects }: ClassesProps) {
         copy={copy}
         titleRef={title}
         day={day}
+        todaysLine={todaysLine}
         mascot={
           // Without subjects Phosphate stands in the empty state instead.
           view.state !== 'noSubjects' && (
@@ -158,7 +169,7 @@ export function Classes({ copy, subjects }: ClassesProps) {
               kind="phosphate"
               mood={caughtUp ? 'happy' : phosphateMood(marked.map((row) => row.tone))}
               size={80}
-              // And where Swipe has room for one, when every subject is marked.
+              // And where Swipe has room for one, when all of its subjects are marked.
               className={caughtUp ? 'tall:hidden' : undefined}
             />
           )
@@ -192,6 +203,7 @@ export function Classes({ copy, subjects }: ClassesProps) {
             chosen={day.date}
             today={day.today}
             marked={day.marked}
+            calendar={day.calendar}
             onChoose={day.choose}
           />
           <SegmentedControl

@@ -63,6 +63,9 @@ export function watchRow<T extends SyncTable>(
 interface WatchIndexes {
   subjects: 'term_id';
   attendance_marks: 'date' | 'subject_id';
+  timetable_slots: 'subject_id';
+  /** The student's own ID: every event there is. */
+  personal_events: 'user_id';
   user_preferences: never;
 }
 
@@ -88,4 +91,17 @@ export function watchRows<T extends SyncTable>(
     listener,
     onError,
   );
+}
+
+/**
+ * The same for a number that the app keeps on this device alone, in `meta`: undefined while there
+ * is none.
+ */
+export function watchMeta(
+  db: SyncDatabase,
+  key: string,
+  listener: Listener<number | undefined>,
+  onError: (error: unknown) => void,
+): () => void {
+  return follow(db, async () => (await db.meta.get(key))?.value, listener, onError);
 }

@@ -15,15 +15,20 @@ import {
 const SUBJECT = '/app/classes/0194f3a2-7c1e-7d3b-9a4f-0000000000a1';
 
 describe('4.8 the pages that are kept', () => {
-  it('4.8 Home, Classes and one page for every subject come first', () => {
-    expect(FIRST_PAGES).toEqual(['/app', '/app/classes', '/app/classes/any']);
+  it('4.8 Home, Classes, one page for every subject, the timetable and the calendar come first', () => {
+    expect(FIRST_PAGES).toEqual([
+      '/app',
+      '/app/classes',
+      '/app/classes/any',
+      '/app/timetable',
+      '/app/calendar',
+    ]);
     expect(FIRST_PAGES.map(keptAddress)).toEqual(FIRST_PAGES);
     expect(keptAddress(SUBJECT)).toBe('/app/classes/any');
   });
 
   it("4.8 the app's other tabs, Settings and Appearance are kept too, and nothing else", () => {
     const others = [
-      '/app/calendar',
       '/app/focus',
       '/app/friends',
       '/app/groups',
@@ -32,7 +37,6 @@ describe('4.8 the pages that are kept', () => {
       '/app/settings/appearance',
       '/app/stats',
       '/app/tasks',
-      '/app/timetable',
     ];
     expect([...KEPT_PAGES]).toHaveLength(FIRST_PAGES.length + others.length);
     expect([...KEPT_PAGES]).toEqual(expect.arrayContaining([...FIRST_PAGES, ...others]));
