@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { useStudent } from '../../../features/academics';
 import { fill } from '../../../lib/copy';
 import { formatDay } from '../../../lib/dates';
+import { slideBelow } from '../../../lib/slide-below';
 import { useCollegeTime, useToday } from '../../../lib/use-today';
 
 // Home's header (spec 8.3): the greeting with the student's nickname (HOME-F-001) and the date,
@@ -23,12 +24,20 @@ export function HomeHeader({ copy, todaysLine }: { copy: HomeCopy; todaysLine: R
   const now = useCollegeTime(timeZone, greeting);
   const today = useToday(timeZone);
   return (
-    <header className="flex flex-col gap-1">
+    <header data-blocks className="flex flex-col gap-1">
       {/* Focusable from script only: where the focus goes when the welcome card closes. */}
-      <h1 tabIndex={-1} className="font-display text-h1 text-balance focus:outline-none">
-        {student === null
-          ? copy.greetings.unknown
-          : fill(copy.greetings[now ?? 'hi'], { name: nickname(student.displayName) })}
+      <h1
+        tabIndex={-1}
+        className="min-h-[1lh] font-display text-h1 text-balance focus:outline-none"
+      >
+        {student === null ? (
+          copy.greetings.unknown
+        ) : (
+          // A long one takes a second line on a phone.
+          <span ref={slideBelow}>
+            {fill(copy.greetings[now ?? 'hi'], { name: nickname(student.displayName) })}
+          </span>
+        )}
       </h1>
       {/* Its place is kept, so nothing moves when the date arrives. */}
       <p className="min-h-6 text-ink-2">

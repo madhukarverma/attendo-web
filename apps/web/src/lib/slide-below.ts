@@ -17,6 +17,20 @@ function hold(block: HTMLElement, down: number): void {
   block.style.translate = `0 ${String(down)}px`;
 }
 
+/**
+ * Holds the blocks that got another place, `by` so far from it, where they are now, also if that is
+ * on the way to one (MOT-U-009), and says which these are. The others are left alone: Chrome also
+ * takes a block for one that jumped if it gets a place while it slides nowhere.
+ */
+function holdMoved(blocks: readonly HTMLElement[], by: readonly number[]): HTMLElement[] {
+  return blocks.filter((block, at) => {
+    const down = (by[at] ?? 0) + away(block);
+    if (down === 0 && block.style.translate === '') return false;
+    hold(block, down);
+    return true;
+  });
+}
+
 /** Lets blocks that are held appear, and go to their places. */
 function release(blocks: readonly HTMLElement[]): void {
   // The browser has to see them as they are held, to move them from there.
@@ -61,32 +75,35 @@ export function slideBelow(arrived: HTMLElement | null | undefined): void {
   if (below.some((block) => block.style.translate === '' && away(block) !== 0)) {
     // Something else arrived a moment ago. Chrome takes a block for one that jumped if it gets a new
     // place while it slides, so they stop where they are until that is painted, two frames at most.
-    for (const block of below) hold(block, away(block));
+    const held = holdMoved(below, []);
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         arrived.style.display = '';
         if (arrived.isConnected) slideBelow(arrived);
-        else release(below);
+        else release(held);
       });
     });
     return;
   }
 
   arrived.style.display = '';
-  // From where they are now, also if that is on the way (MOT-U-009).
-  for (const [at, block] of below.entries()) hold(block, (by[at] ?? 0) + away(block));
+  const moved = holdMoved(below, by);
   arrived.style.transition = 'none';
   arrived.style.opacity = '0';
   // For good: with a layer of its own it isn't painted again at the end of the fade, which would
   // count after all.
   arrived.style.willChange = 'opacity';
-  release([arrived, ...below]);
+  release([arrived, ...moved]);
 }
 
 /** Has `change` give these blocks other places, and lets them slide there from where they are. */
 export function slideTo(blocks: readonly HTMLElement[], change: () => void): void {
-  const from = blocks.map((block) => block.offsetTop + away(block));
+  const from = blocks.map((block) => block.offsetTop);
   change();
-  for (const [at, block] of blocks.entries()) hold(block, (from[at] ?? 0) - block.offsetTop);
-  release(blocks);
+  release(
+    holdMoved(
+      blocks,
+      blocks.map((block, at) => (from[at] ?? 0) - block.offsetTop),
+    ),
+  );
 }
