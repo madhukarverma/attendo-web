@@ -23,14 +23,14 @@ function ownFiles(): string[] {
     .filter((path) => path.startsWith('/_next/static/'));
 }
 
-function isOfRelease(worker: ServiceWorker): Promise<boolean> {
+/** What the worker answers. */
+function ask(worker: ServiceWorker, question: ToWorker): Promise<boolean> {
   return new Promise((resolve) => {
     const { port1, port2 } = new MessageChannel();
     port1.onmessage = ({ data }: MessageEvent<boolean>) => {
       port1.close();
       resolve(data);
     };
-    const question: ToWorker = { type: 'runs', files: ownFiles() };
     worker.postMessage(question, [port2]);
   });
 }
@@ -59,42 +59,47 @@ export function watchReleases(registration: ServiceWorkerRegistration, tell: Tel
   if (watched.has(registration)) return;
   watched.add(registration);
 
+  let looked = systemClock.now().getTime();
+  /** Has the active worker look for a new release: a page may be left meanwhile (ADR-0036). */
+  const look = async () => {
+    looked = systemClock.now().getTime();
+    if (registration.active !== null) await ask(registration.active, { type: 'look' });
+  };
+
   let newest: ServiceWorker | null = null;
-  const follow = (worker: ServiceWorker | null, isNewer = () => Promise.resolve(true)) => {
+  const follow = (worker: ServiceWorker | null, first = () => Promise.resolve()) => {
     if (worker === null || worker === newest) return;
     newest = worker;
-    const ask = async () => {
+    const compare = async () => {
       if (worker.state !== 'installed') return;
-      if ((await isOfRelease(worker)) || !(await isNewer())) return;
-      tell(() => void reloadInto(worker));
+      if (await ask(worker, { type: 'runs', files: ownFiles() })) return;
+      await first();
+      // Another one that has been found meanwhile is compared by itself.
+      if (worker === newest && registration.installing === null) {
+        tell(() => void reloadInto(worker));
+      }
     };
-    void ask();
+    void compare();
     // What is still installing has one more change until then.
-    worker.addEventListener('statechange', () => void ask(), { once: true });
+    worker.addEventListener('statechange', () => void compare(), { once: true });
   };
   registration.addEventListener('updatefound', () => {
     follow(registration.installing);
   });
 
-  // The browser looks for a new release when a page opens, and the page must not: Safari would do
-  // nothing more with the worker if the page were left before its turn came (ADR-0036).
+  // The browser looks for a new release whenever a page opens. One that was there before may not be
+  // the site's any more, after yet another or when it has been taken back, and a page that came from
+  // the server is of the one that is: so it is told only after a look. The first worker on a device
+  // is of the page's own release.
   const { active, installing, waiting } = registration;
-  // The first worker on a device is of the page's own release. A later one that was there before the
-  // page is newer than the page only if that came from its copy, and so is of the active worker's
-  // release. A page of neither came from the server: its release is a yet newer one, which the
-  // browser is about to find.
-  if (active !== null) follow(installing ?? waiting, () => isOfRelease(active));
+  if (active !== null) follow(installing ?? waiting, look);
 
-  // A tab that stays open looks when the student comes back to it.
-  let looked = systemClock.now().getTime();
-  const look = async () => {
-    looked = systemClock.now().getTime();
-    // Without a connection there is none to be had, but one may have come before.
-    await registration.update().catch(() => undefined);
-    follow(registration.installing ?? registration.waiting);
-  };
+  // A tab that stays open has it looked for when the student comes back to it.
   document.addEventListener('visibilitychange', () => {
     const due = systemClock.now().getTime() - looked >= HOUR_MS;
-    if (document.visibilityState === 'visible' && due) void look();
+    if (document.visibilityState !== 'visible' || !due) return;
+    void look().then(() => {
+      follow(registration.installing ?? registration.waiting);
+    });
   });
 }

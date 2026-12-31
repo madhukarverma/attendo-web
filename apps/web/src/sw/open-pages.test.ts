@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { askToSync, compare } from './open-pages';
+import { later } from '../test/later';
+import { askToSync, compare, look } from './open-pages';
 
 // 4.8, 4.4.7: what the service worker and the Attendo pages that are open tell each other.
 
@@ -72,6 +73,22 @@ describe('4.8 a page asks whether it is of the release that waits', () => {
     open.pages.shift();
     await aSecond();
     expect(skipWaiting).not.toHaveBeenCalled();
+  });
+});
+
+describe('4.8 a page has the worker look for a new release', () => {
+  it('4.8 and hears when it has looked, also without a connection', async () => {
+    const port = { postMessage: vi.fn() };
+    const event = { ports: [port] } as unknown as ExtendableMessageEvent;
+    const looking = later<ServiceWorkerRegistration>();
+    const update = vi.fn(() => looking.promise);
+    const done = look(event, { update });
+    await Promise.resolve();
+    expect(port.postMessage).not.toHaveBeenCalled();
+    looking.fail(new TypeError('Failed to fetch'));
+    await done;
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(port.postMessage).toHaveBeenCalledExactlyOnceWith(true);
   });
 });
 

@@ -40,6 +40,19 @@ export async function compare(
 }
 
 /**
+ * Looks for a new release, and tells the page that asked once it has. When a page looks by itself
+ * and is left before its turn comes, Safari does nothing more with the registration (ADR-0036).
+ */
+export async function look(
+  { ports: [port] }: Pick<ExtendableMessageEvent, 'ports'>,
+  registration: Pick<ServiceWorkerRegistration, 'update'>,
+): Promise<void> {
+  // Without a connection there is none to be had.
+  await registration.update().catch(() => undefined);
+  port?.postMessage(true);
+}
+
+/**
  * 4.4.7: has a page of the app sync, the one that was looked at last. The session stays with the
  * pages: with none open, the marks go up when the app is opened next (Stage 2 D4).
  */

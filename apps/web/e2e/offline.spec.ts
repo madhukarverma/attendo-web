@@ -53,6 +53,12 @@ function waiting(page: Page): Promise<ServiceWorkerState | undefined> {
   });
 }
 
+/** The student comes back to this tab an hour later. */
+async function comeBackLater(page: Page): Promise<void> {
+  await page.clock.fastForward('01:00:00');
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+}
+
 /** Marks DSA present on Monday, on Classes without a connection, and waits until that is saved. */
 async function markOffline(page: Page): Promise<void> {
   await page.goto('/app/classes?date=2026-09-14');
@@ -273,11 +279,12 @@ test.describe('4.8 the app without a connection', { tag: '@smoke' }, () => {
     const looked = beside.evaluate(async () => {
       await (await navigator.serviceWorker.getRegistration())?.update();
     });
-    await expect.poll(() => connection.asked('/sw.js')).toBeGreaterThan(before);
+    await expect.poll(() => connection.asked('/sw.js'), IN_ITS_TIME).toBeGreaterThan(before);
     // In Safari whatever else a page asks of the registration waits for its turn behind that, and a
     // page that has gone by then holds up all that comes after it, in every tab.
     await page.goto('/app/settings');
     await expect.poll(() => keptAddresses(page), IN_ITS_TIME).toContain('/app/settings');
+    await comeBackLater(page);
     await page.goto('/app');
     letGo();
     await looked;
@@ -311,8 +318,7 @@ test.describe('4.8 the app without a connection', { tag: '@smoke' }, () => {
     // The student comes back to the first tab an hour later. While the browser is still looking for
     // the other tab, which has just been opened, it finds the older release for both.
     await expect(async () => {
-      await page.clock.fastForward('01:00:00');
-      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      await comeBackLater(page);
       await expect.poll(() => waiting(page)).toBe('installed');
     }).toPass();
     for (const tab of tabs) await expect(tab.getByText(NEW_VERSION)).toBeVisible();
