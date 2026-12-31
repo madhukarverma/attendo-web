@@ -1,16 +1,15 @@
 // A `user_preferences` row (spec 6.1, with the 6.6 JSON shapes) as it travels between the device
 // and sync_push / sync_pull. Strict at every level: an unknown key is refused (SEC-S-007). The
-// stages that build each screen may narrow these checks (Stage 5 notifications, Stage 6 focus,
-// Stage 2 home).
+// stages that build each screen may narrow these checks (Stage 5 notifications, Stage 6 focus).
 import { z } from 'zod';
-import { syncColumns } from './common';
+import { clockTimeSchema, syncColumns } from './common';
 
 /** D3: "Match device" (`system`) is the default; Stage 9 adds its themes. */
 export const THEMES = ['light', 'dark', 'system'] as const;
 /** Stage 9 adds the font picker (SET-F-020). */
 export const FONTS = ['system'] as const;
 export const MOTION_MODES = ['apple', 'none'] as const;
-/** The Home cards (HOME-F-002), in their default order (6.6). */
+/** The Home cards (HOME-F-002), in their default order (6.6). `is_home_layout()` in SQL has them too. */
 export const HOME_CARDS = [
   'attendance',
   'next_class',
@@ -21,8 +20,6 @@ export const HOME_CARDS = [
   'exams',
 ] as const;
 
-const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, { error: 'must be HH:MM' });
-
 export const notificationPrefsSchema = z.strictObject({
   reminders: z.boolean(),
   class_start: z.strictObject({
@@ -32,7 +29,11 @@ export const notificationPrefsSchema = z.strictObject({
   group_changes: z.boolean(),
   announcements: z.boolean(),
   friend_requests: z.boolean(),
-  quiet_hours: z.strictObject({ enabled: z.boolean(), from: clockTime, to: clockTime }),
+  quiet_hours: z.strictObject({
+    enabled: z.boolean(),
+    from: clockTimeSchema,
+    to: clockTimeSchema,
+  }),
 });
 
 const minutes = z.int().min(1).max(180);

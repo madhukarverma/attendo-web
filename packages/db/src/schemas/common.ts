@@ -1,7 +1,7 @@
 // Field schemas shared by the synced-row schemas. They mirror the column checks in
 // supabase/migrations, so a row the device accepts is one the database accepts (SEC-S-007), but for
 // the few characters that Postgres can't keep: packages/sync takes them out on the way there.
-import { codePointLength } from '@attendo/core';
+import { codePointLength, isIsoDate } from '@attendo/core';
 import { z } from 'zod';
 
 // Zod checks an object with code it writes through `new Function` where that is allowed. The app's
@@ -14,6 +14,22 @@ export const idSchema = z.guid();
 
 /** A `timestamptz` as JSON: ISO 8601 with `Z` or an offset (`to_jsonb` writes `+00:00`). */
 export const timestampSchema = z.iso.datetime({ offset: true });
+
+/** The first and the last day that a row can name. A term never starts before the first. */
+const FIRST_DATE = '2000-01-01';
+const LAST_DATE = '2099-12-31';
+
+/** A `date` as JSON: a real day as `YYYY-MM-DD`. */
+export const dateSchema = z
+  .string()
+  .refine((value) => isIsoDate(value) && value >= FIRST_DATE && value <= LAST_DATE, {
+    error: `must be a day as YYYY-MM-DD, from ${FIRST_DATE} to ${LAST_DATE}`,
+  });
+
+/** A time of day as `HH:MM`, 00:00 to 23:59. Two of them compare as text. */
+export const clockTimeSchema = z
+  .string()
+  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, { error: 'must be HH:MM' });
 
 /** Text whose length Postgres counts with `char_length`, from `min` to `max` code points. */
 export function textSchema(min: number, max: number) {

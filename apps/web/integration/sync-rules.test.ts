@@ -129,7 +129,7 @@ describe('4.4.5 4.4.6 the server and its stand-in', () => {
         user_id: own.userId,
         client_updated_at: at(3_000),
       }),
-      'a table it doesn’t know': change('timetable_slots', {
+      'a table it doesn’t know': change('assessments', {
         id: newId(),
         user_id: own.userId,
         client_updated_at: at(12),
