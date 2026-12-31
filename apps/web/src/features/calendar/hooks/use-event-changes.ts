@@ -49,7 +49,7 @@ export function useEventChanges(
                 offerUndo(event);
                 throw error;
               }),
-          fill(copy.added, { title: event.title }),
+          (row) => (row === null ? '' : fill(copy.added, { title: event.title })),
           (row) => {
             if (row !== null) onShow({ startsOn: row.starts_on, endsOn: row.ends_on });
           },

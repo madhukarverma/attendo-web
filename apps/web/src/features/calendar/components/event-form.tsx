@@ -124,7 +124,7 @@ export function EventForm({
       {alert}
       {problem}
       <FormButtons copy={copy} pending={pending} onCancel={onCancel}>
-        {onDelete !== undefined && (
+        {onDelete && (
           <Button type="button" variant="danger" onClick={onDelete} disabled={pending}>
             {words.delete}
           </Button>

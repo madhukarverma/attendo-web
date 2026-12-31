@@ -206,12 +206,14 @@ describe('CAL-F-002 an event’s form', () => {
     await user.click(button('Edit Quiz'));
     await screen.findByRole('dialog');
     await user.click(form().getByRole('button', { name: 'Delete' }));
-    await user.click(await screen.findByRole('button', { name: 'Undo' }));
+    const first = await screen.findByRole('button', { name: 'Undo' });
+    await user.click(first);
     expect((await screen.findByRole('alert')).textContent).toContain('(SYS-900)');
+    // The toast that was pressed leaves, and another one is there.
     await waitFor(() => {
-      expect(screen.getAllByRole('button', { name: 'Undo' })).toHaveLength(1);
+      expect(first.isConnected).toBe(false);
     });
-    await user.click(button('Undo'));
+    await user.click(await screen.findByRole('button', { name: 'Undo' }));
     await waitFor(() => {
       expect(screen.queryByRole('alert')).toBeNull();
     });
