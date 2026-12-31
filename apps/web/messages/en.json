@@ -8,7 +8,10 @@
     "loading": "Loading",
     "stillLoading": "Still loading. Check your connection.",
     "retry": "Try again",
-    "close": "Close"
+    "close": "Close",
+    "timeRange": "{start} to {end}",
+    "save": "Save",
+    "cancel": "Cancel"
   },
   "notFound": {
     "title": "This page doesn't exist",
@@ -514,14 +517,31 @@
       "semester": "Semester",
       "note": "Each semester keeps its own subjects. Changing the semester doesn't delete any of them.",
       "change": "Change programme or semester",
-      "changeCollege": "Change college",
-      "save": "Save",
-      "cancel": "Cancel"
+      "changeCollege": "Change college"
     },
     "pick": {
       "title": "Your subjects",
       "lead": "This semester has no subjects yet. Untick any you don't take.",
       "save": "Save subjects"
+    },
+    "move": {
+      "action": "Move to the next semester",
+      "title": "Move to {semester}",
+      "lead": "Untick any you don't take. Moving archives your {semester} subjects with every mark. You can't change those marks afterwards, so correct any mistakes in Classes first.",
+      "doneTitle": "You're in {semester} now",
+      "done": "{semester} is saved, with every mark. You can look at it again in a later update."
+    },
+    "next": {
+      "starts": "{semester} starts on {day}",
+      "started": "{semester} started on {day}",
+      "text": "Set up your new subjects.",
+      "setUp": "Set up {semester}",
+      "later": "Later"
+    },
+    "noSubjects": {
+      "title": "No subjects yet",
+      "text": "Add the subjects you attend this semester.",
+      "action": "Add subjects"
     },
     "subjects": {
       "title": "Subjects",
@@ -567,9 +587,7 @@
         "green": "Green",
         "violet": "Violet",
         "red": "Red"
-      },
-      "save": "Save",
-      "cancel": "Cancel"
+      }
     }
   },
   "home": {
@@ -585,6 +603,15 @@
       "title": "You're all set",
       "text": "Your college, semester and subjects are saved. Mark each day's classes in Classes, and this page shows how your attendance stands.",
       "dismiss": "Got it"
+    },
+    "edit": {
+      "open": "Edit Home",
+      "lead": "Choose the cards that Home shows, and their order.",
+      "show": "Show",
+      "showNamed": "Show {name}",
+      "up": "Move {name} up",
+      "down": "Move {name} down",
+      "moved": "{name} is now card {place} of {count}."
     }
   },
   "shell": {
@@ -663,7 +690,6 @@
   "attendance": {
     "classes": {
       "title": "Classes",
-      "weekend": "It's the weekend. No classes today.",
       "blocked": {
         "beforeTerm": "This day is before the term started.",
         "future": "You can mark this day when it comes."
@@ -671,12 +697,12 @@
       "days": "Day",
       "dayToday": "{day}, today",
       "dayMarked": "{day}, marked",
+      "dayEvents": "{day}, {events}",
       "backToToday": "{day}, back to today",
       "chooseDate": "Choose a date",
-      "noSubjects": {
-        "title": "No subjects yet",
-        "text": "Add the subjects you attend this semester.",
-        "action": "Add subjects"
+      "folded": {
+        "today": "Not on today's timetable ({count})",
+        "otherDay": "Not on this day's timetable ({count})"
       },
       "views": { "label": "View", "list": "List", "swipe": "Swipe" },
       "swipe": {
@@ -690,7 +716,8 @@
         "next": "Next: {name}",
         "allMarked": {
           "title": "All caught up!",
-          "text": "Every subject is marked for {day}."
+          "text": "Every subject is marked for {day}.",
+          "classes": "Every class on {day}'s timetable is marked."
         }
       }
     },
@@ -704,6 +731,8 @@
       "oneBelow": "1 subject below {target}",
       "belowOwn": "{count} subjects below target",
       "oneBelowOwn": "1 subject below target",
+      "classesToday": "{count} classes today, {marked} marked",
+      "oneClassToday": "1 class today, {marked} marked",
       "lecturesLeft": "{count} lectures left",
       "oneLectureLeft": "1 lecture left"
     },
@@ -769,8 +798,64 @@
       }
     }
   },
-  "timetable": { "title": "Timetable" },
-  "calendar": { "title": "Calendar" },
+  "timetable": {
+    "title": "Timetable",
+    "empty": {
+      "title": "No timetable yet",
+      "text": "Add your weekly classes to see what's next.",
+      "action": "Add a class"
+    }
+  },
+  "calendar": {
+    "title": "Calendar",
+    "line": {
+      "classes_start": "Classes start today. New semester, fresh streak.",
+      "classes_end": "Last day of classes. Check every subject before the attendance list goes up.",
+      "holiday": "{title}. No classes today.",
+      "exam": "{title}. Deep breath, you've got this.",
+      "examDay": "{title} (day {day} of {of}). Deep breath, you've got this.",
+      "event": "{title}. Have fun, and keep an eye on attendance.",
+      "eventDay": "{title} (day {day} of {of}). Have fun, and keep an eye on attendance.",
+      "deadline": "Reminder: {title}.",
+      "weekend": "It's the weekend. No classes today.",
+      "tomorrow": "Heads up: {title} tomorrow.",
+      "upcoming": "Heads up: {title} in {count} days."
+    },
+    "noClasses": {
+      "holiday": "No classes today: {title}",
+      "weekend": "Weekend",
+      "notStarted": "Classes haven't started yet",
+      "ended": "Classes have ended",
+      "free": "No classes today"
+    },
+    "kinds": {
+      "holiday": "Holiday",
+      "exam": "Exam",
+      "classes_start": "Classes start",
+      "classes_end": "Classes end",
+      "event": "Event",
+      "deadline": "Deadline",
+      "weekend": "Weekend"
+    },
+    "nextClass": {
+      "title": "Next class",
+      "now": "Now: {name}, {room}, until {end}",
+      "nowNoRoom": "Now: {name}, until {end}",
+      "next": "Next: {name} at {start} in {room}",
+      "nextNoRoom": "Next: {name} at {start}",
+      "over": "No more classes today",
+      "open": "Open timetable"
+    },
+    "exams": {
+      "title": "Exams",
+      "none": "No exams or deadlines in the next 14 days.",
+      "today": "Today",
+      "running": "On now",
+      "tomorrow": "Tomorrow",
+      "inDays": "In {count} days",
+      "open": "Open calendar"
+    }
+  },
   "tasks": { "title": "Tasks" },
   "focus": { "title": "Focus" },
   "insights": { "title": "Statistics" },

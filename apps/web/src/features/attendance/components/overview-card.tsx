@@ -1,5 +1,5 @@
 'use client';
-import { createSummaryMemo } from '@attendo/core';
+import { countMarked, createSummaryMemo, dayPlan } from '@attendo/core';
 import { Card } from '@attendo/ui/components/card';
 import { MovingMascot } from '@attendo/ui/components/moving-mascot';
 import { Skeleton } from '@attendo/ui/components/skeleton';
@@ -7,31 +7,41 @@ import { useId, useRef, useState } from 'react';
 import { fill } from '../../../lib/copy';
 import { Loading } from '../../../lib/loading';
 import { formatPercent } from '../../../lib/numbers';
+import { useSlideBelow } from '../../../lib/slide-below';
+import { NoSubjects } from '../../academics';
+import { noClassesText, useDaysSoFar, type StudentCalendar } from '../../calendar';
 import { useTermMarks } from '../hooks/use-term-marks';
 import { overview, type Overview } from '../overview';
+import type { TermMarks } from '../term-marks';
 import { ClassNote } from './class-note';
 import type { OverviewCopy } from './copy';
-import { NoSubjects } from './no-subjects';
 import { ToneChip } from './tone-chip';
 
 // Home's attendance card (spec 8.3, HOME-F-002): how the whole semester stands in one number, with
-// Pentose, who looks as it does (9.7), and what it is made of, in one of the 9.12 states. What is
-// largest is there from the first paint and only changes its words and its face (PERF-N-001): the
-// title, the percent, which says "–%" until the device has answered, and Pentose.
+// Pentose, who looks as it does (9.7), what it is made of, and how many of today's classes are
+// marked, in one of the 9.12 states. What is largest is there from the first paint and only changes
+// its words and its face (PERF-N-001): the title, the percent, which says "–%" until the device has
+// answered, and Pentose. Its lines take the skeleton's room, and today's, which not everyone has,
+// moves what is below.
 
 const LINES = 'col-span-full flex flex-col items-start gap-2';
 
 export function OverviewCard({ copy }: { copy: OverviewCopy }) {
   const student = useTermMarks();
+  const calendar = useDaysSoFar();
   const [summaryOf] = useState(createSummaryMemo);
   const title = useRef<HTMLHeadingElement>(null);
   const titleId = useId();
-  const loading = student.state === 'loading';
   const value = student.state === 'ready' ? student.value : null;
-  const term = value?.marks.subjects.length
-    ? overview(value.marks, { courses: value.college.courses, summaryOf })
-    : null;
+  // Today's classes are on the device too: with them at once, nothing below moves for them.
+  const loading = student.state === 'loading' || (value !== null && calendar === null);
+  const term =
+    !loading && value?.marks.subjects.length
+      ? overview(value.marks, { courses: value.college.courses, summaryOf })
+      : null;
   const lectures = term && lecturesText(term, copy);
+  const today = value && calendar && todayText(value.marks, calendar, copy);
+  const todaysLine = useSlideBelow(today !== null);
   return (
     <Card
       as="section"
@@ -69,7 +79,8 @@ export function OverviewCard({ copy }: { copy: OverviewCopy }) {
         </Loading>
       )}
       {term !== null && (
-        <div className={LINES}>
+        // As high as its skeleton, also with one line fewer.
+        <div className={`${LINES} min-h-[72px]`}>
           {term.begun ? (
             <ToneChip tone={term.below > 0 ? 'below' : 'onTrack'}>
               {standingText(term, copy)}
@@ -77,6 +88,7 @@ export function OverviewCard({ copy }: { copy: OverviewCopy }) {
           ) : (
             <p>{copy.notBegun}</p>
           )}
+          {today !== null && <p ref={todaysLine}>{today}</p>}
           {lectures !== null && <p className="text-ink-2">{lectures}</p>}
         </div>
       )}
@@ -85,7 +97,7 @@ export function OverviewCard({ copy }: { copy: OverviewCopy }) {
           <ClassNote copy={copy} code="SYS-900" retry={student.retry} next={title} />
         </div>
       )}
-      {student.state === 'ready' && term === null && (
+      {!loading && student.state === 'ready' && term === null && (
         <div className="col-span-full">
           <NoSubjects copy={copy.noSubjects} mascot="pentose" headingLevel={3} />
         </div>
@@ -104,6 +116,20 @@ function standingText({ subjects, below, target }: Overview, copy: OverviewCopy)
   return fill(below === 1 ? copy.oneBelow : copy.below, {
     ...count,
     target: formatPercent(target),
+  });
+}
+
+/**
+ * "3 classes today, 1 marked", or why there are none; null without a timetable. A subject's mark is
+ * for all of its classes that day (Stage 3 clarification d).
+ */
+function todayText({ marks }: TermMarks, calendar: StudentCalendar, copy: OverviewCopy) {
+  const { classes, noClasses } = dayPlan(calendar.today, calendar.days);
+  if (noClasses !== null) return noClassesText(noClasses, copy.noClasses);
+  const marked = marks.filter(({ date }) => date === calendar.today);
+  return fill(classes.length === 1 ? copy.oneClassToday : copy.classesToday, {
+    count: String(classes.length),
+    marked: String(countMarked(classes, new Set(marked.map((mark) => mark.subject_id)))),
   });
 }
 

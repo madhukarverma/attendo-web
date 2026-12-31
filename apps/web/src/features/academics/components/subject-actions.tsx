@@ -1,13 +1,13 @@
 'use client';
 import { Button } from '@attendo/ui/components/button';
 import { useEffect, useRef, useState } from 'react';
+import { DeviceError } from '../../../lib/device-error';
+import { SheetNotes } from '../../../lib/form-sheet/sheet-notes';
 import { useDeviceSync } from '../../../lib/sync/sync-provider';
-import { useFormSheet } from '../hooks/use-form-sheet';
 import { useSubjectChanges } from '../hooks/use-subject-changes';
+import { useSubjectSheet } from '../hooks/use-subject-sheet';
 import type { SubjectRow } from '../subject-store';
 import type { SubjectsCopy } from './copy';
-import { DeviceError } from './device-error';
-import { SheetNotes } from './sheet-notes';
 
 // What a student does with a subject on its own page (8.4): edit it, in a sheet, archive it, or
 // restore it. "Archive" and "Restore" are one button, so the focus stays on it.
@@ -22,7 +22,7 @@ export interface SubjectActionsProps {
 export function SubjectActions({ copy, subject, minAttendancePercent }: SubjectActionsProps) {
   const { userId } = useDeviceSync();
   const changes = useSubjectChanges(userId, copy);
-  const sheet = useFormSheet(changes, subject.term_id);
+  const sheet = useSubjectSheet(changes, subject.term_id);
   /** The subject as it was when the sheet opened. */
   const [opened, setOpened] = useState(subject);
   const editButton = useRef<HTMLButtonElement>(null);
@@ -90,7 +90,7 @@ export function SubjectActions({ copy, subject, minAttendancePercent }: SubjectA
         }}
       />
       {sheet.part.state === 'ready' && (
-        <sheet.part.value.SubjectSheet
+        <sheet.part.value.FormSheet
           copy={copy}
           title={copy.subjects.editTitle}
           sheet={sheet}
@@ -108,7 +108,7 @@ export function SubjectActions({ copy, subject, minAttendancePercent }: SubjectA
             }}
             onCancel={sheet.close}
           />
-        </sheet.part.value.SubjectSheet>
+        </sheet.part.value.FormSheet>
       )}
     </div>
   );

@@ -4,14 +4,27 @@ import {
   statusLine,
   type Mark,
   type PercentDecimals,
+  type SlotTimes,
 } from '@attendo/core';
 import { fill } from '../../../lib/copy';
+import { formatTime } from '../../../lib/dates';
 import { formatPercent } from '../../../lib/numbers';
 import type { SubjectNumbers } from '../class-rows';
-import type { MarkingCopy, SubjectCopy } from './copy';
+import type { ClassesCopy, MarkingCopy, SubjectCopy } from './copy';
 
-// What a subject's numbers and marks say (spec 8.4): on its card and its page, in the toast after a
-// mark and to screen readers.
+// What a subject's numbers, marks and classes say (spec 8.4): on its card and its page, in the toast
+// after a mark and to screen readers.
+
+const LIST = new Intl.ListFormat('en-IN');
+
+/** When a day's classes are, "9:00 AM to 10:00 AM and 2:00 PM to 3:00 PM"; empty for none. */
+export function classTimesText(classes: readonly SlotTimes[], { timeRange }: ClassesCopy): string {
+  const ranges = classes.map(({ startsAt, endsAt }) =>
+    fill(timeRange, { start: formatTime(startsAt), end: formatTime(endsAt) }),
+  );
+  // A narrow card breaks the line between two classes, not inside one.
+  return LIST.format(ranges.map((range) => range.replaceAll(' ', '\u00A0')));
+}
 
 /** "75%", or "75.0%" on the subject's page, rounded as 9.2 asks: never up to a target not met. */
 export function percentText(

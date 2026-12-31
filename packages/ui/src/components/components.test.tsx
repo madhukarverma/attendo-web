@@ -48,10 +48,12 @@ const { Nucleotide } = await import('./nucleotide');
 const { ProgressBar } = await import('./progress-bar');
 const { ProgressDots } = await import('./progress-dots');
 const { SegmentedControl } = await import('./segmented-control');
+const { SelectField } = await import('./select-field');
 const { Sheet } = await import('./sheet');
 const { Skeleton } = await import('./skeleton');
 const { TextField } = await import('./text-field');
 const { Toaster, TOAST_DURATION_MS, showToast } = await import('./toast');
+const { WeekGrid } = await import('./week-grid');
 
 const html = (node: ReactNode) => renderToStaticMarkup(<>{node}</>);
 
@@ -186,6 +188,42 @@ describe('TextField (9.6, 9.12)', () => {
     expect(helped).toContain('aria-describedby="pw-note meter"');
     const bare = html(<TextField label="Password" id="pw" aria-describedby="meter" />);
     expect(bare).toContain('aria-describedby="meter"');
+  });
+});
+
+describe('SelectField (TT-F-001)', () => {
+  it("A11Y-N-001 is the browser's own list of choices, tied to its label and error as TextField", () => {
+    const out = html(
+      <SelectField label="Subject" name="subject" error={{ message: 'Choose a subject.' }}>
+        <option value="dsa">DSA</option>
+      </SelectField>,
+    );
+    expect(out).toContain('<label class="ui-field__label" for=":r0:">Subject</label>');
+    expect(out).toContain(
+      '<select name="subject" id=":r0:" class="ui-field__input" aria-invalid="true" aria-describedby=":r0:-note"><option value="dsa">DSA</option></select>',
+    );
+    expect(out).toContain('Choose a subject.</p>');
+  });
+});
+
+describe('WeekGrid (TT-F-001)', () => {
+  it('TT-F-001 shows the first day on phones when the one it was on is no longer in the grid', () => {
+    const days = ['Mon', 'Tue'].map((short) => ({ value: short, short, name: short, classes: [] }));
+    const shown = (day: string) =>
+      html(
+        <WeekGrid
+          days={days}
+          day={day}
+          onDay={vi.fn()}
+          dayLabel="Day"
+          noClasses="No classes"
+          formatHour={String}
+          onPress={vi.fn()}
+        />,
+      );
+    expect(shown('Sat')).toBe(shown('Mon'));
+    expect(shown('Sat')).toContain('value="Mon"');
+    expect(shown('Tue')).not.toBe(shown('Mon'));
   });
 });
 

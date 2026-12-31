@@ -17,14 +17,14 @@ and their Storybook stories.
 | `src/motion/modes.ts` | 9.8 motion registry: `MotionMode`, `MotionTokens`, Apple and None values, `resolveMotionMode` (SET-F-030) | Anything that moves; adding a motion mode |
 | `.storybook/` | Storybook 11 with `@storybook/nextjs`: `main.js` (stories glob), `preview.js` (tokens, component styles, and the Theme and Motion switches), `storybook.lock` (Storybook's own record of its first version here, never edited by hand) | Storybook won't build or a story looks unthemed |
 | `src/foundations/` | Foundations stories: colours and contrast pairs in both themes, type, spacing, radius and depth, motion tokens; `theme-panels.tsx` draws Light and Dark side by side | Checking a token by eye; adding a story |
-| `src/components/` | The 9.6 components, one file each with its `*.stories.tsx` (every state): Button and IconButton, Avatar, Spinner (for whatever is on its way), TextField, Card, SegmentedControl, Chip, Toast (sonner; one at a time for each `slot`; with a `close` button it stays until a button is pressed), EmptyState, ErrorNote, Skeleton, Navigation, ProgressDots, ProgressBar, MarkButtons (8.4), the mascots (9.7): Mascot (still, for server pages), MovingMascot (its idle loops), Nucleotide (the onboarding finish); SwipeStack (8.4), cards that a finger swipes off; the panels over the page: Sheet, with a SheetFoot that stays in sight below what scrolls, but on a very low screen, and Menu (on Radix); and `motion-root.tsx`; `helpers.ts` holds their pure rules; `icons.tsx` holds the bold-only icons that public pages draw (Phosphor's components ship all six weights) | Any button, field, card, toast, navigation; adding a component |
+| `src/components/` | The 9.6 components, one file each with its `*.stories.tsx` (every state): Button and IconButton, Avatar, Spinner (for whatever is on its way), TextField (times and dates too, with `type`), Card, SegmentedControl, Chip, Toast (sonner; one at a time for each `slot`; with a `close` button it stays until a button is pressed), EmptyState, ErrorNote, Skeleton, Navigation, ProgressDots, ProgressBar, MarkButtons (8.4), SelectField (the browser's own list in TextField's look, on the `field.tsx` that both share), the timetable's WeekGrid with the rows and lanes of `week-rows.ts` (8.5), the calendar's MonthGrid (8.5) and DayKind, a kind of day's tint, mark and chip, which the month and the strip of days share (5.5), the mascots (9.7): Mascot (still, for server pages), MovingMascot (its idle loops), Nucleotide (the onboarding finish); SwipeStack (8.4), cards that a finger swipes off; the panels over the page: Sheet, with a SheetFoot that stays in sight below what scrolls, but on a very low screen, and Menu (on Radix); and `motion-root.tsx`; `helpers.ts` holds their pure rules; `icons.tsx` holds the bold-only icons that public pages draw (Phosphor's components ship all six weights) | Any button, field, card, toast, navigation; adding a component |
 | `components.css` | The components' styles: plain CSS on the tokens, `ui-` classes, motion through the `--motion-*` variables | A component looks wrong; a size or state changes |
 | `src/motion/css.ts` | The registry as CSS: each spring as the `linear()` curve Motion plays, `motionVariables` and `motionStyle` (what `MotionRoot` sets) | A CSS transition's timing; MOT-U-009 |
 | `src/motion/on-screen.ts` | `watchOnScreen`: whether an element can be seen, which idle loops wait for (9.7, 13.4) | A loop that should pause |
 | `src/motion/finger.ts` | Every gesture's start: `useFinger` (one finger, or the mouse, on an element: hold, drag, let go), its speed as it lets go, and `setOff` and `moveTo`, which send a Motion value on from there | Anything a finger moves |
 | `src/motion/presence.ts`, `src/motion/sheet-pull.ts`, `src/motion/swipe-card.ts` | `usePresence` keeps a panel on the page until its closing transitions end; where a pulled sheet goes, and when it leaves; how a swiped card turns, leans back and flies off (MOT-U-003, 004) | A panel that comes and goes; how a sheet or a card moves |
 | `src/theme/resolve-theme.ts` | SET-F-010: Light, Dark or Match device to the `data-theme` attribute, and `watchTheme` for live device changes | Theme switching |
-| `e2e/`, `playwright.config.js` | Story checks on the built Storybook: every story in Light and Dark through axe and against its screenshot baseline in `e2e/__screenshots__/` (14.1 Visual), the 9.6 sizes and the 9.8 motion rules (`stories.spec.ts`), the sheet and the menu under fingers, mouse and keyboard (`panels.spec.ts`), the swipe cards (`swipe.spec.ts`), toasts that share a slot, or stay (`toasts.spec.ts`), with `story.ts` for what they share: a finger through the browser's own input, and a clock that a check moves frame by frame; `serve-storybook.mjs` serves the built Storybook; `in-container.mjs` runs them in Playwright's container image, where the baselines come from | A story check fails or a component's look changes on purpose; adding a component's size check |
+| `e2e/`, `playwright.config.js` | Story checks on the built Storybook: every story in Light and Dark through axe and against its screenshot baseline in `e2e/__screenshots__/` (14.1 Visual), the 9.6 sizes and the 9.8 motion rules (`stories.spec.ts`), the sheet and the menu under fingers, mouse and keyboard (`panels.spec.ts`), the swipe cards (`swipe.spec.ts`), the week, the month and their tints' contrast (`calendar.spec.ts`), toasts that share a slot, or stay (`toasts.spec.ts`), with `story.ts` for what they share: a finger through the browser's own input, and a clock that a check moves frame by frame; `serve-storybook.mjs` serves the built Storybook; `in-container.mjs` runs them in Playwright's container image, where the baselines come from | A story check fails or a component's look changes on purpose; adding a component's size check |
 
 ## Rules
 
@@ -33,8 +33,10 @@ and their Storybook stories.
   sizes are the 9.6 component sizes.
 - Components: no user-facing strings (every label is a prop); the app imports each one by path
   (`@attendo/ui/components/button`), so a server page never pulls in a client component. Only
-  SegmentedControl, MarkButtons, Toast, MovingMascot, MotionRoot, Sheet, Menu and SwipeStack are
-  `'use client'`.
+  SegmentedControl, MarkButtons, WeekGrid, MonthGrid, Toast, MovingMascot, MotionRoot, Sheet, Menu
+  and SwipeStack are `'use client'`.
+- A day's kind is never told by its tint alone (9.2): its mark has a shape of its own, its word
+  stands beside it in a DayChip (the legend, the agenda), and a day's label names it.
 - Panels: the page under one never gets the press that closes it, which on a phone comes as a
   click after the finger has lifted. A pane of its own takes the whole press (`menu.tsx`).
 - What sticks or is fixed at the bottom may not cover what has the focus: it gives its scroller a
@@ -69,5 +71,6 @@ and their Storybook stories.
   `PLAYWRIGHT_CHROMIUM_EXECUTABLE` where the browser download is blocked).
 - Coverage gate: 80% (spec 14.1), over `src/**/*.{ts,tsx}`: the components count, stories and
   `src/foundations/` don't. Component tests render to HTML with `react-dom/server`; the panels'
-  presses, keys and pulls, the mark buttons' presses and the swiped cards run in jsdom
-  (`panels.test.tsx`, `mark-buttons.test.tsx`, `swipe-stack.test.tsx`, ADR-0030). Tests that prove a spec item name its ID.
+  presses, keys and pulls, the mark buttons' presses, the swiped cards and the month's focus run in
+  jsdom (`panels.test.tsx`, `mark-buttons.test.tsx`, `swipe-stack.test.tsx`, `month-grid.test.tsx`,
+  ADR-0030). Tests that prove a spec item name its ID.

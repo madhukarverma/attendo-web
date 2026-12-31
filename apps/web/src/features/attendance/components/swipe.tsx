@@ -28,19 +28,20 @@ import { useTold } from '../hooks/use-told';
 import { ClassNote } from './class-note';
 import type { ClassesCopy } from './copy';
 import { STACK, SWIPE } from './layout';
-import { lineText, numbersText, percentText, toneText } from './mark-text';
+import { classTimesText, lineText, numbersText, percentText, toneText } from './mark-text';
 import { ToneChip } from './tone-chip';
 
-// Swipe mode (ATT-F-020): the day's unmarked subjects as a stack of cards, A to Z. A swipe, the
-// buttons under it and the arrow keys mark the one in front; "Undo" and Ctrl+Z take back the
-// visit's last change, in whichever view it was made (ATT-F-030). It is a chunk of its own, with
-// Motion (PERF-N-007), so only a student who opens it loads it.
+// Swipe mode (ATT-F-020): the day's unmarked subjects as a stack of cards, those on its timetable
+// in class order, or else all of them, A to Z (Stage 3 D3). A swipe, the buttons under it and the
+// arrow keys mark the one in front; "Undo" and Ctrl+Z take back the visit's last change, in
+// whichever view it was made (ATT-F-030). It is a chunk of its own, with Motion (PERF-N-007), so
+// only a student who opens it loads it.
 
 export function Swipe({ copy, day }: { copy: ClassesCopy; day: ClassesDay }) {
   const { date, block, lastChange } = day;
   const [told, tell] = useTold(day);
   const [kept, setKept] = useState<{ id: string; date: IsoDate } | null>(null);
-  const subjects = day.rows.filter((row) => !row.archived);
+  const subjects = day.stack.filter((row) => !row.archived);
   const waiting = subjects.filter((row) => row.mark === null);
   const front =
     waiting.find((row) => row.id === kept?.id && kept.date === date) ?? waiting.at(0) ?? null;
@@ -68,6 +69,7 @@ export function Swipe({ copy, day }: { copy: ClassesCopy; day: ClassesDay }) {
   useSwipeKeys((action) => (action === 'undo' ? undo() : swipe(action)));
 
   const { stamps, allMarked } = copy.swipe;
+  const onTimetable = subjects.some((row) => row.classes.length > 0);
   const dayText = formatDay(date);
   return (
     <div className={SWIPE}>
@@ -101,7 +103,7 @@ export function Swipe({ copy, day }: { copy: ClassesCopy; day: ClassesDay }) {
             className="self-center p-4 [&>.ui-empty\_\_art]:hidden tall:[&>.ui-empty\_\_art]:block"
             illustration={<MovingMascot kind="phosphate" />}
             title={allMarked.title}
-            text={fill(allMarked.text, { day: dayText })}
+            text={fill(onTimetable ? allMarked.classes : allMarked.text, { day: dayText })}
           />
         )}
       </SwipeStack>
@@ -187,6 +189,9 @@ function Subject({ copy, row }: { copy: ClassesCopy; row: ClassRow }) {
       <div className="tall:col-span-2">
         <h2 className="truncate font-display text-h2">{row.shortName}</h2>
         <p className="line-clamp-2 text-small text-ink-2">{row.name}</p>
+        {row.classes.length > 0 && (
+          <p className="text-small">{classTimesText(row.classes, copy)}</p>
+        )}
       </div>
       <p className="font-display text-h2 tabular-nums tall:col-span-2 tall:self-center tall:text-number-xl">
         {percentText(row)}

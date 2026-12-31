@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'vitest';
+import { sessionDates } from '../calendar/class-days';
+import { semesterOne as semesterOneEvents } from '../test-fixtures/calendar';
 import { dayStripRange, daysOf } from './day-strip';
 
 const semesterOne = { startsOn: '2026-08-13', endsOn: '2026-12-17' };
@@ -21,6 +23,28 @@ describe('5.5 the day strip', () => {
     expect(dayStripRange(semesterOne, '2026-12-10').last).toBe('2026-12-17');
     expect(dayStripRange(semesterOne, '2026-12-11').last).toBe('2026-12-18');
     expect(dayStripRange(semesterOne, '2026-12-24').last).toBe('2026-12-31');
+  });
+
+  test("5.5 the college's calendar says when it starts and ends, instead of the term", () => {
+    const term = { startsOn: '2026-08-01', endsOn: '2026-12-31' };
+    const calendar = sessionDates(semesterOneEvents);
+    expect(dayStripRange(term, '2026-09-15', calendar)).toEqual({
+      first: '2026-08-13',
+      last: '2026-12-17',
+    });
+    expect(dayStripRange(term, '2026-08-13', calendar).first).toBe('2026-08-06');
+    expect(dayStripRange(term, '2026-12-17', calendar).last).toBe('2026-12-24');
+  });
+
+  test('5.5 the term stands in for what the calendar does not say', () => {
+    const calendar = { classesStart: null, semesterEnd: '2026-12-01' };
+    expect(dayStripRange(semesterOne, '2026-09-15', calendar)).toEqual({
+      first: '2026-08-13',
+      last: '2026-12-01',
+    });
+    expect(dayStripRange(semesterOne, '2026-09-15', sessionDates([]))).toEqual(
+      dayStripRange(semesterOne, '2026-09-15'),
+    );
   });
 
   test('5.5 has every day of the range once, both ends included', () => {

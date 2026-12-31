@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { E2E_USER } from '../src/app/e2e/settings/e2e-user';
 import { endMadeUpSession, holdMadeUpSession, MADE_UP_DATABASE } from './made-up-student';
-import { appSettled, deviceDatabases, errorAlert } from './page-checks';
+import { answer, appSettled, deviceDatabases, errorAlert } from './page-checks';
 
 // Stage 1 TG12's proof for Settings (SET-F-010, SET-F-030, AUTH-F-006, spec 4.4.9): theme and
 // motion apply at once and are kept over a reload, set before the first paint; reduced motion
@@ -13,6 +13,8 @@ import { appSettled, deviceDatabases, errorAlert } from './page-checks';
 
 async function open(page: Page, section?: 'appearance' | 'account') {
   await holdMadeUpSession(page);
+  // The server has nothing of theirs: the first pull says so, and their settings may be changed.
+  await page.context().route('**/rest/v1/rpc/sync_pull', (route) => answer(route));
   const response = await page.goto(section ? `/e2e/settings?section=${section}` : '/e2e/settings');
   expect(response?.status()).toBe(200);
   await expect(page.locator('h1')).toHaveCount(1);
@@ -111,6 +113,7 @@ test.describe('8.12 Settings', { tag: '@smoke' }, () => {
     page,
   }) => {
     await open(page, 'appearance');
+    await expect(page.getByRole('radio', { name: 'Dark' })).toBeVisible();
     await endMadeUpSession(page);
     await page.getByText('Dark', { exact: true }).click();
     await savedOnDevice(page, 'theme', 'dark');

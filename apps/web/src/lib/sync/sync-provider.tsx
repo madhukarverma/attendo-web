@@ -2,6 +2,7 @@
 import type { SyncChip, SyncSnapshot } from '@attendo/sync';
 import { IsRestoringProvider, QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { createContext, use, useEffect, useRef, useState, type ReactNode } from 'react';
+import { followPreferences } from '../appearance/preferences';
 import { reportLazily } from '../sentry/report-lazily';
 import { startSync, type SyncSession } from './coordinate';
 import { onDeviceChange } from './device-changes';
@@ -63,15 +64,7 @@ export function useDeviceSync(): DeviceSync {
   return device;
 }
 
-/** Follows the preferences row; its own chunk, after the shell. Returns the stop. */
-function followPreferences(userId: string): () => void {
-  return followLazily(async () => {
-    const { watchPreferences } = await import('../appearance/watch-preferences');
-    return () => watchPreferences(userId, reportLazily);
-  }, reportLazily);
-}
-
-/** Keeps the shared data on the device; its own chunk too. Returns the stop. */
+/** Keeps the shared data on the device; its own chunk, after the shell. Returns the stop. */
 function followShared(userId: string, client: QueryClient, onRestored: () => void): () => void {
   return followLazily(
     async () => {
@@ -119,7 +112,7 @@ export function SyncProvider({
   useEffect(() => {
     if (!holdsSession(userId)) return;
     const stops = [
-      followPreferences(userId),
+      followPreferences(userId, generation),
       followShared(userId, queryClient, () => {
         setRestored(generation);
       }),
