@@ -403,6 +403,14 @@ shows on https://attendo-staging.vercel.app; production changes only with a rele
 - Proof: "Now" turns into "Next" and then "No more classes today" as a held clock moves; a card
   hidden on one device is hidden on the other, and never flashes; Home's numbers show within a
   second on a later visit; the shell stays under 220 KB (162.7 today).
+- As built: the student's choice has a copy in the browser beside the theme's (`lib/appearance/`),
+  which the pre-paint script turns into the cards' places, so a hidden card isn't there even for the
+  first paint. A new device can't know the choice before its first pull: until then it shows the
+  attendance card only, and no "Edit Home", which would save over the student's own layout. A card
+  that a later stage builds keeps its place in a layout saved now. Home's parts slide out of each
+  other's way through one hook (`useSlideBelow`), for all that arrives late. Home's first load is
+  204.2 KB; its numbers came after 0.77 s on a slowed phone, 0.74 s before the cards (the middle of
+  20 visits each).
 
 **TG11 `feat/stage3-feed`: the calendar link** (wave 2)
 - Needs: TG3, TG4; `ICAL_TOKEN_PEPPER` in Vercel before its first push, or its preview can't build.

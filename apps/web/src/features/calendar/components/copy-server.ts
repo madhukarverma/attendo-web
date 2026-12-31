@@ -34,7 +34,7 @@ export async function noClassesCopy(): Promise<NoClassesCopy> {
   };
 }
 
-export async function kindsCopy(): Promise<KindsCopy> {
+async function kindsCopy(): Promise<KindsCopy> {
   const t = await getTranslations('calendar.kinds');
   return {
     holiday: t('holiday'),

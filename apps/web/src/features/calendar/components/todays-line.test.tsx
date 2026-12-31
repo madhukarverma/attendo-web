@@ -134,8 +134,8 @@ describe('HOME-F-003 5.5 the line for today', () => {
     device.events = { state: 'ready', value: [] };
     await again();
     expect(line()).toBe(WEEKEND);
-    // It slides (9.8): how far, a browser knows.
-    expect(screen.getByText("Today's classes").style.transition).toContain('--motion-settle');
+    // By `slideBelow` (9.8), whose own tests say what moves; how far, a browser knows.
+    expect(screen.getByText(WEEKEND).style.transition).toContain('--motion-enter');
   });
 
   it('HOME-F-003 never waits for a first pull or for the college’s events', async () => {

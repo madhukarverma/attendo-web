@@ -31,6 +31,7 @@ step.
 | `src/attendance/undo.ts` | The undo history, 50 changes (ATT-F-030) | Undo in Classes |
 | `src/attendance/memo.ts` | Summaries memoised by their data (PERF-N-016) | A screen with several subjects |
 | `src/home/greeting.ts`, `src/home/nickname.ts` | Home's greeting by the college's time of day (HOME-F-001), the short name in it (5.3), and `initial`, the letter on the avatar | Home's header, greeting a student, the avatar |
+| `src/home/layout.ts` | Which cards Home shows and in what order, and what showing, hiding or moving one makes of `home_layout` (HOME-F-002), which also names cards that later stages build | Home's cards, "Edit Home" |
 | `src/mascots/mood.ts` | Pentose's and Phosphate's moods (9.7) | A mascot on Home, Classes or a subject page |
 | `src/onboarding/institutions.ts` | Active institutions, preselection (ONB-F-001, ONB-F-002) | Step 1, preselecting a sole option |
 | `src/onboarding/terms.ts` | Semesters with a published term, the term for a semester (ONB-F-002) | Step 2, which term a student joins |

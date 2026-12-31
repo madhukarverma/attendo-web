@@ -15,9 +15,10 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('title') };
 }
 
-// Home (spec 8.3): the greeting, a card for each feature as it arrives, and "Edit Home". After onboarding it
-// also shows the one-time welcome card (8.2), and above the others the card that offers the next
-// semester (ACAD-F-002). The page itself holds nothing of the student's but their ID (Stage 2 D3).
+// Home (spec 8.3): the greeting, a card for each feature as it arrives, and "Edit Home". After
+// onboarding it also shows the one-time welcome card (8.2), and above the others the card that
+// offers the next semester (ACAD-F-002). The page itself holds nothing of the student's but their
+// ID (Stage 2 D3).
 export default async function HomePage({ searchParams }: PageProps<'/app'>) {
   const [params, t, titles, sheet] = await Promise.all([
     searchParams,

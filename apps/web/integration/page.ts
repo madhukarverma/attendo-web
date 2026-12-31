@@ -38,7 +38,7 @@ export class PageBrowser extends Browser {
    */
   async load(userId: string) {
     vi.resetModules();
-    const [stores, screens, student, timetable, calendar, { SyncProvider }, sync] =
+    const [stores, screens, student, timetable, calendar, home, { SyncProvider }, sync] =
       await Promise.all([
         Promise.all([
           import('../src/features/onboarding/subject-store'),
@@ -57,11 +57,16 @@ export class PageBrowser extends Browser {
         import('../src/features/academics/hooks/use-student'),
         import('../src/features/timetable'),
         import('../src/features/calendar'),
+        Promise.all([
+          import('../src/lib/appearance/home-layout'),
+          import('../src/lib/appearance/use-home-layout'),
+        ]),
         import('../src/lib/sync/sync-provider'),
         import('../src/lib/sync/coordinate'),
       ]);
     const [subjects, settings, shared, move, marks, slots, events, account] = stores;
     const [{ useTermMarks }, { useClasses }] = screens;
+    const [{ saveHomeLayout }, { useHomeLayout }] = home;
     const heard: { snapshot: SyncSnapshot | null } = { snapshot: null };
     return {
       ...subjects,
@@ -79,6 +84,9 @@ export class PageBrowser extends Browser {
       useTimetable: timetable.useTimetable,
       useDaysSoFar: calendar.useDaysSoFar,
       useStudentDays: calendar.useStudentDays,
+      /** Which cards Home has (8.3), and what "Edit Home" saves them with. */
+      useHomeLayout,
+      saveHomeLayout,
       /**
        * A screen inside the shell, which runs sync: all that it says, each time it says something
        * else. It goes with `cleanup()`.

@@ -82,8 +82,9 @@ export function applyAppearance({ theme, motion }: Appearance, root: HTMLElement
 
 /**
  * The pre-paint script, as text: what applyAppearance does, from the stored copy, before the page
- * paints, and where Home's cards go (home-layout.ts). React renders it as the script's text, unescaped only because it holds none of
- * `< > & " '` (prepaint-script.test.ts checks), so no raw HTML is needed (SEC-S-009).
+ * paints, and where Home's cards go (home-layout.ts). React renders it as the script's text,
+ * unescaped only because it holds none of `< > & " '` (prepaint-script.test.ts checks), so no raw
+ * HTML is needed (SEC-S-009).
  */
 export const PREPAINT_SCRIPT =
   'try{var r=document.documentElement,' +

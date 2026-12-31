@@ -5,14 +5,15 @@ import { mirrorPreferences } from './appearance';
 import { mirrorHomeLayout } from './home-layout';
 
 // The user's `user_preferences` row on this device (spec 6.1, 4.4), followed, so the stored
-// copies of their appearance and of Home's cards match it after a pull or another tab's change. Loaded in a chunk of its own,
-// after the shell, and without the Supabase client: device-preferences.ts, which saves the row,
-// needs that, and so does the engine. A slow phone then runs the database's code and the client's
-// in two short spells instead of one long one (PERF-N-002).
+// copies of their appearance and of Home's cards match it after a pull or another tab's change.
+// Loaded in a chunk of its own, after the shell, and without the Supabase client:
+// device-preferences.ts, which saves the row, needs that, and so does the engine. A slow phone then
+// runs the database's code and the client's in two short spells instead of one long one
+// (PERF-N-002).
 
 /**
- * Which cards Home has (HOME-F-002): 6.6's until the student has chosen. Null on a device that may
- * not have heard of it yet, since its first pull hasn't ended.
+ * Which cards Home has (HOME-F-002): 6.6's until the student has chosen. Null while this device may
+ * not have heard of that yet, since its first pull hasn't ended: what the copy says still holds.
  */
 function homeLayout(
   row: SyncRows['user_preferences'] | undefined,
@@ -33,7 +34,8 @@ export function watchPreferences(userId: string, report: (error: unknown) => voi
         userId,
         (row, pulled) => {
           mirrorPreferences(row);
-          mirrorHomeLayout(homeLayout(row, pulled));
+          const layout = homeLayout(row, pulled);
+          if (layout !== null) mirrorHomeLayout(layout);
         },
         report,
       ),

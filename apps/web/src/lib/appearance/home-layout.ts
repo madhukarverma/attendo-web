@@ -54,15 +54,12 @@ export async function saveHomeLayout(userId: string, layout: HomeLayout): Promis
   }
 }
 
-/**
- * The row changed (a pull, another tab): the copy follows it. Null while nothing of it has reached
- * this device: then the copy knows nothing either.
- */
-export function mirrorHomeLayout(layout: HomeLayout | null): void {
+/** The row changed (a pull, another tab): the copy follows it. */
+export function mirrorHomeLayout(layout: HomeLayout): void {
   // Of two quick changes the first arrives in the row while the second already shows.
   if (saving > 0) return;
-  const next = layout === null ? null : JSON.stringify(layout);
-  if ((next ?? '') !== stored.read()) stored.write(next);
+  const next = JSON.stringify(layout);
+  if (next !== stored.read()) stored.write(next);
 }
 
 /** Sign-out (4.4.9). */
