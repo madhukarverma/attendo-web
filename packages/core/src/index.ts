@@ -74,7 +74,8 @@ export type { DisplayNameProblem } from './auth/display-name';
 
 // Text as Postgres takes it: its length (char_length), for schemas that mirror a column's check,
 // and what it can keep of it.
-export { cleanText, codePointLength } from './text';
+export { codePointLength } from './text';
+export { cleanText } from './text/clean';
 
 // Dates in the college's time zone (0.6), and the days the Classes screen offers (5.5).
 export { addDays, isIsoDate, isWeekend, localDate } from './dates/local';

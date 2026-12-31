@@ -3,7 +3,8 @@
 // (spec 6.4); the app adds ids and sync columns to these drafts.
 import { shortName } from '../academics/short-name';
 import type { CourseRecord, CourseType, ElectiveSlotRecord, SubjectType } from '../academics/types';
-import { cleanText, codePointLength } from '../text';
+import { codePointLength } from '../text';
+import { cleanText } from '../text/clean';
 
 export const SUBJECT_NAME_MAX_LENGTH = 80;
 export const SUBJECT_CODE_MAX_LENGTH = 12;
