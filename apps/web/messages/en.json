@@ -8,7 +8,11 @@
     "loading": "Loading",
     "stillLoading": "Still loading. Check your connection.",
     "retry": "Try again",
-    "close": "Close"
+    "close": "Close",
+    "save": "Save",
+    "cancel": "Cancel",
+    "undo": "Undo",
+    "timeRange": "{start} to {end}"
   },
   "notFound": {
     "title": "This page doesn't exist",
@@ -304,6 +308,14 @@
           "happened": "The subject was archived, on this device or another of yours, so it takes no new marks. The marks it already has are kept.",
           "next": "Choose Restore on the subject's page, or beside the subject in Settings › Academics, then mark the class again."
         },
+        "TT-401": {
+          "happened": "The class ends before it starts, or at the same minute, so it wasn't saved. Often one of its two times has AM where it should have PM.",
+          "next": "Look at both times, then save the class again. One that starts at 11:00 AM and ends at 1:00 PM has AM on its start and PM on its end."
+        },
+        "CAL-411": {
+          "happened": "The event's end date is before its start date, so it couldn't be saved.",
+          "next": "Check both dates, their years too. For an event of one day, choose the same date twice. Then save again."
+        },
         "SYS-429": {
           "happened": "There were too many requests in a short time, such as several emails asked for within a minute, or all the emails Attendo can send in an hour are used up. Limits like this keep Attendo fast and fair for everyone.",
           "next": "Wait a while, then try again: most limits clear within an hour. A verification email can be sent again once a minute, and at most three times an hour and five times a day. Continue with Google works without one."
@@ -514,14 +526,31 @@
       "semester": "Semester",
       "note": "Each semester keeps its own subjects. Changing the semester doesn't delete any of them.",
       "change": "Change programme or semester",
-      "changeCollege": "Change college",
-      "save": "Save",
-      "cancel": "Cancel"
+      "changeCollege": "Change college"
     },
     "pick": {
       "title": "Your subjects",
       "lead": "This semester has no subjects yet. Untick any you don't take.",
       "save": "Save subjects"
+    },
+    "move": {
+      "action": "Move to the next semester",
+      "title": "Move to {semester}",
+      "lead": "Untick any you don't take. Moving archives your {semester} subjects with every mark. You can't change those marks afterwards, so correct any mistakes in Classes first.",
+      "doneTitle": "You're in {semester} now",
+      "done": "{semester} is saved, with every mark. You can look at it again in a later update."
+    },
+    "next": {
+      "starts": "{semester} starts on {day}",
+      "started": "{semester} started on {day}",
+      "text": "Set up your new subjects.",
+      "setUp": "Set up {semester}",
+      "later": "Later"
+    },
+    "noSubjects": {
+      "title": "No subjects yet",
+      "text": "Add the subjects you attend this semester.",
+      "action": "Add subjects"
     },
     "subjects": {
       "title": "Subjects",
@@ -567,9 +596,7 @@
         "green": "Green",
         "violet": "Violet",
         "red": "Red"
-      },
-      "save": "Save",
-      "cancel": "Cancel"
+      }
     }
   },
   "home": {
@@ -585,6 +612,15 @@
       "title": "You're all set",
       "text": "Your college, semester and subjects are saved. Mark each day's classes in Classes, and this page shows how your attendance stands.",
       "dismiss": "Got it"
+    },
+    "edit": {
+      "open": "Edit Home",
+      "lead": "Choose the cards that Home shows, and their order.",
+      "show": "Show",
+      "showNamed": "Show {name}",
+      "up": "Move {name} up",
+      "down": "Move {name} down",
+      "moved": "{name} is now card {place} of {count}."
     }
   },
   "shell": {
@@ -642,14 +678,6 @@
         "title": "Class groups are on the way",
         "text": "Joining your class's group with a code from your class rep arrives in a later update."
       },
-      "calendar": {
-        "title": "The calendar is on the way",
-        "text": "Holidays, exams and your own events arrive in a later update."
-      },
-      "timetable": {
-        "title": "The timetable is on the way",
-        "text": "Your weekly classes arrive in a later update."
-      },
       "friends": {
         "title": "Friends are on the way",
         "text": "Finding classmates by name or friend code arrives in a later update."
@@ -663,7 +691,6 @@
   "attendance": {
     "classes": {
       "title": "Classes",
-      "weekend": "It's the weekend. No classes today.",
       "blocked": {
         "beforeTerm": "This day is before the term started.",
         "future": "You can mark this day when it comes."
@@ -671,12 +698,12 @@
       "days": "Day",
       "dayToday": "{day}, today",
       "dayMarked": "{day}, marked",
+      "dayEvents": "{day}, {events}",
       "backToToday": "{day}, back to today",
       "chooseDate": "Choose a date",
-      "noSubjects": {
-        "title": "No subjects yet",
-        "text": "Add the subjects you attend this semester.",
-        "action": "Add subjects"
+      "folded": {
+        "today": "Not on today's timetable ({count})",
+        "otherDay": "Not on this day's timetable ({count})"
       },
       "views": { "label": "View", "list": "List", "swipe": "Swipe" },
       "swipe": {
@@ -690,7 +717,8 @@
         "next": "Next: {name}",
         "allMarked": {
           "title": "All caught up!",
-          "text": "Every subject is marked for {day}."
+          "text": "Every subject is marked for {day}.",
+          "classes": "Every class on {day}'s timetable is marked."
         }
       }
     },
@@ -704,6 +732,8 @@
       "oneBelow": "1 subject below {target}",
       "belowOwn": "{count} subjects below target",
       "oneBelowOwn": "1 subject below target",
+      "classesToday": "{count} classes today, {marked} marked",
+      "oneClassToday": "1 class today, {marked} marked",
       "lecturesLeft": "{count} lectures left",
       "oneLectureLeft": "1 lecture left"
     },
@@ -718,8 +748,7 @@
       "absent": "Marked {name} absent",
       "cancelled": "Marked no class for {name}",
       "twice": "{marked} ×2",
-      "cleared": "Cleared {name}",
-      "undo": "Undo"
+      "cleared": "Cleared {name}"
     },
     "statuses": {
       "present": "Present",
@@ -769,8 +798,143 @@
       }
     }
   },
-  "timetable": { "title": "Timetable" },
-  "calendar": { "title": "Calendar" },
+  "timetable": {
+    "title": "Timetable",
+    "empty": {
+      "title": "No timetable yet",
+      "text": "Add your weekly classes to see what's next.",
+      "action": "Add a class"
+    },
+    "days": "Day of the week",
+    "noClasses": "No classes",
+    "editTitle": "Edit class",
+    "form": {
+      "subject": "Subject",
+      "chooseSubject": "Choose a subject",
+      "weekday": "Day",
+      "starts": "Starts",
+      "ends": "Ends",
+      "room": "Room (optional)",
+      "overlaps": "Overlaps with {name} {time}",
+      "overlapsNote": "You can still save it.",
+      "problems": {
+        "subjectId": "Choose a subject.",
+        "startsAt": "Give the class a start time.",
+        "endsAt": "Give the class an end time.",
+        "room": "Use at most {max} characters for the room."
+      },
+      "delete": "Delete"
+    },
+    "added": "{name} added: {day}, {time}.",
+    "saved": "{name} saved: {day}, {time}.",
+    "deleted": "{name} deleted"
+  },
+  "calendar": {
+    "title": "Calendar",
+    "line": {
+      "classes_start": "Classes start today. New semester, fresh streak.",
+      "classes_end": "Last day of classes. Check every subject before the attendance list goes up.",
+      "holiday": "{title}. No classes today.",
+      "exam": "{title}. Deep breath, you've got this.",
+      "examDay": "{title} (day {day} of {of}). Deep breath, you've got this.",
+      "event": "{title}. Have fun, and keep an eye on attendance.",
+      "eventDay": "{title} (day {day} of {of}). Have fun, and keep an eye on attendance.",
+      "deadline": "Reminder: {title}.",
+      "weekend": "It's the weekend. No classes today.",
+      "tomorrow": "Heads up: {title} tomorrow.",
+      "upcoming": "Heads up: {title} in {count} days."
+    },
+    "noClasses": {
+      "holiday": "No classes today: {title}",
+      "weekend": "Weekend",
+      "notStarted": "Classes haven't started yet",
+      "ended": "Classes have ended",
+      "free": "No classes today"
+    },
+    "kinds": {
+      "holiday": "Holiday",
+      "exam": "Exam",
+      "classes_start": "Classes start",
+      "classes_end": "Classes end",
+      "event": "Event",
+      "deadline": "Deadline",
+      "weekend": "Weekend"
+    },
+    "nextClass": {
+      "title": "Next class",
+      "now": "Now: {name}, {room}, until {end}",
+      "nowNoRoom": "Now: {name}, until {end}",
+      "next": "Next: {name} at {start} in {room}",
+      "nextNoRoom": "Next: {name} at {start}",
+      "over": "No more classes today",
+      "open": "Open timetable"
+    },
+    "exams": {
+      "title": "Exams",
+      "none": "No exams or deadlines in the next 14 days.",
+      "today": "Today",
+      "running": "On now",
+      "tomorrow": "Tomorrow",
+      "inDays": "In {count} days",
+      "open": "Open calendar"
+    },
+    "noCollege": {
+      "title": "No college yet",
+      "text": "Choose your college and semester to see its holidays and exams.",
+      "action": "Choose your college"
+    },
+    "month": {
+      "previous": "Previous month",
+      "next": "Next month",
+      "today": "Today",
+      "day": "{day}: {events}",
+      "event": "{title} ({kind})",
+      "legend": "What the colours mean"
+    },
+    "agenda": {
+      "today": "Today, {day}",
+      "classes": "Classes",
+      "noTimetable": "Your timetable is empty.",
+      "addClasses": "Add your classes",
+      "noClasses": {
+        "holiday": "No classes: {title}",
+        "weekend": "No classes: weekend",
+        "notStarted": "No classes: before classes start",
+        "ended": "No classes: after classes end",
+        "free": "No classes"
+      },
+      "events": "Events",
+      "noEvents": "No events",
+      "official": "From your college",
+      "personal": "Added by you",
+      "edit": "Edit",
+      "editNamed": "Edit {title}",
+      "mark": "Mark attendance"
+    },
+    "event": {
+      "add": "Add event",
+      "addTitle": "New event",
+      "editTitle": "Edit event",
+      "title": "Title",
+      "kind": "Kind",
+      "startsOn": "Start date",
+      "endsOn": "End date",
+      "note": "Note (optional)",
+      "holidayNote": "Your classes on these days are called off.",
+      "delete": "Delete",
+      "problems": {
+        "noTitle": "Give the event a title.",
+        "longTitle": "Keep the title to 120 characters.",
+        "noDate": "Choose a date.",
+        "dateRange": "Choose a date from 2000 to 2099.",
+        "longNote": "Keep the note to 500 characters."
+      },
+      "added": "{title} added.",
+      "saved": "{title} saved.",
+      "deleted": "{title} deleted",
+      "deletedElsewhere": "{title} was deleted in the meantime."
+    }
+  },
   "tasks": { "title": "Tasks" },
   "focus": { "title": "Focus" },
   "insights": { "title": "Statistics" },
@@ -862,6 +1026,8 @@
     "AUTH-110": "An account with this email already exists.",
     "ATT-301": "You can't mark a day that hasn't happened yet.",
     "ATT-302": "That subject was archived. Restore it to mark attendance.",
+    "TT-401": "Start time must be before end time.",
+    "CAL-411": "End date must be on or after the start date.",
     "SYS-429": "Too many requests. Slow down and try again shortly.",
     "SYS-500": "Something went wrong on our side. We've been notified.",
     "SYS-503": "Attendo is under maintenance. Try again soon.",

@@ -5,6 +5,8 @@ import {
   type MotionMode,
   type ThemeChoice,
 } from '@attendo/ui';
+import { forgetHomeLayout, HOME_PREPAINT } from './home-layout';
+import { storedCopy } from './stored-copy';
 
 // Appearance on this device (SET-F-010, SET-F-030). The choices live in the user's
 // `user_preferences` row, which syncs; this device keeps a copy in localStorage, so the pre-paint
@@ -80,52 +82,28 @@ export function applyAppearance({ theme, motion }: Appearance, root: HTMLElement
 
 /**
  * The pre-paint script, as text: what applyAppearance does, from the stored copy, before the page
- * paints. React renders it as the script's text, unescaped only because it holds none of
- * `< > & " '` (prepaint-script.test.ts checks), so no raw HTML is needed (SEC-S-009).
+ * paints, and where Home's cards go (home-layout.ts). React renders it as the script's text,
+ * unescaped only because it holds none of `< > & " '` (prepaint-script.test.ts checks), so no raw
+ * HTML is needed (SEC-S-009).
  */
 export const PREPAINT_SCRIPT =
   'try{var r=document.documentElement,' +
   `a=JSON.parse(localStorage.getItem(\`${APPEARANCE_KEY}\`)||\`{}\`);` +
   'if(a.theme===`light`||a.theme===`dark`)r.dataset.theme=a.theme;' +
   'if(a.motion===`apple`||a.motion===`none`)r.dataset.motion=a.motion' +
-  '}catch(e){}';
+  '}catch(e){}' +
+  HOME_PREPAINT;
 
-// The stored copy. Every write tells this tab's listeners; other tabs hear the `storage` event.
-const listeners = new Set<() => void>();
-
-/** The stored text, '' when there is none (or storage is off), for useSyncExternalStore. */
-export function storedAppearanceText(): string {
-  try {
-    return window.localStorage.getItem(APPEARANCE_KEY) ?? '';
-  } catch {
-    return '';
-  }
-}
+const stored = storedCopy(APPEARANCE_KEY);
+export const storedAppearanceText = stored.read;
+export const subscribeAppearance = stored.subscribe;
 
 export function readAppearance(): Appearance {
-  return parseAppearance(storedAppearanceText());
+  return parseAppearance(stored.read());
 }
 
-function write(next: Appearance | null): void {
-  try {
-    if (next === null) window.localStorage.removeItem(APPEARANCE_KEY);
-    else window.localStorage.setItem(APPEARANCE_KEY, JSON.stringify(next));
-  } catch {
-    // Storage is off (a private window in some browsers): the choice still applies until reload.
-  }
-  for (const listener of listeners) listener();
-}
-
-export function subscribeAppearance(onChange: () => void): () => void {
-  const onStorage = (event: StorageEvent) => {
-    if (event.key === APPEARANCE_KEY || event.key === null) onChange();
-  };
-  listeners.add(onChange);
-  window.addEventListener('storage', onStorage);
-  return () => {
-    listeners.delete(onChange);
-    window.removeEventListener('storage', onStorage);
-  };
+function write(next: Appearance): void {
+  stored.write(JSON.stringify(next));
 }
 
 /** Settings › Appearance: a theme, in force at once. */
@@ -144,10 +122,11 @@ export function mirrorPreferences(
 ): void {
   const next = appearanceFromRow(row, readAppearance().appleHere);
   // Unchanged: no write, so other tabs hear nothing.
-  if (JSON.stringify(next) !== storedAppearanceText()) write(next);
+  if (JSON.stringify(next) !== stored.read()) write(next);
 }
 
-/** Sign-out (4.4.9): this device forgets the user's appearance. */
+/** Sign-out (4.4.9): this device forgets the user's appearance, and which cards Home has. */
 export function forgetAppearance(): void {
-  write(null);
+  stored.write(null);
+  forgetHomeLayout();
 }

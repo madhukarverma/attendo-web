@@ -1,11 +1,11 @@
-import { createSummaryMemo } from '@attendo/core';
+import { createSummaryMemo, type SlotDetails } from '@attendo/core';
 import { describe, expect, it } from 'vitest';
 import { subjectRow } from '../../test/subject-row';
-import { classRows } from './class-rows';
-import type { DayMark } from './term-marks';
+import { dayRows, type DayRowsInput } from './class-rows';
+import type { DayMark, TermMarks } from './term-marks';
 
 // Spec 8.4, list mode: a row per active subject, with its numbers for the term and its mark for
-// the day; A to Z by short name (Stage 2 D5).
+// the day; in class order, or A to Z by short name on a day without classes.
 
 /** `count` marks of one kind on days before the 15th. */
 function marks(subjectId: string, status: DayMark['status'], count: number, from = 1): DayMark[] {
@@ -23,7 +23,23 @@ const courses = [
   { id: 'course-maths', shortName: 'Maths' },
   { id: 'course-lab', shortName: null },
 ];
-const input = () => ({ date: DATE, courses, summaryOf: createSummaryMemo(), refused: [] });
+const input = (): DayRowsInput => ({
+  date: DATE,
+  classes: [],
+  courses,
+  summaryOf: createSummaryMemo(),
+  refused: [],
+});
+/** All of them: without classes nothing is folded. */
+const classRows = (term: TermMarks, given: DayRowsInput) => dayRows(term, given).listed;
+/** A class on DATE, a Tuesday. */
+const at = (subjectId: string, startsAt: string, endsAt: string): SlotDetails => ({
+  subjectId,
+  weekday: 2,
+  startsAt,
+  endsAt,
+  room: null,
+});
 
 describe('8.4 the rows of the Classes screen', () => {
   it('8.4 are A to Z by short name: the course’s own, or one made from the name (5.2)', () => {
@@ -132,6 +148,39 @@ describe('8.4 the rows of the Classes screen', () => {
       ['Chemistry', false],
     ]);
     expect(after[1]?.summary.percent).toBe(100);
+  });
+
+  it('8.4 are in class order on a day with classes, once each, and the others are folded', () => {
+    const subjects = ['Algebra', 'Biology', 'Chemistry', 'Drawing'].map((name) =>
+      subjectRow(name.charAt(0).toLowerCase(), name),
+    );
+    const classes = [
+      at('c', '09:00', '10:00'),
+      at('a', '10:00', '11:00'),
+      at('c', '14:00', '15:00'),
+    ];
+    const names = ({ listed, folded }: ReturnType<typeof dayRows>) => ({
+      listed: listed.map((row) => [row.name, row.classes.map(({ startsAt }) => startsAt)]),
+      folded: folded.map((row) => row.name),
+    });
+    const before = dayRows({ subjects, marks: [] }, { ...input(), classes });
+    expect(names(before)).toEqual({
+      listed: [
+        ['Chemistry', ['09:00', '14:00']],
+        ['Algebra', ['10:00']],
+      ],
+      folded: ['Biology', 'Drawing'],
+    });
+
+    // ATT-302: one that a press found archived has left the timetable with its classes, or is about
+    // to, but its row stands where it stood.
+    const refused = before.listed.slice(0, 1);
+    const left = { subjects: subjects.filter(({ id }) => id !== 'c'), marks: [] };
+    for (const now of [classes, classes.slice(1, 2)]) {
+      const after = dayRows(left, { ...input(), classes: now, refused });
+      expect(names(after)).toEqual(names(before));
+      expect(after.listed.map((row) => row.archived)).toEqual([true, false]);
+    }
   });
 
   it('PERF-N-016 a mark leaves the other subjects’ numbers the same objects', () => {

@@ -12,7 +12,7 @@ import {
   subjectInput,
   USER,
 } from './test-support/rows';
-import { watchRow, watchRows } from './watch';
+import { watchMeta, watchRow, watchRows } from './watch';
 
 const clock = fixedClock('2026-09-15T09:00:00+05:30');
 const db = freshDatabase();
@@ -55,6 +55,22 @@ describe('4.4.4 a screen follows a row as it changes', () => {
     const stop = watchRow(db, 'unknown_table' as 'user_preferences', USER, vi.fn(), onError);
     await vi.waitFor(() => {
       expect(onError).toHaveBeenCalled();
+    });
+    stop();
+  });
+});
+
+describe('4.4.4 a screen follows a number that the app keeps on this device', () => {
+  test('ACAD-F-002 undefined while there is none, then each one', async () => {
+    const device = freshDatabase();
+    const seen: (number | undefined)[] = [];
+    const stop = watchMeta(device, 'later', (value) => seen.push(value), vi.fn());
+    await vi.waitFor(() => {
+      expect(seen).toEqual([undefined]);
+    });
+    await device.meta.put({ key: 'later', value: 7 });
+    await vi.waitFor(() => {
+      expect(seen).toEqual([undefined, 7]);
     });
     stop();
   });

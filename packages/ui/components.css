@@ -42,8 +42,30 @@
     border: 0;
   }
 
-  :is(.ui-button, .ui-chip, .ui-card, .ui-field, .ui-segmented, .ui-nav, .ui-error-note, .ui-empty),
-  :is(.ui-button, .ui-chip, .ui-card, .ui-field, .ui-segmented, .ui-nav, .ui-error-note, .ui-empty)
+  :is(
+    .ui-button,
+    .ui-chip,
+    .ui-card,
+    .ui-field,
+    .ui-segmented,
+    .ui-nav,
+    .ui-error-note,
+    .ui-empty,
+    .ui-week,
+    .ui-month
+  ),
+  :is(
+      .ui-button,
+      .ui-chip,
+      .ui-card,
+      .ui-field,
+      .ui-segmented,
+      .ui-nav,
+      .ui-error-note,
+      .ui-empty,
+      .ui-week,
+      .ui-month
+    )
     * {
     box-sizing: border-box;
   }
@@ -55,7 +77,9 @@
     .ui-card--interactive,
     .ui-nav__item,
     .ui-error-note__report,
-    .ui-mark
+    .ui-mark,
+    .ui-week__class,
+    .ui-month__day
   ):focus-visible,
   .ui-field__input:focus-visible,
   .ui-segmented__segment:has(:focus-visible),
@@ -73,16 +97,18 @@
   /* Chunky borders (9.5): 2 px --ink in light, 2 px --line in dark. */
   .ui-button,
   .ui-chip,
-  .ui-card--interactive {
+  .ui-card--interactive,
+  .ui-week__class {
     border: 2px solid var(--ink);
   }
 
-  :where([data-theme='dark']) :is(.ui-button, .ui-chip, .ui-card--interactive) {
+  :where([data-theme='dark']) :is(.ui-button, .ui-chip, .ui-card--interactive, .ui-week__class) {
     border-color: var(--line);
   }
 
   @media (prefers-color-scheme: dark) {
-    :where(:root:not([data-theme])) :is(.ui-button, .ui-chip, .ui-card--interactive) {
+    :where(:root:not([data-theme]))
+      :is(.ui-button, .ui-chip, .ui-card--interactive, .ui-week__class) {
       border-color: var(--line);
     }
   }
@@ -291,8 +317,55 @@
   }
 
   .ui-field__input:disabled {
+    /* Browsers fade a disabled list of choices as well. */
+    opacity: 1;
     color: var(--ink-3);
     cursor: not-allowed;
+  }
+
+  /* The browser's own time and date controls in the same look. Safari on iPhones otherwise centres
+     the value, and draws the field wider than its place and lower while it is empty. */
+  .ui-field__input:is([type='time'], [type='date']) {
+    min-width: 0;
+    appearance: none;
+  }
+
+  .ui-field__input::-webkit-date-and-time-value {
+    min-height: 1lh;
+    text-align: start;
+  }
+
+  /* Three lines to start with; it grows with its text. */
+  textarea.ui-field__input {
+    display: block;
+    height: auto;
+    min-height: calc(3lh + 2 * var(--space-3));
+    padding-block: var(--space-3);
+    field-sizing: content;
+    resize: vertical;
+  }
+
+  .ui-field__select {
+    position: relative;
+  }
+
+  .ui-field__select > .ui-field__input {
+    /* Room for the caret. */
+    padding-right: calc(20px + 2 * var(--space-3));
+    appearance: none;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+
+  .ui-field__caret {
+    position: absolute;
+    top: 14px;
+    right: var(--space-3);
+    pointer-events: none;
+  }
+
+  .ui-field__select > :disabled + .ui-field__caret {
+    color: var(--ink-3);
   }
 
   .ui-field__note {
@@ -384,6 +457,15 @@
     color: var(--paper);
   }
 
+  /* Today among days: a ring, which the pill covers when it is the chosen one (8.4). */
+  .ui-segmented__segment--today::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 2px solid var(--ink);
+    border-radius: inherit;
+  }
+
   /* ---------- MarkButtons: buttons in the segmented control's track ---------- */
 
   .ui-mark {
@@ -402,7 +484,7 @@
   }
 
   /* The hit area takes in the track's padding, for 44 px (9.9). */
-  .ui-mark::before {
+  .ui-segmented__segment::before {
     content: '';
     position: absolute;
     inset: calc(-1 * var(--space-1)) 0;
@@ -413,8 +495,9 @@
     color: var(--paper);
   }
 
-  /* The focus ring reaches over the next button, which would cover it when pressed. */
-  .ui-mark:focus-visible {
+  /* The focus ring reaches over the next button, which would cover it: a pressed mark, or any class
+     or day of the calendar that is drawn. */
+  :is(.ui-mark, .ui-week__class, .ui-month__day):focus-visible {
     z-index: 1;
   }
 
@@ -493,6 +576,305 @@
   .ui-chip--selected:disabled {
     background: var(--ink-3);
     color: var(--paper);
+  }
+
+  /* ---------- Days of the calendar: tints, marks and chips by kind (5.5) ---------- */
+
+  /* As the status tints (9.2): a share of the kind's colour under --ink text. */
+  .ui-day-tint {
+    background: color-mix(in oklch, var(--ui-day) var(--ui-day-share, 16%), transparent);
+  }
+
+  .ui-day-tint--holiday,
+  .ui-day-mark--holiday {
+    --ui-day: var(--ok);
+  }
+
+  .ui-day-tint--exam,
+  .ui-day-mark--exam {
+    --ui-day: var(--bad);
+  }
+
+  .ui-day-tint--deadline,
+  .ui-day-mark--deadline {
+    --ui-day: var(--warn);
+  }
+
+  .ui-day-tint--event,
+  .ui-day-mark--event {
+    --ui-day: var(--focus);
+  }
+
+  .ui-day-tint--weekend {
+    --ui-day: var(--ink-3);
+    --ui-day-share: 10%;
+  }
+
+  /* --brand is too light for a mark, so these have --ink ones. */
+  .ui-day-tint:is(.ui-day-tint--classes_start, .ui-day-tint--classes_end) {
+    --ui-day: var(--brand);
+    --ui-day-share: 32%;
+  }
+
+  .ui-day-mark:is(.ui-day-mark--classes_start, .ui-day-mark--classes_end) {
+    --ui-day: var(--ink);
+  }
+
+  /* Its kind's colour with some of --ink in it, for 3:1 on every tint in both themes. */
+  .ui-day-mark {
+    flex: none;
+    fill: currentColor;
+    color: color-mix(in oklab, var(--ui-day) 70%, var(--ink));
+  }
+
+  /* Nothing to press (9.5), so without the chunky border. */
+  .ui-day-chip {
+    border-color: transparent;
+  }
+
+  /* ---------- MonthGrid ---------- */
+
+  .ui-month {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+
+  .ui-month th {
+    padding: 0 0 var(--space-1);
+    color: var(--ink-2);
+    font-size: var(--type-caption-size);
+    line-height: var(--type-caption-leading);
+    font-weight: 600;
+  }
+
+  .ui-month td {
+    padding: 0;
+  }
+
+  .ui-month__day {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    width: calc(100% - var(--space-1));
+    height: 48px;
+    margin: 2px;
+    padding: 0;
+    border: 2px solid transparent;
+    border-radius: var(--corner-10);
+    background-clip: padding-box;
+    color: var(--ink);
+    font-family: var(--face-display);
+    font-size: var(--type-body-size);
+    line-height: 1;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Weaker than a tint and the chosen day's fill. */
+  :where(.ui-month__day) {
+    background: transparent;
+  }
+
+  /* The hit area takes in half the gap to the next day, from inside the border. */
+  .ui-month__day::before {
+    content: '';
+    position: absolute;
+    inset: -4px;
+  }
+
+  .ui-month__marks {
+    display: flex;
+    gap: 2px;
+    /* A day keeps its place whether it has marks or not. */
+    height: 8px;
+  }
+
+  /* As on the strip of days (8.4): a ring for today, and the chosen day is filled. */
+  .ui-month__day--today {
+    border-color: var(--ink);
+  }
+
+  .ui-month__day--chosen {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .ui-month__day--chosen .ui-day-mark {
+    color: inherit;
+  }
+
+  @media (hover: hover) {
+    .ui-month__day:hover:not(.ui-month__day--today, .ui-month__day--chosen) {
+      border-color: var(--ink-3);
+    }
+  }
+
+  /* ---------- WeekGrid ---------- */
+
+  .ui-week {
+    /* An hour is 80 px, and grows with the text. */
+    --ui-minute: calc(5rem / 60);
+    /* The hours' column, which grows with the text too. */
+    --ui-week-hours: 3rem;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  /* One set of rows for the hours and every day (week-rows.ts), so a class is level with its hour
+     in all of them. The first row has the days' names. */
+  .ui-week__grid {
+    display: grid;
+    grid-template-columns: var(--ui-week-hours) minmax(0, 1fr);
+    grid-template-rows: auto var(--ui-week-rows);
+  }
+
+  .ui-week__hours,
+  .ui-week__day,
+  .ui-week__classes {
+    display: grid;
+    grid-row: 1 / -1;
+    grid-template-rows: subgrid;
+  }
+
+  .ui-week__hours,
+  .ui-week__classes {
+    grid-row-start: 2;
+  }
+
+  /* The lines run under the days. */
+  .ui-week__hours {
+    grid-column: 1 / -1;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .ui-week__hour {
+    /* Its words don't make the row higher. */
+    height: 0;
+    border-top: 1px solid var(--line);
+    color: var(--ink-3);
+    font-size: var(--type-caption-size);
+    line-height: var(--type-caption-leading);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ui-week__day {
+    grid-column: 2;
+    min-width: 0;
+  }
+
+  .ui-week__day > * {
+    min-width: 0;
+  }
+
+  .ui-week__name {
+    margin: 0;
+    padding-bottom: var(--space-2);
+    text-align: center;
+    font-size: var(--type-small-size);
+    line-height: var(--type-small-leading);
+    font-weight: 600;
+  }
+
+  .ui-week__name > span {
+    display: inline-block;
+    padding: 0 var(--space-3);
+    border: 2px solid transparent;
+    border-radius: var(--corner-full);
+  }
+
+  .ui-week__day--today .ui-week__name > span {
+    border-color: var(--ink);
+  }
+
+  .ui-week__classes {
+    grid-template-columns: repeat(var(--ui-week-lanes), minmax(0, 1fr));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .ui-week__classes > li {
+    padding: 1px 2px;
+  }
+
+  .ui-week__none {
+    grid-row: 2 / -1;
+    margin: 0;
+    padding: var(--space-2);
+    color: var(--ink-2);
+    font-size: var(--type-small-size);
+    line-height: var(--type-small-leading);
+    text-align: center;
+  }
+
+  .ui-week__class {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    width: 100%;
+    height: 100%;
+    min-height: 44px;
+    padding: var(--space-1) var(--space-2) var(--space-1) 14px;
+    border-radius: var(--corner-10);
+    /* The subject's bar, 6 px, on a tint of its colour. */
+    background:
+      linear-gradient(var(--ui-subject) 0 0) 0 / 6px 100% no-repeat,
+      color-mix(in oklab, var(--ui-subject) 12%, var(--surface));
+    color: var(--ink);
+    font-family: var(--face-body);
+    font-size: var(--type-caption-size);
+    line-height: var(--type-caption-leading);
+    text-align: start;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .ui-week__class > strong {
+    font-size: var(--type-small-size);
+    line-height: var(--type-small-leading);
+    font-weight: 600;
+  }
+
+  /* Phones (9.9): the day that the switch shows. Wider screens: all of them, without a switch. */
+  @media (max-width: 639.98px) {
+    .ui-week__name,
+    .ui-week__day:not(.ui-week__day--shown) {
+      display: none;
+    }
+  }
+
+  @media (min-width: 640px) {
+    .ui-week__switch {
+      display: none;
+    }
+
+    .ui-week__grid {
+      grid-template-columns: var(--ui-week-hours) var(--ui-week-columns);
+    }
+
+    .ui-week__day {
+      grid-column: var(--ui-week-column);
+    }
+  }
+
+  /* As a chip: what is pressed gives a little. */
+  .ui-week__class,
+  .ui-month__day {
+    transition: transform var(--motion-snappy-duration, 0ms) var(--motion-snappy-easing, linear);
+  }
+
+  :is(.ui-week__class, .ui-month__day):active {
+    transform: scale(0.96);
   }
 
   /* ---------- Mascot (9.7) ---------- */

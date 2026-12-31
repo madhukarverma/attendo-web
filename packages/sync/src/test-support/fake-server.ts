@@ -1,12 +1,12 @@
 // A server for tests with the rules of sync_push and sync_pull (supabase/migrations/*_sync.sql and
-// *_attendance_marks.sql): op IDs deduplicated, the 5-minute clock clamp, the owner check, last
-// writer wins, soft deletes, partial rows merged into the stored one, D2's checks on a mark, and
-// pages by sync_seq. The real server gets the same changes and must answer the same in
+// *_attendance_marks.sql, *_timetable_calendar.sql): op IDs deduplicated, the 5-minute clock clamp,
+// the owner check, last writer wins, soft deletes, partial rows merged into the stored one, D2's
+// checks on a mark, TT-401 on a class, CAL-411 on an event, and pages by sync_seq. The real server gets the same changes and must answer the same in
 // apps/web/integration/sync-rules.test.ts, the one importer outside this package (ADR-0038).
 // It has no terms or courses, so it takes a subject's link to any: a test that needs one refused, as
 // sync_push does with another programme's (SEC-S-023), sets `refuse`.
 import { addDays, attendanceMarkId, localDate, type Clock } from '@attendo/core';
-import { isSyncTable, type SyncRows } from '../tables';
+import { isSyncTable, type SyncRows, type SyncTable } from '../tables';
 import { timestampMicros } from '../timestamps';
 import {
   TransportError,
@@ -90,6 +90,27 @@ export class FakeSyncServer implements SyncTransport {
     return mark.deleted_at === null && date > lastDate ? 'ATT-301' : null;
   }
 
+  private refusalOfSlot(slot: SyncRows['timetable_slots']): string | null {
+    if (this.row('subjects', slot.subject_id)?.user_id !== this.userId) return 'SYNC-203';
+    return slot.starts_at >= slot.ends_at ? 'TT-401' : null;
+  }
+
+  /** The code of the rule that refuses a row, as it would be stored; null when it is fine. */
+  private refusalOf(table: SyncTable, row: unknown): string | null {
+    switch (table) {
+      case 'attendance_marks':
+        return this.refusalOfMark(row as SyncRows['attendance_marks']);
+      case 'timetable_slots':
+        return this.refusalOfSlot(row as SyncRows['timetable_slots']);
+      case 'personal_events': {
+        const { starts_on, ends_on } = row as SyncRows['personal_events'];
+        return ends_on < starts_on ? 'CAL-411' : null;
+      }
+      default:
+        return null;
+    }
+  }
+
   push(ops: PushOp[]): Promise<PushResult[]> {
     this.pushCalls.push(structuredClone(ops));
     if (this.failWith) return Promise.reject(new TransportError(this.failWith, 'fake failure'));
@@ -130,14 +151,11 @@ export class FakeSyncServer implements SyncTransport {
         });
       }
     } else {
-      const code =
-        op.table === 'attendance_marks'
-          ? this.refusalOfMark(op.row as SyncRows['attendance_marks'])
-          : null;
+      const merged = { ...stored, ...structuredClone(op.row) };
+      const code = this.refusalOf(op.table, merged);
       if (code !== null) return { opId: op.opId, status: 'rejected', code };
       rows.set(op.row.id, {
-        ...stored,
-        ...structuredClone(op.row),
+        ...merged,
         user_id: this.userId,
         client_updated_at: at,
         deleted_at: op.row.deleted_at === null ? null : (stored?.deleted_at ?? now.toISOString()),

@@ -1,5 +1,6 @@
 // The settings screens' words, resolved on the server from messages/en.json (spec 4.7) and handed
 // to the client parts, as in the auth and onboarding screens.
+import type { DeviceCopy } from '../../lib/device-copy';
 
 /** The section 17 codes these screens can show. */
 export type SettingsCode = 'SYS-500' | 'SYS-900' | 'SYNC-205';
@@ -9,7 +10,7 @@ export interface SettingsErrorCopy {
   reportProblem: string;
 }
 
-export interface AppearanceCopy extends SettingsErrorCopy {
+export interface AppearanceCopy extends DeviceCopy {
   theme: { label: string; light: string; dark: string; system: string; hint: string };
   motion: { label: string; apple: string; none: string; hint: string; reduced: string };
 }

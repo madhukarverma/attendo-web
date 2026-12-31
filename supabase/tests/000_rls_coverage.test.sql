@@ -35,13 +35,14 @@ select is_empty(
   '4.6 every SECURITY DEFINER function in public sets search_path = public'
 );
 
--- Only health() is callable without signing in.
+-- Reviewed calls without signing in: health(), and ical_feed(), which gives a student's calendar feed
+-- to whoever has the hash of their link's token (CAL-F-010 item 7).
 select is_empty(
   $$ select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'public' and p.prokind = 'f'
        and has_function_privilege('anon', p.oid, 'execute')
-       and p.proname <> 'health' $$,
-  '4.6 anon can execute no public function except health()'
+       and p.proname not in ('health', 'ical_feed') $$,
+  '4.6 anon can execute no public function outside the reviewed list'
 );
 
 -- Trigger and helper functions are never callable through the API.
@@ -50,7 +51,9 @@ select is_empty(
      where n.nspname = 'public'
        and p.proname in ('handle_new_user', 'new_friend_code', 'set_updated_at', 'set_sync_seq', 'audit_log_is_insert_only',
                          'sync_apply_op', 'sync_apply_subject', 'sync_apply_user_preferences',
-                         'sync_apply_attendance_mark', 'natural_key_id')
+                         'sync_apply_attendance_mark', 'natural_key_id',
+                         'sync_apply_timetable_slot', 'sync_apply_personal_event', 'is_home_layout',
+                         'restart_ical_token')
        and has_function_privilege('authenticated', p.oid, 'execute') $$,
   '4.6 trigger and helper functions are not executable by authenticated'
 );

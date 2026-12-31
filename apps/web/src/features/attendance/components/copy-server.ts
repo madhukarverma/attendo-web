@@ -1,13 +1,8 @@
 import 'server-only';
 import { getTranslations } from 'next-intl/server';
-import type {
-  ClassesCopy,
-  MarkingCopy,
-  NoSubjectsCopy,
-  OverviewCopy,
-  StateCopy,
-  SubjectCopy,
-} from './copy';
+import { noSubjectsCopy } from '../../academics';
+import { noClassesCopy } from '../../calendar';
+import type { ClassesCopy, MarkingCopy, OverviewCopy, StateCopy, SubjectCopy } from './copy';
 
 const DAY = { day: '{day}' };
 const NAME = { name: '{name}' };
@@ -35,13 +30,12 @@ async function stateCopy(): Promise<StateCopy> {
   };
 }
 
-async function noSubjectsCopy(): Promise<NoSubjectsCopy> {
-  const t = await getTranslations('attendance.classes.noSubjects');
-  return { title: t('title'), text: t('text'), action: t('action') };
-}
-
 async function markingCopy(): Promise<MarkingCopy> {
-  const [t, state] = await Promise.all([getTranslations('attendance'), stateCopy()]);
+  const [t, common, state] = await Promise.all([
+    getTranslations('attendance'),
+    getTranslations('common'),
+    stateCopy(),
+  ]);
   const numbers = { ...NAME, percent: '{percent}', line: '{line}' };
   return {
     ...state,
@@ -73,18 +67,20 @@ async function markingCopy(): Promise<MarkingCopy> {
       cancelled: t('marked.cancelled', NAME),
       twice: t('marked.twice', { marked: '{marked}' }),
       cleared: t('marked.cleared', NAME),
-      undo: t('marked.undo'),
+      undo: common('undo'),
     },
   };
 }
 
 export async function overviewCopy(): Promise<OverviewCopy> {
-  const [t, subject, state, noSubjects] = await Promise.all([
+  const [t, subject, state, noSubjects, noClasses] = await Promise.all([
     getTranslations('attendance.overview'),
     getTranslations('attendance.subject'),
     stateCopy(),
     noSubjectsCopy(),
+    noClassesCopy(),
   ]);
+  const today = { ...COUNT, marked: '{marked}' };
   return {
     ...state,
     title: t('title'),
@@ -97,6 +93,9 @@ export async function overviewCopy(): Promise<OverviewCopy> {
     oneBelow: t('oneBelow', TARGET),
     belowOwn: t('belowOwn', COUNT),
     oneBelowOwn: t('oneBelowOwn'),
+    classesToday: t('classesToday', today),
+    oneClassToday: t('oneClassToday', today),
+    noClasses,
     lecturesLeft: t('lecturesLeft', COUNT),
     oneLectureLeft: t('oneLectureLeft'),
     lecturesOver: subject('outlook.over'),
@@ -104,15 +103,15 @@ export async function overviewCopy(): Promise<OverviewCopy> {
 }
 
 export async function classesCopy(): Promise<ClassesCopy> {
-  const [t, marking, noSubjects] = await Promise.all([
+  const [t, common, marking, noSubjects] = await Promise.all([
     getTranslations('attendance.classes'),
+    getTranslations('common'),
     markingCopy(),
     noSubjectsCopy(),
   ]);
   return {
     ...marking,
     title: t('title'),
-    weekend: t('weekend'),
     blocked: {
       beforeTerm: t('blocked.beforeTerm'),
       future: t('blocked.future'),
@@ -120,8 +119,11 @@ export async function classesCopy(): Promise<ClassesCopy> {
     days: t('days'),
     dayToday: t('dayToday', DAY),
     dayMarked: t('dayMarked', DAY),
+    dayEvents: t('dayEvents', { ...DAY, events: '{events}' }),
     backToToday: t('backToToday', DAY),
     chooseDate: t('chooseDate'),
+    timeRange: common('timeRange', { start: '{start}', end: '{end}' }),
+    folded: { today: t('folded.today', COUNT), otherDay: t('folded.otherDay', COUNT) },
     noSubjects,
     views: {
       label: t('views.label'),
@@ -140,6 +142,7 @@ export async function classesCopy(): Promise<ClassesCopy> {
       allMarked: {
         title: t('swipe.allMarked.title'),
         text: t('swipe.allMarked.text', DAY),
+        classes: t('swipe.allMarked.classes', DAY),
       },
     },
   };

@@ -17,10 +17,12 @@ import {
   card,
   mark,
   SIGNED_IN,
+  signIn,
   signInOnboarded,
   studentFor,
   TEST_MORNING,
 } from './journeys';
+import { otherDevice } from './other-device';
 import { appSettled, tabOrder, watchConsole } from './page-checks';
 
 // The service worker (4.8, ADR-0036): what opens without a connection, and that the copies of pages
@@ -193,7 +195,7 @@ test.describe('4.8 the app without a connection', { tag: '@smoke' }, () => {
     await expect(page.getByText("Attendo can't be reached.")).toBeVisible(IN_ITS_TIME);
     await page.reload(soon);
     await expect(title(page)).toHaveText('DSA');
-    expect(await keptAddresses(page)).toEqual(FIRST_PAGES);
+    expect(await keptAddresses(page)).toEqual([...FIRST_PAGES].sort());
     expect(problems).toEqual([]);
   });
 
@@ -494,7 +496,7 @@ test.describe('4.4.9 the copies of pages that a browser keeps', { tag: '@smoke' 
     await page.goto('/console');
     await page.goto('/api/health');
     await page.goto('/app/settings');
-    await expect.poll(() => keptAddresses(page)).toEqual([...FIRST_PAGES, '/app/settings']);
+    await expect.poll(() => keptAddresses(page)).toEqual([...FIRST_PAGES, '/app/settings'].sort());
     // As each of them has it do on the first visit.
     await page.evaluate(
       (addresses) => {
@@ -522,6 +524,74 @@ test.describe('4.4.9 the copies of pages that a browser keeps', { tag: '@smoke' 
     await expect(page).toHaveURL(/\/sign-in(\?next=%2Fapp)?$/u);
     const ofStudent = (await cacheNames(page)).filter((name) => name.startsWith('attendo-app-'));
     expect(ofStudent).toEqual([]);
+  });
+});
+
+test.describe('4.8 what a student changes, without a connection', { tag: '@smoke' }, () => {
+  test('4.8 4.4.4 TT-F-001 CAL-F-002 HOME-F-002 the timetable and the calendar open without a connection, take changes and send them later', async ({
+    page,
+    context,
+    browser,
+  }, testInfo) => {
+    test.slow();
+    const student = studentFor('offline', testInfo.project.name);
+    await signInOnboarded(page, student);
+    const { addClasses } = await otherDevice(student);
+    await addClasses([['Data Structures and Applications', 2, '09:00', '09:50']]);
+    const nextClass = (on: Page) => on.getByRole('region', { name: 'Next class' });
+    await page.reload();
+    await expect(nextClass(page)).toContainText('Now: DSA, until 9:50 AM');
+    await opensOffline(page);
+    await expect.poll(() => sharedData(page)).toHaveProperty('college-events');
+    const problems = watchOffline(page);
+    await context.setOffline(true);
+
+    const form = page.getByRole('dialog');
+    const save = async () => {
+      await form.getByRole('button', { name: 'Save' }).click();
+      await expect(form).toBeHidden();
+    };
+    await test.step('a class is moved', async () => {
+      await page.goto('/app/timetable');
+      await page.getByRole('button', { name: 'DSA 9:00 AM to 9:50 AM' }).click();
+      await form.getByLabel('Starts').fill('14:00');
+      await form.getByLabel('Ends').fill('14:50');
+      await save();
+      await expect(page.getByRole('button', { name: 'DSA 2:00 PM to 2:50 PM' })).toBeVisible();
+      await expect(syncStatus(page)).toHaveText('Offline, changes saved on this device');
+    });
+    await test.step('an exam is added beside the college’s', async () => {
+      await page.goto('/app/calendar');
+      await expect(page.getByRole('button', { name: /16 Sept?: 1st Assessment/u })).toBeVisible();
+      await page.getByRole('button', { name: 'Add event' }).click();
+      await form.getByLabel('Title').fill('DSA quiz');
+      await form.getByLabel('Kind').selectOption('Exam');
+      await save();
+      const today = page.getByRole('region', { name: /^Today, /u });
+      await expect(today).toContainText('DSA quiz');
+      await page.reload();
+      await expect(today).toContainText('DSA quiz');
+      await expect(today).toContainText('2:00 PM to 2:50 PM');
+    });
+
+    /** What Home then says, here and, once it is sent, on the student's laptop. */
+    const expectBoth = async (on: Page) => {
+      await expect(nextClass(on)).toContainText('Next: DSA at 2:00 PM');
+      await expect(on.getByRole('region', { name: 'Exams' })).toContainText('DSA quiz');
+    };
+    await page.goto('/app');
+    await expectBoth(page);
+    const other = await browser.newContext();
+    const laptop = await other.newPage();
+    await laptop.clock.install({ time: TEST_MORNING });
+    await signIn(laptop, student);
+    await expect(nextClass(laptop)).toContainText('Now: DSA, until 9:50 AM');
+    await context.setOffline(false);
+    await expect(syncStatus(page)).toHaveText('Saved', IN_ITS_TIME);
+    await laptop.reload();
+    await expectBoth(laptop);
+    expect(problems()).toEqual([]);
+    await other.close();
   });
 
   test('4.8 a change of semester shows without a connection too', async ({

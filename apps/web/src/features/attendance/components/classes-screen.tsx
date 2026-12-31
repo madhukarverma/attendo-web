@@ -1,5 +1,6 @@
 import 'server-only';
 import { subjectsCopy } from '../../academics';
+import { MascotLine } from '../../calendar';
 import { Classes } from './classes';
 import { classesCopy } from './copy-server';
 
@@ -9,5 +10,5 @@ import { classesCopy } from './copy-server';
  */
 export async function ClassesScreen() {
   const [copy, subjects] = await Promise.all([classesCopy(), subjectsCopy()]);
-  return <Classes copy={copy} subjects={subjects} />;
+  return <Classes copy={copy} subjects={subjects} todaysLine={<MascotLine />} />;
 }

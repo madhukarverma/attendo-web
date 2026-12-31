@@ -8,7 +8,7 @@ import { hasPulled, pullChanges, readCursor } from './pull';
 import { pushOutbox } from './push';
 import { isSyncTable, SYNC_TABLES } from './tables';
 import { FakeSyncServer } from './test-support/fake-server';
-import { openRelease011, syncRelease011 } from './test-support/release-0-1-1';
+import { openRelease011, syncRelease011 } from './test-support/old-releases';
 import { freshDatabase, markInput, movableClock, subjectInput, USER } from './test-support/rows';
 
 describe('4.4.1 the device database', () => {
@@ -23,16 +23,24 @@ describe('4.4.1 the device database', () => {
       'meta',
       'outbox',
       'outbox_dead',
+      'personal_events',
       'shared',
       'subjects',
+      'timetable_slots',
       'user_preferences',
     ]);
   });
 
   test('the synced tables this version knows', () => {
-    expect(SYNC_TABLES).toEqual(['subjects', 'attendance_marks', 'user_preferences']);
-    expect(isSyncTable('attendance_marks')).toBe(true);
-    expect(isSyncTable('timetable_slots')).toBe(false);
+    expect(SYNC_TABLES).toEqual([
+      'subjects',
+      'attendance_marks',
+      'timetable_slots',
+      'personal_events',
+      'user_preferences',
+    ]);
+    expect(isSyncTable('timetable_slots')).toBe(true);
+    expect(isSyncTable('assessments')).toBe(false);
   });
 
   test('SYNC-204 Retry puts dead entries back in the outbox, in their order, with a fresh count', async () => {
@@ -80,7 +88,7 @@ describe('4.4.9 the database while another tab changes it', () => {
     const db = freshDatabase();
     await saveRow(db, 'subjects', subjectInput({}, clock), clock);
     const next = new Dexie(db.name);
-    next.version(4).stores({ ...Object.fromEntries(openTables(db)), timetable_slots: 'id' });
+    next.version(5).stores({ ...Object.fromEntries(openTables(db)), assessments: 'id' });
     await next.open();
     expect(await db.subjects.count()).toBe(1);
     next.close();
@@ -263,17 +271,17 @@ describe('15.7 a rollback from a newer release to this one', () => {
     const server = new FakeSyncServer(USER, clock);
     const name = `rollback-${newId()}`;
     const next = new Dexie(name);
-    next.version(4).stores({
+    next.version(5).stores({
       ...Object.fromEntries(openTables(new SyncDatabase(name))),
-      timetable_slots: 'id',
+      assessments: 'id',
     });
     await next.table('meta').bulkPut([
-      { key: 'cursor:2', value: 5 },
-      { key: 'cursor:3', value: 9 },
-      { key: 'pulled:3', value: 1 },
+      { key: 'cursor:3', value: 5 },
+      { key: 'cursor:4', value: 9 },
+      { key: 'pulled:4', value: 1 },
     ]);
     const row = { id: newId(clock), user_id: USER, client_updated_at: clock.now().toISOString() };
-    const entry = { table: 'timetable_slots', rowId: row.id, op: 'upsert', row, attempts: 0 };
+    const entry = { table: 'assessments', rowId: row.id, op: 'upsert', row, attempts: 0 };
     await next.table('outbox').add({ ...entry, opId: newId(clock) });
     await next.table('outbox').add({ ...entry, opId: newId(clock), unanswered: true });
     next.close();
@@ -288,10 +296,10 @@ describe('15.7 a rollback from a newer release to this one', () => {
       pull: server.pull.bind(server),
     };
     expect(await pushOutbox(db, newerServer, clock)).toEqual({ settled: 2, rejected: 0, dead: 0 });
-    expect(sent).toEqual(['timetable_slots', 'timetable_slots']);
+    expect(sent).toEqual(['assessments', 'assessments']);
     expect(await db.outbox.count()).toBe(0);
     // The newer release's cursor starts again; this one's stays, and so does the first pull.
-    expect(await db.meta.toCollection().primaryKeys()).toEqual(['cursor:2', 'pulled:3']);
+    expect(await db.meta.toCollection().primaryKeys()).toEqual(['cursor:3', 'pulled:4']);
     expect(await readCursor(db)).toBe(5);
     db.close();
     await Dexie.delete(name);
