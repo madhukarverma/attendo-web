@@ -404,6 +404,8 @@ test.describe('4.8 the app without a connection', { tag: '@smoke' }, () => {
     expect(await told()).toBeUndefined();
     await context.setOffline(false);
     await expect.poll(told).toEqual({ type: 'sync' });
+    // What it still sends as the test ends would no longer be stopped.
+    await page.goto('about:blank');
   });
 
   test('4.8 in an emergency another worker takes this one away, with all that it keeps', async ({
