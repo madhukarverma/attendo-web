@@ -164,7 +164,7 @@
             },
             "nextSemester": {
               "question": "How do I move to the next semester?",
-              "answer": "Two weeks before it starts, or as soon as your semester has ended, Home offers it: press the button there, check your new subjects, and you've moved. The same is in Settings › Academics, under Move to the next semester. Your old subjects are archived with every mark. You can't change those marks afterwards, so correct any mistakes in Classes first. Your timetable starts empty, ready for the new classes."
+              "answer": "Two weeks before it starts, or as soon as your semester has ended, Home offers it: press Set up there, check your new subjects, and you've moved. The same is in Settings › Academics, under Move to the next semester. Your old subjects are archived with every mark. You can't change those marks afterwards, so correct any mistakes in Classes first. Your timetable starts empty, ready for the new classes."
             }
           }
         },
@@ -210,7 +210,7 @@
             },
             "link": {
               "question": "How do I see my timetable in Google Calendar or Apple Calendar?",
-              "answer": "In Settings › Calendar sync, choose Create my calendar link, then Add to Google Calendar, or Add to Apple Calendar or Outlook. You see your classes, the college's holidays and exams, and your own events there. Google Calendar takes a link only on a computer, and then shows it on your phone too. Changes take a while to reach it, often 8 to 24 hours. Anyone who has the link can see your timetable and your events, so keep it to yourself. If someone else gets it, choose Reset link or Turn off there, and the old link stops working."
+              "answer": "In Settings › Calendar sync, choose Create my calendar link, then Add to Google Calendar, or Add to Apple Calendar or Outlook. For Google Calendar, do this on a computer: it takes a link only there, and then shows it on your phone too. You see your classes, the college's holidays and exams, and your own events. Changes take a while to reach Google Calendar, often 8 to 24 hours. Attendo shows the link only once: to add it to another calendar later, choose Reset link and use the new link everywhere. Anyone who has it can see your timetable and your events, so keep it to yourself. Reset link and Turn off both stop the old one."
             }
           }
         },
