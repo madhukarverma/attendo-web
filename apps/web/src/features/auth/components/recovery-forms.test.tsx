@@ -44,6 +44,12 @@ describe('AUTH-F-004 forgot password', () => {
     );
   }
 
+  /** An answer shows a moment before its try has ended, and a press in between does nothing. */
+  const untilFree = (button: HTMLElement) =>
+    waitFor(() => {
+      expect(button.getAttribute('aria-disabled')).toBeNull();
+    });
+
   it('AUTH-F-004 always answers "If an account exists, we have sent a link"', async () => {
     fakeTurnstile();
     actions.forgotPasswordAction.mockResolvedValue({ ok: true });
@@ -88,6 +94,7 @@ describe('AUTH-F-004 forgot password', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('(AUTH-108)');
     expect(turnstile.reset).toHaveBeenCalledExactlyOnceWith('widget-1');
     // The next press waits for that one.
+    await untilFree(send);
     await user.click(send);
     expect(send.getAttribute('aria-disabled')).toBe('true');
     expect(actions.forgotPasswordAction).not.toHaveBeenCalled();
@@ -102,8 +109,8 @@ describe('AUTH-F-004 forgot password', () => {
     const send = screen.getByRole('button', { name: 'Send link' });
     for (let press = 1; press <= 2; press += 1) {
       await user.click(send);
-      expect(send.getAttribute('aria-disabled')).toBeNull();
       expect((await screen.findByRole('alert')).textContent).toContain('(AUTH-108)');
+      await untilFree(send);
     }
     expect(turnstile.reset).not.toHaveBeenCalled();
   });
@@ -116,6 +123,7 @@ describe('AUTH-F-004 forgot password', () => {
       await user.type(screen.getByLabelText('Email'), 'who@example.com');
       const send = screen.getByRole('button', { name: 'Send link' });
       const press = async () => {
+        await untilFree(send);
         await user.click(send);
         expect(send.getAttribute('aria-disabled')).toBe('true');
         expect(actions.forgotPasswordAction).not.toHaveBeenCalled();
