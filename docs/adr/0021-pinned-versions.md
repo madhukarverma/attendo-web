@@ -42,7 +42,7 @@ settled the majors that differ from the table. Versions were checked with `pnpm 
 | `eslint-plugin-boundaries`                           |           | 7.4.5   |                                                                                                                                                                                                      |
 | `eslint-plugin-jsx-a11y`                             |           | 6.10.2  | Declares ESLint up to 9. It runs on 10: `packages/config/test` proves its rules fire, and `peerDependencyRules` in `pnpm-workspace.yaml` records the exception. Remove it when a release declares 10 |
 | `prettier`                                           | 3         | 3.10.3  |                                                                                                                                                                                                      |
-| `knip`                                               |           | 6.58.0  |                                                                                                                                                                                                      |
+| `knip`                                               |           | 6.59.0  |                                                                                                                                                                                                      |
 | `husky`                                              |           | 9.1.7   |                                                                                                                                                                                                      |
 | `lint-staged`                                        |           | 17.7.1  |                                                                                                                                                                                                      |
 | `@commitlint/cli`, `@commitlint/config-conventional` |           | 21.3.0  |                                                                                                                                                                                                      |
@@ -209,7 +209,7 @@ Versions checked with `pnpm view` on 12 Dec 2026.
 
 | Package                 | 3.3 major | Pin     | Note                                                        |
 | ----------------------- | --------- | ------- | ----------------------------------------------------------- |
-| `@tanstack/react-query` | 5         | 5.108.11 | `apps/web`: the query client under `/app` (4.6, PERF-N-008) |
+| `@tanstack/react-query` | 5         | 5.109.0  | `apps/web`: the query client under `/app` (4.6, PERF-N-008) |
 
 `@attendo/sync` (the workspace package) is now a dependency of `apps/web`; its engine loads in a
 chunk of its own after the shell.
@@ -220,7 +220,7 @@ Versions checked with `pnpm view` on 24 Dec 2026.
 
 | Package                                | 3.3 major | Pin     | Note                                                                                                  |
 | -------------------------------------- | --------- | ------- | ----------------------------------------------------------------------------------------------------- |
-| `@tanstack/react-query-persist-client` | 5         | 5.108.11 | `apps/web`: shared data kept on the device (ADR-0008); always the version of `@tanstack/react-query` |
+| `@tanstack/react-query-persist-client` | 5         | 5.109.0  | `apps/web`: shared data kept on the device (ADR-0008); always the version of `@tanstack/react-query` |
 
 `fake-indexeddb` 6.2.9 (above) is now also a dev dependency of `apps/web`, for the tests of what the
 app keeps on the device.
@@ -305,7 +305,7 @@ overrides), and they bring in new majors of the selector stack's helpers: `css-w
   refuses: lowercase the title before merging, and Dependabot then follows the style of its last
   merged commit.
 - A "Versions checked" date above is the first install's; Dependabot has moved pins since, the last
-  time on 30 Dec 2026 (#114).
+  time on 31 Dec 2026 (#121).
 - `@playwright/test` comes in a Dependabot pull request of its own, which stays red: the story
   checks need the matching image (`packages/ui/e2e/in-container.mjs`). The next build pull request
   moves both, and Dependabot then closes its own. In one group with the rest it held up Next.js's

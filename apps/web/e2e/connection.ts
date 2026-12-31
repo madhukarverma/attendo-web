@@ -11,6 +11,8 @@ import type { AddressInfo } from 'node:net';
 export interface Connection {
   /** Keeps what the server answers at this path waiting until the test calls what this returns. */
   hold: (pathname: string) => () => void;
+  /** How often the site has been asked for this path, what it holds included. */
+  asked: (pathname: string) => number;
   /** The same for the whole site: the device counts as connected. Supabase still answers. */
   silence: () => () => void;
   /** From now on the page at this path is what `change` makes of it. */
@@ -43,6 +45,7 @@ const workerOfBuild = (name: 'sw' | 'remove') => readFileSync(`.next/workers/${n
 export const test = base.extend<{ connection: Connection & { address: string } }>({
   connection: async ({ browserName: _any }, provide, { project }) => {
     const app = new URL(project.use.baseURL ?? 'http://localhost:3100');
+    const asked = new Map<string, number>();
     const held = new Map<string, Promise<void>>();
     let silence = Promise.resolve();
     const edits = new Map<string, (html: string) => string>();
@@ -51,6 +54,7 @@ export const test = base.extend<{ connection: Connection & { address: string } }
     const server = createServer((incoming, outgoing) => {
       const { url: path = '/', method, headers } = incoming;
       const { pathname } = new URL(path, app);
+      asked.set(pathname, (asked.get(pathname) ?? 0) + 1);
       void Promise.all([silence, held.get(pathname)]).then(async () => {
         if (pathname === '/sw.js') {
           outgoing.writeHead(200, { 'Content-Type': 'text/javascript' }).end(worker);
@@ -62,18 +66,19 @@ export const test = base.extend<{ connection: Connection & { address: string } }
           outgoing.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(html);
           return;
         }
-        const asked = request(new URL(path, app), { method, headers }, (answer) => {
+        const passed = request(new URL(path, app), { method, headers }, (answer) => {
           outgoing.writeHead(answer.statusCode ?? 502, answer.headers);
           answer.pipe(outgoing);
         });
-        asked.on('error', () => outgoing.destroy());
-        incoming.pipe(asked);
+        passed.on('error', () => outgoing.destroy());
+        incoming.pipe(passed);
       });
     });
     await new Promise<void>((listening) => server.listen(0, 'localhost', listening));
 
     await provide({
       address: `http://localhost:${String((server.address() as AddressInfo).port)}`,
+      asked: (pathname) => asked.get(pathname) ?? 0,
       hold(pathname) {
         const [wait, letGo] = gate();
         held.set(pathname, wait);

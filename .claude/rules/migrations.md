@@ -32,7 +32,10 @@ paths:
   applies as well.
 - Synced tables change only through `sync_push`, which holds the user's advisory lock. Their
   foreign keys restrict deletes, never cascade or set null, so no other writer hands out a
-  `sync_seq` behind a device's cursor (4.4.5).
+  `sync_seq` behind a device's cursor (4.4.5). An error of class 22 out of it (`22023`, `22P02`)
+  means that the call can't be read: the device then finds the change that can't be and, after five
+  tries, sets it aside (SYNC-204). So raise one only about the shape of the call, never for a fault
+  of the server's own.
 - pgTAP in `supabase/tests/` for every policy: owner allowed, another user denied, anonymous
   denied, each relevant role (6.7). RPCs and triggers get allow and deny cases too.
 - Check locally with `supabase db reset` then `supabase test db`. Never run `supabase link`,

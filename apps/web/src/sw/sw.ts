@@ -16,7 +16,7 @@ import {
   type Release,
 } from './copies';
 import { createNetworkOr } from './network';
-import { askToSync, compare } from './open-pages';
+import { askToSync, compare, look } from './open-pages';
 import { wayOf, type Way } from './requests';
 
 // The service worker (spec 4.8, ADR-0036), which `next build` makes with the app
@@ -96,6 +96,7 @@ self.addEventListener('message', (event) => {
   const message = event.data as ToWorker | null;
   if (message?.type === 'keep') event.waitUntil(keepPages(message.addresses, release));
   if (message?.type === 'runs') event.waitUntil(compare(message.files, release, event, self));
+  if (message?.type === 'look') event.waitUntil(look(event, self.registration));
 });
 
 /** Background Sync's event, which only Chrome and Edge have, and TypeScript doesn't know. */
