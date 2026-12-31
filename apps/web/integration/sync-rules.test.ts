@@ -1,4 +1,4 @@
-import { addDays, localDate, newId, systemClock } from '@attendo/core';
+import { addDays, cleanText, localDate, newId, systemClock } from '@attendo/core';
 import {
   createRpcTransport,
   SYNC_TABLES,
@@ -223,5 +223,20 @@ describe('SEC-S-007 what the device accepts, the server takes', () => {
     await second.engine.sync();
     expect(await rowsOf(second)).toEqual(kept);
     expect(kept).toHaveLength(limits.length + 4);
+  });
+
+  test.each([
+    ['a null character, as text copied from a PDF can have', 'Maths\u0000II'],
+    ['half an emoji', 'Maths \uD83E'],
+  ])('4.4.5 %s in a name never holds up the student’s other changes', async (_what, name) => {
+    const { device: own, subjects } = await onboardedStudent('DSA');
+    const dsa = subjects[0]?.id ?? '';
+    // As the forms of release 0.1.1 let it in: it waits in the outbox with the character in it.
+    const { id } = await own.engine.save('subjects', subject(own, name));
+    await own.engine.save('attendance_marks', mark(own, dsa, day(0)));
+    await own.engine.sync();
+    expect(await own.engine.snapshot()).toMatchObject({ pending: 0, dead: 0, lastError: null });
+    // The student's name for it, without what the server can't keep.
+    expect((await own.db.subjects.get(id))?.name).toBe(cleanText(name));
   });
 });

@@ -53,6 +53,12 @@ function waiting(page: Page): Promise<ServiceWorkerState | undefined> {
   });
 }
 
+/** The student comes back to this tab an hour later. */
+async function comeBackLater(page: Page): Promise<void> {
+  await page.clock.fastForward('01:00:00');
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+}
+
 /** Marks DSA present on Monday, on Classes without a connection, and waits until that is saved. */
 async function markOffline(page: Page): Promise<void> {
   await page.goto('/app/classes?date=2026-09-14');
@@ -258,6 +264,36 @@ test.describe('4.8 the app without a connection', { tag: '@smoke' }, () => {
     await expect(card(page, 'DSA')).toBeVisible();
   });
 
+  test('4.8 a page that is left while the browser looks for a new version holds up nothing', async ({
+    page,
+    context,
+    connection,
+  }) => {
+    test.slow();
+    await page.goto('/app');
+    await opensOffline(page);
+    const beside = await context.newPage();
+    await beside.goto('/help');
+    const letGo = connection.hold('/sw.js');
+    const before = connection.asked('/sw.js');
+    const looked = beside.evaluate(async () => {
+      await (await navigator.serviceWorker.getRegistration())?.update();
+    });
+    await expect.poll(() => connection.asked('/sw.js'), IN_ITS_TIME).toBeGreaterThan(before);
+    // In Safari whatever else a page asks of the registration waits for its turn behind that, and a
+    // page that has gone by then holds up all that comes after it, in every tab.
+    await page.goto('/app/settings');
+    await expect.poll(() => keptAddresses(page), IN_ITS_TIME).toContain('/app/settings');
+    await comeBackLater(page);
+    await page.goto('/app');
+    letGo();
+    await looked;
+    await beside.close();
+    connection.release();
+    await page.reload();
+    await expect.poll(() => releases(page), IN_ITS_TIME).toEqual([NEXT_RELEASE]);
+  });
+
   test('4.8 a new version says so in a tab that stays open, and “Reload” loads that tab alone', async ({
     page,
     context,
@@ -282,8 +318,7 @@ test.describe('4.8 the app without a connection', { tag: '@smoke' }, () => {
     // The student comes back to the first tab an hour later. While the browser is still looking for
     // the other tab, which has just been opened, it finds the older release for both.
     await expect(async () => {
-      await page.clock.fastForward('01:00:00');
-      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      await comeBackLater(page);
       await expect.poll(() => waiting(page)).toBe('installed');
     }).toPass();
     for (const tab of tabs) await expect(tab.getByText(NEW_VERSION)).toBeVisible();
@@ -379,8 +414,9 @@ test.describe('4.8 the app without a connection', { tag: '@smoke' }, () => {
     await page.goto('/app');
     await opensOffline(page);
     connection.takeWorkerAway();
-    // It comes while the older one is busy with the page: asked only then, Chromium forgets that it
-    // is to hand over. The older one may go while it's asked, which Safari reports as an error.
+    // It comes while the page is still loading, and has to let it finish: Chromium can fail what a
+    // page asks for at the moment of the hand-over. The older one may go while it's asked, which
+    // Safari reports as an error.
     await page.addInitScript(() => {
       navigator.serviceWorker
         .getRegistration()

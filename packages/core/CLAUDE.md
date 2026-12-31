@@ -30,7 +30,7 @@ step.
 | `src/onboarding/steps.ts` | The step to resume at (ONB-F-005) | Reloading onboarding |
 | `src/auth/password.ts` | Password rules and the strength meter (AUTH-F-001) | Sign-up, reset, AUTH-104 |
 | `src/auth/display-name.ts` | Display name rules (AUTH-F-002) | Sign-up, the welcome page |
-| `src/text.ts`, `src/text/graphemes.ts` | Code-point length (Postgres `char_length`), and `cleanText`: typed text without what can't be read or kept, such as a NUL; grapheme clusters, and which start with a letter or a digit | Any typed text or length limit, cutting names as a reader sees them |
+| `src/text.ts`, `src/text/clean.ts`, `src/text/graphemes.ts` | Code-point length (Postgres `char_length`), and `cleanText`: typed text without what can't be read or kept, such as a NUL; grapheme clusters, and which start with a letter or a digit | Any typed text or length limit, cutting names as a reader sees them |
 | `src/test-fixtures/` | For tests only (not exported, not in coverage): `nitt.ts` has NIT Trichy MCA rows, `marks.ts` makes marks | Writing a test |
 | `src/**/*.test.ts` | Vitest tests next to the code they prove; names carry the spec ID or section | Changing any rule |
 | `vitest.config.js` | Reporters and the 95% coverage gate (spec 14.1) | Coverage or test output |

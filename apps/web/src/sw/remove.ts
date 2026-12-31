@@ -6,15 +6,15 @@ declare const self: ServiceWorkerGlobalScope;
 export {};
 
 /**
- * Asked to hand over only while the other worker was busy with a page that was still loading,
- * Chromium forgot it: a minute later that one was still there.
+ * How often it asks to take over, the first time only after this long: a page that is still loading
+ * gets the time to finish. What a page asks for at the moment of the hand-over can fail in Chromium,
+ * and did in one page out of eight on GitHub's machines when it asked at once. And more than once:
+ * asked only while the older worker was busy, Chromium forgot it, and a minute later that one was
+ * still there.
  */
-const AGAIN_MS = 1000;
+const ASKS_EVERY_MS = 3000;
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(self.skipWaiting());
-  setTimeout(() => void self.skipWaiting(), AGAIN_MS);
-});
+setInterval(() => void self.skipWaiting(), ASKS_EVERY_MS);
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(

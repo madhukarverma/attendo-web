@@ -119,7 +119,7 @@ describe('8.4 today’s classes', () => {
   it('MOT-U-010 the page that a name opens can start from what its card stands on', async () => {
     device.broken = true;
     await openClasses();
-    // An effect hands it over, a moment after the screen shows it.
+    // Handed over once the cards are on the screen.
     await waitFor(() => {
       expect(handedOver('os')).toEqual({ subjects: [OS], marks: past('os', 1, 4) });
     });

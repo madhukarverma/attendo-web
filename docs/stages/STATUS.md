@@ -4,7 +4,7 @@ The handoff note between sessions. Each session starts from its summary (CLAUDE.
 session"); update it at the end of every task group: tick the box, then rewrite "Next action" and
 "Open issues". Never put secret values here.
 
-Last updated: 30 Dec 2026
+Last updated: 31 Dec 2026
 
 ## Stages
 
@@ -13,7 +13,7 @@ Last updated: 30 Dec 2026
 | 0 | Foundations | Awaiting the Owner's UAT: TG1 to TG19 merged; the drill, the LSP step and UAT are yours |
 | 1 | Identity, onboarding, college pack, public landing | Accepted 23 Dec 2026: TG1 to TG16 merged, live since the same day (0.1.0, then 0.1.1 on 24 Dec) |
 | 2 | Attendance core | In progress: TG1 to TG14 merged, all on staging; waits for your test there, then release 0.2.0 |
-| 3 | Timetable and calendar | Not started |
+| 3 | Timetable and calendar | In progress: plan approved 31 Dec 2026; its code merges once 0.2.0 is released |
 | 4 | Class groups, roles, moderation | Not started |
 | 5 | Notifications | Not started |
 | 6 | Tasks, focus, syllabus | Not started |
@@ -100,13 +100,33 @@ The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24
 - [x] TG14 `docs/stage2-close`: evidence, version 0.2.0 and the Owner's test (the steps of the test:
   [stage-02-evidence.md](stage-02-evidence.md))
 
+## Stage 3 task groups
+
+The plan is in [stage-03-plan.md](stage-03-plan.md), approved by the Owner on 31 Dec 2026.
+
+- [x] TG1 `docs/stage3-plan`: save the plan
+- [ ] TG2 `feat/stage3-semester-move`: moving to the next semester (#126, waits for 0.2.0)
+- [ ] TG3 `feat/stage3-core`: the rules of 5.4 and 5.5 (#124, waits for 0.2.0)
+- [ ] TG4 `feat/stage3-db`: the tables and the feed's function (#127, waits for 0.2.0)
+- [ ] TG5 `feat/stage3-ui-kit`: the components still missing (#125, waits for 0.2.0)
+- [ ] TG6 `feat/stage3-device-data`: what the screens read and write
+- [ ] TG7 `feat/stage3-timetable`: the weekly timetable
+- [ ] TG8 `feat/stage3-calendar`: the month and one's own events
+- [ ] TG9 `feat/stage3-classes`: Classes follows the day
+- [ ] TG10 `feat/stage3-home`: "Next class", "Exams" and choosing cards
+- [ ] TG11 `feat/stage3-feed`: the calendar link
+- [ ] TG12 `test/stage3-journeys`: the journeys through all of it
+- [ ] TG13 `feat/stage3-landing`: the timetable on the landing page
+- [ ] TG14 `docs/stage3-close`: evidence and the Owner's test
+
 ## Next action
 
 The Owner's test of Stage 2 on staging, about 20 minutes on a phone and a laptop
 ([stage-02-evidence.md](stage-02-evidence.md), "UAT and release"). Then the backups (under "Owner
 steps"), since production has students' data, and release 0.2.0 on the Owner's word (15.7): its
-version comes in a pull request of its own, after the week's library updates. Then the plan of
-Stage 3.
+version and the week's library updates are on `main`. Stage 3 is built beside it, in threads of its
+own, and none of its code merges before 0.2.0 is released. Then the move to Semester II comes first,
+as 0.2.1 after a test of five minutes, and the others follow one at a time.
 
 ## How things work now
 
@@ -551,7 +571,10 @@ commit status on each PR's head commit, started by Vercel's `repository_dispatch
 Dec 2026 it is one of `main`'s six required checks. If a preview's run fails before it reaches the
 page, rerun it by hand: Actions › Preview › Run workflow on `main`, with the PR branch's preview
 address and the head commit. Since TG15 `nightly.yml` runs the full Playwright set on four browsers,
-Lighthouse and the audits at 02:00 IST. Since TG16 `keep-alive.yml` queries both Supabase databases
+Lighthouse and the audits at 02:00 IST. Since 31 Dec 2026 (#122, ADR-0038) the `web` job also runs
+the app's real parts together on the local Supabase, without a browser (`apps/web/integration/`,
+part of gate 7 in spec 15.5): that is where proof goes first for what crosses from the app to the
+database, or from one device to another. Since TG16 `keep-alive.yml` queries both Supabase databases
 every 3 days. Locally: the app with `pnpm dev` (http://localhost:3000), Storybook with `pnpm
 storybook` (http://localhost:6006), the database with `pnpm exec supabase start` (see
 supabase/CLAUDE.md). Vercel builds from the root `vercel.json`: `main` is staging, and
@@ -597,7 +620,8 @@ Dec 2026).
   again each time, fetches nothing, and signing out fails with SYS-900. Nothing is lost, and a
   newer version on that device settles it, also in a tab beside the old one (TG5). For a rollback
   there's no cure but the next release, so v0.2.0's release record must say it
-  (`docs/runbooks/incident.md` does).
+  (`docs/runbooks/incident.md` does). That record also names what ADR-0021 holds back of what the
+  app ships: uuid 14 (#72).
 - Stage 2 TG5: not tried yet, only possible: on an iPhone, a tab of an older release that Safari
   has put to sleep could hold back the upgrade of the device's database, so a new tab would wait
   until the old one is opened or closed. Playwright's WebKit never puts a tab to sleep: try it on a
@@ -613,6 +637,10 @@ Dec 2026).
   student's data. PERF-N-001 asks for 2.5 s in three visits of four. Most people's first page is
   Home, which passes, and later visits have both pages within a second. What students' own phones
   need, Speed Insights will tell once it is on (OPS-N-005).
+- Stage 2 TG9: two devices that each add the same course while both are offline end up with it twice.
+  A subject's ID is a new one (4.4.3), and a code is compared only with the subjects that the device
+  knows. The student archives one of them, and its marks stay with it. Making one subject of two
+  would need a rule of its own for their marks.
 - Stage 2 TG10: Home shows all its cards until the device has said which of them the student hides.
   Nobody can hide one yet. With Stage 3's control a hidden card would show for a moment on each
   visit: keep the last layout where the first paint has it, or wait for it.
@@ -667,7 +695,8 @@ Dec 2026).
   widget too, and "sign up again" on `/verify-email` stays as it is.
 - Stage 1 TG7 (AUTH-109): only email sign-in checks `suspended_until`; a suspended student who
   signs in with Google gets in. Close the gap with suspension itself (CON-F-002, CON-F-004, Stage
-  4): the Google callback checks the same column before it lands.
+  4): the Google callback checks the same column before it lands. The calendar feed of Stage 3
+  (`ical_feed`, #127) looks neither at it nor at `deletion_requested_at`, which nothing sets yet.
 - Stage 1 (14.1 Visual): since TG15 the story checks compare every story in both themes with a
   baseline made in Playwright's container image (`packages/ui/e2e/__screenshots__/`), in CI too;
   a look changed on purpose remakes its baselines (`packages/ui/CLAUDE.md`), so the pull request
@@ -687,9 +716,8 @@ Dec 2026).
   an asymmetric key, so `getClaims` can verify locally.
 - Since TG13 the `security` job runs OSV-Scanner online in CI. The cloud sessions can't reach
   api.osv.dev; there, `osv-scanner scan source -L pnpm-lock.yaml --offline-vulnerabilities
-  --download-offline-databases` works (the database comes from storage.googleapis.com). Since #73
-  (23 Dec 2026) it finds 3 advisories below high (minimatch, in Storybook's and ESLint's tools
-  only), none blocking.
+  --download-offline-databases` works (the database comes from storage.googleapis.com). What it
+  finds below high doesn't block (see "Dependabot security updates" below).
 - PERF-N-003: public pages are at 137.3 KB of their 150 KB budget (ADR-0026) before any Attendo
   code. Stage 1's landing page has about 12 KB to spend; split anything bigger.
 - Turbo `--affected` and cached results apply only to pull requests; `main` runs every task with
@@ -731,9 +759,11 @@ Dec 2026).
   comes at the latest in Stage 10.
 - The guard hook is a guardrail, not a security boundary: it allows anything it can't parse, such
   as a file read inside `$(...)` in double quotes or a script run with `node -e`.
-- Dependabot security updates (on since 12 Dec 2026) can't fix the 3 advisories left in minimatch
-  (2 moderate, 1 low): the fixed majors are outside what their parents (dev tools) allow, so those
-  runs end in "update not possible". `pnpm audit --audit-level=high` and OSV stay green.
+- Dependabot security updates (on since 12 Dec 2026) can't fix the 5 advisories open on 31 Dec 2026,
+  2 in `glob` (1 moderate, 1 low) and 3 in `minimatch` (moderate), so those runs end in "update not
+  possible": tools that need an older major keep the bad version in the lockfile. Only tools have
+  them, Storybook's and ESLint's and those with which Sentry and Serwist take part in the build.
+  `pnpm audit --audit-level=high` and OSV stay green.
 - Since Stage 1 TG4, `profiles.display_name` written straight through the API (the column grant
   of Stage 0) skips the control-character rule that `record_consent` and the core rule apply. Add
   the check in a later migration once `handle_new_user` cleans metadata names the same way, so a
