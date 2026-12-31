@@ -59,7 +59,7 @@ export function SemesterMove({
         save={move}
         submitLabel={fill(copy.move.title, { semester })}
         onBack={onBack}
-        backLabel={copy.context.cancel}
+        backLabel={copy.cancel}
         onSaved={onMoved}
       />
     </>

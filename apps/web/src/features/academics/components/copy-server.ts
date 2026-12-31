@@ -1,12 +1,16 @@
 import 'server-only';
 import { getTranslations } from 'next-intl/server';
+import { sheetCopy } from '../../../lib/form-sheet/copy-server';
 import { onboardingCopy, type OnboardingCopy } from '../../onboarding';
 import type { AcademicsCopy, NextSemesterCopy, SubjectFormCopy, SubjectsCopy } from './copy';
 
 const KEEP_NAME = { name: '{name}' };
 const KEEP_SEMESTER = { semester: '{semester}' };
 
-async function subjectFormCopy({ subjects }: OnboardingCopy): Promise<SubjectFormCopy> {
+async function subjectFormCopy(
+  { subjects }: OnboardingCopy,
+  { save, cancel }: Pick<SubjectFormCopy, 'save' | 'cancel'>,
+): Promise<SubjectFormCopy> {
   const t = await getTranslations('academics.form');
   const { name, code, type, types, problems } = subjects;
   return {
@@ -31,20 +35,19 @@ async function subjectFormCopy({ subjects }: OnboardingCopy): Promise<SubjectFor
       t('colours.violet'),
       t('colours.red'),
     ],
-    save: t('save'),
-    cancel: t('cancel'),
+    save,
+    cancel,
   };
 }
 
 export async function subjectsCopy(): Promise<SubjectsCopy> {
-  const [t, common, errors, settings, steps] = await Promise.all([
+  const [t, sheet, steps] = await Promise.all([
     getTranslations('academics'),
-    getTranslations('common'),
-    getTranslations('errors'),
-    getTranslations('settings'),
+    sheetCopy(),
     onboardingCopy(),
   ]);
   return {
+    ...sheet,
     subjects: {
       title: t('subjects.title'),
       lead: t('subjects.lead', KEEP_SEMESTER),
@@ -66,7 +69,7 @@ export async function subjectsCopy(): Promise<SubjectsCopy> {
       archivedOne: t('subjects.archivedOne', KEEP_NAME),
       restoredOne: t('subjects.restoredOne', KEEP_NAME),
     },
-    form: await subjectFormCopy(steps),
+    form: await subjectFormCopy(steps, sheet),
     courses: {
       title: t('courses.title'),
       thisSemester: steps.subjects.courses,
@@ -77,19 +80,11 @@ export async function subjectsCopy(): Promise<SubjectsCopy> {
       back: steps.back,
       add: t('courses.add'),
     },
-    close: common('close'),
-    failed: errors('SYS-900'),
-    retry: common('retry'),
-    reportProblem: settings('reportProblem'),
   };
 }
 
 export async function academicsCopy(): Promise<AcademicsCopy> {
-  const [t, common, subjects] = await Promise.all([
-    getTranslations('academics'),
-    getTranslations('common'),
-    subjectsCopy(),
-  ]);
+  const [t, subjects] = await Promise.all([getTranslations('academics'), subjectsCopy()]);
   return {
     ...subjects,
     context: {
@@ -100,8 +95,6 @@ export async function academicsCopy(): Promise<AcademicsCopy> {
       note: t('context.note'),
       change: t('context.change'),
       changeCollege: t('context.changeCollege'),
-      save: t('context.save'),
-      cancel: t('context.cancel'),
     },
     pick: { title: t('pick.title'), lead: t('pick.lead'), save: t('pick.save') },
     move: {
@@ -111,8 +104,6 @@ export async function academicsCopy(): Promise<AcademicsCopy> {
       doneTitle: t('move.doneTitle', KEEP_SEMESTER),
       done: t('move.done', KEEP_SEMESTER),
     },
-    loading: common('loading'),
-    stillLoading: common('stillLoading'),
   };
 }
 

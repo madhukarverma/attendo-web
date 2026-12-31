@@ -8,7 +8,9 @@
     "loading": "Loading",
     "stillLoading": "Still loading. Check your connection.",
     "retry": "Try again",
-    "close": "Close"
+    "close": "Close",
+    "save": "Save",
+    "cancel": "Cancel"
   },
   "notFound": {
     "title": "This page doesn't exist",
@@ -514,9 +516,7 @@
       "semester": "Semester",
       "note": "Each semester keeps its own subjects. Changing the semester doesn't delete any of them.",
       "change": "Change programme or semester",
-      "changeCollege": "Change college",
-      "save": "Save",
-      "cancel": "Cancel"
+      "changeCollege": "Change college"
     },
     "pick": {
       "title": "Your subjects",
@@ -581,9 +581,7 @@
         "green": "Green",
         "violet": "Violet",
         "red": "Red"
-      },
-      "save": "Save",
-      "cancel": "Cancel"
+      }
     }
   },
   "home": {
