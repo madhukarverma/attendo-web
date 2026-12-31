@@ -11,7 +11,6 @@ import { LinkLabel } from '../../../lib/link-status';
 import { useDeviceSync } from '../../../lib/sync/sync-provider';
 import { useStudent } from '../../academics';
 import type { StudentEvent } from '../college-events';
-import { detailsOf } from '../event-details';
 import { useChosenDay } from '../hooks/use-chosen-day';
 import { useEventChanges } from '../hooks/use-event-changes';
 import type { StudentCalendar } from '../hooks/use-student-days';
@@ -129,11 +128,8 @@ export function CalendarDays({ copy, calendar }: CalendarDaysProps) {
         >
           <sheet.part.value.EventForm
             copy={copy}
-            start={
-              edited === null
-                ? { title: '', kind: 'exam', startsOn: date, endsOn: date, note: '' }
-                : { ...detailsOf(edited), note: edited.note ?? '' }
-            }
+            event={edited}
+            date={date}
             pending={changes.pending}
             problem={sheet.failed && <DeviceError copy={copy} />}
             onSave={(details) => {

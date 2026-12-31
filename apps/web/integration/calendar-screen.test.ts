@@ -35,9 +35,13 @@ async function openCalendar(page: Page, date: string): Promise<void> {
   await screen.findByRole('grid');
 }
 
-/** What the chosen day's agenda says, or null while there is none of that day. */
+/**
+ * What the chosen day's agenda says, or null while it is another day's. The tests may run on that
+ * very day.
+ */
 function agenda(day: string): string | null {
-  return screen.queryByRole('region', { name: day })?.textContent ?? null;
+  const name = (given: string) => given === day || given === `Today, ${day}`;
+  return screen.queryByRole('region', { name })?.textContent ?? null;
 }
 
 /** Whether the month has a day with exactly this on it. */
@@ -132,9 +136,11 @@ describe('CAL-F-002 the student’s own events, on this page and on their other 
     await screen.findByText('Trip deleted');
     await expect.poll(() => agenda('Thu, 12 Nov')).toContain('No events');
     await expect.poll(() => eventsOn(device)).toEqual([]);
-    await user.click(await button('Undo'));
+    // Pressed twice, as a hasty thumb does, it is still one event, and the same.
+    await user.dblClick(await button('Undo'));
     await expect.poll(() => agenda('Thu, 12 Nov')).toContain('TripEventAdded by you');
     await expect.poll(() => eventsOn(device)).toEqual(['Trip, event, 2026-11-12 to 2026-11-12']);
+    expect(await device.db.personal_events.count()).toBe(1);
   });
 
   test('CAL-F-002 4.4.5 deleted on the other device while its form is open here, it closes the form and says so', async () => {

@@ -1,7 +1,7 @@
 import type { EventDetails } from '@attendo/core';
 import { watchRows, type SyncRows } from '@attendo/sync';
 import { followDevice } from '../../lib/sync/device-read';
-import { addRow, changeRow, removeRow } from '../../lib/sync/device-rows';
+import { addRow, changeRow, removeRow, restoreRow } from '../../lib/sync/device-rows';
 import type { DeviceReader } from '../../lib/sync/use-device-data';
 
 // The student's own events on this device (CAL-F-002, spec 6.4): followed as they change, and
@@ -51,4 +51,9 @@ export function editEvent(
 
 export function deleteEvent(userId: string, id: string): Promise<unknown> {
   return removeRow(userId, 'personal_events', id);
+}
+
+/** Brings a deleted event back. */
+export function restoreEvent(userId: string, id: string): Promise<EventRow | null> {
+  return restoreRow(userId, 'personal_events', id);
 }

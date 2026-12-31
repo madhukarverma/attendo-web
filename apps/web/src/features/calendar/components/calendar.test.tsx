@@ -23,7 +23,12 @@ const known = vi.hoisted((): { calendar: Loaded<StudentCalendar | null> } => ({
   calendar: { state: 'loading' },
 }));
 vi.mock('../hooks/use-student-days', () => ({ useStudentDays: () => known.calendar }));
-const store = vi.hoisted(() => ({ addEvent: vi.fn(), editEvent: vi.fn(), deleteEvent: vi.fn() }));
+const store = vi.hoisted(() => ({
+  addEvent: vi.fn(),
+  editEvent: vi.fn(),
+  deleteEvent: vi.fn(),
+  restoreEvent: vi.fn(),
+}));
 vi.mock('../event-store', () => store);
 /** The sheet's chunk. */
 const chunk = vi.hoisted(() => ({ arrival: Promise.resolve<unknown>(undefined) }));
@@ -34,6 +39,7 @@ vi.mock('./event-sheet', async (original) => {
 
 const { Calendar } = await import('./calendar');
 const { calendarCopy } = await import('./copy-server');
+const { Toasts } = await import('../../../lib/toasts');
 const copy = await calendarCopy();
 
 const user = userEvent.setup();
@@ -62,7 +68,12 @@ const CALENDAR: StudentCalendar = {
 
 function open(calendar: Loaded<StudentCalendar | null> = { state: 'ready', value: CALENDAR }) {
   known.calendar = calendar;
-  return render(<Calendar copy={copy} />);
+  return render(
+    <>
+      <Calendar copy={copy} />
+      <Toasts label="Messages" />
+    </>,
+  );
 }
 
 async function type(label: string, value: string) {
@@ -169,8 +180,7 @@ describe('CAL-F-002 an event’s form', () => {
   it('CAL-F-002 keeps what was typed when the device can’t save or delete it, and says so', async () => {
     const full = new Error('QuotaExceededError');
     store.editEvent.mockRejectedValueOnce(full);
-    store.deleteEvent.mockRejectedValueOnce(full).mockResolvedValue(undefined);
-    store.addEvent.mockRejectedValue(full);
+    store.deleteEvent.mockRejectedValueOnce(full);
     open();
     await user.click(button('Edit Quiz'));
     await screen.findByRole('dialog');
@@ -187,6 +197,33 @@ describe('CAL-F-002 an event’s form', () => {
     expect(store.deleteEvent).toHaveBeenCalledExactlyOnceWith('user-1', 'quiz');
   });
 
+  it('CAL-F-002 offers "Undo" again when the device couldn’t bring the event back', async () => {
+    store.deleteEvent.mockResolvedValue(undefined);
+    store.restoreEvent
+      .mockRejectedValueOnce(new Error('QuotaExceededError'))
+      .mockResolvedValue({ starts_on: '2026-09-15', ends_on: '2026-09-15' });
+    open();
+    await user.click(button('Edit Quiz'));
+    await screen.findByRole('dialog');
+    await user.click(form().getByRole('button', { name: 'Delete' }));
+    await user.click(await screen.findByRole('button', { name: 'Undo' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('(SYS-900)');
+    await waitFor(() => {
+      expect(screen.getAllByRole('button', { name: 'Undo' })).toHaveLength(1);
+    });
+    await user.click(button('Undo'));
+    await waitFor(() => {
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+    await waitFor(() => {
+      expect(store.restoreEvent.mock.calls).toEqual([
+        ['user-1', 'quiz'],
+        ['user-1', 'quiz'],
+      ]);
+    });
+    expect(store.addEvent).not.toHaveBeenCalled();
+  });
+
   it('CAL-F-002 4.4.5 hears that the event is gone from this device when it saves', async () => {
     store.editEvent.mockResolvedValue(null);
     open();
@@ -196,9 +233,8 @@ describe('CAL-F-002 an event’s form', () => {
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).toBeNull();
     });
-    expect(screen.getAllByRole('status').map(({ textContent }) => textContent)).not.toContain(
-      'Quiz saved.',
-    );
+    await screen.findByText('Quiz was deleted in the meantime.');
+    expect(screen.queryByText('Quiz saved.')).toBeNull();
     expect(document.activeElement).toBe(button('Edit Quiz'));
   });
 });

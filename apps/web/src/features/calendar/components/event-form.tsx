@@ -9,6 +9,7 @@ import {
   type EventInput,
   type EventProblem,
   type FieldError,
+  type IsoDate,
   type PersonalEventKind,
 } from '@attendo/core';
 import { Button } from '@attendo/ui/components/button';
@@ -19,6 +20,7 @@ import type { ReactNode } from 'react';
 import { FormButtons } from '../../../lib/form-sheet/form-buttons';
 import { Form } from '../../../lib/forms/form';
 import { useCheckedForm } from '../../../lib/forms/use-checked-form';
+import type { StudentEvent } from '../college-events';
 import type { CalendarCopy, EventFormCopy } from './copy';
 
 // The form of a student's own event (CAL-F-002), for a new one and for one they change. The checks
@@ -26,15 +28,17 @@ import type { CalendarCopy, EventFormCopy } from './copy';
 
 export interface EventFormProps {
   copy: Pick<CalendarCopy, 'form' | 'kinds' | 'save' | 'cancel'>;
-  /** What the fields start with. */
-  start: EventInput;
+  /** The event to change; null for a new one. */
+  event: StudentEvent | null;
+  /** The day of a new one, until the student chooses another. */
+  date: IsoDate;
   pending: boolean;
   /** Why the last save saved nothing, above the buttons. */
   problem?: ReactNode;
   onSave: (details: EventDetails) => void;
   onCancel: () => void;
   /** For an event that is there. */
-  onDelete?: () => void;
+  onDelete?: (() => void) | undefined;
 }
 
 function problemText(
@@ -53,9 +57,18 @@ function problemText(
   }
 }
 
+/** What the fields start with. */
+function startOf({ event, date }: Pick<EventFormProps, 'event' | 'date'>): EventInput {
+  if (event === null) return { title: '', kind: 'exam', startsOn: date, endsOn: date, note: '' };
+  const { title, kind, startsOn, endsOn, note } = event;
+  // The database takes no other kind from a student.
+  return { title, kind: kind as PersonalEventKind, startsOn, endsOn, note: note ?? '' };
+}
+
 export function EventForm({
   copy,
-  start,
+  event,
+  date,
   pending,
   problem,
   onSave,
@@ -64,7 +77,7 @@ export function EventForm({
 }: EventFormProps) {
   const words = copy.form;
   const { draft, change, field, onSubmit, alert } = useCheckedForm({
-    start: () => start,
+    start: () => startOf({ event, date }),
     check: checkEvent,
     say: (wrong) => problemText(wrong, words.problems),
     onSave,
@@ -111,7 +124,7 @@ export function EventForm({
       {alert}
       {problem}
       <FormButtons copy={copy} pending={pending} onCancel={onCancel}>
-        {onDelete && (
+        {onDelete !== undefined && (
           <Button type="button" variant="danger" onClick={onDelete} disabled={pending}>
             {words.delete}
           </Button>
