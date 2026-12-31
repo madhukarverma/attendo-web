@@ -4,7 +4,7 @@ The handoff note between sessions. Each session starts from its summary (CLAUDE.
 session"); update it at the end of every task group: tick the box, then rewrite "Next action" and
 "Open issues". Never put secret values here.
 
-Last updated: 31 Dec 2026
+Last updated: 1 Jan 2027
 
 ## Stages
 
@@ -13,7 +13,7 @@ Last updated: 31 Dec 2026
 | 0 | Foundations | Awaiting the Owner's UAT: TG1 to TG19 merged; the drill, the LSP step and UAT are yours |
 | 1 | Identity, onboarding, college pack, public landing | Accepted 23 Dec 2026: TG1 to TG16 merged, live since the same day (0.1.0, then 0.1.1 on 24 Dec) |
 | 2 | Attendance core | In progress: TG1 to TG14 merged, all on staging; waits for your test there, then release 0.2.0 |
-| 3 | Timetable and calendar | In progress: plan approved 31 Dec 2026; its code merges once 0.2.0 is released |
+| 3 | Timetable and calendar | In progress: plan approved 31 Dec 2026; all of it is built, and merges once 0.2.0 is released |
 | 4 | Class groups, roles, moderation | Not started |
 | 5 | Notifications | Not started |
 | 6 | Tasks, focus, syllabus | Not started |
@@ -102,31 +102,36 @@ The plan is in [stage-02-plan.md](stage-02-plan.md), approved by the Owner on 24
 
 ## Stage 3 task groups
 
-The plan is in [stage-03-plan.md](stage-03-plan.md), approved by the Owner on 31 Dec 2026.
+The plan is in [stage-03-plan.md](stage-03-plan.md), approved by the Owner on 31 Dec 2026. All of it
+is built, reviewed and tested together. It waits for 0.2.0, then goes in one part at a time: #126,
+#124, #127, #125, #131, #135, #136, #134, #133, the calendar link, #138, #137, the close.
 
 - [x] TG1 `docs/stage3-plan`: save the plan
-- [ ] TG2 `feat/stage3-semester-move`: moving to the next semester (#126, waits for 0.2.0)
-- [ ] TG3 `feat/stage3-core`: the rules of 5.4 and 5.5 (#124, waits for 0.2.0)
-- [ ] TG4 `feat/stage3-db`: the tables and the feed's function (#127, waits for 0.2.0)
-- [ ] TG5 `feat/stage3-ui-kit`: the components still missing (#125, waits for 0.2.0)
-- [ ] TG6 `feat/stage3-device-data`: what the screens read and write
-- [ ] TG7 `feat/stage3-timetable`: the weekly timetable
-- [ ] TG8 `feat/stage3-calendar`: the month and one's own events
-- [ ] TG9 `feat/stage3-classes`: Classes follows the day
-- [ ] TG10 `feat/stage3-home`: "Next class", "Exams" and choosing cards
-- [ ] TG11 `feat/stage3-feed`: the calendar link
-- [ ] TG12 `test/stage3-journeys`: the journeys through all of it
-- [ ] TG13 `feat/stage3-landing`: the timetable on the landing page
-- [ ] TG14 `docs/stage3-close`: evidence and the Owner's test
+- [ ] TG2 `feat/stage3-semester-move`: moving to the next semester (#126, goes out as 0.2.1)
+- [ ] TG3 `feat/stage3-core`: the rules of 5.4 and 5.5 (#124)
+- [ ] TG4 `feat/stage3-db`: the tables and the feed's function (#127)
+- [ ] TG5 `feat/stage3-ui-kit`: the components still missing (#125)
+- [ ] TG6 `feat/stage3-device-data`: what the screens read and write (#131)
+- [ ] TG7 `feat/stage3-timetable`: the weekly timetable (#134)
+- [ ] TG8 `feat/stage3-calendar`: the month and one's own events (#133)
+- [ ] TG9 `feat/stage3-classes`: Classes follows the day (#135)
+- [ ] TG10 `feat/stage3-home`: "Next class", "Exams" and choosing cards (#136)
+- [ ] TG11 `feat/stage3-feed`: the calendar link (not pushed: it waits for the values of
+  `ICAL_TOKEN_PEPPER`, under "Owner steps")
+- [ ] TG12 `test/stage3-journeys`: the journeys through all of it (#138)
+- [ ] TG13 `feat/stage3-landing`: the timetable on the landing page (#137)
+- [ ] TG14 `docs/stage3-close`: evidence and the Owner's test (not pushed: it is built on
+  the calendar link)
 
 ## Next action
 
 The Owner's test of Stage 2 on staging, about 20 minutes on a phone and a laptop
 ([stage-02-evidence.md](stage-02-evidence.md), "UAT and release"). Then the backups (under "Owner
 steps"), since production has students' data, and release 0.2.0 on the Owner's word (15.7): its
-version and the week's library updates are on `main`. Stage 3 is built beside it, in threads of its
-own, and none of its code merges before 0.2.0 is released. Then the move to Semester II comes first,
-as 0.2.1 after a test of five minutes, and the others follow one at a time.
+version and the week's library updates are on `main`. Stage 3 is built too, and none of its code
+merges before 0.2.0 is released. Then the move to Semester II comes first, as 0.2.1 after a test of
+five minutes, and the others follow one at a time. Stage 4's plan
+([#139](https://github.com/madhukarverma/attendo-web/pull/139)) waits for the Owner's approval.
 
 ## How things work now
 
@@ -192,7 +197,8 @@ page that names a file the worker lacks is shown and not kept. A preview and a r
 every file on the list (`scripts/check-service-worker.mjs`), since one that is missing would keep
 the worker from installing. In Playwright the worker is blocked but in the tests that need it
 (`serviceWorkers: 'allow'`): `page.route` sees nothing that it fetches, and in WebKit nothing of a
-page that has one.
+page that has one. Nor does `page.route` stop what a page sends while its test ends: a test that
+keeps a shared student's changes from the server leaves the page first (`about:blank`).
 
 A new release's worker waits, so that no open page loses its files. Each page under `/app` asks it
 whether it is of that release (`lib/pwa/new-release.ts`): one that isn't says "A new version is
@@ -588,6 +594,8 @@ Dec 2026).
   and the emails.
 - Backups, before the next release: the TG16 step below. Production has students' data since
   26 Dec 2026, and the Release workflow stops until it can back that up (16.4).
+- Stage 3 TG11: `ICAL_TOKEN_PEPPER` in Vercel, two random values of 32 characters or more, one for
+  Preview and one for Production. No version with the calendar link builds without them.
 - With the next release, for you to know: `/privacy` gets its version of 26 Dec 2026. It says that
   sign-up tells whether an email has an account, as you asked (ADR-0037), and names one more cookie.
 - ADR-0034: 60 students an hour may sign up from one network, not the spec's 3. It was accepted
@@ -642,8 +650,16 @@ Dec 2026).
   knows. The student archives one of them, and its marks stay with it. Making one subject of two
   would need a rule of its own for their marks.
 - Stage 2 TG10: Home shows all its cards until the device has said which of them the student hides.
-  Nobody can hide one yet. With Stage 3's control a hidden card would show for a moment on each
-  visit: keep the last layout where the first paint has it, or wait for it.
+  Nobody can hide one yet. Stage 3's control (#136) keeps the last layout where the first paint has
+  it. What is left is the first visit on a new device: the attendance card shows there until the
+  first sync, also to a student who hides it. For the Owner to confirm.
+- Stage 3, once its parts are on `main`: nothing limits how many classes or events a student saves
+  (`sync_push` could), and a password reset leaves a calendar link on without saying so. For the
+  Owner to confirm: `robots.txt` lets calendar apps in to `/api/ical/`, and "Sign out everywhere"
+  leaves a calendar link on, and says so.
+- Stage 1 TG12: after a session that ended without a sign-out, the next student on that browser sees
+  the last one's theme until their own first sync. The copy that the first paint reads doesn't say
+  whose it is; Home's does (#136).
 - Stage 1 TG11: subjects saved for a semester the student then left by going Back in onboarding
   stay on the device and sync as subjects of that term. If the server refuses them (a term of
   another programme), they stay queued and step 3 keeps showing SYNC-203, then SYNC-204, since it
