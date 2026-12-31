@@ -3,6 +3,7 @@ import { watchMeta } from '@attendo/sync';
 import { followDevice } from '../../lib/sync/device-read';
 import { syncNow, writeOnDevice } from '../../lib/sync/device-write';
 import type { DeviceReader } from '../../lib/sync/use-device-data';
+import { tryInTime } from '../../lib/try-in-time';
 import {
   changeSemesterAction,
   subjectIdentity,
@@ -76,6 +77,9 @@ function moveSubjects(
   );
 }
 
+/** The move is done by then: the student doesn't wait longer for its sending. */
+const SEND_FOR_MS = 8000;
+
 export interface SemesterChange {
   institutionId: string;
   /** The ID of the term to leave. */
@@ -102,6 +106,6 @@ export async function moveSemester(
   const changed = await changeSemesterAction({ institutionId, programmeId, termId });
   if (!changed.ok) return changed;
   await moveSubjects(userId, { from, to: termId }, drafts);
-  await syncNow(userId);
+  await tryInTime(syncNow(userId), SEND_FOR_MS);
   return changed;
 }

@@ -1,10 +1,9 @@
 'use client';
 import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { useEffect, useEffectEvent, useState } from 'react';
-import { inTime, isLate } from '../../../lib/in-time';
 import type { Loaded } from '../../../lib/loading';
-import { reportLazily } from '../../../lib/sentry/report-lazily';
 import { useDeviceSync } from '../../../lib/sync/sync-provider';
+import { tryInTime } from '../../../lib/try-in-time';
 import { collegeQuery, studentQuery, type College, type Student } from '../student-queries';
 
 export interface StudentContext {
@@ -66,13 +65,9 @@ export function useAskAgain(termId: string | null, empty: boolean): boolean {
   useEffect(() => {
     if (!empty) return;
     let live = true;
-    inTime(ask(), ASK_FOR_MS)
-      .catch((error: unknown) => {
-        if (!isLate(error)) reportLazily(error);
-      })
-      .finally(() => {
-        if (live) setAsked(termId);
-      });
+    void tryInTime(ask(), ASK_FOR_MS).then(() => {
+      if (live) setAsked(termId);
+    });
     return () => {
       live = false;
       setAsked(null);

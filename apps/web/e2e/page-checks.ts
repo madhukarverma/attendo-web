@@ -44,6 +44,10 @@ export function layoutShift(page: Page): Promise<number> {
   return page.evaluate(
     () =>
       new Promise<number>((resolve) => {
+        if (!PerformanceObserver.supportedEntryTypes.includes('layout-shift')) {
+          resolve(0);
+          return;
+        }
         const observer = new PerformanceObserver((list) => {
           resolve(
             list
@@ -53,9 +57,7 @@ export function layoutShift(page: Page): Promise<number> {
         });
         // Every page has this one, so an answer comes also without a jump.
         for (const type of ['layout-shift', 'navigation']) {
-          if (PerformanceObserver.supportedEntryTypes.includes(type)) {
-            observer.observe({ type, buffered: true });
-          }
+          observer.observe({ type, buffered: true });
         }
       }),
   );
