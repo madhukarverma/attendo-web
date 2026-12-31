@@ -62,6 +62,9 @@ export interface SubjectsCopy extends SheetCopy {
   };
 }
 
+/** What a screen shows a student without subjects (9.12). */
+export type NoSubjectsCopy = Record<'title' | 'text' | 'action', string>;
+
 export interface AcademicsCopy extends SubjectsCopy {
   context: {
     title: string;

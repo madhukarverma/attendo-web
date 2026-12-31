@@ -2,7 +2,13 @@ import 'server-only';
 import { getTranslations } from 'next-intl/server';
 import { sheetCopy } from '../../../lib/form-sheet/copy-server';
 import { onboardingCopy, type OnboardingCopy } from '../../onboarding';
-import type { AcademicsCopy, NextSemesterCopy, SubjectFormCopy, SubjectsCopy } from './copy';
+import type {
+  AcademicsCopy,
+  NextSemesterCopy,
+  NoSubjectsCopy,
+  SubjectFormCopy,
+  SubjectsCopy,
+} from './copy';
 
 const KEEP_NAME = { name: '{name}' };
 const KEEP_SEMESTER = { semester: '{semester}' };
@@ -81,6 +87,11 @@ export async function subjectsCopy(): Promise<SubjectsCopy> {
       add: t('courses.add'),
     },
   };
+}
+
+export async function noSubjectsCopy(): Promise<NoSubjectsCopy> {
+  const t = await getTranslations('academics.noSubjects');
+  return { title: t('title'), text: t('text'), action: t('action') };
 }
 
 export async function academicsCopy(): Promise<AcademicsCopy> {

@@ -7,6 +7,7 @@ import { subjectNumbers } from '../class-rows';
 // well.
 
 vi.mock('next-intl/server', () => import('../../../test/intl'));
+vi.mock('../../academics', () => import('../../../test/classes'));
 
 const { subjectCopy } = await import('./copy-server');
 const { outlookText } = await import('./mark-text');

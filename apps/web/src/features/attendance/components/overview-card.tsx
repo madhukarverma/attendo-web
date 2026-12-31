@@ -7,11 +7,11 @@ import { useId, useRef, useState } from 'react';
 import { fill } from '../../../lib/copy';
 import { Loading } from '../../../lib/loading';
 import { formatPercent } from '../../../lib/numbers';
+import { NoSubjects } from '../../academics';
 import { useTermMarks } from '../hooks/use-term-marks';
 import { overview, type Overview } from '../overview';
 import { ClassNote } from './class-note';
 import type { OverviewCopy } from './copy';
-import { NoSubjects } from './no-subjects';
 import { ToneChip } from './tone-chip';
 
 // Home's attendance card (spec 8.3, HOME-F-002): how the whole semester stands in one number, with
