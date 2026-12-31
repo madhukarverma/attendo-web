@@ -47,13 +47,13 @@ function transitionsEnded(page: Page): Promise<void> {
   });
 }
 
-/** What the browser recorded of one kind since the page opened; null where it doesn't know it. */
-function recorded(page: Page, kind: string): Promise<{ value: number; text: string }[] | null> {
+/** What the browser recorded of one kind since the page opened; nothing where it doesn't know it. */
+function recorded(page: Page, kind: string): Promise<{ value: number; text: string }[]> {
   return page.evaluate(
     (kind) =>
       new Promise((resolve) => {
         if (!PerformanceObserver.supportedEntryTypes.includes(kind)) {
-          resolve(null);
+          resolve([]);
           return;
         }
         const observer = new PerformanceObserver((list) => {
@@ -77,20 +77,20 @@ function recorded(page: Page, kind: string): Promise<{ value: number; text: stri
 /** How much the page has jumped since it opened (CLS, PERF-N-001); 0 in WebKit, which can't say. */
 export async function layoutShift(page: Page): Promise<number> {
   const shifts = await recorded(page, 'layout-shift');
-  return shifts?.reduce((sum, { value }) => sum + value, 0) ?? 0;
+  return shifts.reduce((sum, { value }) => sum + value, 0);
 }
 
 /**
  * The text of what the browser takes for the page's main content, its largest paint (LCP,
- * PERF-N-001), once nothing fades any more; null in a browser that can't say.
+ * PERF-N-001), once nothing fades any more. Only Chromium's answer says how Lighthouse will judge the
+ * page: WebKit also counts text that fades in.
  */
-export async function mainContent(page: Page): Promise<string | null> {
+export async function mainContent(page: Page): Promise<string | undefined> {
   await transitionsEnded(page);
   // What the end of a fade paints is recorded a frame later. An animation takes real frames, also
   // where the test has a clock of its own.
   await page.evaluate(() => document.body.animate([], 50).finished.then(() => undefined));
-  const paints = await recorded(page, 'largest-contentful-paint');
-  return paints && (paints.at(-1)?.text ?? '');
+  return (await recorded(page, 'largest-contentful-paint')).at(-1)?.text;
 }
 
 /** An error the page announces, by its code: Next.js's route announcer is an alert too. */

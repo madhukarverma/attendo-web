@@ -207,6 +207,25 @@ describe('4.8 a new version says so', () => {
     expect(tell).not.toHaveBeenCalled();
   });
 
+  it('4.8 also when the look is answered before the browser says that it installs', async () => {
+    const active = new Worker(OWN);
+    const registration = new Registration(active);
+    const found = new Worker();
+    found.state = 'parsed';
+    active.look = () => {
+      registration.installing = found;
+    };
+    watch(registration);
+    comeBack(HOUR_MS);
+    await settle();
+    found.become('installing');
+    registration.find(found);
+    registration.installed();
+    await vi.waitFor(() => {
+      expect(tell).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('4.8 one that never installs is no new version', async () => {
     const registration = new Registration();
     watch(registration);
