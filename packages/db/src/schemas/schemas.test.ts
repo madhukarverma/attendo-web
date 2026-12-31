@@ -1,7 +1,9 @@
 import { attendanceMarkId } from '@attendo/core';
 import { describe, expect, test } from 'vitest';
 import { attendanceMarkRowSchema } from './attendance-marks';
+import { personalEventRowSchema } from './personal-events';
 import { subjectRowSchema } from './subjects';
+import { timetableSlotRowSchema } from './timetable-slots';
 import { userPreferencesDefaults, userPreferencesRowSchema } from './user-preferences';
 
 const USER_PREFERENCES_DEFAULTS = userPreferencesDefaults();
@@ -118,6 +120,107 @@ describe('SEC-S-007 mark rows match the database checks and sync_push (D2)', () 
   ])('%s is refused (%s)', (_label, field, change) => {
     const { error } = attendanceMarkRowSchema.safeParse({ ...mark, ...change });
     expect(error?.issues.map(({ path }) => path.join('.'))).toContain(field);
+  });
+});
+
+/** What every row the device makes has, and what the server adds to it. */
+const made = {
+  user_id: USER,
+  client_updated_at: '2026-09-15T03:30:00.000Z',
+  deleted_at: null,
+};
+const fromServer = {
+  client_updated_at: '2026-09-15T03:30:00+00:00',
+  updated_at: '2026-09-15T03:30:01.123456+00:00',
+  created_at: '2026-09-15T03:30:01.123456+00:00',
+  sync_seq: 42,
+};
+const fieldsRefused = (error?: { issues: { path: PropertyKey[] }[] }) =>
+  error?.issues.map(({ path }) => path.join('.'));
+
+describe('SEC-S-007 TT-F-001 timetable rows match the database checks and sync_push', () => {
+  const slot = {
+    ...made,
+    id: '0190d6a2-3333-7000-8000-000000000001',
+    subject_id: subject.id,
+    weekday: 1,
+    starts_at: '09:00',
+    ends_at: '09:55',
+    room: 'B201',
+  };
+
+  test.each([
+    ['one the device made', {}],
+    ['one the server sent back', fromServer],
+    [
+      'a whole Sunday without a room',
+      { weekday: 7, starts_at: '00:00', ends_at: '23:59', room: null },
+    ],
+    ['a room of 30 astral letters', { room: '𝔸'.repeat(30) }],
+  ])('%s is accepted', (_label, change) => {
+    expect(timetableSlotRowSchema.parse({ ...slot, ...change })).toEqual({ ...slot, ...change });
+  });
+
+  test.each([
+    ['an unknown key', '', { teacher: 'A' }],
+    ['weekday 0', 'weekday', { weekday: 0 }],
+    ['weekday 8', 'weekday', { weekday: 8 }],
+    ['an end before the start (TT-401)', 'ends_at', { ends_at: '08:55' }],
+    ['an end at the start (TT-401)', 'ends_at', { ends_at: '09:00' }],
+    ['24:00', 'ends_at', { ends_at: '24:00' }],
+    ['a time with seconds', 'starts_at', { starts_at: '09:00:00' }],
+    ['a time without its zero', 'starts_at', { starts_at: '9:00' }],
+    ['an empty room', 'room', { room: '' }],
+    ['a room of 31 characters', 'room', { room: 'x'.repeat(31) }],
+    ['a subject ID that is not a UUID', 'subject_id', { subject_id: 'dsa' }],
+  ])('%s is refused (%s)', (_label, field, change) => {
+    const { error } = timetableSlotRowSchema.safeParse({ ...slot, ...change });
+    expect(fieldsRefused(error)).toContain(field);
+  });
+});
+
+describe('SEC-S-007 CAL-F-002 event rows match the database checks and sync_push', () => {
+  const event = {
+    ...made,
+    id: '0190d6a2-4444-7000-8000-000000000001',
+    starts_on: '2026-10-05',
+    ends_on: '2026-10-07',
+    kind: 'exam',
+    title: 'Retest',
+    note: 'Units 1 and 2',
+  };
+
+  test.each([
+    ['one the device made', {}],
+    ['one the server sent back', fromServer],
+    ['one of a day, without a note', { ends_on: '2026-10-05', note: null }],
+    [
+      'one at every limit',
+      {
+        starts_on: '2000-01-01',
+        ends_on: '2099-12-31',
+        title: '𝔸'.repeat(120),
+        note: '𝔸'.repeat(500),
+      },
+    ],
+  ])('%s is accepted', (_label, change) => {
+    expect(personalEventRowSchema.parse({ ...event, ...change })).toEqual({ ...event, ...change });
+  });
+
+  test.each([
+    ['an unknown key', '', { source: 'official' }],
+    ['a kind that is the college’s', 'kind', { kind: 'classes_start' }],
+    ['an end before the start (CAL-411)', 'ends_on', { ends_on: '2026-10-04' }],
+    ['a day before 2000', 'starts_on', { starts_on: '1999-12-31' }],
+    ['a day after 2099', 'ends_on', { ends_on: '2100-01-01' }],
+    ['a day that does not exist', 'ends_on', { ends_on: '2026-11-31' }],
+    ['a blank title', 'title', { title: '   ' }],
+    ['a title of 121 characters', 'title', { title: 'x'.repeat(121) }],
+    ['an empty note', 'note', { note: '' }],
+    ['a note of 501 characters', 'note', { note: 'x'.repeat(501) }],
+  ])('%s is refused (%s)', (_label, field, change) => {
+    const { error } = personalEventRowSchema.safeParse({ ...event, ...change });
+    expect(fieldsRefused(error)).toContain(field);
   });
 });
 

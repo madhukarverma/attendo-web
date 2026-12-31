@@ -1,3 +1,4 @@
+import { newId } from '@attendo/core';
 import { userPreferencesDefaults } from '@attendo/db';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { asOwner } from './database';
@@ -10,12 +11,18 @@ import { onboardedStudent } from './student';
 /** The tables with rows of a student's, by the column that says whose. Each needs one in `beforeAll`. */
 const PERSONAL: Record<string, string> = {
   attendance_marks: 'user_id',
+  ical_tokens: 'user_id',
+  personal_events: 'user_id',
   platform_roles: 'user_id',
   profiles: 'id',
   subjects: 'user_id',
   sync_applied_ops: 'user_id',
+  timetable_slots: 'user_id',
   user_preferences: 'user_id',
 };
+
+/** What anyone may ask of a table, where that isn't all of it: a calendar link's hash is never read back. */
+const COLUMNS: Record<string, string> = { ical_tokens: 'user_id, created_at, last_used_at' };
 
 /** Those whose rows a student can't see either, or has none in. */
 const UNSEEN = ['platform_roles', 'sync_applied_ops'];
@@ -59,6 +66,30 @@ beforeAll(async () => {
     deleted_at: null,
   });
   await syncAll(own);
+  // The engine doesn't know these two tables yet, so they go straight to the server.
+  const [first] = student.subjects;
+  const rows = {
+    timetable_slots: { subject_id: first?.id, weekday: 1, starts_at: '09:00', ends_at: '10:00' },
+    personal_events: {
+      starts_on: '2026-11-02',
+      ends_on: '2026-11-02',
+      kind: 'exam',
+      title: 'Quiz',
+    },
+  };
+  const { data: answers } = await own.supabase.rpc('sync_push', {
+    ops: Object.entries(rows).map(([table, row]) => ({
+      opId: newId(),
+      table,
+      op: 'upsert',
+      row: { ...row, id: newId(), user_id: userId, client_updated_at: '2026-11-02T09:00:00Z' },
+    })),
+  });
+  expect(answers).toMatchObject([{ status: 'applied' }, { status: 'applied' }]);
+  const { error } = await own.supabase
+    .from('ical_tokens')
+    .insert({ user_id: userId, token_hash: userId.replaceAll('-', '').repeat(2) });
+  expect(error).toBeNull();
 });
 
 /** Every row of the student's that they can read themselves, by table. */
@@ -67,7 +98,7 @@ async function ownRows() {
     Object.entries(PERSONAL).map(async ([name, owner]) => {
       const { data } = await own.supabase
         .from(name as AnyTable)
-        .select('*')
+        .select((COLUMNS[name] ?? '*') as '*')
         .eq(owner as 'id', own.userId);
       return [name, data ?? []] as const;
     }),
@@ -93,7 +124,7 @@ describe.each([
       [...Object.keys(PERSONAL), ...SHARED].map(async (name) => {
         const all = client()
           .from(name as AnyTable)
-          .select('*');
+          .select((COLUMNS[name] ?? '*') as '*');
         const owner = PERSONAL[name];
         const { data } = await (owner === undefined ? all : all.eq(owner as 'id', own.userId));
         return [name, JSON.stringify(data).includes(own.userId)] as const;
