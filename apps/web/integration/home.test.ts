@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import { cardsInOrder, moveCard, showCard } from '@attendo/core';
 import { userPreferencesDefaults, type HomeLayout } from '@attendo/db';
+import { openSyncDatabase } from '@attendo/sync';
 import { cleanup } from '@testing-library/react';
-import { runInThisContext } from 'node:vm';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { PREPAINT_SCRIPT } from '../src/lib/appearance/appearance';
+import { runPrepaint } from '../src/test/prepaint';
 import { offline, syncAll, type Device } from './device';
 import { studentWithPage } from './page';
+import { onboardedStudent, signIn } from './student';
 
 // Which cards Home has (spec 8.3, HOME-F-002), from "Edit Home" on one device to Home on the
 // student's others: the row, the copy that the pre-paint script reads, and what the page shows
@@ -41,15 +42,23 @@ function home(page: Page): string[] {
   });
 }
 
-/** What the pre-paint script makes of the next visit, before anything of the app has loaded. */
-function firstPaint(): string {
+/** What the pre-paint script makes of their next visit, before anything of the app has loaded. */
+function firstPaint({ userId }: Device): string {
   const { style } = document.documentElement;
   style.cssText = '';
-  runInThisContext(PREPAINT_SCRIPT);
+  runPrepaint(userId);
   const said = (card: string) => style.getPropertyValue(`--home-${card}`);
   return CARDS.filter((card) => said(card) === 'block')
     .sort((a, b) => Number(said(`${a}-place`)) - Number(said(`${b}-place`)))
     .join(', ');
+}
+
+/** On their other device the student has chosen these cards, and a dark theme. */
+async function choose(device: Device, home_layout: HomeLayout): Promise<void> {
+  const { userId: id, engine } = device;
+  const row = { ...userPreferencesDefaults(), id, user_id: id, deleted_at: null };
+  await engine.save('user_preferences', { ...row, theme: 'dark', home_layout });
+  await syncAll(device);
 }
 
 /** The student's preferences as their other device has them, once it has synced. */
@@ -65,7 +74,7 @@ describe('8.3 "Edit Home" and the student’s other devices', () => {
     await expect.poll(() => said).toEqual(['unknown', 'attendance, next_class, exams']);
 
     await page.saveHomeLayout(device.userId, showCard(FIRST, 'exams', false));
-    expect(firstPaint()).toBe('attendance, next_class');
+    expect(firstPaint(device)).toBe('attendance, next_class');
     await expect
       .poll(async () => (await elsewhere(device))?.home_layout)
       .toEqual({ ...FIRST, hidden: ['exams'] });
@@ -78,24 +87,16 @@ describe('8.3 "Edit Home" and the student’s other devices', () => {
     await syncAll(device);
     window.dispatchEvent(new Event('focus'));
     await expect.poll(() => said.at(-1)).toBe('attendance, exams, next_class');
-    expect(firstPaint()).toBe('attendance, exams, next_class');
+    expect(firstPaint(device)).toBe('attendance, exams, next_class');
     // Nothing but the student's own changes ever showed.
     expect(said.slice(2)).toEqual(['attendance, next_class', 'attendance, exams, next_class']);
   });
 
-  test('HOME-F-002 HOME-U-001 a new device never shows a card that is hidden, nor 6.6’s cards first', async () => {
+  test('HOME-F-002 HOME-U-001 a new device waits for the student’s cards, and never takes 6.6’s for them', async () => {
     const { device, page } = await studentWithPage();
     const layout = moveCard(showCard(FIRST, 'attendance', false), CARDS, 'exams', 'up');
-    await device.engine.save('user_preferences', {
-      ...userPreferencesDefaults(),
-      id: device.userId,
-      user_id: device.userId,
-      theme: 'dark',
-      home_layout: layout,
-      deleted_at: null,
-    });
-    await syncAll(device);
-    expect(firstPaint()).toBe('');
+    await choose(device, layout);
+    expect(firstPaint(device)).toBe('');
     const said = home(page);
     await expect.poll(() => said).toEqual(['unknown', 'exams, next_class']);
 
@@ -104,6 +105,53 @@ describe('8.3 "Edit Home" and the student’s other devices', () => {
     await expect
       .poll(() => elsewhere(device))
       .toMatchObject({ theme: 'dark', home_layout: { hidden: [] } });
+  });
+
+  test('HOME-F-002 4.4.9 another student on the same browser gets their own cards, and keeps them', async () => {
+    const { browser, device: first, page } = await studentWithPage();
+    const firsts = home(page);
+    await expect.poll(() => firsts.at(-1)).toBe('attendance, next_class, exams');
+    await page.saveHomeLayout(first.userId, showCard(FIRST, 'attendance', false));
+    expect(firstPaint(first)).toBe('next_class, exams');
+
+    // Their session ends without a sign-out, so this browser still has their cards.
+    cleanup();
+    browser.forgetCookies();
+    const second = await onboardedStudent('DBMS');
+    const { device } = second;
+    await choose(device, showCard(FIRST, 'exams', false));
+    await signIn(browser, second);
+    const theirs = await browser.load(device.userId);
+    expect(firstPaint(device)).toBe('');
+    const said = home(theirs);
+    await expect.poll(() => said).toEqual(['unknown', 'attendance, next_class']);
+    expect(firstPaint(device)).toBe('attendance, next_class');
+  });
+
+  test('HOME-F-002 4.4.9 a device whose database is gone shows the cards, but "Edit Home" waits for the row', async () => {
+    const { browser, device, page } = await studentWithPage();
+    await choose(device, showCard(FIRST, 'exams', false));
+    const before = home(page);
+    await expect.poll(() => before.at(-1)).toBe('attendance, next_class');
+    cleanup();
+    // As after a sign-out that the server couldn't finish. Without a connection nothing comes back.
+    const { name } = openSyncDatabase(device.userId);
+    await openSyncDatabase(device.userId).delete();
+    vi.stubGlobal('fetch', offline);
+    const next = await browser.load(device.userId);
+    const said = next.show(() => {
+      const shown = next.useHomeLayout();
+      const cards = shown === null || shown === 'unknown' ? String(shown) : cardsOf(shown);
+      return `${cards}; ${next.useHomeLayoutToEdit() === null ? 'as it is' : 'to edit'}`;
+    });
+    await expect
+      .poll(async () => (await indexedDB.databases()).map((database) => database.name))
+      .toContain(name);
+    expect(said).toEqual(['attendance, next_class; as it is']);
+    vi.unstubAllGlobals();
+    window.dispatchEvent(new Event('online'));
+    await expect.poll(() => said.at(-1)).toBe('attendance, next_class; to edit');
+    expect(said).toHaveLength(2);
   });
 
   test('HOME-F-002 4.4.4 quick changes without a connection show once each, and all go up', async () => {
@@ -121,7 +169,7 @@ describe('8.3 "Edit Home" and the student’s other devices', () => {
       return page.saveHomeLayout(device.userId, layout);
     });
     await Promise.all(saves);
-    expect(firstPaint()).toBe('exams, attendance');
+    expect(firstPaint(device)).toBe('exams, attendance');
     vi.unstubAllGlobals();
     window.dispatchEvent(new Event('online'));
     await expect.poll(async () => (await elsewhere(device))?.home_layout).toEqual(layout);

@@ -3,7 +3,7 @@ import type { HomeLayout } from '@attendo/db';
 import { Button } from '@attendo/ui/components/button';
 import { useRef, useState } from 'react';
 import { saveHomeLayout } from '../../../lib/appearance/home-layout';
-import { useHomeLayout } from '../../../lib/appearance/use-home-layout';
+import { useHomeLayoutToEdit } from '../../../lib/appearance/use-home-layout';
 import { SheetNotes } from '../../../lib/form-sheet/sheet-notes';
 import { useFormSheet } from '../../../lib/form-sheet/use-form-sheet';
 import { reportLazily } from '../../../lib/sentry/report-lazily';
@@ -27,7 +27,7 @@ export interface EditHomeProps {
 
 export function EditHome({ copy, cards }: EditHomeProps) {
   const { userId } = useDeviceSync();
-  const layout = useHomeLayout();
+  const layout = useHomeLayoutToEdit();
   const [failed, setFailed] = useState<'form' | null>(null);
   const changes = {
     failed,
@@ -38,14 +38,17 @@ export function EditHome({ copy, cards }: EditHomeProps) {
   };
   const sheet = useFormSheet(loadSheet, changes);
   const button = useRef<HTMLButtonElement>(null);
-  // Nothing to change yet: a new device would save its own layout over the student's.
-  if (layout === null || layout === 'unknown') return null;
+  const latest = useRef<HomeLayout>(null);
+  // Not known yet: a change would be saved over what the student has on their other devices.
+  if (layout === null) return null;
 
   function change(next: HomeLayout) {
     changes.forget();
+    latest.current = next;
     saveHomeLayout(userId, next).catch((error: unknown) => {
       reportLazily(error);
-      setFailed('form');
+      // A later one holds all that this one changed.
+      if (latest.current === next) setFailed('form');
     });
   }
 

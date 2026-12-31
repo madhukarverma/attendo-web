@@ -10,7 +10,7 @@ import { ExamsCard, NextClassCard } from './home-cards';
 
 // Home's "Next class" and "Exams" (spec 8.3, HOME-F-002): what each case of the day says, as the
 // college's clock moves on. Which case it is, core decides; where the student's days come from is
-// integration/student-days.test.ts's, and what the page does around the cards journey-home.spec.ts's.
+// integration/student-days.test.ts's, and what the page does around the cards e2e/home.spec.ts's.
 
 vi.mock('next-intl/server', () => import('../../../test/intl'));
 vi.mock('next/link', () => import('../../../test/link'));

@@ -11,6 +11,7 @@ import {
   storedHomeText,
 } from '../../../lib/appearance/home-layout';
 import { sheetCopy } from '../../../lib/form-sheet/copy-server';
+import { later } from '../../../test/later';
 import { EditHome } from './edit-home';
 import type { NamedCard } from './home-copy';
 
@@ -42,7 +43,7 @@ const FIRST: HomeLayout = {
 const user = userEvent.setup();
 const button = (name: string) => screen.getByRole('button', { name });
 const box = (name: string) => screen.getByRole<HTMLInputElement>('checkbox', { name });
-const stored = () => parseHomeLayout(storedHomeText());
+const stored = () => parseHomeLayout(storedHomeText(), 'user-1');
 /** The cards in the sheet, from the top. */
 const listed = () =>
   within(screen.getByRole('dialog', { name: 'Edit Home' }))
@@ -58,7 +59,7 @@ async function open() {
 beforeEach(() => {
   device.savePreferences.mockReset().mockResolvedValue(undefined);
   sentry.reportError.mockReset();
-  mirrorHomeLayout(FIRST);
+  mirrorHomeLayout('user-1', FIRST);
 });
 afterEach(() => {
   cleanup();
@@ -102,12 +103,13 @@ describe('8.3 "Edit Home"', () => {
     expect(stored()?.order).toContain('focus');
   });
 
-  it('HOME-F-002 on a new device it isn’t there until the student’s own layout is', () => {
-    forgetHomeLayout();
+  it('HOME-F-002 it isn’t there until this page has read the student’s row, whatever the copy says', () => {
+    mirrorHomeLayout('user-1', null);
+    expect(stored()).toEqual(FIRST);
     render(<EditHome copy={copy} cards={CARDS} />);
     expect(screen.queryByRole('button')).toBeNull();
     act(() => {
-      mirrorHomeLayout(FIRST);
+      mirrorHomeLayout('user-1', FIRST);
     });
     expect(button('Edit Home')).toBeDefined();
   });
@@ -124,5 +126,19 @@ describe('8.3 "Edit Home"', () => {
     });
     await user.click(box('Show Exams'));
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('17.1 says nothing of a change that failed when a later one holds it too', async () => {
+    await open();
+    const failing = later<never>();
+    device.savePreferences.mockReturnValueOnce(failing.promise);
+    await user.click(box('Show Exams'));
+    await user.click(box('Show Next class'));
+    failing.fail(new Error('AbortError'));
+    await waitFor(() => {
+      expect(sentry.reportError).toHaveBeenCalledOnce();
+    });
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(stored()?.hidden).toEqual(['focus', 'exams', 'next_class']);
   });
 });

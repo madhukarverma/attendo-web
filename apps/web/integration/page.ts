@@ -66,7 +66,7 @@ export class PageBrowser extends Browser {
       ]);
     const [subjects, settings, shared, move, marks, slots, events, account] = stores;
     const [{ useTermMarks }, { useClasses }] = screens;
-    const [{ saveHomeLayout }, { useHomeLayout }] = home;
+    const [{ saveHomeLayout }, { useHomeLayout, useHomeLayoutToEdit }] = home;
     const heard: { snapshot: SyncSnapshot | null } = { snapshot: null };
     return {
       ...subjects,
@@ -86,6 +86,7 @@ export class PageBrowser extends Browser {
       useStudentDays: calendar.useStudentDays,
       /** Which cards Home has (8.3), and what "Edit Home" saves them with. */
       useHomeLayout,
+      useHomeLayoutToEdit,
       saveHomeLayout,
       /**
        * A screen inside the shell, which runs sync: all that it says, each time it says something

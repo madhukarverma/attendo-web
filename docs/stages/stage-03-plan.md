@@ -405,12 +405,14 @@ shows on https://attendo-staging.vercel.app; production changes only with a rele
   second on a later visit; the shell stays under 220 KB (162.7 today).
 - As built: the student's choice has a copy in the browser beside the theme's (`lib/appearance/`),
   which the pre-paint script turns into the cards' places, so a hidden card isn't there even for the
-  first paint. A new device can't know the choice before its first pull: until then it shows the
-  attendance card only, and no "Edit Home", which would save over the student's own layout. A card
-  that a later stage builds keeps its place in a layout saved now. Home's parts slide out of each
-  other's way through one hook (`useSlideBelow`), for all that arrives late. Home's first load is
-  204.2 KB; its numbers came after 0.77 s on a slowed phone, 0.74 s before the cards (the middle of
-  20 visits each).
+  first paint. The copy says whose it is, for two students on one browser. "Edit Home" comes once
+  the page has read the student's row: before that a change would save over what they have on other
+  devices. One exception to clarification g: a new device can't know the choice before its first
+  pull, and until then it shows the attendance card, without a number, also to a student who hides
+  that one. It has Home's largest text, which would otherwise come as late as the pull (PERF-N-001).
+  Home's parts slide out of each other's way through one hook (`useSlideBelow`), and what arrives
+  together moves the page once. Home's first load is 204.4 KB; its numbers came after 0.77 s on a
+  slowed phone, 0.74 s before the cards (the middle of 20 visits each).
 
 **TG11 `feat/stage3-feed`: the calendar link** (wave 2)
 - Needs: TG3, TG4; `ICAL_TOKEN_PEPPER` in Vercel before its first push, or its preview can't build.

@@ -36,7 +36,7 @@ function holdMoved(blocks: readonly HTMLElement[], by: readonly number[]): HTMLE
 /** Lets blocks that are held appear, and go to their places. */
 function release(blocks: readonly HTMLElement[]): void {
   // The browser has to see them as they are held, to move them from there.
-  blocks[0]?.getBoundingClientRect();
+  document.body.getBoundingClientRect();
   for (const block of blocks) {
     block.style.transition = MOVES;
     block.style.opacity = '';
@@ -61,7 +61,7 @@ function blocksAfter(arrived: HTMLElement): HTMLElement[] {
 }
 
 /** What has arrived but doesn't show yet, and the blocks that stand still until it does. */
-let waiting: HTMLElement[] = [];
+const waiting = new Set<HTMLElement>();
 const still = new Set<HTMLElement>();
 
 /** Fades in what has arrived, and has the blocks below it slide on from where they are now. */
@@ -96,7 +96,7 @@ function show(arrived: readonly HTMLElement[]): void {
 export function slideBelow(arrived: HTMLElement | null | undefined): void {
   if (!arrived) return;
   const below = blocksAfter(arrived);
-  if (waiting.length === 0 && below.every((block) => away(block) === 0)) {
+  if (waiting.size === 0 && below.every((block) => away(block) === 0)) {
     show([arrived]);
     return;
   }
@@ -104,13 +104,13 @@ export function slideBelow(arrived: HTMLElement | null | undefined): void {
   // place while it slides, so they stop where they are until that is painted, two frames later.
   arrived.style.display = 'none';
   for (const block of holdMoved(below, [])) still.add(block);
-  const last = waiting.push(arrived);
+  const all = waiting.add(arrived).size;
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
       // What came meanwhile may have stopped more blocks: then all of it shows after its wait.
-      if (waiting.length !== last) return;
-      const parts = waiting.filter((part) => part.isConnected);
-      waiting = [];
+      if (waiting.size !== all) return;
+      const parts = [...waiting].filter((part) => part.isConnected);
+      waiting.clear();
       show(parts);
     });
   });

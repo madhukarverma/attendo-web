@@ -13,7 +13,7 @@ import { mirrorHomeLayout } from './home-layout';
 
 /**
  * Which cards Home has (HOME-F-002): 6.6's until the student has chosen. Null while this device may
- * not have heard of that yet, since its first pull hasn't ended: what the copy says still holds.
+ * not have heard of that yet, since its first pull hasn't ended.
  */
 function homeLayout(
   row: SyncRows['user_preferences'] | undefined,
@@ -25,7 +25,7 @@ function homeLayout(
 
 /** Follows the row into both copies until the returned stop is called. */
 export function watchPreferences(userId: string, report: (error: unknown) => void): () => void {
-  return followDevice(
+  const stop = followDevice(
     userId,
     (db) =>
       watchRow(
@@ -34,11 +34,16 @@ export function watchPreferences(userId: string, report: (error: unknown) => voi
         userId,
         (row, pulled) => {
           mirrorPreferences(row);
-          const layout = homeLayout(row, pulled);
-          if (layout !== null) mirrorHomeLayout(layout);
+          mirrorHomeLayout(userId, homeLayout(row, pulled));
         },
         report,
       ),
     report,
   );
+  return () => {
+    stop();
+    // Signing out deletes the database. If the server then can't end the session, the row has to
+    // come back first.
+    mirrorHomeLayout(userId, null);
+  };
 }

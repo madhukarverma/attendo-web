@@ -23,7 +23,7 @@ export default async function AppShellLayout({ children }: { children: ReactNode
   if (userId === undefined) redirect('/sign-in?next=%2Fapp');
   return (
     <>
-      <PrepaintScript />
+      <PrepaintScript student={userId} />
       <AppShell userId={userId} copy={await shellCopy()}>
         {children}
       </AppShell>

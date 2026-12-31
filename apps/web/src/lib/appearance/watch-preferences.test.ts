@@ -55,23 +55,24 @@ describe('6.1 the preferences row on this device', () => {
     };
     tell(row, false);
     expect(appearance.mirrorPreferences).toHaveBeenCalledExactlyOnceWith(row);
-    expect(home.mirrorHomeLayout).toHaveBeenCalledExactlyOnceWith(row.home_layout);
+    expect(home.mirrorHomeLayout).toHaveBeenCalledExactlyOnceWith(USER, row.home_layout);
     stop();
     expect(sync.unwatch).toHaveBeenCalled();
     expect(sync.db.close).toHaveBeenCalled();
+    // From then on this page can't know the row.
+    expect(home.mirrorHomeLayout).toHaveBeenLastCalledWith(USER, null);
   });
 
   it('HOME-F-002 without a row Home is 6.6’s, but not before the first pull has said so', async () => {
     const tell = await follow();
     tell(undefined, false);
-    // What this device's copy says holds until then.
-    expect(home.mirrorHomeLayout).not.toHaveBeenCalled();
+    expect(home.mirrorHomeLayout).toHaveBeenLastCalledWith(USER, null);
     const first = userPreferencesDefaults().home_layout;
     tell(undefined, true);
-    expect(home.mirrorHomeLayout).toHaveBeenLastCalledWith(first);
+    expect(home.mirrorHomeLayout).toHaveBeenLastCalledWith(USER, first);
     const removed = { ...userPreferencesDefaults(), deleted_at: '2026-09-15T00:00:00Z' };
     tell({ ...removed, home_layout: { order: ['exams'], hidden: [] } }, true);
-    expect(home.mirrorHomeLayout).toHaveBeenLastCalledWith(first);
+    expect(home.mirrorHomeLayout).toHaveBeenLastCalledWith(USER, first);
   });
 
   it("SET-F-010 reports a database that can't be opened", async () => {

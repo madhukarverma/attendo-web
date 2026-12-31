@@ -2,12 +2,14 @@
 import type { HomeLayout } from '@attendo/db';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { forgetHomeLayout, mirrorHomeLayout } from '../../../lib/appearance/home-layout';
 import { HomeCards } from './home-cards';
 
 // Spec 8.3, HOME-F-002: Home's cards in the order of `home_layout`, each hideable. Where the layout
 // comes from is home-layout.test.ts's, and from another device integration/home.test.ts's.
+
+vi.mock('../../../lib/sync/sync-provider', () => import('../../../test/classes'));
 
 const home = (
   <HomeCards
@@ -15,17 +17,13 @@ const home = (
   />
 );
 
-/** The cards that show: what waits for the first pull is still transparent (globals.css). */
-const shown = () =>
-  screen
-    .queryAllByRole('paragraph')
-    .filter((card) => card.closest('.reveal-after-10s') === null)
-    .map((card) => card.textContent);
+/** The cards that show: `hidden` takes the others out of the accessibility tree too. */
+const shown = () => screen.queryAllByRole('paragraph').map((card) => card.textContent);
 
 /** The student's row says this. */
 function layout(next: HomeLayout) {
   act(() => {
-    mirrorHomeLayout(next);
+    mirrorHomeLayout('user-1', next);
   });
 }
 
@@ -52,9 +50,18 @@ describe('8.3 Home’s cards', () => {
   it('HOME-U-001 on a new device only Attendance shows until the layout is here', () => {
     render(home);
     expect(shown()).toEqual(['Attendance']);
-    expect(screen.getByText('Exams').closest('.reveal-after-10s')).not.toBeNull();
+    // The others are there already, and ask the device for what they show.
+    expect(screen.getByText('Exams')).toBeDefined();
     layout({ order: ['next_class', 'attendance', 'exams'], hidden: ['exams'] });
     expect(shown()).toEqual(['Next class', 'Attendance']);
+  });
+
+  it('HOME-F-002 the cards of another student on this browser count as unknown', () => {
+    act(() => {
+      mirrorHomeLayout('user-2', { order: ['exams'], hidden: ['attendance'] });
+    });
+    render(home);
+    expect(shown()).toEqual(['Attendance']);
   });
 
   it('HOME-F-002 in the page’s HTML the pre-paint script places each card; then they are in order', () => {
