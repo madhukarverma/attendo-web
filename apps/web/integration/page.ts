@@ -48,32 +48,31 @@ export class PageBrowser extends Browser {
    */
   async load(userId: string) {
     vi.resetModules();
-    const [stores, screens, student, timetable, calendar, home, shell, sync] =
-      await Promise.all([
-        Promise.all([
-          import('../src/features/onboarding/subject-store'),
-          import('../src/features/academics/subject-store'),
-          import('../src/features/academics/student-data'),
-          import('../src/features/academics/semester-move-store'),
-          import('../src/features/attendance/mark-store'),
-          import('../src/features/timetable/timetable-store'),
-          import('../src/features/calendar/event-store'),
-          import('../src/features/settings/sign-out-store'),
-        ]),
-        Promise.all([
-          import('../src/features/attendance/hooks/use-term-marks'),
-          import('../src/features/attendance/hooks/use-classes'),
-        ]),
-        import('../src/features/academics/hooks/use-student'),
-        import('../src/features/timetable'),
-        import('../src/features/calendar'),
-        Promise.all([
-          import('../src/lib/appearance/home-layout'),
-          import('../src/lib/appearance/use-home-layout'),
-        ]),
-        Promise.all([import('../src/lib/sync/sync-provider'), import('../src/lib/toasts')]),
-        import('../src/lib/sync/coordinate'),
-      ]);
+    const [stores, screens, student, timetable, calendar, home, shell, sync] = await Promise.all([
+      Promise.all([
+        import('../src/features/onboarding/subject-store'),
+        import('../src/features/academics/subject-store'),
+        import('../src/features/academics/student-data'),
+        import('../src/features/academics/semester-move-store'),
+        import('../src/features/attendance/mark-store'),
+        import('../src/features/timetable/timetable-store'),
+        import('../src/features/calendar/event-store'),
+        import('../src/features/settings/sign-out-store'),
+      ]),
+      Promise.all([
+        import('../src/features/attendance/hooks/use-term-marks'),
+        import('../src/features/attendance/hooks/use-classes'),
+      ]),
+      import('../src/features/academics/hooks/use-student'),
+      import('../src/features/timetable'),
+      import('../src/features/calendar'),
+      Promise.all([
+        import('../src/lib/appearance/home-layout'),
+        import('../src/lib/appearance/use-home-layout'),
+      ]),
+      Promise.all([import('../src/lib/sync/sync-provider'), import('../src/lib/toasts')]),
+      import('../src/lib/sync/coordinate'),
+    ]);
     const [{ SyncProvider }, { Toasts }] = shell;
     const [subjects, settings, shared, move, marks, slots, events, account] = stores;
     const [{ useTermMarks }, { useClasses }] = screens;

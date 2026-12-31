@@ -51,6 +51,7 @@ const { SegmentedControl } = await import('./segmented-control');
 const { SelectField } = await import('./select-field');
 const { Sheet } = await import('./sheet');
 const { Skeleton } = await import('./skeleton');
+const { TextAreaField } = await import('./text-area-field');
 const { TextField } = await import('./text-field');
 const { Toaster, TOAST_DURATION_MS, showToast } = await import('./toast');
 const { WeekGrid } = await import('./week-grid');
@@ -203,6 +204,17 @@ describe('SelectField (TT-F-001)', () => {
       '<select name="subject" id=":r0:" class="ui-field__input" aria-invalid="true" aria-describedby=":r0:-note"><option value="dsa">DSA</option></select>',
     );
     expect(out).toContain('Choose a subject.</p>');
+  });
+});
+
+describe('TextAreaField (CAL-F-002)', () => {
+  it('A11Y-N-001 is a text area of three lines, tied to its label and error as TextField', () => {
+    const out = html(<TextAreaField label="Note" error={{ message: 'Keep it short.' }} />);
+    expect(out).toContain('<label class="ui-field__label" for=":r0:">Note</label>');
+    expect(out).toContain(
+      '<textarea rows="3" id=":r0:" class="ui-field__input" aria-invalid="true" aria-describedby=":r0:-note"></textarea>',
+    );
+    expect(out).toContain('Keep it short.</p>');
   });
 });
 

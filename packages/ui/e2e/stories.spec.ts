@@ -131,6 +131,7 @@ test('the built Storybook has the component stories', () => {
     'Menu',
     'SwipeStack',
     'SelectField',
+    'TextAreaField',
     'DayKind',
     'MonthGrid',
     'WeekGrid',

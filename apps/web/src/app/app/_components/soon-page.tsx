@@ -7,14 +7,16 @@ import type { Destination } from './shell-copy';
 // The tabs before their features arrive (Stage 1 TG10): the page's h1 and a 9.12 empty state that
 // says plainly what will show here. Each feature's stage replaces its page.
 
-type SoonDestination = Exclude<Destination, 'home' | 'classes' | 'timetable' | 'settings'>;
+type SoonDestination = Exclude<
+  Destination,
+  'home' | 'classes' | 'timetable' | 'calendar' | 'settings'
+>;
 
 const TITLES = {
   tasks: 'tasks.title',
   focus: 'focus.title',
   stats: 'insights.title',
   groups: 'groups.title',
-  calendar: 'calendar.title',
   friends: 'friends.title',
   notifications: 'notifications.title',
 } as const satisfies Record<SoonDestination, string>;
