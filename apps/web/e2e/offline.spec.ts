@@ -379,8 +379,9 @@ test.describe('4.8 the app without a connection', { tag: '@smoke' }, () => {
     await page.goto('/app');
     await opensOffline(page);
     connection.takeWorkerAway();
-    // It comes while the older one is busy with the page: asked only then, Chromium forgets that it
-    // is to hand over. The older one may go while it's asked, which Safari reports as an error.
+    // It comes while the page is still loading, and has to let it finish: Chromium can fail what a
+    // page asks for at the moment of the hand-over. The older one may go while it's asked, which
+    // Safari reports as an error.
     await page.addInitScript(() => {
       navigator.serviceWorker
         .getRegistration()

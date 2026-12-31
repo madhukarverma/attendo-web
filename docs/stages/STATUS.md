@@ -551,7 +551,10 @@ commit status on each PR's head commit, started by Vercel's `repository_dispatch
 Dec 2026 it is one of `main`'s six required checks. If a preview's run fails before it reaches the
 page, rerun it by hand: Actions › Preview › Run workflow on `main`, with the PR branch's preview
 address and the head commit. Since TG15 `nightly.yml` runs the full Playwright set on four browsers,
-Lighthouse and the audits at 02:00 IST. Since TG16 `keep-alive.yml` queries both Supabase databases
+Lighthouse and the audits at 02:00 IST. Since 31 Dec 2026 (#122, ADR-0038) the `web` job also runs
+the app's real parts together on the local Supabase, without a browser (`apps/web/integration/`,
+part of gate 7 in spec 15.5): that is where proof goes first for what crosses from the app to the
+database, or from one device to another. Since TG16 `keep-alive.yml` queries both Supabase databases
 every 3 days. Locally: the app with `pnpm dev` (http://localhost:3000), Storybook with `pnpm
 storybook` (http://localhost:6006), the database with `pnpm exec supabase start` (see
 supabase/CLAUDE.md). Vercel builds from the root `vercel.json`: `main` is staging, and

@@ -65,12 +65,13 @@ installed app asks the browser not to clear its data when the device runs out of
 
 **Taking it away.** `apps/web/src/sw/remove.ts` is a worker that deletes every copy and removes
 itself. Each build makes both; in an emergency one constant in `apps/web/serwist.config.ts` has the
-site serve this one, at the same address (`docs/runbooks/incident.md`). It asks for the takeover at
-once, and once more a second later: asked for only while a page was still loading, it hadn't come
-after a minute there. The browser tests take the workers from the build and not from the site, so
-they pass in that release too. Tried once on Vercel, on 28 Dec 2026: Chrome opened a preview, which
-then got a build that served `remove.ts`; at the next opening of a page it had no worker and no copy
-left.
+site serve this one, at the same address (`docs/runbooks/incident.md`). It asks for the takeover
+every 3 seconds, and not sooner. Asked for only once, while a page was still loading, it hadn't come
+after a minute. Asked for at once, it could come in the middle of a page's loading: Chromium then
+failed some of what the page was asking for, in 61 of 500 page loads on GitHub's machines (30 Dec
+2026). The browser tests take the workers from the build and not from the site, so they pass in that
+release too. Tried once on Vercel, on 28 Dec 2026: Chrome opened a preview, which then got a build
+that served `remove.ts`; at the next opening of a page it had no worker and no copy left.
 
 **What it does with a request** (`apps/web/src/sw/requests.ts`):
 

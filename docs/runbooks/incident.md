@@ -66,8 +66,8 @@ Stop the harm first; the real fix comes in step 5. Pick the first option that wo
      broken one. Those that have it fetch the fine one when they next open the site, and change to
      it once all their tabs of the site are closed.
    - Then, in `apps/web/serwist.config.ts`, set `SERVED` to `'remove'` and release that as in step
-     5, with a changeset. A moment after a browser opens any page of the site, this worker takes the
-     other's place, deletes its copies of pages and files, and removes itself. The app needs a
+     5, with a changeset. A few seconds after a browser opens any page of the site, this worker takes
+     the other's place, deletes its copies of pages and files, and removes itself. The app needs a
      connection from then on. `node scripts/check-service-worker.mjs <address>` says which of the
      two a site serves. The browser tests pass with it too: they take both workers from the build.
    - What a student has marked stays on the device. So never ask students to clear the site's data:
