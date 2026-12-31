@@ -525,7 +525,9 @@ test.describe('4.4.9 the copies of pages that a browser keeps', { tag: '@smoke' 
     const ofStudent = (await cacheNames(page)).filter((name) => name.startsWith('attendo-app-'));
     expect(ofStudent).toEqual([]);
   });
+});
 
+test.describe('4.8 what a student changes, without a connection', { tag: '@smoke' }, () => {
   test('4.8 4.4.4 TT-F-001 CAL-F-002 HOME-F-002 the timetable and the calendar open without a connection, take changes and send them later', async ({
     page,
     context,

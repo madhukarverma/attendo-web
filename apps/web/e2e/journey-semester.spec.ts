@@ -122,7 +122,8 @@ test.describe('ACAD-F-002 moving to the next semester', { tag: '@smoke' }, () =>
     const subjects = page.getByRole('main').getByRole('heading', { level: 2 });
     const day = (name: RegExp) =>
       page.getByRole('radiogroup', { name: 'Day' }).getByRole('radio', { name });
-    // Nothing is marked in January here: the server knows that the day hasn't come (ATT-301).
+    // Nothing is marked in January here: the server goes by its real clock, so it would refuse a mark
+    // (ATT-301) on one day that this runs, and take it on another.
     await test.step('HOME-F-003 8.4 on 4 Jan Classes says that they start, and begins with the day’s', async () => {
       await page.clock.setSystemTime(CLASSES_START);
       await page.goto('/app/classes');

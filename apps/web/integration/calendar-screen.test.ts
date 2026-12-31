@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { changeSemesterAction } from '../src/features/onboarding/server/actions';
 import { event, offline, slot, syncAll, type Device } from './device';
-import { studentWithPage, type PageBrowser } from './page';
+import { comeBack, studentWithPage, type PageBrowser } from './page';
 import { MCA, NITT, SEMESTER_2 } from './student';
 
 // The calendar's page (8.5) as a student uses it, by its buttons and fields, with all that is behind
@@ -71,12 +71,6 @@ async function eventsOn(device: Device): Promise<string[]> {
   return rows
     .filter((row) => row.deleted_at === null)
     .map((row) => `${row.title}, ${row.kind}, ${row.starts_on} to ${row.ends_on}`);
-}
-
-/** Has this page look for what the other device has sent. */
-async function comeBack(device: Device): Promise<void> {
-  await syncAll(device);
-  window.dispatchEvent(new Event('focus'));
 }
 
 describe('CAL-F-002 the student’s own events, on this page and on their other device', () => {

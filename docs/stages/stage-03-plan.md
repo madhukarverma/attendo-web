@@ -445,6 +445,9 @@ shows on https://attendo-staging.vercel.app; production changes only with a rele
   streak."), the two pages in `offline.spec.ts`, and the nightly speed check with a full timetable.
 - Proof: green in Chromium on the pull request, and in all four browsers in a nightly run on its
   branch, before it merges.
+- As built: `integration/home.test.ts` too has Home's cards follow what the student's other device
+  does to the timetable and the calendar. In January nothing is marked: the server goes by its real
+  clock and refuses a day that is still to come (ATT-301).
 
 **TG13 `feat/stage3-landing`: the timetable on the landing page** (wave 4)
 - Needs: TG7 to TG11.

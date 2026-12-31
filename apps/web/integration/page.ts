@@ -4,6 +4,7 @@ import { vi } from 'vitest';
 import { parseCookies, serializeCookie } from '../src/lib/supabase/cookies';
 import { openSyncDatabase, type SyncSnapshot } from '@attendo/sync';
 import { Browser } from './browser';
+import { syncAll, type Device } from './device';
 import { onboardedStudent, signIn } from './student';
 
 // The app's pages in a browser: what the screens call to save, to follow and to sync the student's
@@ -147,6 +148,12 @@ export class PageBrowser extends Browser {
  */
 export async function keptShared(userId: string): Promise<string> {
   return JSON.stringify(await openSyncDatabase(userId).table('shared').toArray());
+}
+
+/** The student comes back to this page after their other device has sent what it saved. */
+export async function comeBack(otherDevice: Device): Promise<void> {
+  await syncAll(otherDevice);
+  window.dispatchEvent(new Event('focus'));
 }
 
 /**

@@ -7,7 +7,7 @@ import { createElement, Fragment } from 'react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { runPrepaint } from '../src/test/prepaint';
 import { event, offline, slot, syncAll, type Device } from './device';
-import { studentWithPage } from './page';
+import { comeBack, studentWithPage } from './page';
 import { onboardedStudent, signIn } from './student';
 
 // Which cards Home has (spec 8.3, HOME-F-002), from "Edit Home" on one device to Home on the
@@ -104,8 +104,7 @@ describe('8.3 "Edit Home" and the student’s other devices', () => {
     if (!row) throw new Error('No row.');
     const moved = moveCard(showCard(row.home_layout, 'exams', true), CARDS, 'exams', 'up');
     await device.engine.save('user_preferences', { ...row, home_layout: moved });
-    await syncAll(device);
-    window.dispatchEvent(new Event('focus'));
+    await comeBack(device);
     await expect.poll(() => said.at(-1)).toBe('attendance, exams, next_class');
     expect(firstPaint(device)).toBe('attendance, exams, next_class');
     // Nothing but the student's own changes ever showed.
@@ -232,12 +231,6 @@ describe('5.4 5.5 Home’s day and the student’s other device', () => {
     const { ExamsCard, MascotLine, NextClassCard } = await import('../src/features/calendar');
     const cards = [MascotLine(), AttendanceCard(), NextClassCard(), ExamsCard()];
     page.open(createElement(Fragment, null, ...(await Promise.all(cards))));
-  }
-
-  /** Has this page look for what the other device has saved. */
-  async function comeBack(device: Device): Promise<void> {
-    await syncAll(device);
-    window.dispatchEvent(new Event('focus'));
   }
 
   test('HOME-F-002 HOME-F-003 the open page follows its classes, an exam and a holiday', async () => {
